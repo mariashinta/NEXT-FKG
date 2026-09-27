@@ -1,0 +1,204 @@
+(() => {
+  if (document.querySelector('.app-shell') && sessionStorage.getItem('next:logged-out') === 'yes') {
+    location.href = location.pathname.includes('/screens/') ? 'login.html' : 'screens/login.html';
+  }
+  const toast = document.querySelector('.toast');
+  let toastTimer;
+  const notify = (message) => {
+    if (!toast) return;
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
+  };
+  const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+
+  document.querySelectorAll('.mobile-menu').forEach((button) => button.addEventListener('click', () => document.querySelector('.sidebar')?.classList.toggle('open')));
+  document.querySelectorAll('[data-open-modal]').forEach((button) => button.addEventListener('click', () => {
+    const modal = document.getElementById(button.dataset.openModal);
+    const form = modal?.querySelector('form[data-prototype-form]');
+    const heading = modal?.querySelector('.modal-head h2');
+    if (form) { form.reset(); delete form.dataset.editRow; }
+    if (heading && modal.dataset.defaultHeading) heading.textContent = modal.dataset.defaultHeading;
+    modal?.classList.add('open');
+  }));
+  document.querySelectorAll('[data-close-modal]').forEach((button) => button.addEventListener('click', () => button.closest('.modal-backdrop')?.classList.remove('open')));
+  document.querySelectorAll('.modal-backdrop').forEach((backdrop) => backdrop.addEventListener('click', (event) => { if (event.target === backdrop) backdrop.classList.remove('open'); }));
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') document.querySelectorAll('.modal-backdrop.open').forEach((el) => el.classList.remove('open')); });
+
+  document.querySelectorAll('[data-toast]').forEach((button) => button.addEventListener('click', () => notify(button.dataset.toast)));
+  document.querySelectorAll('[data-print]').forEach((button) => button.addEventListener('click', () => window.print()));
+  document.querySelectorAll('[data-search-target]').forEach((input) => input.addEventListener('input', () => {
+    const target = document.querySelector(input.dataset.searchTarget);
+    if (!target) return;
+    const query = input.value.trim().toLocaleLowerCase('id');
+    target.querySelectorAll('tr, .archive-tile').forEach((row) => row.hidden = !row.textContent.toLocaleLowerCase('id').includes(query));
+  }));
+  document.querySelectorAll('[data-filter-target]').forEach((select) => select.addEventListener('change', () => {
+    const target = document.querySelector(select.dataset.filterTarget);
+    const value = select.value.toLocaleLowerCase('id');
+    target?.querySelectorAll('tr[data-filter-value]').forEach((row) => row.hidden = value !== 'semua' && row.dataset.filterValue.toLocaleLowerCase('id') !== value);
+  }));
+
+  const gradeLetter = (raw) => {
+    const score = Number(raw);
+    if (!Number.isFinite(score) || score < 0 || score > 100) return '';
+    if (score >= 85) return 'A'; if (score >= 75) return 'B+'; if (score >= 65) return 'B';
+    if (score >= 55) return 'C+'; if (score >= 45) return 'C'; if (score >= 35) return 'D'; return 'E';
+  };
+  document.querySelectorAll('[data-score-input]').forEach((input) => {
+    input.required = true;
+    const update = () => {
+      const row = input.closest('tr');
+      const letter = row?.querySelector('[data-score-letter]');
+      const value = gradeLetter(input.value);
+      if (letter) letter.textContent = value || '—';
+      input.setCustomValidity(input.value !== '' && !value ? 'Masukkan nilai angka antara 0 dan 100.' : '');
+    };
+    input.addEventListener('input', update); update();
+  });
+
+  document.querySelectorAll('input[type="file"][data-upload]').forEach((input) => {
+    const fileChanged = (file) => {
+      if (!file) return;
+      const allowed = input.dataset.upload === 'import' ? /\.(csv|xlsx|xls)$/i.test(file.name) : /\.(pdf|jpe?g|png)$/i.test(file.name);
+      const maxBytes = input.dataset.upload === 'archive' ? 5 * 1024 * 1024 : Infinity;
+      if (!allowed) { notify(input.dataset.upload === 'import' ? 'Gunakan berkas CSV atau Excel (.csv, .xlsx, .xls).' : 'Format tidak didukung. Gunakan PDF, JPG, JPEG, atau PNG.'); input.value = ''; return; }
+      if (file.size > maxBytes) { notify('Ukuran berkas melewati batas 5 MB.'); input.value = ''; return; }
+      const name = input.closest('.dropzone')?.querySelector('.file-name') || document.querySelector(input.dataset.fileLabel || '');
+      if (name) name.textContent = `${file.name} · ${(file.size / 1024 / 1024).toFixed(2)} MB`;
+      const results = document.querySelector(input.dataset.resultTarget || '');
+      if (input.dataset.upload === 'import' && results) results.hidden = false;
+      if (input.dataset.upload === 'archive') notify('Berkas siap diunggah. Status akan menjadi Menunggu pemeriksaan setelah disimpan.');
+    };
+    input.addEventListener('change', () => fileChanged(input.files?.[0]));
+    const zone = input.closest('.dropzone');
+    if (zone) {
+      zone.addEventListener('dragover', (event) => { event.preventDefault(); zone.classList.add('dragover'); });
+      zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+      zone.addEventListener('drop', (event) => { event.preventDefault(); zone.classList.remove('dragover'); if (event.dataTransfer.files[0]) fileChanged(event.dataTransfer.files[0]); });
+    }
+  });
+
+  document.querySelectorAll('[data-prototype-form]').forEach((form) => form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!form.reportValidity()) return;
+    const storage = form.dataset.prototypeForm;
+    const record = Object.fromEntries(new FormData(form).entries());
+    const editingRow = form.dataset.editRow && document.getElementById(form.dataset.editRow);
+    if (editingRow) {
+      const columns = (editingRow.closest('tbody')?.dataset.columns || '').split(',').filter(Boolean);
+      columns.forEach((column, index) => { if (editingRow.cells[index]) editingRow.cells[index].textContent = record[column] || '—'; });
+      delete form.dataset.editRow;
+      const heading = form.closest('.modal')?.querySelector('.modal-head h2');
+      const modal = form.closest('.modal-backdrop');
+      if (heading && modal?.dataset.defaultHeading) heading.textContent = modal.dataset.defaultHeading;
+      form.reset(); form.closest('.modal-backdrop')?.classList.remove('open');
+      notify('Perubahan data berhasil disimpan dan tampil pada daftar.');
+      return;
+    }
+    if (storage) {
+      const rows = document.querySelector(`tbody[data-storage="${storage}"]`);
+      if (rows) {
+        const columns = (rows.dataset.columns || '').split(',').filter(Boolean);
+        const tr = document.createElement('tr'); tr.dataset.filterValue = record.status || record.jenjang || record.tipe || '';
+        tr.innerHTML = columns.map((column, index) => `<td>${index === 0 ? `<span class="primary-text">${esc(record[column] || '—')}</span>` : esc(record[column] || '—')}</td>`).join('') + '<td><button type="button" class="btn btn-sm" data-toast="Data berhasil diperbarui.">Ubah</button></td>';
+        rows.append(tr);
+        try { const saved = JSON.parse(localStorage.getItem(`next:${storage}`) || '[]'); saved.push(record); localStorage.setItem(`next:${storage}`, JSON.stringify(saved)); } catch (_) {}
+      }
+    }
+    form.reset(); form.closest('.modal-backdrop')?.classList.remove('open');
+    notify(form.dataset.success || 'Data berhasil disimpan.');
+  }));
+
+  document.querySelectorAll('[data-storage]').forEach((tbody) => {
+    try {
+      const records = JSON.parse(localStorage.getItem(`next:${tbody.dataset.storage}`) || '[]');
+      const columns = (tbody.dataset.columns || '').split(',').filter(Boolean);
+      records.forEach((record) => {
+        const tr = document.createElement('tr'); tr.innerHTML = columns.map((column, index) => `<td>${index === 0 ? `<span class="primary-text">${esc(record[column] || '—')}</span>` : esc(record[column] || '—')}</td>`).join('') + '<td><button type="button" class="btn btn-sm" data-toast="Data berhasil diperbarui.">Ubah</button></td>';
+        tbody.append(tr);
+      });
+    } catch (_) {}
+  });
+
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-semester-activate]');
+    if (!button) return;
+    const rows = button.closest('tbody')?.querySelectorAll('tr') || [];
+    rows.forEach((row) => {
+      const status = row.querySelector('.status');
+      const action = row.querySelector('[data-semester-activate], button:disabled');
+      if (status) { status.className = 'status nonaktif'; status.textContent = 'Nonaktif'; }
+      if (action) { action.textContent = 'Aktifkan'; action.disabled = false; action.setAttribute('data-semester-activate', ''); }
+    });
+    const row = button.closest('tr'); const status = row?.querySelector('.status');
+    if (status) { status.className = 'status aktif'; status.textContent = 'Aktif'; }
+    button.textContent = 'Semester aktif'; button.disabled = true; button.removeAttribute('data-semester-activate');
+    notify('Semester aktif berhasil diperbarui. Semester aktif sebelumnya menjadi nonaktif.');
+  });
+  document.querySelectorAll('[data-protected-delete]').forEach((button) => button.addEventListener('click', () => notify(button.dataset.protectedDelete || 'Data masih digunakan dan tidak dapat dihapus.')));
+  document.querySelectorAll('[data-delete-row]').forEach((button) => button.addEventListener('click', () => { button.closest('tr')?.remove(); notify('Data berhasil dihapus.'); }));
+
+  document.querySelectorAll('[data-archive-decision]').forEach((button) => button.addEventListener('click', () => {
+    const form = document.getElementById('decisionForm');
+    const reason = form?.querySelector('[name="alasan"]') || document.querySelector('[name="alasan"]');
+    if (button.dataset.archiveDecision === 'reject' && (!reason || !reason.value.trim())) { reason?.setCustomValidity('Catatan revisi wajib diisi saat menolak arsip.'); reason?.reportValidity(); reason?.addEventListener('input', () => reason.setCustomValidity(''), {once:true}); return; }
+    const status = document.querySelector('[data-review-status]');
+    if (status) { status.textContent = button.dataset.archiveDecision === 'approve' ? 'Terverifikasi' : 'Ditolak'; status.className = `status ${button.dataset.archiveDecision === 'approve' ? 'verified' : 'rejected'}`; }
+    document.querySelector('[data-review-actions]')?.setAttribute('hidden', '');
+    notify(button.dataset.archiveDecision === 'approve' ? 'Arsip diterima dan ditandai Terverifikasi.' : `Arsip ditolak. Catatan revisi: ${reason.value.trim()}`);
+  }));
+
+  document.querySelectorAll('[data-login-form]').forEach((form) => form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!form.reportValidity()) return;
+    const email = form.querySelector('[name="email"]')?.value.toLowerCase();
+    const password = form.querySelector('[name="password"]')?.value;
+    if (email === 'admin@fkg.ac.id' && password === 'NEXT2026!') { sessionStorage.removeItem('next:logged-out'); location.href = '../index.html'; }
+    else document.querySelector('.login-error')?.classList.add('show');
+  }));
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest('a[href$="login.html"]');
+    if (link) sessionStorage.setItem('next:logged-out', 'yes');
+  });
+  document.querySelectorAll('[data-toggle-password]').forEach((button) => button.addEventListener('click', () => { const input = document.getElementById(button.dataset.togglePassword); if (input) input.type = input.type === 'password' ? 'text' : 'password'; }));
+
+  document.querySelectorAll('[data-download-template]').forEach((button) => button.addEventListener('click', () => {
+    const csv = button.dataset.downloadTemplate;
+    const blob = new Blob([`\ufeff${csv}\n`], {type:'text/csv;charset=utf-8'});
+    const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `template-${button.dataset.templateName || 'data'}.csv`; link.click(); URL.revokeObjectURL(link.href);
+  }));
+  document.querySelectorAll('[data-export-csv]').forEach((button) => button.addEventListener('click', () => {
+    const table = document.querySelector(button.dataset.exportCsv); if (!table) return;
+    const content = [...table.querySelectorAll('tr')].map((row) => [...row.querySelectorAll('th,td')].map((cell) => `"${cell.innerText.replaceAll('"','""')}"`).join(',')).join('\r\n');
+    const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob(['\ufeff'+content],{type:'text/csv;charset=utf-8'})); link.download = button.dataset.filename || 'rekap.csv'; link.click(); URL.revokeObjectURL(link.href);
+  }));
+  document.querySelectorAll('[data-save]').forEach((button) => button.addEventListener('click', () => {
+    const scores = [...document.querySelectorAll('[data-score-input]')];
+    const invalid = scores.find((input) => !input.checkValidity());
+    if (invalid) { invalid.reportValidity(); return; }
+    notify(button.dataset.save || 'Perubahan berhasil disimpan.');
+  }));
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('button');
+    if (!button || button.textContent.trim() !== 'Ubah') return;
+    const row = button.closest('tr');
+    const tbody = row?.closest('tbody[data-storage]');
+    const form = document.querySelector('#formModal form[data-prototype-form]');
+    const modal = document.getElementById('formModal');
+    if (!row || !tbody || !form || !modal) return;
+    const columns = (tbody.dataset.columns || '').split(',').filter(Boolean);
+    columns.forEach((column, index) => {
+      const control = form.elements.namedItem(column);
+      if (control && row.cells[index]) control.value = row.cells[index].innerText.trim();
+    });
+    row.id = `editing-${tbody.dataset.storage}-${Math.random().toString(36).slice(2,8)}`;
+    form.dataset.editRow = row.id;
+    const heading = modal.querySelector('.modal-head h2');
+    if (heading && !modal.dataset.defaultHeading) modal.dataset.defaultHeading = heading.textContent;
+    if (heading) heading.textContent = 'Ubah data';
+    modal.classList.add('open');
+  });
+  document.querySelectorAll('[data-tab-link]').forEach((button) => button.addEventListener('click', () => { document.querySelectorAll('[data-tab-link]').forEach((tab) => tab.classList.remove('active')); button.classList.add('active'); const target = document.querySelector(button.dataset.tabLink); if (target) target.scrollIntoView({behavior:'smooth',block:'nearest'}); }));
+})();

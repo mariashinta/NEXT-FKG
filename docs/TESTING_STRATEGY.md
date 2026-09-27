@@ -1,0 +1,124 @@
+# Strategi Pengujian (Testing Strategy) NEXT
+
+## 1. Testing Overview
+
+### Testing Philosophy
+Pendekatan pengujian NEXT mengutamakan **"Test behavior, not implementation details"**. Kami memprioritaskan pengujian pada alur kerja utama aplikasi (happy path) dan menangani error krusial. 
+
+### Coverage Targets
+- Target code coverage minimal **80%** untuk business logic (utils, custom hooks, dan Supabase services).
+- Fokus utama tidak pada 100% coverage UI components, melainkan pada end-to-end functionality.
+
+### Tools
+- **Unit & Integration Testing:** Vitest, React Testing Library.
+- **End-to-End (E2E) Testing:** Playwright.
+- **Mocking & MSW:** Menggunakan kapabilitas bawaan Vitest untuk mock Supabase client.
+
+---
+
+## 2. Unit Tests
+
+Fokus utama unit testing adalah memastikan logika murni JavaScript/TypeScript berjalan tanpa cacat sebelum diintegrasikan.
+
+### Daftar Test Cases per Modul:
+- **Utility Functions:**
+  - Konversi nilai angka ke nilai huruf.
+  - Validasi dan formatting NIM mahasiswa.
+  - Formatting tanggal (Date ke string lokal Indonesia).
+- **Validators (Zod Schemas):**
+  - Schema validasi pembuatan kelas.
+  - Schema validasi import mahasiswa.
+- **Custom Hooks:**
+  - `useAuth`: State autentikasi.
+  - `useCalculateGrades`: Perhitungan total nilai akhir.
+
+### Contoh Test Code (Vitest):
+```typescript
+import { describe, it, expect } from 'vitest';
+import { calculateGradeLetter } from '@/utils/grades';
+
+describe('calculateGradeLetter', () => {
+  it('harus mengembalikan A jika nilai >= 85', () => {
+    expect(calculateGradeLetter(86)).toBe('A');
+    expect(calculateGradeLetter(85)).toBe('A');
+  });
+
+  it('harus mengembalikan AB jika 80 <= nilai < 85', () => {
+    expect(calculateGradeLetter(82)).toBe('AB');
+  });
+
+  it('harus mengembalikan B jika 75 <= nilai < 80', () => {
+    expect(calculateGradeLetter(75)).toBe('B');
+  });
+
+  it('harus mengembalikan E jika nilai < 50', () => {
+    expect(calculateGradeLetter(40)).toBe('E');
+  });
+
+  it('harus menangani nilai tidak valid (null/undefined/negatif)', () => {
+    expect(calculateGradeLetter(-5)).toBe('E');
+    expect(calculateGradeLetter(150)).toBe('A'); // Asumsi capped di atas limit
+  });
+});
+```
+
+---
+
+## 3. Integration Tests
+
+Menguji interaksi antar komponen dan service. Pada NEXT, ini difokuskan pada interaksi state form dan query Supabase.
+
+### Skenario Integration:
+- **Supabase Queries:** Menggunakan database khusus testing (`supabase-test-db`) untuk memastikan operasi CRUD berjalan sesuai policy RLS (Row Level Security).
+- **Form Submission Flows:** Menguji form React Hook Form terintegrasi dengan validasi Zod dan Supabase API (menggunakan mock fungsi API).
+- **File Upload Flows:** Memastikan state aplikasi merespons dengan benar saat file dipilih, diunggah, atau jika terjadi error jaringan.
+- **Bulk Import Validation:** Menguji komponen CSV uploader, validasi data massal (misalnya baris dengan NIM duplikat akan di-flag merah).
+
+---
+
+## 4. End-to-End (E2E) Tests dengan Playwright
+
+Playwright digunakan untuk menguji aplikasi dari kacamata pengguna secara keseluruhan di dalam lingkungan browser yang nyata.
+
+### Test Scenarios:
+1. **Login Flow:** Menguji form login, penanganan kredensial salah, dan redirect berdasarkan role pengguna setelah berhasil login.
+2. **CRUD Program Studi:** Menambahkan program studi baru, melakukan edit nama/kode, dan menghapusnya dari Master Data.
+3. **Import Mahasiswa via CSV:** Menavigasi ke halaman mahasiswa, mengunggah file `test-mahasiswa.csv`, dan memverifikasi data muncul di tabel.
+4. **Alur Manajemen Kelas:** Admin membuat kelas baru, menetapkan mata kuliah, menetapkan dosen PJMK, dan menambahkan beberapa mahasiswa ke kelas tersebut.
+5. **Input Nilai & Konversi:** Dosen membuka kelas, mengisi nilai UTS/UAS pada tabel input, memverifikasi bahwa huruf mutu terhitung otomatis, lalu menyimpan nilai.
+6. **Export DHK/DHU:** Mengklik tombol cetak DHK dan memverifikasi bahwa unduhan file PDF dimulai dengan format nama file yang benar.
+7. **Upload Arsip:** Membuka tab arsip kelas, mengunggah file RPS (mock PDF file), dan melihat perubahan status menjadi "Uploaded".
+8. **Role-Based Access Control (RBAC):** Login sebagai dosen biasa dan memastikan tombol 'Hapus Kelas' (khusus admin) tidak tersedia atau dinonaktifkan.
+
+---
+
+## 5. Test Data
+
+- **Fixture Data:** Disimpan di dalam folder `tests/fixtures/`, berisi file statis seperti `sample-mahasiswa.csv`, `dummy-arsip.pdf`, dan respons JSON statis.
+- **Factory Functions:** Menggunakan library seperti `faker.js` untuk meng-generate data palsu (mocking) secara dinamis dalam pengujian agar bervariasi.
+
+```typescript
+// Contoh Factory Function
+import { faker } from '@faker-js/faker';
+
+export const createMockMahasiswa = () => ({
+  nim: faker.string.numeric(10),
+  nama: faker.person.fullName(),
+  prodi_id: faker.string.uuid(),
+  angkatan: 2024
+});
+```
+
+---
+
+## 6. CI/CD Testing Pipeline
+
+Pengujian dijalankan secara otomatis setiap kali ada Push atau Pull Request menggunakan GitHub Actions.
+
+### Pipeline Workflow (GitHub Actions):
+1. **Lint & Type-check (`npm run lint && npm run typecheck`)**
+   Memastikan kode bebas dari error TypeScript dan masalah formatting.
+2. **Unit & Integration Tests (`npm run test`)**
+   Menjalankan test suit Vitest. Pipeline gagal jika ada test yang tidak lulus atau coverage di bawah target.
+3. **End-to-End Tests (`npm run e2e`)**
+   Menjalankan Playwright test secara headless. Dilengkapi dengan artefak (videos & screenshots) jika ada test yang gagal (on-failure).
