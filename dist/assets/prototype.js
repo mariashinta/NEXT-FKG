@@ -12,19 +12,108 @@
     toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
   };
   const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  const statusStyle = (raw) => {
+    const status = String(raw || '').trim().toLocaleLowerCase('id');
+    if (status === 'sudah unggah') return 'uploaded';
+    if (status === 'menunggu') return 'pending';
+    if (status === 'ditolak') return 'rejected';
+    if (status === 'nonaktif' || status === 'tidak aktif') return 'nonaktif';
+    if (status === 'cuti') return 'uploaded';
+    if (status === 'lulus' || status === 'aktif') return 'aktif';
+    return 'info';
+  };
+  function updateParticipantCount() {
+    const tableBody = document.querySelector('#rows');
+    const rows = tableBody?.querySelectorAll('tr') || [];
+    const counter = document.querySelector('[data-participant-count]');
+    if (!counter) return;
+    const capacity = Number(counter.dataset.capacity || 30);
+    const initialTotal = Number(counter.dataset.initialCount || rows.length);
+    const initialRows = Number(tableBody.dataset.initialRows || rows.length);
+    const total = Math.max(0, initialTotal + rows.length - initialRows);
+    counter.textContent = `${total} dari ${capacity} mahasiswa`;
+    const progress = document.querySelector('[data-participant-progress]');
+    if (progress) progress.style.width = `${Math.min(100, total / capacity * 100)}%`;
+  }
+
+  const actionDialogMarkup = `<div class="modal-backdrop" id="prototypeActionModal" aria-hidden="true"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="prototypeActionTitle" aria-describedby="prototypeActionMessage"><div class="modal-head"><div><div class="eyebrow" id="prototypeActionEyebrow">Konfirmasi</div><h2 id="prototypeActionTitle"></h2></div><button class="modal-close" type="button" data-close-modal aria-label="Tutup dialog">×</button></div><p id="prototypeActionMessage" class="page-intro" style="margin:0 0 14px"></p><div id="prototypeActionContent"></div><div class="form-actions"><button class="btn" type="button" id="prototypeActionCancel" data-close-modal>Tutup</button><button class="btn btn-danger" type="button" id="prototypeActionConfirm" hidden>Konfirmasi</button></div></section></div>`;
+  document.body.insertAdjacentHTML('beforeend', actionDialogMarkup);
+  const actionDialog = document.getElementById('prototypeActionModal');
+  let actionOnConfirm = null;
+  let lastModalTrigger = null;
+  const closeModal = (modal) => {
+    if (!modal) return;
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+    modal.querySelector('.modal')?.setAttribute('aria-hidden', 'true');
+    if (modal === actionDialog) actionOnConfirm = null;
+    if (lastModalTrigger?.isConnected) lastModalTrigger.focus();
+  };
+  const openModal = (modal, trigger = document.activeElement) => {
+    if (!modal) return;
+    lastModalTrigger = trigger;
+    modal.setAttribute('aria-hidden', 'false');
+    modal.querySelector('.modal')?.setAttribute('aria-hidden', 'false');
+    modal.classList.add('open');
+    requestAnimationFrame(() => modal.querySelector('input:not([type="hidden"]),select,textarea,button:not([disabled]),a[href]')?.focus());
+  };
+  const showActionDialog = ({title, message, confirmLabel, onConfirm, content, tone = 'info'}) => {
+    actionDialog.querySelector('#prototypeActionTitle').textContent = title;
+    actionDialog.querySelector('#prototypeActionMessage').textContent = message;
+    actionDialog.querySelector('#prototypeActionEyebrow').textContent = tone === 'danger' ? 'Perlu perhatian' : 'Informasi';
+    const contentHost = actionDialog.querySelector('#prototypeActionContent');
+    contentHost.replaceChildren();
+    if (content) contentHost.append(content);
+    const confirmButton = actionDialog.querySelector('#prototypeActionConfirm');
+    const cancelButton = actionDialog.querySelector('#prototypeActionCancel');
+    confirmButton.hidden = !onConfirm;
+    confirmButton.textContent = confirmLabel || 'Konfirmasi';
+    confirmButton.className = `btn ${tone === 'danger' ? 'btn-danger' : 'btn-primary'}`;
+    cancelButton.textContent = onConfirm ? 'Batal' : 'Tutup';
+    actionOnConfirm = onConfirm || null;
+    openModal(actionDialog);
+  };
+  actionDialog.querySelector('#prototypeActionConfirm').addEventListener('click', () => {
+    const callback = actionOnConfirm;
+    closeModal(actionDialog);
+    callback?.();
+  });
+  document.querySelectorAll('.modal').forEach((modal) => {
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-hidden', 'true');
+    const title = modal.querySelector('.modal-head h2');
+    if (title) {
+      if (!title.id) title.id = `modal-title-${Math.random().toString(36).slice(2,8)}`;
+      modal.setAttribute('aria-labelledby', title.id);
+    }
+  });
 
   document.querySelectorAll('.mobile-menu').forEach((button) => button.addEventListener('click', () => document.querySelector('.sidebar')?.classList.toggle('open')));
   document.querySelectorAll('[data-open-modal]').forEach((button) => button.addEventListener('click', () => {
     const modal = document.getElementById(button.dataset.openModal);
-    const form = modal?.querySelector('form[data-prototype-form]');
+    const form = modal?.querySelector('form');
     const heading = modal?.querySelector('.modal-head h2');
     if (form) { form.reset(); delete form.dataset.editRow; }
     if (heading && modal.dataset.defaultHeading) heading.textContent = modal.dataset.defaultHeading;
-    modal?.classList.add('open');
+    openModal(modal, button);
   }));
-  document.querySelectorAll('[data-close-modal]').forEach((button) => button.addEventListener('click', () => button.closest('.modal-backdrop')?.classList.remove('open')));
-  document.querySelectorAll('.modal-backdrop').forEach((backdrop) => backdrop.addEventListener('click', (event) => { if (event.target === backdrop) backdrop.classList.remove('open'); }));
-  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') document.querySelectorAll('.modal-backdrop.open').forEach((el) => el.classList.remove('open')); });
+  document.addEventListener('click', (event) => {
+    const closeButton = event.target.closest('[data-close-modal]');
+    if (closeButton) { closeModal(closeButton.closest('.modal-backdrop')); return; }
+    if (event.target.classList?.contains('modal-backdrop')) closeModal(event.target);
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeModal([...document.querySelectorAll('.modal-backdrop.open')].at(-1));
+    if (event.key === 'Tab') {
+      const modal = [...document.querySelectorAll('.modal-backdrop.open')].at(-1);
+      if (!modal) return;
+      const focusable = [...modal.querySelectorAll('button:not([disabled]):not([hidden]),input:not([disabled]):not([hidden]),select:not([disabled]),textarea:not([disabled]),a[href]')];
+      if (!focusable.length) return;
+      if (event.shiftKey && document.activeElement === focusable[0]) { event.preventDefault(); focusable.at(-1).focus(); }
+      else if (!event.shiftKey && document.activeElement === focusable.at(-1)) { event.preventDefault(); focusable[0].focus(); }
+    }
+  });
 
   document.querySelectorAll('[data-toast]').forEach((button) => button.addEventListener('click', () => notify(button.dataset.toast)));
   document.querySelectorAll('[data-print]').forEach((button) => button.addEventListener('click', () => window.print()));
@@ -61,9 +150,9 @@
   document.querySelectorAll('input[type="file"][data-upload]').forEach((input) => {
     const fileChanged = (file) => {
       if (!file) return;
-      const allowed = input.dataset.upload === 'import' ? /\.(csv|xlsx|xls)$/i.test(file.name) : /\.(pdf|jpe?g|png)$/i.test(file.name);
-      const maxBytes = input.dataset.upload === 'archive' ? 5 * 1024 * 1024 : Infinity;
-      if (!allowed) { notify(input.dataset.upload === 'import' ? 'Gunakan berkas CSV atau Excel (.csv, .xlsx, .xls).' : 'Format tidak didukung. Gunakan PDF, JPG, JPEG, atau PNG.'); input.value = ''; return; }
+      const allowed = input.dataset.upload === 'import' ? /\.(csv|xlsx)$/i.test(file.name) : /\.(pdf|jpe?g|png)$/i.test(file.name);
+      const maxBytes = 5 * 1024 * 1024;
+      if (!allowed) { notify(input.dataset.upload === 'import' ? 'Gunakan berkas CSV atau Excel (.csv atau .xlsx).' : 'Format tidak didukung. Gunakan PDF, JPG, JPEG, atau PNG.'); input.value = ''; return; }
       if (file.size > maxBytes) { notify('Ukuran berkas melewati batas 5 MB.'); input.value = ''; return; }
       const name = input.closest('.dropzone')?.querySelector('.file-name') || document.querySelector(input.dataset.fileLabel || '');
       if (name) name.textContent = `${file.name} · ${(file.size / 1024 / 1024).toFixed(2)} MB`;
@@ -76,7 +165,7 @@
     if (zone) {
       zone.addEventListener('dragover', (event) => { event.preventDefault(); zone.classList.add('dragover'); });
       zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
-      zone.addEventListener('drop', (event) => { event.preventDefault(); zone.classList.remove('dragover'); if (event.dataTransfer.files[0]) fileChanged(event.dataTransfer.files[0]); });
+      zone.addEventListener('drop', (event) => { event.preventDefault(); zone.classList.remove('dragover'); if (event.dataTransfer.files[0]) { try { input.files = event.dataTransfer.files; } catch (_) {} fileChanged(event.dataTransfer.files[0]); } });
     }
   });
 
@@ -86,13 +175,25 @@
     const storage = form.dataset.prototypeForm;
     const record = Object.fromEntries(new FormData(form).entries());
     const editingRow = form.dataset.editRow && document.getElementById(form.dataset.editRow);
+    const uniqueField = ({prodi:'kode', mahasiswa:'nim', dosen:'nip', matakuliah:'kode'})[storage];
+    const rows = storage && document.querySelector(`tbody[data-storage="${storage}"]`);
+    const uniqueControl = uniqueField && form.elements.namedItem(uniqueField);
+    if (uniqueControl && rows) {
+      const fieldIndex = (rows.dataset.columns || '').split(',').indexOf(uniqueField);
+      const duplicate = [...rows.querySelectorAll('tr')].some((row) => row !== editingRow && row.cells[fieldIndex]?.innerText.trim().toLocaleLowerCase('id') === String(record[uniqueField] || '').trim().toLocaleLowerCase('id'));
+      if (duplicate) {
+        uniqueControl.setCustomValidity(`${uniqueField.toUpperCase()} atau kode harus unik.`);
+        uniqueControl.reportValidity();
+        uniqueControl.addEventListener('input', () => uniqueControl.setCustomValidity(''), {once:true});
+        return;
+      }
+    }
     if (editingRow) {
       const columns = (editingRow.closest('tbody')?.dataset.columns || '').split(',').filter(Boolean);
       columns.forEach((column, index) => {
         if (editingRow.cells[index]) {
           if (column === 'status') {
-            const isAktif = (record[column] || '').toLowerCase() === 'aktif';
-            editingRow.cells[index].innerHTML = `<span class="status ${isAktif ? 'aktif' : 'nonaktif'}">${esc(record[column] || 'Aktif')}</span>`;
+            editingRow.cells[index].innerHTML = `<span class="status ${statusStyle(record[column])}">${esc(record[column] || 'Aktif')}</span>`;
           } else {
             editingRow.cells[index].textContent = record[column] || '—';
           }
@@ -102,19 +203,17 @@
       const heading = form.closest('.modal')?.querySelector('.modal-head h2');
       const modal = form.closest('.modal-backdrop');
       if (heading && modal?.dataset.defaultHeading) heading.textContent = modal.dataset.defaultHeading;
-      form.reset(); form.closest('.modal-backdrop')?.classList.remove('open');
+      form.reset(); closeModal(form.closest('.modal-backdrop'));
       notify('Perubahan data berhasil disimpan dan tampil pada daftar.');
       return;
     }
     if (storage) {
-      const rows = document.querySelector(`tbody[data-storage="${storage}"]`);
       if (rows) {
         const columns = (rows.dataset.columns || '').split(',').filter(Boolean);
         const tr = document.createElement('tr'); tr.dataset.filterValue = record.status || record.jenjang || record.departemen || record.prodi || '';
         tr.innerHTML = columns.map((column, index) => {
           if (column === 'status') {
-            const isAktif = (record[column] || '').toLowerCase() === 'aktif';
-            return `<td><span class="status ${isAktif ? 'aktif' : 'nonaktif'}">${esc(record[column] || 'Aktif')}</span></td>`;
+            return `<td><span class="status ${statusStyle(record[column])}">${esc(record[column] || 'Aktif')}</span></td>`;
           }
           return `<td>${index === 0 ? `<span class="primary-text">${esc(record[column] || '—')}</span>` : esc(record[column] || '—')}</td>`;
         }).join('') + '<td><button type="button" class="btn btn-sm" data-edit-row>Ubah</button> <button type="button" class="btn btn-sm btn-danger" data-delete-row>Hapus</button></td>';
@@ -122,9 +221,113 @@
         try { const saved = JSON.parse(localStorage.getItem(`next:${storage}`) || '[]'); saved.push(record); localStorage.setItem(`next:${storage}`, JSON.stringify(saved)); } catch (_) {}
       }
     }
-    form.reset(); form.closest('.modal-backdrop')?.classList.remove('open');
+    form.reset(); closeModal(form.closest('.modal-backdrop'));
     notify(form.dataset.success || 'Data berhasil disimpan.');
   }));
+
+  const academicMonths = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  const displayAcademicDate = (value) => {
+    if (!value) return '—';
+    const date = new Date(`${value}T12:00:00`);
+    return Number.isNaN(date.valueOf()) ? value : `${String(date.getDate()).padStart(2,'0')} ${academicMonths[date.getMonth()]} ${date.getFullYear()}`;
+  };
+  const inputAcademicDate = (value) => {
+    const match = String(value || '').trim().match(/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/);
+    if (!match) return '';
+    const month = academicMonths.findIndex((item) => item.toLowerCase() === match[2].slice(0,3).toLowerCase());
+    return month < 0 ? '' : `${match[3]}-${String(month + 1).padStart(2,'0')}-${String(match[1]).padStart(2,'0')}`;
+  };
+
+  document.querySelectorAll('[data-semester-form]').forEach((form) => form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!form.reportValidity()) return;
+    const record = Object.fromEntries(new FormData(form).entries());
+    const editingRow = form.dataset.editRow && document.getElementById(form.dataset.editRow);
+    let row = editingRow;
+    if (row) {
+      row.cells[0].textContent = record.tahun;
+      row.cells[1].textContent = record.semester;
+      row.cells[2].textContent = displayAcademicDate(record.mulai);
+      row.cells[3].textContent = displayAcademicDate(record.selesai);
+      row.cells[4].innerHTML = `<span class="status ${statusStyle(record.status)}">${esc(record.status)}</span>`;
+      const toggle = row.querySelector('[data-semester-toggle]');
+      toggle.textContent = record.status === 'Aktif' ? 'Nonaktifkan' : 'Aktifkan';
+      toggle.className = `btn btn-sm ${record.status === 'Aktif' ? 'btn-danger' : ''}`;
+    } else {
+      row = document.createElement('tr');
+      row.innerHTML = `<td>${esc(record.tahun)}</td><td>${esc(record.semester)}</td><td>${esc(displayAcademicDate(record.mulai))}</td><td>${esc(displayAcademicDate(record.selesai))}</td><td><span class="status ${statusStyle(record.status)}">${esc(record.status)}</span></td><td><button class="btn btn-sm ${record.status === 'Aktif' ? 'btn-danger' : ''}" data-semester-toggle>${record.status === 'Aktif' ? 'Nonaktifkan' : 'Aktifkan'}</button> <button class="btn btn-sm" data-edit-semester>Ubah</button> <button class="btn btn-sm btn-danger" data-delete-row>Hapus</button></td>`;
+      document.querySelector('#semesterRows')?.append(row);
+    }
+    delete form.dataset.editRow;
+    form.reset();
+    const modal = form.closest('.modal-backdrop');
+    const heading = modal?.querySelector('.modal-head h2');
+    if (heading && modal?.dataset.defaultHeading) heading.textContent = modal.dataset.defaultHeading;
+    closeModal(modal);
+    notify(editingRow ? 'Perubahan semester tersimpan.' : 'Semester berhasil ditambahkan.');
+  }));
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-edit-semester]');
+    if (!button) return;
+    const row = button.closest('tr');
+    const modal = document.getElementById('formModal');
+    const form = modal?.querySelector('[data-semester-form]');
+    if (!row || !modal || !form) return;
+    const values = {tahun:row.cells[0]?.innerText.trim(), semester:row.cells[1]?.innerText.trim(), mulai:inputAcademicDate(row.cells[2]?.innerText.trim()), selesai:inputAcademicDate(row.cells[3]?.innerText.trim()), status:row.cells[4]?.innerText.trim()};
+    Object.entries(values).forEach(([name,value]) => { const control=form.elements.namedItem(name); if (control) control.value=value; });
+    if (!modal.dataset.defaultHeading) modal.dataset.defaultHeading = modal.querySelector('.modal-head h2')?.textContent || 'Tambah semester';
+    modal.querySelector('.modal-head h2').textContent = 'Ubah semester';
+    row.id = `editing-semester-${Math.random().toString(36).slice(2,8)}`;
+    form.dataset.editRow = row.id;
+    openModal(modal, button);
+  });
+
+  document.querySelector('[data-class-create-form]')?.addEventListener('submit', (event) => {
+    const form = event.currentTarget;
+    event.preventDefault();
+    if (!form.reportValidity()) return;
+    const courseSelect = form.elements.namedItem('mata_kuliah');
+    const record = Object.fromEntries(new FormData(form).entries());
+    const courseOption = courseSelect?.selectedOptions[0];
+    const programShort = record.prodi.startsWith('PPDGS') ? 'SP-KG' : record.prodi.startsWith('S3') ? 'S3-DIKG' : 'S2-IKG';
+    const year = record.angkatan;
+    const classCode = `KLS-26${String(document.querySelectorAll('#rows tr').length + 1).padStart(3,'0')}`;
+    const row = document.createElement('tr');
+    row.dataset.filterValue = record.prodi.startsWith('PPDGS') ? 'PPDGS' : record.prodi.startsWith('S3') ? 'S3' : 'S2';
+    row.innerHTML = `<td><span class="primary-text">${esc(programShort)} · Angkatan ${esc(year)}</span><div class="secondary-text">${esc(classCode)}</div></td><td>${esc(courseOption?.dataset.course || courseOption?.textContent.split(' · ')[0] || '')}</td><td>${esc(record.prodi)}</td><td>Belum ditetapkan</td><td>0 / 30</td><td>${esc(record.semester)}</td><td><a class="btn btn-sm" href="kelas-detail.html">Rincian</a></td>`;
+    document.querySelector('#rows')?.append(row);
+    form.reset(); closeModal(form.closest('.modal-backdrop'));
+    notify('Kelas baru berhasil ditambahkan ke daftar.');
+  });
+
+  document.querySelector('[data-class-info-form]')?.addEventListener('submit', (event) => {
+    const form = event.currentTarget;
+    event.preventDefault();
+    if (!form.reportValidity()) return;
+    const record = Object.fromEntries(new FormData(form).entries());
+    const course = form.elements.namedItem('course').selectedOptions[0];
+    const courseName = course?.dataset.course || course?.textContent.split(' · ')[0] || '';
+    const courseCode = course?.dataset.code || course?.textContent.split(' · ').at(-1) || '';
+    const setText = (selector, value) => document.querySelectorAll(selector).forEach((element) => element.textContent = value);
+    setText('[data-class-course-name]', courseName);
+    setText('[data-class-course-code]', courseCode);
+    setText('[data-class-year]', `Angkatan ${record.angkatan}`);
+    setText('[data-class-program]', record.prodi);
+    setText('[data-class-semester]', record.semester);
+    form.elements.namedItem('classCode').defaultValue = record.classCode;
+    form.elements.namedItem('angkatan').defaultValue = record.angkatan;
+    const rememberSelection = (name, value) => {
+      const control = form.elements.namedItem(name);
+      [...control.options].forEach((option) => { option.defaultSelected = (option.value || option.textContent) === value; });
+    };
+    rememberSelection('course', record.course);
+    rememberSelection('prodi', record.prodi);
+    rememberSelection('semester', record.semester);
+    const summary = document.getElementById('classDetailIntro');
+    if (summary) summary.textContent = `${record.classCode} · Angkatan ${record.angkatan} · ${record.semester}`;
+    closeModal(form.closest('.modal-backdrop'));
+    notify('Informasi kelas berhasil diperbarui.');
+  });
 
   document.querySelectorAll('[data-storage]').forEach((tbody) => {
     try {
@@ -134,8 +337,7 @@
         const tr = document.createElement('tr');
         tr.innerHTML = columns.map((column, index) => {
           if (column === 'status') {
-            const isAktif = (record[column] || '').toLowerCase() === 'aktif';
-            return `<td><span class="status ${isAktif ? 'aktif' : 'nonaktif'}">${esc(record[column] || 'Aktif')}</span></td>`;
+            return `<td><span class="status ${statusStyle(record[column])}">${esc(record[column] || 'Aktif')}</span></td>`;
           }
           return `<td>${index === 0 ? `<span class="primary-text">${esc(record[column] || '—')}</span>` : esc(record[column] || '—')}</td>`;
         }).join('') + '<td><button type="button" class="btn btn-sm" data-edit-row>Ubah</button> <button type="button" class="btn btn-sm btn-danger" data-delete-row>Hapus</button></td>';
@@ -166,12 +368,36 @@
     }
   });
 
-  document.querySelectorAll('[data-protected-delete]').forEach((button) => button.addEventListener('click', () => notify(button.dataset.protectedDelete || 'Data masih digunakan dan tidak dapat dihapus.')));
   document.addEventListener('click', (event) => {
+    const confirmedLink = event.target.closest('[data-confirm-message]');
+    if (confirmedLink) {
+      event.preventDefault();
+      showActionDialog({title:confirmedLink.dataset.confirmTitle || 'Konfirmasi tindakan', message:confirmedLink.dataset.confirmMessage, confirmLabel:confirmedLink.dataset.confirmLabel || 'Lanjutkan', tone:confirmedLink.dataset.confirmTone || 'danger', onConfirm:() => { if (confirmedLink.href) { if (confirmedLink.href.endsWith('login.html')) sessionStorage.setItem('next:logged-out', 'yes'); location.href = confirmedLink.href; } }});
+      return;
+    }
+    const blocked = event.target.closest('[data-protected-delete]');
+    if (blocked) {
+      showActionDialog({title:'Data tidak dapat dihapus', message:blocked.dataset.protectedDelete || 'Data ini masih digunakan.', tone:'danger'});
+      return;
+    }
     const btn = event.target.closest('[data-delete-row]');
     if (!btn) return;
-    btn.closest('tr')?.remove();
-    notify('Data berhasil dihapus.');
+    const row = btn.closest('tr');
+    const label = row?.cells[1]?.innerText.trim() || row?.cells[0]?.innerText.trim() || 'data terpilih';
+    showActionDialog({title:'Hapus data?', message:`Data “${label}” akan dihapus dari daftar.`, confirmLabel:'Hapus', tone:'danger', onConfirm:() => {
+      const tbody = row?.closest('tbody[data-storage]');
+      if (tbody) {
+        const key = row.cells[0]?.innerText.trim();
+        try {
+          const entries = JSON.parse(localStorage.getItem(`next:${tbody.dataset.storage}`) || '[]');
+          const columns = (tbody.dataset.columns || '').split(',');
+          localStorage.setItem(`next:${tbody.dataset.storage}`, JSON.stringify(entries.filter((entry) => String(entry[columns[0]] || '') !== key)));
+        } catch (_) {}
+      }
+      row?.remove();
+      updateParticipantCount();
+      notify('Data berhasil dihapus.');
+    }});
   });
 
   // Edit Row handling (Ubah button)
@@ -192,13 +418,38 @@
     form.dataset.editRow = row.id;
     const heading = modal.querySelector('.modal-head h2');
     if (heading && !modal.dataset.defaultHeading) modal.dataset.defaultHeading = heading.textContent;
-    if (heading) heading.textContent = 'Ubah data';
-    modal.classList.add('open');
+    const editTitles = {prodi:'Ubah program studi', mahasiswa:'Ubah data mahasiswa', dosen:'Ubah data dosen', matakuliah:'Ubah mata kuliah'};
+    if (heading) heading.textContent = editTitles[form.dataset.prototypeForm] || 'Ubah data';
+    openModal(modal, button);
   });
 
-  // Arsip Digital: Edit modal handling (Preview, Re-upload, Delete)
+  // Arsip Digital: Upload, preview, re-upload, and delete actions
   let activeArchiveRow = null;
   let activeArchiveDoc = 'dhk';
+  let activeArchiveFile = null;
+  let activeArchivePreviewUrl = null;
+  const archiveStatus = (row, doc, status) => {
+    const cell = row?.cells[doc === 'dhk' ? 1 : 2];
+    if (cell) cell.innerHTML = `<span class="status ${status === 'uploaded' ? 'uploaded' : 'pending'}">${status === 'uploaded' ? 'Sudah unggah' : 'Menunggu'}</span>`;
+    if (row) row.dataset.filterValue = [...row.cells].slice(1,3).some((statusCell) => statusCell.textContent.toLowerCase().includes('sudah unggah')) ? 'Sudah unggah' : 'Menunggu';
+  };
+  const showArchiveFilePreview = (file) => {
+    const modal = document.getElementById('archivePreviewModal');
+    if (!modal) return;
+    const frame = modal.querySelector('#archivePreviewFrame');
+    const image = modal.querySelector('#archivePreviewImage');
+    const placeholder = modal.querySelector('#archivePreviewPlaceholder');
+    const name = modal.querySelector('#archivePreviewName');
+    const title = modal.querySelector('#archivePreviewTitle');
+    if (activeArchivePreviewUrl) URL.revokeObjectURL(activeArchivePreviewUrl);
+    activeArchivePreviewUrl = file ? URL.createObjectURL(file) : '';
+    if (name) name.textContent = file?.name || document.querySelector('#editArchiveFileName')?.textContent || 'Scan berkas arsip';
+    if (title) title.textContent = `Pratinjau ${activeArchiveDoc.toUpperCase()} · ${activeArchiveRow?.cells[0]?.querySelector('b')?.textContent || 'Arsip kelas'}`;
+    if (frame) { frame.hidden = !file || !/\.pdf$/i.test(file.name); frame.src = frame.hidden ? 'about:blank' : activeArchivePreviewUrl; }
+    if (image) { image.hidden = !file || !/\.(jpe?g|png)$/i.test(file.name); image.src = image.hidden ? '' : activeArchivePreviewUrl; }
+    if (placeholder) placeholder.hidden = !!file;
+    openModal(modal, document.querySelector('[data-preview-archive]'));
+  };
   document.addEventListener('click', (event) => {
     const editBtn = event.target.closest('[data-edit-archive]');
     if (!editBtn) return;
@@ -210,32 +461,73 @@
     const docLabel = activeArchiveDoc.toUpperCase();
     const title = modal.querySelector('#editArchiveTitle');
     if (title) title.textContent = `Edit Arsip ${docLabel} — ${className}`;
-    modal.classList.add('open');
+    activeArchiveFile = null;
+    const fileInput = modal.querySelector('#archiveReuploadFile');
+    if (fileInput) fileInput.value = '';
+    const saveButton = modal.querySelector('#btnSaveArchive');
+    if (saveButton) saveButton.disabled = true;
+    const filename = modal.querySelector('#editArchiveFileName');
+    if (filename) filename.textContent = `${className} · ${docLabel}`;
+    openModal(modal, editBtn);
+  });
+
+  const reuploadInput = document.getElementById('archiveReuploadFile');
+  reuploadInput?.addEventListener('change', () => {
+    activeArchiveFile = reuploadInput.files?.[0] || null;
+    const label = document.getElementById('editArchiveFileName');
+    if (activeArchiveFile && label) label.textContent = `${activeArchiveFile.name} · ${(activeArchiveFile.size / 1024 / 1024).toFixed(2)} MB`;
+    const saveButton = document.getElementById('btnSaveArchive');
+    if (saveButton) saveButton.disabled = !activeArchiveFile;
+  });
+
+  document.addEventListener('click', (event) => {
+    if (event.target.closest('[data-preview-archive]')) {
+      showArchiveFilePreview(activeArchiveFile);
+      return;
+    }
+    const uploadButton = event.target.closest('[data-upload-archive-submit]');
+    if (uploadButton) {
+      const classSelect = document.getElementById('archiveClass');
+      const docSelect = document.getElementById('archiveType');
+      const fileInput = document.getElementById('archiveUploadFile');
+      const file = fileInput?.files?.[0];
+      if (!classSelect?.value || !docSelect?.value || !file) {
+        notify('Pilih kelas, jenis arsip, dan berkas sebelum menyimpan.');
+        return;
+      }
+      const row = [...document.querySelectorAll('[data-archive-rows] tr')].find((item) => item.cells[0]?.textContent.includes(classSelect.value));
+      archiveStatus(row, docSelect.value, 'uploaded');
+      const uploadedDoc = docSelect.value.toUpperCase();
+      closeModal(document.getElementById('uploadModal'));
+      fileInput.value = '';
+      classSelect.value = '';
+      docSelect.value = '';
+      const fileLabel = document.querySelector('#uploadModal .file-name');
+      if (fileLabel) fileLabel.textContent = '';
+      notify(`${uploadedDoc} berhasil diunggah. Status menjadi Sudah unggah.`);
+      return;
+    }
   });
 
   const btnDeleteArchive = document.getElementById('btnDeleteArchive');
   if (btnDeleteArchive) {
     btnDeleteArchive.addEventListener('click', () => {
-      if (activeArchiveRow) {
-        const cellIndex = activeArchiveDoc === 'dhk' ? 1 : 2;
-        const cell = activeArchiveRow.cells[cellIndex];
-        if (cell) cell.innerHTML = '<span class="status pending">Menunggu</span>';
-      }
-      document.getElementById('editArchiveModal')?.classList.remove('open');
-      notify('Dokumen arsip berhasil dihapus. Status berubah menjadi Menunggu.');
+      const label = `${activeArchiveDoc.toUpperCase()} · ${activeArchiveRow?.cells[0]?.querySelector('b')?.textContent || 'kelas terpilih'}`;
+      showActionDialog({title:'Hapus dokumen arsip?', message:`Berkas ${label} akan dihapus dan statusnya kembali menjadi Menunggu.`, confirmLabel:'Hapus dokumen', tone:'danger', onConfirm:() => {
+        archiveStatus(activeArchiveRow, activeArchiveDoc, 'pending');
+        closeModal(document.getElementById('editArchiveModal'));
+        notify('Dokumen arsip dihapus. Status berubah menjadi Menunggu.');
+      }});
     });
   }
 
   const btnSaveArchive = document.getElementById('btnSaveArchive');
   if (btnSaveArchive) {
     btnSaveArchive.addEventListener('click', () => {
-      if (activeArchiveRow) {
-        const cellIndex = activeArchiveDoc === 'dhk' ? 1 : 2;
-        const cell = activeArchiveRow.cells[cellIndex];
-        if (cell) cell.innerHTML = '<span class="status verified">Sudah unggah</span>';
-      }
-      document.getElementById('editArchiveModal')?.classList.remove('open');
-      notify('Dokumen arsip berhasil diperbarui. Status tercatat Sudah unggah.');
+      if (!activeArchiveFile) { notify('Pilih berkas pengganti terlebih dahulu.'); return; }
+      archiveStatus(activeArchiveRow, activeArchiveDoc, 'uploaded');
+      closeModal(document.getElementById('editArchiveModal'));
+      notify('Dokumen arsip berhasil diunggah ulang. Status tetap Sudah unggah.');
     });
   }
 
@@ -250,11 +542,54 @@
       const rowAngkatan = (row.dataset.angkatan || '').toLowerCase();
       const matchProdi = prodiVal === 'semua' || rowProdi.includes(prodiVal);
       const matchAngkatan = angkatanVal === 'semua' || rowAngkatan === angkatanVal;
-      row.hidden = !(matchProdi && matchAngkatan);
+      row.hidden = !(matchProdi && matchAngkatan) || row.dataset.searchHidden === 'true';
+    });
+  };
+  const refreshStudentChoices = () => {
+    const existing = new Set([...document.querySelectorAll('#rows tr td:first-child')].map((cell) => cell.textContent.trim()));
+    document.querySelectorAll('#studentModal tbody tr').forEach((row) => {
+      const checkbox = row.querySelector('input[type="checkbox"]');
+      const duplicate = existing.has(row.cells[1]?.textContent.trim());
+      if (checkbox) { checkbox.disabled = duplicate; checkbox.checked = false; }
+      row.classList.toggle('muted-row', duplicate);
     });
   };
   filterMhsProdi?.addEventListener('change', filterMhsModal);
   filterMhsAngkatan?.addEventListener('change', filterMhsModal);
+  document.querySelector('[data-student-modal-search]')?.addEventListener('input', (event) => {
+    const query = event.target.value.trim().toLocaleLowerCase('id');
+    document.querySelectorAll('#studentModal tbody tr').forEach((row) => row.dataset.searchHidden = String(!row.textContent.toLocaleLowerCase('id').includes(query)));
+    filterMhsModal();
+  });
+  document.querySelector('[data-open-modal="studentModal"]')?.addEventListener('click', refreshStudentChoices);
+  document.querySelector('[data-open-modal="studentModal"]')?.addEventListener('click', () => {
+    const search = document.querySelector('[data-student-modal-search]');
+    if (search) search.value = '';
+    if (filterMhsProdi) filterMhsProdi.value = 'semua';
+    if (filterMhsAngkatan) filterMhsAngkatan.value = 'semua';
+    document.querySelectorAll('#studentModal tbody tr').forEach((row) => row.dataset.searchHidden = 'false');
+    filterMhsModal();
+  });
+  document.querySelector('[data-add-students]')?.addEventListener('click', () => {
+    const selectedRows = [...document.querySelectorAll('#studentModal tbody tr')].filter((row) => row.querySelector('input[type="checkbox"]:checked'));
+    if (!selectedRows.length) { notify('Pilih satu atau beberapa mahasiswa terlebih dahulu.'); return; }
+    const target = document.querySelector('#rows');
+    const existing = new Set([...document.querySelectorAll('#rows tr td:first-child')].map((cell) => cell.textContent.trim()));
+    let added = 0;
+    selectedRows.forEach((source) => {
+      const nim = source.cells[1]?.textContent.trim();
+      if (!nim || existing.has(nim)) return;
+      const row = document.createElement('tr');
+      row.innerHTML = `<td>${esc(nim)}</td><td>${esc(source.cells[2]?.textContent.trim())}</td><td>${esc(source.cells[3]?.textContent.trim())}</td><td>${esc(source.cells[4]?.textContent.trim())}</td><td><span class="status aktif">Aktif</span></td><td><button type="button" class="btn btn-sm btn-danger" data-delete-row>Hapus dari kelas</button></td>`;
+      target?.append(row);
+      existing.add(nim);
+      added += 1;
+    });
+    updateParticipantCount();
+    refreshStudentChoices();
+    closeModal(document.getElementById('studentModal'));
+    notify(`${added} mahasiswa ditambahkan ke kelas.`);
+  });
 
   // Filter Departemen pada Dosen PJMK
   const filterPjmkDeptSelect = document.getElementById('pjmkFilterDept');
@@ -291,28 +626,38 @@
       const optDept = opt.dataset.dept || '';
       opt.hidden = dept !== 'semua' && optDept !== dept;
     });
-    selectDosenPengampu.value = '';
+    Array.from(selectDosenPengampu.options).forEach((option) => { option.selected = false; });
+  });
+  document.querySelector('[data-open-modal="pengampuModal"]')?.addEventListener('click', () => {
+    if (selectDosenPengampu) Array.from(selectDosenPengampu.options).forEach((option) => { option.selected = false; });
+    if (filterDeptSelect) filterDeptSelect.value = 'semua';
+    if (selectDosenPengampu) Array.from(selectDosenPengampu.options).forEach((option) => { option.hidden = false; });
   });
 
   // Tambah Dosen Pengampu ke daftar
   const btnAddPengampu = document.getElementById('btnAddPengampuSubmit');
   btnAddPengampu?.addEventListener('click', () => {
-    if (!selectDosenPengampu || !selectDosenPengampu.value) {
+    const selectedOptions = [...(selectDosenPengampu?.selectedOptions || [])].filter((option) => option.value && !option.hidden);
+    if (!selectDosenPengampu || !selectedOptions.length) {
       notify('Pilih dosen pengampu terlebih dahulu.');
       return;
     }
-    const selectedText = selectDosenPengampu.options[selectDosenPengampu.selectedIndex].text;
-    const nip = selectDosenPengampu.value;
     const list = document.getElementById('pengampuList');
-    if (list) {
+    let added = 0;
+    selectedOptions.forEach((option) => {
+      const nip = option.value;
+      if (list && [...list.querySelectorAll('.legend-row')].some((item) => item.textContent.includes(nip))) return;
       const item = document.createElement('div');
       item.className = 'legend-row';
       item.style.alignItems = 'center';
-      item.innerHTML = `<span><b>${esc(selectedText)}</b><br><small class="secondary-text">NIP: ${esc(nip)}</small></span><button type="button" class="btn btn-sm btn-danger" data-remove-pengampu>Hapus</button>`;
-      list.appendChild(item);
-    }
-    document.getElementById('pengampuModal')?.classList.remove('open');
-    notify('Dosen pengampu berhasil ditambahkan.');
+      item.innerHTML = `<span><b>${esc(option.textContent)}</b><br><small class="secondary-text">NIP: ${esc(nip)}</small></span><button type="button" class="btn btn-sm btn-danger" data-remove-pengampu>Hapus</button>`;
+      list?.appendChild(item);
+      added += 1;
+    });
+    const count = document.querySelector('[data-pengampu-count]');
+    if (count) count.textContent = `${list?.querySelectorAll('.legend-row').length || 0} dosen`;
+    closeModal(document.getElementById('pengampuModal'));
+    notify(added ? `${added} dosen pengampu berhasil ditambahkan.` : 'Dosen yang dipilih sudah tercatat pada kelas.');
   });
 
   // Hapus Dosen Pengampu dari daftar
@@ -320,8 +665,33 @@
     const btn = event.target.closest('[data-remove-pengampu]');
     if (!btn) return;
     btn.closest('.legend-row')?.remove();
+    const count = document.querySelector('[data-pengampu-count]');
+    if (count) count.textContent = `${document.querySelectorAll('#pengampuList .legend-row').length} dosen`;
     notify('Dosen pengampu berhasil dihapus dari kelas.');
   });
+
+  document.querySelectorAll('[data-import-submit]').forEach((button) => button.addEventListener('click', () => {
+    const result = document.querySelector('#result');
+    const file = document.querySelector('input[data-upload="import"]')?.files?.[0];
+    if (!file || !result || result.hidden) { notify('Unggah berkas yang valid untuk melihat hasil impor.'); return; }
+    const summary = result.querySelector('.status')?.textContent.trim() || 'Hasil validasi tersedia';
+    const details = result.querySelector('table')?.cloneNode(true);
+    if (details) details.classList.add('data-table');
+    showActionDialog({title:'Ringkasan hasil impor', message:`${summary}. Baris valid disimpan; baris gagal atau duplikat dicantumkan pada laporan.`, content:details, tone:'info'});
+  }));
+
+  document.querySelectorAll('[data-confirm-save-scores]').forEach((button) => button.addEventListener('click', () => {
+    showActionDialog({title:'Konfirmasi penyimpanan nilai', message:'Nilai angka dan hasil konversi huruf pada daftar ini akan disimpan. Pastikan semua nilai berada pada rentang 0–100.', confirmLabel:'Konfirmasi & simpan', tone:'info', onConfirm:() => {
+      const scores = [...document.querySelectorAll('[data-score-input]')];
+      const invalid = scores.find((input) => !input.checkValidity());
+      if (invalid) { invalid.reportValidity(); return; }
+      scores.forEach((input) => {
+        const status = input.closest('tr')?.querySelector('.status');
+        if (status) { status.className = 'status aktif'; status.textContent = 'Tersimpan'; }
+      });
+      notify('Nilai tersimpan untuk mahasiswa yang sesuai.');
+    }});
+  }));
 
   // Export Format Switcher (PDF / Excel)
   document.querySelectorAll('[data-export-btn]').forEach((btn) => {
@@ -351,7 +721,7 @@
   }));
   document.addEventListener('click', (event) => {
     const link = event.target.closest('a[href$="login.html"]');
-    if (link) sessionStorage.setItem('next:logged-out', 'yes');
+    if (link && !link.hasAttribute('data-confirm-message')) sessionStorage.setItem('next:logged-out', 'yes');
   });
   document.querySelectorAll('[data-toggle-password]').forEach((button) => button.addEventListener('click', () => { const input = document.getElementById(button.dataset.togglePassword); if (input) input.type = input.type === 'password' ? 'text' : 'password'; }));
 
@@ -370,6 +740,6 @@
     const invalid = scores.find((input) => !input.checkValidity());
     if (invalid) { invalid.reportValidity(); return; }
     notify(button.dataset.save || 'Perubahan berhasil disimpan.');
-  });
+  }));
   document.querySelectorAll('[data-tab-link]').forEach((button) => button.addEventListener('click', () => { document.querySelectorAll('[data-tab-link]').forEach((tab) => tab.classList.remove('active')); button.classList.add('active'); const target = document.querySelector(button.dataset.tabLink); if (target) target.scrollIntoView({behavior:'smooth',block:'nearest'}); }));
 })();
