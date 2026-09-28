@@ -71,13 +71,14 @@ src/
         [kelasId]/
           page.tsx
           dhk/
-            page.tsx       # Print preview DHK (A4/F4)
-          dhu/
-            page.tsx       # Print preview DHU (A4/F4)
+            page.tsx       # Print preview & export DHK (PDF/Excel)
+          dhun/
+            page.tsx       # Print preview & export DHUN (PDF/Excel)
           nilai/
-            page.tsx       # Input & Cetak Rekap Nilai
+            page.tsx       # Input & Cetak Rekap Nilai Terisi
       arsip/
         page.tsx
+        rekap/
         verifikasi/
       pengaturan/
     api/                   # Route handlers (jika diperlukan untuk webhook/stream)
@@ -86,7 +87,7 @@ src/
     forms/                 # Form components terisolasi (RHF + Zod)
     tables/                # Komponen data table TanStack Table
     layouts/               # Header, Sidebar, Breadcrumb
-    print/                 # Template cetak A4/F4 (DHK, DHU, Nilai)
+    print/                 # Template cetak & ekspor (DHK, DHUN, Nilai)
   lib/
     db/
       index.ts             # Inisialisasi koneksi Drizzle ORM (postgres-js)

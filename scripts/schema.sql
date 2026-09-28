@@ -6,13 +6,12 @@
 -- 1. ENUM TYPES
 CREATE TYPE user_role AS ENUM ('admin', 'dosen');
 CREATE TYPE jenjang_prodi AS ENUM ('PPDGS', 'S2', 'S3');
-CREATE TYPE semester_tipe AS ENUM ('Ganjil', 'Genap');
+CREATE TYPE semester_tipe AS ENUM ('Ganjil', 'Genap', 'Antara');
 CREATE TYPE status_mahasiswa AS ENUM ('aktif', 'cuti', 'lulus', 'mengundurkan_diri');
-CREATE TYPE status_kepegawaian_dosen AS ENUM ('PNS', 'non_PNS', 'kontrak');
 CREATE TYPE status_kelas AS ENUM ('draft', 'aktif', 'selesai');
-CREATE TYPE peran_dosen_kelas AS ENUM ('pjmk', 'pengampu', 'penguji');
-CREATE TYPE jenis_dokumen_arsip AS ENUM ('dhk', 'dhu', 'nilai');
-CREATE TYPE status_dokumen AS ENUM ('pending', 'uploaded', 'verified', 'rejected');
+CREATE TYPE peran_dosen_kelas AS ENUM ('pjmk', 'pengampu');
+CREATE TYPE jenis_dokumen_arsip AS ENUM ('dhk', 'dhun');
+CREATE TYPE status_dokumen AS ENUM ('menunggu', 'sudah_unggah');
 
 -- 2. TABLES
 
@@ -39,7 +38,7 @@ CREATE TABLE IF NOT EXISTS program_studi (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 2.3. tahun_ajaran
+-- 2.3. tahun_ajaran (Mendukung multi-semester aktif)
 CREATE TABLE IF NOT EXISTS tahun_ajaran (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tahun_mulai INT NOT NULL,
@@ -50,12 +49,11 @@ CREATE TABLE IF NOT EXISTS tahun_ajaran (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 2.4. mata_kuliah
+-- 2.4. mata_kuliah (SKS dihapus)
 CREATE TABLE IF NOT EXISTS mata_kuliah (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     kode VARCHAR(50) UNIQUE NOT NULL,
     nama VARCHAR(255) NOT NULL,
-    sks INT NOT NULL CHECK (sks >= 1 AND sks <= 12),
     program_studi_id UUID REFERENCES program_studi(id) ON DELETE RESTRICT,
     deskripsi TEXT,
     is_active BOOLEAN DEFAULT TRUE,
@@ -77,15 +75,12 @@ CREATE TABLE IF NOT EXISTS mahasiswa (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 2.6. dosen
+-- 2.6. dosen (NIP, Nama, Departemen)
 CREATE TABLE IF NOT EXISTS dosen (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    nidn_nip VARCHAR(100) UNIQUE NOT NULL,
+    nip VARCHAR(100) UNIQUE NOT NULL,
     nama VARCHAR(255) NOT NULL,
-    gelar_depan VARCHAR(50),
-    gelar_belakang VARCHAR(50),
-    status_kepegawaian status_kepegawaian_dosen DEFAULT 'PNS',
-    bidang_keahlian VARCHAR(255),
+    departemen VARCHAR(255) NOT NULL,
     email VARCHAR(255),
     no_telepon VARCHAR(50),
     user_id UUID REFERENCES profiles(id) ON DELETE SET NULL,
@@ -94,19 +89,19 @@ CREATE TABLE IF NOT EXISTS dosen (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 2.7. kelas
+-- 2.7. kelas (Tahun Angkatan)
 CREATE TABLE IF NOT EXISTS kelas (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     mata_kuliah_id UUID REFERENCES mata_kuliah(id) ON DELETE CASCADE NOT NULL,
     tahun_ajaran_id UUID REFERENCES tahun_ajaran(id) ON DELETE CASCADE NOT NULL,
     program_studi_id UUID REFERENCES program_studi(id) ON DELETE CASCADE NOT NULL,
-    nama_kelas VARCHAR(50) NOT NULL,
+    tahun_angkatan INT NOT NULL,
+    nama_kelas VARCHAR(50),
     kapasitas INT NOT NULL DEFAULT 30,
     status status_kelas DEFAULT 'draft',
     catatan TEXT,
     created_at TIMESTAMPTZ DEFAULT NOW(),
-    updated_at TIMESTAMPTZ DEFAULT NOW(),
-    UNIQUE(mata_kuliah_id, tahun_ajaran_id, nama_kelas)
+    updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- 2.8. kelas_mahasiswa
@@ -118,7 +113,7 @@ CREATE TABLE IF NOT EXISTS kelas_mahasiswa (
     UNIQUE(kelas_id, mahasiswa_id)
 );
 
--- 2.9. kelas_dosen
+-- 2.9. kelas_dosen (PJMK dan Pengampu; Pengampu = Penguji)
 CREATE TABLE IF NOT EXISTS kelas_dosen (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     kelas_id UUID REFERENCES kelas(id) ON DELETE CASCADE NOT NULL,
@@ -142,27 +137,26 @@ CREATE TABLE IF NOT EXISTS nilai (
     UNIQUE(kelas_id, mahasiswa_id)
 );
 
--- 2.11. arsip_dokumen
+-- 2.11. arsip_dokumen (DHK dan DHUN, status: menunggu, sudah_unggah)
 CREATE TABLE IF NOT EXISTS arsip_dokumen (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     kelas_id UUID REFERENCES kelas(id) ON DELETE CASCADE NOT NULL,
     jenis_dokumen jenis_dokumen_arsip NOT NULL,
-    file_url TEXT NOT NULL,
-    file_name VARCHAR(255) NOT NULL,
-    file_size INT CHECK (file_size <= 5242880) NOT NULL,
-    file_type VARCHAR(100) NOT NULL,
-    status status_dokumen DEFAULT 'pending',
+    file_url TEXT,
+    file_name VARCHAR(255),
+    file_size INT CHECK (file_size <= 5242880),
+    file_type VARCHAR(100),
+    status status_dokumen DEFAULT 'menunggu',
     uploaded_by UUID REFERENCES profiles(id) ON DELETE SET NULL,
-    verified_by UUID REFERENCES profiles(id) ON DELETE SET NULL,
-    verified_at TIMESTAMPTZ,
-    catatan_verifikasi TEXT,
+    catatan TEXT,
     created_at TIMESTAMPTZ DEFAULT NOW(),
-    updated_at TIMESTAMPTZ DEFAULT NOW()
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    UNIQUE(kelas_id, jenis_dokumen)
 );
 
 -- 3. INDEXES
 CREATE INDEX IF NOT EXISTS idx_mahasiswa_nim ON mahasiswa(nim);
-CREATE INDEX IF NOT EXISTS idx_dosen_nidn_nip ON dosen(nidn_nip);
+CREATE INDEX IF NOT EXISTS idx_dosen_nip ON dosen(nip);
 CREATE INDEX IF NOT EXISTS idx_mata_kuliah_kode ON mata_kuliah(kode);
 CREATE INDEX IF NOT EXISTS idx_kelas_ta_mk ON kelas(tahun_ajaran_id, mata_kuliah_id);
 CREATE INDEX IF NOT EXISTS idx_kelas_dosen_kelas_id ON kelas_dosen(kelas_id);
@@ -188,15 +182,6 @@ CREATE TRIGGER update_profiles_updated_at BEFORE UPDATE ON profiles FOR EACH ROW
 
 DROP TRIGGER IF EXISTS update_prodi_updated_at ON program_studi;
 CREATE TRIGGER update_prodi_updated_at BEFORE UPDATE ON program_studi FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
-
-DROP TRIGGER IF EXISTS update_ta_updated_at ON tahun_ajaran;
-CREATE TRIGGER update_ta_updated_at BEFORE UPDATE ON tahun_ajaran FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
-
-DROP TRIGGER IF EXISTS update_mk_updated_at ON mata_kuliah;
-CREATE TRIGGER update_mk_updated_at BEFORE UPDATE ON mata_kuliah FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
-
-DROP TRIGGER IF EXISTS update_mahasiswa_updated_at ON mahasiswa;
-CREATE TRIGGER update_mahasiswa_updated_at BEFORE UPDATE ON mahasiswa FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 DROP TRIGGER IF EXISTS update_dosen_updated_at ON dosen;
 CREATE TRIGGER update_dosen_updated_at BEFORE UPDATE ON dosen FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
@@ -235,23 +220,9 @@ CREATE TRIGGER trg_calc_nilai_huruf
 BEFORE INSERT OR UPDATE OF nilai_angka ON nilai
 FOR EACH ROW EXECUTE FUNCTION fn_calculate_nilai_huruf();
 
--- 4.3 Enforce single active tahun ajaran (BR-003)
-CREATE OR REPLACE FUNCTION fn_enforce_single_active_ta()
-RETURNS TRIGGER AS $$
-BEGIN
-    IF NEW.is_active = TRUE THEN
-        UPDATE tahun_ajaran SET is_active = FALSE WHERE id <> NEW.id AND is_active = TRUE;
-    END IF;
-    RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
-
-DROP TRIGGER IF EXISTS trg_single_active_ta ON tahun_ajaran;
-CREATE TRIGGER trg_single_active_ta
-BEFORE INSERT OR UPDATE OF is_active ON tahun_ajaran
-FOR EACH ROW
-WHEN (NEW.is_active = TRUE)
-EXECUTE FUNCTION fn_enforce_single_active_ta();
+-- 4.3 Multi-Semester Aktif
+-- Catatan: Sistem mengizinkan lebih dari satu semester aktif secara bersamaan.
+-- Trigger pembatasan single-active dihapus agar mendukung semester reguler & transisi.
 
 -- 5. ROW LEVEL SECURITY (RLS)
 ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;

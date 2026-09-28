@@ -80,10 +80,10 @@ Setiap kriteria menyatakan kondisi, tindakan, dan hasil yang diharapkan. Pengece
 - **KETIKA** Administrator mengaktifkannya
 - **MAKA** semester tersebut menjadi aktif<br>**DAN** semester tersedia untuk pembuatan kelas
 
-#### AC-MD-002.03: Menonaktifkan semester sebelumnya
-- **DIBERIKAN** satu semester sudah aktif
+#### AC-MD-002.03: Mendukung lebih dari satu semester aktif
+- **DIBERIKAN** satu semester sudah berstatus aktif
 - **KETIKA** Administrator mengaktifkan semester lain
-- **MAKA** semester baru menjadi aktif<br>**DAN** semester aktif sebelumnya menjadi nonaktif<br>**DAN** hanya ada satu semester aktif
+- **MAKA** semester yang baru dipilih menjadi aktif<br>**DAN** semester yang sebelumnya aktif tetap dapat dipertahankan aktif (mendukung multi-semester aktif secara simultan)
 
 #### AC-MD-002.04: Mencegah penghapusan semester yang memiliki kelas
 - **DIBERIKAN** semester masih memiliki kelas
@@ -92,13 +92,13 @@ Setiap kriteria menyatakan kondisi, tindakan, dan hasil yang diharapkan. Pengece
 
 ## US-MD-003: Mata Kuliah
 
-#### AC-MD-003.01: Membuat mata kuliah
-- **DIBERIKAN** Administrator mengisi kode unik, nama, SKS, dan program studi yang valid
+#### AC-MD-003.01: Membuat mata kuliah (Tanpa SKS)
+- **DIBERIKAN** Administrator mengisi kode unik, nama, dan program studi yang valid (kolom SKS telah ditiadakan)
 - **KETIKA** Administrator menyimpan data
 - **MAKA** mata kuliah muncul pada daftar<br>**DAN** mata kuliah tersedia saat pembuatan kelas
 
 #### AC-MD-003.02: Menolak kode atau relasi yang tidak valid
-- **DIBERIKAN** kode mata kuliah sudah digunakan atau nilai SKS/program studi tidak valid
+- **DIBERIKAN** kode mata kuliah sudah digunakan atau program studi tidak valid
 - **KETIKA** Administrator menyimpan data
 - **MAKA** sistem menolak penyimpanan<br>**DAN** menunjukkan penyebabnya
 
@@ -124,10 +124,10 @@ Setiap kriteria menyatakan kondisi, tindakan, dan hasil yang diharapkan. Pengece
 - **KETIKA** Administrator menambah atau mengubah data mahasiswa
 - **MAKA** sistem menolak penyimpanan<br>**DAN** menjelaskan bahwa NIM harus unik
 
-#### AC-MD-004.03: Memperbarui data mahasiswa
-- **DIBERIKAN** data mahasiswa telah tersimpan
-- **KETIKA** Administrator mengubah dan menyimpan datanya
-- **MAKA** rincian mahasiswa menampilkan nilai terbaru
+#### AC-MD-004.03: Memperbarui dan menghapus data mahasiswa (Aksi Ubah & Hapus)
+- **DIBERIKAN** data mahasiswa telah tersimpan pada tabel
+- **KETIKA** Administrator mengelola data mahasiswa
+- **MAKA** kolom aksi pada tabel hanya menampilkan tombol Ubah dan Hapus<br>**DAN** tombol Ubah membuka form perbaikan data serta tombol Hapus menghapus data mahasiswa
 
 #### AC-MD-004.04: Mencegah penghapusan mahasiswa yang tercatat pada kelas
 - **DIBERIKAN** mahasiswa sudah terdaftar pada kelas
@@ -163,20 +163,20 @@ Setiap kriteria menyatakan kondisi, tindakan, dan hasil yang diharapkan. Pengece
 
 ## US-MD-006: Data Dosen Manual
 
-#### AC-MD-006.01: Menambahkan dosen
-- **DIBERIKAN** Administrator mengisi NIDN/NIP, nama, gelar, status kepegawaian, dan keahlian
+#### AC-MD-006.01: Menambahkan data dosen (NIP, Nama, Departemen)
+- **DIBERIKAN** Administrator mengisi data dosen yang disederhanakan: NIP, nama lengkap, dan departemen (status kepegawaian & keahlian dihapus)
 - **KETIKA** Administrator menyimpan data
-- **MAKA** dosen tersimpan<br>**DAN** tersedia pada daftar serta pilihan penugasan
+- **MAKA** dosen tersimpan dengan status aktif<br>**DAN** tersedia pada daftar serta pilihan penugasan
 
-#### AC-MD-006.02: Mencegah NIDN/NIP ganda
-- **DIBERIKAN** NIDN/NIP sudah digunakan dosen lain
+#### AC-MD-006.02: Mencegah NIP ganda
+- **DIBERIKAN** NIP sudah digunakan dosen lain
 - **KETIKA** Administrator menambah atau mengubah data dosen
-- **MAKA** sistem menolak penyimpanan<br>**DAN** menjelaskan bahwa identitas harus unik
+- **MAKA** sistem menolak penyimpanan<br>**DAN** menjelaskan bahwa NIP harus unik
 
-#### AC-MD-006.03: Memperbarui data dosen
-- **DIBERIKAN** data dosen telah tersimpan
-- **KETIKA** Administrator mengubah dan menyimpan datanya
-- **MAKA** rincian dosen menampilkan nilai terbaru
+#### AC-MD-006.03: Memperbarui data dosen melalui pop-up (Aksi Ubah & Hapus)
+- **DIBERIKAN** data dosen telah tersimpan pada tabel
+- **KETIKA** Administrator memilih tombol Ubah pada kolom aksi (yang hanya berisi Ubah dan Hapus)
+- **MAKA** sistem menampilkan pop-up modal ubah data meliputi NIP, Nama, Departemen, dan Status dosen (Aktif/Tidak Aktif)<br>**DAN** perubahan tersimpan dengan benar ke database
 
 #### AC-MD-006.04: Mencegah penghapusan dosen yang ditugaskan
 - **DIBERIKAN** dosen sudah ditugaskan pada kelas
@@ -188,29 +188,29 @@ Setiap kriteria menyatakan kondisi, tindakan, dan hasil yang diharapkan. Pengece
 #### AC-MD-007.01: Mengunduh templat dosen
 - **DIBERIKAN** Administrator meminta templat impor dosen
 - **KETIKA** sistem menyiapkan templat
-- **MAKA** berkas memuat kolom data dosen termasuk gelar dan status kepegawaian
+- **MAKA** berkas memuat struktur kolom ringkas `nip,nama,departemen`
 
 #### AC-MD-007.02: Mengimpor data dosen yang valid
 - **DIBERIKAN** berkas lembar kerja atau CSV berisi baris dosen valid
 - **KETIKA** Administrator mengunggah berkas
 - **MAKA** sistem menyimpan baris valid<br>**DAN** menampilkan ringkasan hasil impor
 
-#### AC-MD-007.03: Melewati NIDN/NIP duplikat
-- **DIBERIKAN** NIDN/NIP sudah ada di pangkalan data atau berulang di dalam berkas
+#### AC-MD-007.03: Melewati NIP duplikat
+- **DIBERIKAN** NIP sudah ada di pangkalan data atau berulang di dalam berkas
 - **KETIKA** sistem memproses impor
 - **MAKA** sistem melewati baris duplikat<br>**DAN** laporan mencantumkan nomor baris serta alasannya
 
 #### AC-MD-007.04: Menolak berkas dosen yang tidak valid
-- **DIBERIKAN** format tidak didukung, berkas rusak, atau kolom wajib hilang
+- **DIBERIKAN** format tidak didukung, berkas rusak, atau kolom wajib (`nip,nama,departemen`) hilang
 - **KETIKA** Administrator mengunggah berkas
 - **MAKA** sistem menolak impor<br>**DAN** menampilkan pesan yang jelas
 
 ## US-KL-001: Pembuatan Kelas
 
-#### AC-KL-001.01: Membuat kelas pada semester aktif
+#### AC-KL-001.01: Membuat kelas dengan tahun angkatan
 - **DIBERIKAN** semester aktif, program studi, dan mata kuliah terkait tersedia
-- **KETIKA** Administrator mengisi data wajib dan menyimpan kelas
-- **MAKA** kelas tersimpan dengan mata kuliah, program studi, dan semester yang dipilih
+- **KETIKA** Administrator memasukkan Tahun Angkatan rombel (menggantikan nama kelas bebas) dan menyimpan kelas
+- **MAKA** kelas tersimpan dengan tahun angkatan, mata kuliah, program studi, dan semester yang dipilih
 
 #### AC-KL-001.02: Menolak kelas tanpa data wajib
 - **DIBERIKAN** belum ada semester aktif atau data wajib kelas belum lengkap
@@ -224,9 +224,9 @@ Setiap kriteria menyatakan kondisi, tindakan, dan hasil yang diharapkan. Pengece
 
 ## US-KL-002: Pendaftaran Peserta Kelas
 
-#### AC-KL-002.01: Mendaftarkan beberapa mahasiswa
-- **DIBERIKAN** Administrator membuka rincian kelas dan daftar mahasiswa tersedia
-- **KETIKA** Administrator mencari, memilih beberapa mahasiswa, lalu menyimpan
+#### AC-KL-002.01: Mendaftarkan mahasiswa dengan filter prodi dan tahun angkatan
+- **DIBERIKAN** Administrator membuka modal Tambah Peserta pada rincian kelas
+- **KETIKA** Administrator memfilter mahasiswa berdasarkan Program Studi dan Tahun Angkatan, memilih mahasiswa, lalu menyimpan
 - **MAKA** mahasiswa terpilih tercatat sebagai peserta kelas
 
 #### AC-KL-002.02: Mencegah peserta ganda
@@ -251,25 +251,25 @@ Setiap kriteria menyatakan kondisi, tindakan, dan hasil yang diharapkan. Pengece
 - **KETIKA** penugasan disimpan
 - **MAKA** dosen tampil sebagai PJMK pada rincian dan ringkasan kelas
 
-#### AC-KL-003.02: Menetapkan beberapa pengampu atau penguji
-- **DIBERIKAN** Administrator memilih beberapa dosen untuk peran pengampu atau penguji
-- **KETIKA** penugasan disimpan
-- **MAKA** semua dosen tampil pada peran masing-masing
+#### AC-KL-003.02: Menetapkan dosen pengampu dengan filter departemen
+- **DIBERIKAN** Administrator membuka pop-up Tambah Dosen Pengampu
+- **KETIKA** Administrator menggunakan filter departemen, memilih dosen, dan menyimpannya
+- **MAKA** semua dosen pengampu terpilih ditampilkan pada daftar penugasan kelas bersama Dosen PJMK
 
-#### AC-KL-003.03: Mencegah PJMK ganda
-- **DIBERIKAN** lebih dari satu dosen dipilih sebagai PJMK kelas yang sama
-- **KETIKA** Administrator menyimpan penugasan
-- **MAKA** sistem menolak perubahan<br>**DAN** menjelaskan batas maksimal satu PJMK
+#### AC-KL-003.03: Menghapus dosen pengampu dari penugasan
+- **DIBERIKAN** dosen pengampu terdaftar pada penugasan kelas
+- **KETIKA** Administrator menekan tombol Delete / Hapus pada baris pengampu
+- **MAKA** dosen pengampu dihapus dari penugasan kelas dan daftar langsung diperbarui
 
-#### AC-KL-003.04: Mencegah penugasan dosen ganda
-- **DIBERIKAN** dosen dengan peran yang sama sudah tercatat pada kelas
-- **KETIKA** Administrator menambahkannya kembali
-- **MAKA** sistem mencegah penugasan ganda
+#### AC-KL-003.04: Dosen penguji ditiadakan (Pengampu = Penguji)
+- **DIBERIKAN** penugasan tim pengajar kelas
+- **KETIKA** Administrator meninjau penugasan atau dokumen ujian/nilai
+- **MAKA** bagian daftar dosen penguji ditiadakan karena dosen pengampu otomatis bertindak sebagai dosen penguji
 
 #### AC-KL-003.05: Memperbarui dokumen setelah penugasan berubah
 - **DIBERIKAN** penugasan dosen pada kelas telah diubah dan disimpan
 - **KETIKA** Administrator melihat ringkasan atau mengekspor dokumen
-- **MAKA** sistem menggunakan penugasan terbaru
+- **MAKA** sistem menggunakan susunan Dosen PJMK dan seluruh Dosen Pengampu terbaru
 
 ## US-KL-004: Dasbor Kelas
 
@@ -295,15 +295,15 @@ Setiap kriteria menyatakan kondisi, tindakan, dan hasil yang diharapkan. Pengece
 
 ## US-OP-001: Ekspor Daftar Hadir Kuliah
 
-#### AC-OP-001.01: Mengekspor daftar hadir kuliah
+#### AC-OP-001.01: Mengekspor daftar hadir kuliah (PDF & Excel)
 - **DIBERIKAN** kelas memiliki peserta
-- **KETIKA** Administrator memilih ekspor Daftar Hadir Kuliah
-- **MAKA** sistem menghasilkan berkas PDF dan/atau lembar kerja<br>**DAN** berkas siap dicetak dalam ukuran A4 atau F4
+- **KETIKA** Administrator memilih ekspor Daftar Hadir Kuliah dengan format PDF atau Excel (.xlsx) (tanpa dropdown ukuran kertas)
+- **MAKA** sistem menghasilkan berkas sesuai format pilihan yang siap cetak dan terstandarisasi
 
-#### AC-OP-001.02: Memuat pertemuan dan ruang tanda tangan
+#### AC-OP-001.02: Memuat 16 pertemuan dan ruang tanda tangan
 - **DIBERIKAN** berkas Daftar Hadir Kuliah berhasil dibuat
 - **KETIKA** Administrator membuka dan memeriksa berkas
-- **MAKA** berkas memuat identitas kelas, daftar peserta, pertemuan 1 sampai 16, serta ruang tanda tangan mahasiswa dan dosen pengampu
+- **MAKA** berkas memuat identitas kelas, daftar peserta, pertemuan 1 sampai 16, rekapitulasi kehadiran, serta ruang tanda tangan Dosen PJMK
 
 #### AC-OP-001.03: Memperbarui hasil ekspor
 - **DIBERIKAN** data kelas atau peserta berubah dan tersimpan
@@ -315,26 +315,26 @@ Setiap kriteria menyatakan kondisi, tindakan, dan hasil yang diharapkan. Pengece
 - **KETIKA** Administrator meminta ekspor daftar hadir
 - **MAKA** sistem memberi tahu bahwa daftar peserta kosong<br>**DAN** tidak menghasilkan dokumen presensi yang menyesatkan
 
-## US-OP-002: Ekspor Daftar Hadir Ujian
+## US-OP-002: Ekspor Daftar Hadir Ujian dan Nilai (DHUN)
 
-#### AC-OP-002.01: Mengekspor daftar hadir ujian
+#### AC-OP-002.01: Mengekspor daftar hadir ujian dan nilai (PDF & Excel)
 - **DIBERIKAN** kelas memiliki peserta
-- **KETIKA** Administrator memilih ekspor Daftar Hadir Ujian
-- **MAKA** sistem menghasilkan dokumen siap cetak ukuran A4 atau F4
+- **KETIKA** Administrator memilih ekspor Daftar Hadir Ujian dan Nilai dengan pilihan format PDF atau Excel (.xlsx) (tanpa dropdown ukuran kertas)
+- **MAKA** sistem menghasilkan dokumen resmi terpadu yang memuat presensi ujian dan rekap nilai
 
-#### AC-OP-002.02: Memuat kolom presensi dan tanda tangan
-- **DIBERIKAN** berkas Daftar Hadir Ujian berhasil dibuat
-- **KETIKA** Administrator membuka dan memeriksa berkas
-- **MAKA** berkas memuat identitas kelas, daftar mahasiswa, kolom presensi ujian, dan ruang tanda tangan yang diperlukan
+#### AC-OP-002.02: Memuat kolom presensi ujian dan nilai mahasiswa
+- **DIBERIKAN** berkas DHUN berhasil dibuat
+- **KETIKA** Administrator memeriksa berkas
+- **MAKA** berkas memuat identitas kelas, daftar mahasiswa, kolom tanda tangan ujian, nilai angka, nilai huruf, berita acara ujian, serta tanda tangan Dosen PJMK dan Dosen Pengampu
 
 #### AC-OP-002.03: Memperbarui daftar peserta pada hasil ekspor
 - **DIBERIKAN** daftar peserta berubah dan perubahan tersimpan
-- **KETIKA** Administrator mengekspor ulang Daftar Hadir Ujian
-- **MAKA** dokumen mengikuti daftar peserta terbaru
+- **KETIKA** Administrator mengekspor ulang DHUN
+- **MAKA** dokumen mengikuti daftar peserta dan nilai terbaru
 
 #### AC-OP-002.04: Menangani kelas tanpa peserta
 - **DIBERIKAN** kelas belum memiliki peserta
-- **KETIKA** Administrator meminta ekspor Daftar Hadir Ujian
+- **KETIKA** Administrator meminta ekspor DHUN
 - **MAKA** sistem memberi tahu bahwa daftar peserta kosong
 
 ## US-OP-003: Pencatatan dan Konversi Nilai
@@ -364,34 +364,24 @@ Setiap kriteria menyatakan kondisi, tindakan, dan hasil yang diharapkan. Pengece
 - **KETIKA** Administrator membuka kembali kelas
 - **MAKA** nilai tampil untuk mahasiswa yang benar
 
-## US-OP-004: Ekspor Formulir Nilai
+## US-OP-004: Ekspor Formulir Nilai Terisi
 
-#### AC-OP-004.01: Mengekspor formulir kosong
-- **DIBERIKAN** Administrator memilih formulir nilai kosong
-- **KETIKA** ekspor dilakukan
-- **MAKA** dokumen memuat identitas kelas, daftar peserta, ruang nilai, dan ruang tanda tangan
-
-#### AC-OP-004.02: Mengekspor formulir terisi
+#### AC-OP-004.01: Mengekspor formulir nilai terisi (PDF & Excel)
 - **DIBERIKAN** nilai mahasiswa telah tersimpan
-- **KETIKA** Administrator memilih formulir nilai terisi dan mengekspornya
-- **MAKA** dokumen menampilkan nilai sesuai kelas dan mahasiswa
+- **KETIKA** Administrator memilih ekspor Formulir Nilai dalam format PDF atau Excel (.xlsx) (tanpa opsi formulir kosong, tanpa dokumen gabungan, dan tanpa dropdown ukuran kertas)
+- **MAKA** dokumen menampilkan identitas kelas, daftar mahasiswa, nilai angka, dan nilai huruf terisi
 
-#### AC-OP-004.03: Menggabungkan formulir nilai dengan daftar hadir ujian
-- **DIBERIKAN** Administrator memilih pilihan penggabungan
-- **KETIKA** ekspor dilakukan
-- **MAKA** satu berkas memuat Formulir Nilai dan Daftar Hadir Ujian dari kelas yang sama
+#### AC-OP-004.02: Memperbarui hasil ekspor formulir nilai
+- **DIBERIKAN** nilai mahasiswa diperbarui di sistem
+- **KETIKA** Administrator mengekspor ulang Formulir Nilai
+- **MAKA** berkas cetak/ekspor menampilkan nilai terbaru secara konsisten
 
-#### AC-OP-004.04: Menyiapkan dokumen siap cetak
-- **DIBERIKAN** dokumen nilai akan dicetak
-- **KETIKA** Administrator membuka hasil ekspor
-- **MAKA** dokumen menyediakan ruang tanda tangan dosen terkait dan ukuran A4 atau F4
-
-## US-AR-001: Pengarsipan Daftar Hadir Kuliah
+## US-AR-001: Pengarsipan Daftar Hadir Kuliah (DHK)
 
 #### AC-AR-001.01: Menyimpan pindai Daftar Hadir Kuliah
-- **DIBERIKAN** Administrator memilih kelas dan jenis arsip Daftar Hadir Kuliah
+- **DIBERIKAN** Administrator memilih kelas dan dokumen DHK
 - **KETIKA** Administrator mengunggah berkas PDF/JPG/JPEG/PNG maksimal 5 MB
-- **MAKA** berkas tersimpan pada kelas dan jenis arsip yang dipilih<br>**DAN** status menjadi Diunggah
+- **MAKA** berkas tersimpan pada kelas<br>**DAN** status menjadi Sudah Unggah
 
 #### AC-AR-001.02: Menolak berkas dengan ukuran atau jenis yang salah
 - **DIBERIKAN** berkas melebihi 5 MB atau jenisnya tidak diizinkan
@@ -401,110 +391,80 @@ Setiap kriteria menyatakan kondisi, tindakan, dan hasil yang diharapkan. Pengece
 #### AC-AR-001.03: Menangani kegagalan unggah
 - **DIBERIKAN** penyimpanan berkas gagal
 - **KETIKA** proses unggah berakhir
-- **MAKA** status tidak berubah menjadi Diunggah<br>**DAN** pesan kegagalan ditampilkan
+- **MAKA** status tetap Menunggu<br>**DAN** pesan kegagalan ditampilkan
 
-#### AC-AR-001.04: Memeriksa ulang berkas pengganti
-- **DIBERIKAN** arsip Terverifikasi diganti dengan hasil pindai baru
-- **KETIKA** berkas baru berhasil diunggah
-- **MAKA** status menjadi Diunggah<br>**DAN** berkas baru memerlukan pemeriksaan ulang
+## US-AR-002: Pengarsipan Daftar Hadir Ujian dan Nilai (DHUN)
 
-## US-AR-002: Pengarsipan Daftar Hadir Ujian dan Nilai
-
-#### AC-AR-002.01: Menyimpan pindai Daftar Hadir Ujian atau Nilai
-- **DIBERIKAN** Administrator memilih kelas dan jenis arsip Daftar Hadir Ujian atau Nilai
+#### AC-AR-002.01: Menyimpan pindai DHUN
+- **DIBERIKAN** Administrator memilih kelas dan dokumen DHUN
 - **KETIKA** Administrator mengunggah berkas PDF/JPG/JPEG/PNG maksimal 5 MB
-- **MAKA** berkas tersimpan pada kelas dan jenis arsip yang benar<br>**DAN** status menjadi Diunggah
+- **MAKA** berkas tersimpan pada kelas<br>**DAN** status menjadi Sudah Unggah
 
 #### AC-AR-002.02: Menolak berkas yang tidak sesuai
 - **DIBERIKAN** ukuran berkas melebihi 5 MB atau jenisnya tidak didukung
 - **KETIKA** Administrator mengunggah berkas
 - **MAKA** sistem menolak berkas<br>**DAN** menampilkan batas yang berlaku
 
-#### AC-AR-002.03: Memisahkan status setiap jenis arsip
-- **DIBERIKAN** Daftar Hadir Ujian dan Nilai diunggah untuk kelas yang sama
-- **KETIKA** kedua unggahan berhasil
-- **MAKA** setiap jenis arsip memiliki status dan catatan tersendiri
-
-#### AC-AR-002.04: Memeriksa ulang berkas pengganti
-- **DIBERIKAN** arsip Terverifikasi atau Ditolak akan diganti
-- **KETIKA** berkas baru berhasil diunggah
-- **MAKA** status berkas baru menjadi Diunggah<br>**DAN** berkas baru belum dianggap terverifikasi
+#### AC-AR-002.03: Memisahkan dokumen DHK dan DHUN
+- **DIBERIKAN** dokumen yang diarsipkan hanya terdiri dari 2 jenis: DHK dan DHUN
+- **KETIKA** unggahan dilakukan
+- **MAKA** status unggah DHK dan DHUN dikelola secara independen pada setiap kelas
 
 ## US-AR-003: Pelacakan Status Arsip
 
-#### AC-AR-003.01: Menampilkan status sebelum unggah
-- **DIBERIKAN** belum ada berkas untuk suatu jenis arsip
-- **KETIKA** Administrator melihat rincian kelas
-- **MAKA** status jenis arsip tersebut adalah Menunggu
-
-#### AC-AR-003.02: Menandai berkas yang menunggu pemeriksaan
-- **DIBERIKAN** berkas berhasil diunggah
+#### AC-AR-003.01: Menampilkan status sebelum unggah (Menunggu)
+- **DIBERIKAN** belum ada berkas diunggah untuk DHK atau DHUN
 - **KETIKA** Administrator melihat status arsip
-- **MAKA** statusnya adalah Diunggah sampai keputusan pemeriksaan diberikan
+- **MAKA** status dokumen adalah Menunggu
 
-#### AC-AR-003.03: Mencatat hasil pemeriksaan
-- **DIBERIKAN** Administrator menerima atau menolak berkas
-- **KETIKA** keputusan disimpan
-- **MAKA** status berubah menjadi Terverifikasi atau Ditolak
+#### AC-AR-003.02: Menampilkan status setelah unggah (Sudah Unggah)
+- **DIBERIKAN** berkas DHK atau DHUN berhasil diunggah
+- **KETIKA** Administrator melihat status arsip
+- **MAKA** status dokumen berubah menjadi Sudah Unggah (status dokumen hanya 2: Sudah Unggah dan Menunggu)
 
-#### AC-AR-003.04: Memisahkan status setiap jenis arsip
-- **DIBERIKAN** satu kelas memiliki beberapa jenis arsip
-- **KETIKA** Administrator melihat status kelas
-- **MAKA** status Daftar Hadir Kuliah, Daftar Hadir Ujian, dan Nilai dapat dibedakan
+## US-AR-004: Pengelolaan dan Edit Arsip Digital
 
-## US-AR-004: Pemeriksaan Arsip
+#### AC-AR-004.01: Tombol aksi Edit dan pembukaan modal
+- **DIBERIKAN** data arsip pada tabel
+- **KETIKA** Administrator menekan tombol Edit pada kolom aksi
+- **MAKA** sistem menampilkan modal pop-up Edit Berkas Arsip dengan 3 fitur: Preview Dokumen, Upload Ulang Dokumen, dan Delete Dokumen
 
-#### AC-AR-004.01: Membuka pratinjau arsip
-- **DIBERIKAN** arsip berstatus Diunggah
-- **KETIKA** Administrator membuka arsip
-- **MAKA** sistem menampilkan pratinjau<br>**DAN** menampilkan identitas kelas serta jenis dokumen
+#### AC-AR-004.02: Pratinjau dokumen arsip
+- **DIBERIKAN** berkas arsip telah diunggah
+- **KETIKA** Administrator memilih tombol Pratinjau di dalam pop-up Edit
+- **MAKA** sistem menampilkan pratinjau dokumen (PDF/gambar) secara jelas
 
-#### AC-AR-004.02: Menerima arsip yang lengkap
-- **DIBERIKAN** pratinjau dapat dibaca dan dokumen dinyatakan lengkap
-- **KETIKA** Administrator memilih tindakan Verifikasi
-- **MAKA** status menjadi Terverifikasi<br>**DAN** waktu pemeriksaan tercatat
+#### AC-AR-004.03: Unggah ulang dokumen arsip
+- **DIBERIKAN** Administrator memilih tombol Unggah Ulang pada pop-up Edit dan memilih berkas fisik baru
+- **KETIKA** berkas baru diunggah
+- **MAKA** berkas lama digantikan oleh berkas baru<br>**DAN** status dokumen tetap Sudah Unggah
 
-#### AC-AR-004.03: Menolak arsip dengan alasan
-- **DIBERIKAN** dokumen buram, salah, atau tidak lengkap
-- **KETIKA** Administrator menolak arsip dengan mengisi alasan
-- **MAKA** status menjadi Ditolak<br>**DAN** alasan tersimpan pada arsip
-
-#### AC-AR-004.04: Mewajibkan alasan penolakan
-- **DIBERIKAN** Administrator memilih tindakan penolakan tanpa mengisi alasan
-- **KETIKA** keputusan disimpan
-- **MAKA** sistem meminta alasan<br>**DAN** status arsip tidak berubah
-
-#### AC-AR-004.05: Mencegah keputusan kedua untuk berkas yang sama
-- **DIBERIKAN** status arsip bukan Diunggah dan tidak ada berkas baru
-- **KETIKA** Administrator mencoba memberi keputusan pemeriksaan lagi
-- **MAKA** sistem mencegah keputusan diterapkan pada berkas yang sama
-
-#### AC-AR-004.06: Menangani pratinjau yang gagal
-- **DIBERIKAN** pratinjau arsip tidak dapat ditampilkan
-- **KETIKA** Administrator membuka arsip
-- **MAKA** sistem menjelaskan kegagalan pratinjau<br>**DAN** menyediakan akses aman untuk membuka berkas
+#### AC-AR-004.04: Menghapus dokumen arsip
+- **DIBERIKAN** dokumen arsip telah terunggah
+- **KETIKA** Administrator memilih tombol Hapus Dokumen pada pop-up Edit dan mengonfirmasi penghapusan
+- **MAKA** berkas fisik dihapus dari penyimpanan<br>**DAN** status dokumen kembali menjadi Menunggu
 
 ## US-AR-005: Rekapitulasi Kelengkapan Arsip
 
 #### AC-AR-005.01: Menyaring rekapitulasi arsip
 - **DIBERIKAN** data tersedia untuk beberapa semester atau program studi
 - **KETIKA** Administrator memilih penyaring semester atau program studi
-- **MAKA** statistik hanya mencakup kelas dan arsip yang sesuai
+- **MAKA** statistik hanya mencakup kelas dan 2 jenis arsip (DHK dan DHUN) yang sesuai
 
-#### AC-AR-005.02: Menampilkan rincian status arsip
+#### AC-AR-005.02: Menampilkan rincian status arsip (Sudah Unggah & Menunggu)
 - **DIBERIKAN** ada data arsip pada cakupan yang dipilih
 - **KETIKA** dasbor kelengkapan dimuat
-- **MAKA** sistem menampilkan jumlah atau proporsi status Menunggu, Diunggah, Ditolak, dan Terverifikasi<br>**DAN** menampilkan rincian kelas serta jenis dokumen
+- **MAKA** sistem menampilkan jumlah kelengkapan per kelas (skala X dari 2 dokumen)<br>**DAN** menampilkan rincian kelas serta status DHK dan DHUN
 
 #### AC-AR-005.03: Memperbarui rekapitulasi setelah perubahan
-- **DIBERIKAN** status arsip berubah
+- **DIBERIKAN** status arsip berubah (unggah baru, edit, atau hapus)
 - **KETIKA** dasbor atau rekapitulasi dimuat ulang
 - **MAKA** ringkasan mencerminkan status terakhir yang tersimpan
 
 #### AC-AR-005.04: Mengekspor rekapitulasi arsip
 - **DIBERIKAN** Administrator meminta ekspor rekapitulasi
 - **KETIKA** proses ekspor selesai
-- **MAKA** berkas memuat semester, program studi, kelas, jenis arsip, dan status<br>**DAN** memuat catatan penolakan bila tersedia
+- **MAKA** berkas memuat semester, program studi, kelas, status DHK, status DHUN, dan persentase kelengkapan
 
 #### AC-AR-005.05: Menangani cakupan tanpa data
 - **DIBERIKAN** tidak ada data untuk penyaring yang dipilih

@@ -55,37 +55,36 @@ Aplikasi **NEXT** bertujuan untuk mendigitalisasi dan mengotomatisasi proses ope
 | ID | Fitur | Deskripsi |
 |---|---|---|
 | **FR-MD-001** | CRUD Program Studi | Sistem harus memungkinkan Admin untuk mengelola data Program Studi (Kode, Nama, Jenjang [PPDGS, S2, S3], Kapasitas). |
-| **FR-MD-002** | CRUD Tahun Ajaran & Semester | Sistem memungkinkan manajemen Tahun Ajaran (misal 2026/2027), Tipe Semester (Ganjil/Genap), dan Status (Aktif/Nonaktif). Hanya 1 semester yang boleh berstatus Aktif. |
-| **FR-MD-003** | CRUD Mata Kuliah | Sistem harus bisa menambah, mengubah, dan menghapus Mata Kuliah (Kode Unik, Nama, SKS, relasi ke Program Studi). |
-| **FR-MD-004** | Manajemen Mahasiswa - Manual | Admin dapat mengelola data Mahasiswa secara individual (NIM unik, Nama, Angkatan, Prodi, Status [Aktif/Cuti/Lulus]). |
+| **FR-MD-002** | CRUD Tahun Ajaran & Semester | Sistem memungkinkan manajemen Tahun Ajaran (misal 2026/2027), Tipe Semester (Ganjil/Genap/Antara), dan Status (Aktif/Nonaktif). Lebih dari 1 semester dapat berstatus Aktif secara bersamaan. |
+| **FR-MD-003** | CRUD Mata Kuliah | Sistem harus bisa menambah, mengubah, dan menghapus Mata Kuliah (Kode Unik, Nama, relasi ke Program Studi). Kolom dan atribut SKS ditiadakan. |
+| **FR-MD-004** | Manajemen Mahasiswa - Manual | Admin dapat mengelola data Mahasiswa secara individual (NIM unik, Nama, Angkatan, Prodi, Status [Aktif/Cuti/Lulus]). Kolom aksi difokuskan hanya tombol Ubah dan Hapus. |
 | **FR-MD-005** | Manajemen Mahasiswa - Bulk Import | Admin dapat mengunduh *template* Excel/CSV, mengisi data, dan mengunggahnya (*bulk import*) dengan sistem memvalidasi duplikasi NIM. |
-| **FR-MD-006** | Manajemen Dosen - Manual | Admin dapat mengelola data Dosen secara individual (NIDN/NIP unik, Nama, Gelar, Status Kepegawaian, Keahlian). |
-| **FR-MD-007** | Manajemen Dosen - Bulk Import | Admin dapat melakukan *bulk import* data dosen via Excel/CSV lengkap dengan *template* dan validasi duplikasi. |
+| **FR-MD-006** | Manajemen Dosen - Manual | Admin dapat mengelola data Dosen secara individual dengan atribut: NIP, Nama Dosen (lengkap beserta gelar), dan Departemen. Status kepegawaian ditiadakan. Kolom aksi hanya tombol Ubah (pop-up NIP, Nama, Departemen, Status Aktif/Tidak Aktif) dan Hapus. |
+| **FR-MD-007** | Manajemen Dosen - Bulk Import | Admin dapat melakukan *bulk import* data dosen via Excel/CSV lengkap dengan *template* berisi kolom NIP, Nama, dan Departemen serta validasi duplikasi. |
 
 ### Modul 2: Manajemen Kelas & Penugasan Dosen
 | ID | Fitur | Deskripsi |
 |---|---|---|
-| **FR-KL-001** | Pembuatan Kelas | Admin dapat membuat kelas baru dengan memilih Mata Kuliah, diikat ke Tahun Ajaran/Semester aktif, dan Prodi terkait. |
-| **FR-KL-002** | Plotting Mahasiswa Peserta | Admin dapat memasukkan mahasiswa ke dalam sebuah kelas menggunakan fitur *multi-select* atau pencarian kolektif berdasar master mahasiswa. |
-| **FR-KL-003** | Multi-Role Plotting Dosen | Admin dapat menetapkan dosen ke dalam sebuah kelas berdasarkan peran spesifik:<br>1. **PJMK**: Maksimal 1 orang per kelas.<br>2. **Dosen Pengampu**: Bisa lebih dari 1 orang.<br>3. **Dosen Penguji**: Bisa lebih dari 1 orang. |
-| **FR-KL-004** | Dashboard Kelas | Sistem menyediakan dashboard/tampilan ringkasan daftar kelas per semester, menunjukkan prodi, mata kuliah, PJMK, dan jumlah mahasiswa. |
+| **FR-KL-001** | Pembuatan Kelas Berdasarkan Angkatan | Admin dapat membuat kelas baru dengan memilih Mata Kuliah, Program Studi, Tahun Angkatan, dan Semester terkait. |
+| **FR-KL-002** | Plotting Mahasiswa Peserta | Admin dapat memasukkan mahasiswa ke dalam sebuah kelas menggunakan pop-up tambah peserta yang dilengkapi filter Program Studi dan Tahun Angkatan. |
+| **FR-KL-003** | Penugasan Dosen (Pengampu = Penguji) | Admin dapat menetapkan dosen ke dalam kelas:<br>1. **PJMK**: Maksimal 1 orang per kelas.<br>2. **Dosen Pengampu**: Bisa lebih dari 1 orang, dipilih melalui pop-up dengan filter Departemen dan memiliki opsi hapus. Dosen pengampu otomatis bertindak sebagai dosen penguji (tidak ada daftar terpisah penguji). |
+| **FR-KL-004** | Dashboard & Rincian Kelas | Sistem menyediakan tampilan ringkasan kelas dan rincian kelas: menampilkan Dosen PJMK dan seluruh tim dosen pengampu, status arsip hanya DHK dan DHUN, serta tombol dokumen operasional DHK dan DHUN. |
 
 ### Modul 3: Operasional Perkuliahan & Evaluasi
 | ID | Fitur | Deskripsi |
 |---|---|---|
-| **FR-OP-001** | Export Daftar Hadir Kuliah (DHK) | Sistem dapat menghasilkan (export) DHK dalam format PDF/Excel siap cetak ukuran A4/F4. Dokumen memuat tabel pertemuan 1 hingga 16 dengan kolom tanda tangan mahasiswa dan dosen pengampu. |
-| **FR-OP-002** | Export Daftar Hadir Ujian (DHU) | Sistem dapat menghasilkan DHU yang memuat daftar mahasiswa peserta kelas dengan format kolom presensi khusus untuk ujian. |
+| **FR-OP-001** | Export Daftar Hadir Kuliah (DHK) | Sistem dapat menghasilkan (export) DHK dalam format pilihan PDF atau Excel (.xlsx) sesuai format resmi hasil ekspor admin. Ukuran kertas tidak dibatasi/dihapus pilihannya. Dokumen memuat tabel pertemuan 1 hingga 16 dengan kolom tanda tangan mahasiswa dan dosen pengampu. |
+| **FR-OP-002** | Export Daftar Hadir Ujian dan Nilai (DHUN) | Sistem dapat menghasilkan DHUN yang memadukan presensi kehadiran ujian mahasiswa dengan nilai akhir (angka dan huruf) dalam pilihan format PDF atau Excel (.xlsx). Pilihan ukuran kertas ditiadakan. |
 | **FR-OP-003** | Input & Konversi Nilai | Admin dapat memasukkan nilai mahasiswa (skala 0-100) berdasarkan rekapitulasi penilaian dari dosen. Sistem otomatis mengkonversi ke huruf (A/B+/B/C+/C/D/E) berdasarkan standar yang ditetapkan. |
-| **FR-OP-004** | Export Form Nilai & Rekapitulasi | Sistem dapat menghasilkan dokumen cetak Form Nilai yang telah terisi atau kosong, digabung dengan DHU jika perlu, yang siap ditandatangani basah oleh dosen terkait. |
+| **FR-OP-004** | Export Formulir Nilai Terisi | Sistem dapat menghasilkan dokumen cetak Formulir Nilai yang telah terisi dalam format PDF atau Excel. Pilihan ukuran kertas, jenis formulir kosong, dan dokumen gabungan ditiadakan. |
 
 ### Modul 4: Pelaporan & Digitalisasi Berkas
 | ID | Fitur | Deskripsi |
 |---|---|---|
-| **FR-AR-001** | Upload Arsip DHK | Admin dapat mengunggah file *scan* DHK fisik yang sudah ditandatangani basah oleh dosen dan mahasiswa per kelas (Format PDF/JPG/PNG, Maks. 5MB). |
-| **FR-AR-002** | Upload Arsip DHU & Nilai | Admin dapat mengunggah file *scan* DHU dan lembar Nilai fisik yang sudah ditandatangani basah oleh dosen penguji/PJMK (Format PDF/JPG/PNG, Maks. 5MB). |
-| **FR-AR-003** | Status Tracking Arsip | Setiap jenis arsip pada kelas memiliki status kelengkapan: *Pending* (belum ada file), *Uploaded* (file menunggu verifikasi), *Verified* (file diterima admin), atau *Rejected* (file ditolak dengan catatan revisi). |
-| **FR-AR-004** | Verifikasi & Catatan Admin | Admin dapat melihat *preview* arsip yang diunggah, memberikan catatan revisi (jika buram/salah), dan mengubah status menjadi Verified atau ditolak. |
-| **FR-AR-005** | Dashboard Kelengkapan Arsip | Menampilkan statistik grafis/tabel kelengkapan dokumen arsip per program studi dan semester secara keseluruhan. |
+| **FR-AR-001** | Pengelolaan Arsip DHK & DHUN | Hanya 2 jenis berkas yang diunggah: DHK dan DHUN (Format PDF/JPG/PNG, Maks. 5MB). |
+| **FR-AR-002** | Status Unggah 2-State | Status unggah dokumen disederhanakan hanya menjadi 2 status: **"Sudah unggah"** dan **"Menunggu"**. |
+| **FR-AR-003** | Modal Edit Arsip | Tombol aksi pada tabel arsip berupa tombol **Edit** yang membuka dialog pop-up dengan 3 kemampuan: Pratinjau Dokumen, Unggah Ulang Dokumen, dan Hapus Dokumen. |
+| **FR-AR-004** | Dashboard & Rekapitulasi Kelengkapan Arsip | Menampilkan statistik grafis/tabel kelengkapan dokumen arsip (DHK & DHUN) per program studi dan semester secara keseluruhan. |
 
 ---
 

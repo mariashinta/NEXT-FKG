@@ -43,30 +43,26 @@ nim,nama,kode_prodi,angkatan,status,email,no_telepon
 - **Format Berkas:** `.xlsx` atau `.csv` (UTF-8).
 - **Maksimal Ukuran Berkas:** 5 MB.
 - **Nama Berkas Unduhan Templat:** `template-import-dosen.xlsx` / `.csv`.
+- **Ketentuan Data Dosen:** Data dosen disederhanakan hanya mencakup **NIP**, **Nama**, dan **Departemen**.
 
 ### Struktur Kolom
 
 | No | Nama Kolom Header | Tipe Data | Wajib | Aturan Validasi | Contoh Nilai |
 |:--:|---|---|:---:|---|---|
-| 1 | `nidn_nip` | String | **Ya** | Unik global, angka/string 8–20 karakter, tidak boleh duplikat. | `0012057801` |
-| 2 | `nama` | String | **Ya** | Minimal 2 karakter, maksimal 255 karakter, nama tanpa gelar atau nama lengkap. | `Ahmad Fauzi` |
-| 3 | `gelar_depan` | String | Tidak | Gelar akademik depan jika ada. | `Prof. Dr. drg.` |
-| 4 | `gelar_belakang` | String | Tidak | Gelar akademik belakang jika ada. | `Sp.KG(K)., Ph.D.` |
-| 5 | `status_kepegawaian`| String | Tidak | Default: `PNS`. Pilihan: `PNS`, `non_PNS`, `kontrak`. | `PNS` |
-| 6 | `bidang_keahlian` | String | Tidak | Bidang spesialisasi atau konsentrasi keilmuan. | `Konservasi Gigi Lanjut` |
-| 7 | `email` | String | Tidak | Format email valid jika diisi. | `ahmad.fauzi@fkg.ac.id` |
-| 8 | `no_telepon` | String | Tidak | Nomor kontak dosen. | `081122334455` |
+| 1 | `nip` | String | **Ya** | Unik global, alfanumerik 8–30 karakter, tidak boleh duplikat di DB maupun di dalam berkas. | `197805122003121002` |
+| 2 | `nama` | String | **Ya** | Minimal 2 karakter, maksimal 255 karakter, nama lengkap dosen beserta gelar. | `Prof. Dr. drg. Ahmad Fauzi Sp.KG(K).` |
+| 3 | `departemen` | String | **Ya** | Nama departemen atau bagian di lingkungan FKG. | `Konservasi Gigi` |
 
 ### Contoh Data CSV (`template-dosen.csv`)
 
 ```csv
-nidn_nip,nama,gelar_depan,gelar_belakang,status_kepegawaian,bidang_keahlian,email,no_telepon
-0012057801,Ahmad Fauzi,Prof. Dr. drg.,Sp.KG(K).,PNS,Konservasi Gigi,ahmad.fauzi@fkg.ac.id,081122334455
-0015088202,Maya Putri,drg.,Sp.Perio(K).,non_PNS,Periodonsia Klinis,maya.putri@fkg.ac.id,081133445566
-0023017503,R. Aditya Wardhana,Dr. drg.,M.Kes.,PNS,Metodologi Riset,aditya.w@fkg.ac.id,081144556677
+nip,nama,departemen
+197805122003121002,Prof. Dr. drg. Ahmad Fauzi Sp.KG(K).,Konservasi Gigi
+198208152008122001,drg. Maya Putri Sp.Perio(K).,Periodonsia
+197501232005011003,Dr. drg. R. Aditya Wardhana M.Kes.,Ilmu Kesehatan Gigi Masyarakat
 ```
 
 ### Logika Penanganan Impor (Sesuai AC-MD-007.01–04)
-1. **Validasi Header:** Kolom `nidn_nip` dan `nama` wajib ada.
-2. **Pencegahan Duplikasi:** Jika `nidn_nip` sudah ada di database atau ganda di dalam berkas, baris tersebut ditandai gagal.
-3. **Penyimpanan:** Baris yang valid disimpan, dan dialog rekapitulasi menampilkan hasil impor beserta baris yang gagal.
+1. **Validasi Header:** Kolom `nip`, `nama`, dan `departemen` wajib ada pada header berkas.
+2. **Pencegahan Duplikasi:** Jika `nip` sudah ada di database atau ganda di dalam berkas, baris tersebut ditandai gagal.
+3. **Penyimpanan:** Baris yang valid disimpan langsung ke database (status otomatis aktif), dan dialog rekapitulasi menampilkan hasil impor beserta rincian baris yang gagal.

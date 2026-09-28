@@ -64,36 +64,37 @@ Berikut adalah spesifikasi fungsi-fungsi data access layer, yang dikelompokkan b
 
 ### 1.2. Tahun Ajaran
 - `getTahunAjaranAll()`: Ambil semua tahun ajaran.
-- `getTahunAjaranActive()`: Ambil tahun ajaran yang sedang aktif (`is_active: true`).
+- `getTahunAjaranActive()`: Ambil semua tahun ajaran yang sedang aktif (`is_active: true`, mendukung multi-semester aktif).
 - `createTahunAjaran(data)`: Tambah tahun ajaran baru.
 - `updateTahunAjaran(id, data)`: Ubah data tahun ajaran.
-- `setTahunAjaranActive(id)`: Aktifkan satu tahun ajaran (dan nonaktifkan yang lain dalam satu transaksi atau logic berurutan).
-- `deactivateTahunAjaran(id)`: Nonaktifkan tahun ajaran spesifik.
+- `toggleTahunAjaranActive(id, isActive: boolean)`: Aktifkan atau nonaktifkan semester tertentu secara independen (tidak terbatas 1 semester aktif).
 
 ### 1.3. Mata Kuliah
-- `getMataKuliahAll()`
+- `getMataKuliahAll()`: Ambil semua mata kuliah (tanpa SKS).
 - `getMataKuliahByProdi(prodiId: string)`
 - `getMataKuliahById(id: string)`
-- `createMataKuliah(data)`
-- `updateMataKuliah(id, data)`
-- `deleteMataKuliah(id)`
+- `createMataKuliah(data)`: Tambah mata kuliah (kode, nama, prodi_id).
+- `updateMataKuliah(id, data)`: Ubah data mata kuliah.
+- `deleteMataKuliah(id)`: Hapus mata kuliah.
 
 ### 1.4. Mahasiswa
 - `getMahasiswaAll()`
 - `getMahasiswaByProdi(prodiId: string)`
 - `getMahasiswaById(id: string)`
 - `createMahasiswa(data)`
-- `updateMahasiswa(id, data)`
+- `updateMahasiswa(id, data)`: Ubah data mahasiswa (Aksi tombol: Ubah).
+- `deleteMahasiswa(id)`: Hapus data mahasiswa (Aksi tombol: Hapus).
 - `bulkImportMahasiswa(dataArray: MahasiswaInsert[])`: Import banyak menggunakan insert array `supabase.from('mahasiswa').insert(dataArray)`.
 - `downloadTemplateMahasiswa()`: Generate file statis/template Excel (dapat menggunakan static file endpoint).
 
 ### 1.5. Dosen
-- `getDosenAll()`
+- `getDosenAll()`: Ambil daftar dosen (NIP, Nama, Departemen, Status).
 - `getDosenById(id: string)`
-- `createDosen(data)`
-- `updateDosen(id, data)`
-- `bulkImportDosen(dataArray: DosenInsert[])`
-- `downloadTemplateDosen()`
+- `createDosen(data)`: Tambah dosen dengan atribut `nip`, `nama`, `departemen`.
+- `updateDosen(id, data: { nip, nama, departemen, is_active })`: Ubah data dosen (Pop-up modal: NIP, Nama, Departemen, Status Aktif/Tidak Aktif).
+- `deleteDosen(id)`: Hapus data dosen (Aksi tombol: Hapus).
+- `bulkImportDosen(dataArray: DosenInsert[])`: Import massal dosen dengan kolom `nip,nama,departemen`.
+- `downloadTemplateDosen()`: Generate template impor dosen (`nip,nama,departemen`).
 
 ---
 
@@ -112,16 +113,20 @@ Berikut adalah spesifikasi fungsi-fungsi data access layer, yang dikelompokkan b
   ```
 - **Permission:** Administrator Akademik
 
+#### `createKelas`
+- **Parameter:** `data: { mata_kuliah_id, tahun_ajaran_id, program_studi_id, tahun_angkatan, kapasitas, catatan? }`
+- **Keterangan:** Input kelas menggunakan `tahun_angkatan` menggantikan rombel bebas.
+
 ### 2.2. Kelas Mahasiswa
 - `getMahasiswaByKelas(kelasId: string)`
 - `addMahasiswaToKelas(kelasId: string, mahasiswaId: string)`
 - `removeMahasiswaFromKelas(kelasId: string, mahasiswaId: string)`
-- `bulkAddMahasiswaToKelas(kelasId: string, mahasiswaIds: string[])`
+- `bulkAddMahasiswaToKelas(kelasId: string, mahasiswaIds: string[])`: Modal tambah peserta dilengkapi filter program studi dan tahun angkatan.
 
 ### 2.3. Kelas Dosen
-- `getDosenByKelas(kelasId: string)`
-- `assignDosenToKelas(kelasId: string, dosenId: string, peran: 'pjmk' | 'pengampu' | 'penguji')`
-- `removeDosenFromKelas(kelasId: string, dosenId: string)`
+- `getDosenByKelas(kelasId: string)`: Mengembalikan Dosen PJMK dan semua Dosen Pengampu.
+- `assignDosenToKelas(kelasId: string, dosenId: string, peran: 'pjmk' | 'pengampu')`: Penugasan dosen dengan filter departemen pada pop-up; Dosen Pengampu = Dosen Penguji.
+- `removeDosenFromKelas(kelasId: string, dosenId: string)`: Fitur delete dosen pengampu dari daftar penugasan kelas.
   *Catatan:* Pada saat `remove` atau `assign`, aplikasikan _enforce PJMK constraint_ (Pastikan tepat 1 PJMK per kelas).
 
 ---
@@ -129,8 +134,9 @@ Berikut adalah spesifikasi fungsi-fungsi data access layer, yang dikelompokkan b
 ## 3. Modul Operasional
 
 ### 3.1. Dokumen Operasional
-- `generateDHK(kelasId: string)`: Membentuk PDF Daftar Hadir Kuliah (Client-side dengan jsPDF/Server-side dengan api/route).
-- `generateDHU(kelasId: string)`: Membentuk PDF Daftar Hadir Ujian.
+- `generateDHK(kelasId: string, format: 'pdf' | 'xlsx')`: Membentuk Daftar Hadir Kuliah (16 pertemuan) dalam format PDF atau Excel (.xlsx) tanpa dropdown ukuran kertas.
+- `generateDHUN(kelasId: string, format: 'pdf' | 'xlsx')`: Membentuk Daftar Hadir Ujian dan Nilai terpadu dalam format PDF atau Excel (.xlsx) tanpa dropdown ukuran kertas.
+- `generateFormNilai(kelasId: string, format: 'pdf' | 'xlsx')`: Membentuk formulir rekap nilai terisi dalam format PDF atau Excel (.xlsx) tanpa pilihan ukuran kertas, tanpa mode formulir kosong, dan tanpa dokumen gabungan terpisah.
 
 ### 3.2. Manajemen Nilai
 #### `inputNilai`
@@ -145,19 +151,19 @@ Berikut adalah spesifikasi fungsi-fungsi data access layer, yang dikelompokkan b
 - `getNilaiByKelas(kelasId: string)`
 - `updateNilai(id: string, nilai: number)`
 - `bulkInputNilai(dataArray: NilaiInsert[])`
-- `generateRekapNilai(kelasId: string)`: Export Rekapitulasi ke PDF.
 
 ---
 
 ## 4. Modul Arsip
 
-### 4.1. Manajemen Arsip
-- `getArsipByKelas(kelasId: string)`
-- `uploadArsip(kelasId: string, file: File, tipe: 'dhk' | 'dhu' | 'nilai')`: Menggunakan `supabase.storage.from('arsip_bucket').upload(...)` kemudian simpan metadatanya ke tabel `arsip_dokumen`.
-- `updateStatusArsip(id: string, status: 'pending' | 'uploaded' | 'verified' | 'rejected', catatan?: string)`
-- `verifyArsip(id: string)`
-- `rejectArsip(id: string, catatanRevisi: string)`
-- `deleteArsip(id: string)`: Hapus dari tabel dan bucket storage.
+### 4.1. Manajemen Arsip Digital
+- `getArsipByKelas(kelasId: string)`: Mengambil metadata arsip DHK dan DHUN untuk kelas tersebut.
+- `uploadArsip(kelasId: string, file: File, tipe: 'dhk' | 'dhun')`: Menggunakan `supabase.storage.from('arsip_bucket').upload(...)` kemudian simpan metadatanya ke tabel `arsip_dokumen` dengan status `sudah_unggah`.
+- `updateStatusArsip(id: string, status: 'menunggu' | 'sudah_unggah', catatan?: string)`: Status dokumen hanya 2: `menunggu` dan `sudah_unggah`.
+- `editArsip(id: string, action: 'preview' | 'reupload' | 'delete', newFile?: File)`: Aksi tombol Edit dengan pop-up:
+  1. **Preview dokumen**: Membuka pratinjau berkas yang diunggah.
+  2. **Upload ulang dokumen**: Mengganti berkas fisik dengan scan berkas baru.
+  3. **Delete dokumen**: Menghapus berkas fisik dari storage dan mengembalikan status ke `menunggu`.
 
-### 4.2. Dashboard
-- `getKelengkapanArsip(tahunAjaranId: string)`: Mengambil status keseluruhan arsip untuk reporting dan divisualisasikan dalam dashboard.
+### 4.2. Dashboard & Rekapitulasi
+- `getKelengkapanArsip(tahunAjaranId: string)`: Mengambil status kelengkapan 2 dokumen (DHK & DHUN) per kelas untuk divisualisasikan dalam dashboard dan tabel rekapitulasi.

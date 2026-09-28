@@ -73,9 +73,9 @@ Dokumen ini memecah tugas makro di [`TASKS_BACKEND_FRONTEND.md`](TASKS_BACKEND_F
 ### 3. US-MD-002: Tahun Ajaran dan Semester
 | No | AC ID | Judul Kriteria | Modul | Ref BE/FE | Rincian Backend (BE) | Rincian Frontend (FE) | Ketergantungan |
 |---|---|---|---|---|---|---|---|
-| 9 | `AC-MD-002.01` | Membuat semester | Master Data | BE-03, FE-04 | Skema tabel `tahun_ajaran`, validasi nama periode (misal: "2024/2025"), tipe Ganjil/Genap. | Halaman semester, formulir tambah tahun ajaran & semester, tabel daftar periode. | AC-AUTH-001.03 |
-| 10 | `AC-MD-002.02` | Mengaktifkan semester | Master Data | BE-03, FE-04 | RPC / mutasi transaksional untuk set `is_active = true` pada semester yang dipilih. | Tombol aksi "Aktifkan", badge penanda visual semester yang sedang aktif. | AC-MD-002.01 |
-| 11 | `AC-MD-002.03` | Menonaktifkan semester sebelumnya (Single Active) | Master Data | BE-03, FE-04 | Database trigger atau PostgreSQL transaction atomik: memastikan tepat SATU semester berstatus aktif. | Konfirmasi pergantian semester aktif, pembaruan status realtime di UI. | AC-MD-002.02 |
+| 9 | `AC-MD-002.01` | Membuat semester | Master Data | BE-03, FE-04 | Skema tabel `tahun_ajaran`, validasi nama periode (misal: "2024/2025"), tipe Ganjil/Genap/Antara. | Halaman semester, formulir tambah tahun ajaran & semester, tabel daftar periode. | AC-AUTH-001.03 |
+| 10 | `AC-MD-002.02` | Mengaktifkan semester | Master Data | BE-03, FE-04 | Mutasi update untuk set `is_active = true` pada semester yang dipilih. | Tombol aksi/toggle "Aktifkan", badge penanda visual semester aktif. | AC-MD-002.01 |
+| 11 | `AC-MD-002.03` | Mendukung lebih dari satu semester aktif | Master Data | BE-03, FE-04 | Hapus batasan single active semester sehingga beberapa semester dapat berstatus `is_active = true` bersamaan. | Toggle switch aktif/nonaktif independen per semester, multi-semester aktif ditampilkan di UI. | AC-MD-002.02 |
 | 12 | `AC-MD-002.04` | Mencegah penghapusan semester yang memiliki kelas | Master Data | BE-03, FE-04 | Foreign key constraint check ke tabel `kelas`, blokir `delete` jika terdapat kelas terhubung. | Pesan kesalahan informatif saat user mencoba menghapus semester yang sudah memiliki kelas. | AC-MD-002.01 |
 
 ---
@@ -83,7 +83,7 @@ Dokumen ini memecah tugas makro di [`TASKS_BACKEND_FRONTEND.md`](TASKS_BACKEND_F
 ### 4. US-MD-003: Mata Kuliah
 | No | AC ID | Judul Kriteria | Modul | Ref BE/FE | Rincian Backend (BE) | Rincian Frontend (FE) | Ketergantungan |
 |---|---|---|---|---|---|---|---|
-| 13 | `AC-MD-003.01` | Membuat mata kuliah | Master Data | BE-04, FE-05 | Skema tabel `mata_kuliah`, relasi FK ke `program_studi`, kolom kode, nama, SKS (1-10). | Dialog Tambah Matkul, dropdown prodi, input SKS, tabel matkul TanStack. | AC-MD-001.01 |
+| 13 | `AC-MD-003.01` | Membuat mata kuliah (Tanpa SKS) | Master Data | BE-04, FE-05 | Skema tabel `mata_kuliah` (kolom SKS ditiadakan), relasi FK ke `program_studi`, kolom kode dan nama. | Dialog Tambah Matkul tanpa input SKS, dropdown prodi, tabel matkul TanStack. | AC-MD-001.01 |
 | 14 | `AC-MD-003.02` | Menolak kode ganda atau prodi tidak valid | Master Data | BE-04, FE-05 | UNIQUE constraint pada kolom `kode` matkul, validasi FK prodi_id. | Tampilan error spesifik jika kode sudah terpakai atau prodi tidak dipilih. | AC-MD-003.01 |
 | 15 | `AC-MD-003.03` | Memperbarui mata kuliah | Master Data | BE-04, FE-05 | Query update data mata kuliah, validasi keunikan kode saat diedit. | Form ubah matkul, validasi perubahan, pembaruan baris data pada tabel. | AC-MD-003.01 |
 | 16 | `AC-MD-003.04` | Mencegah penghapusan matkul yang digunakan kelas | Master Data | BE-04, FE-05 | Foreign key constraint check ke tabel `kelas`, tolak operasi hapus matkul berelasi. | Tombol hapus dengan konfirmasi aman; tampilkan error jika matkul terpakai oleh kelas. | AC-MD-003.01 |
@@ -95,7 +95,7 @@ Dokumen ini memecah tugas makro di [`TASKS_BACKEND_FRONTEND.md`](TASKS_BACKEND_F
 |---|---|---|---|---|---|---|---|
 | 17 | `AC-MD-004.01` | Menambahkan mahasiswa manual | Master Data | BE-05, FE-06 | Skema tabel `mahasiswa`, kolom NIM, nama, angkatan, prodi_id, status (aktif/cuti/lulus/keluar). | Form tambah mahasiswa, selector prodi, radio/select status, tabel data mahasiswa. | AC-MD-001.01 |
 | 18 | `AC-MD-004.02` | Mencegah NIM ganda | Master Data | BE-05, FE-06 | UNIQUE constraint pada kolom `nim` di database, validasi duplikasi. | Pesan kesalahan form spesifik "NIM sudah terdaftar dalam sistem". | AC-MD-004.01 |
-| 19 | `AC-MD-004.03` | Memperbarui data mahasiswa | Master Data | BE-05, FE-06 | Query update profil mahasiswa, validasi perubahan data. | Modal edit data mahasiswa, form pre-filled, feedback update tersimpan. | AC-MD-004.01 |
+| 19 | `AC-MD-004.03` | Memperbarui dan menghapus data mahasiswa (Aksi Ubah & Hapus) | Master Data | BE-05, FE-06 | Query update dan delete profil mahasiswa. | Kolom aksi tabel hanya menyediakan tombol Ubah dan Hapus; form modal ubah pre-filled. | AC-MD-004.01 |
 | 20 | `AC-MD-004.04` | Mencegah penghapusan mahasiswa di kelas | Master Data | BE-05, FE-06 | FK constraint check ke tabel `kelas_mahasiswa`, blokir penghapusan jika terdaftar di kelas. | Peringatan proteksi riwayat kelas saat admin mencoba menghapus data mahasiswa. | AC-MD-004.01 |
 
 ---
@@ -114,9 +114,9 @@ Dokumen ini memecah tugas makro di [`TASKS_BACKEND_FRONTEND.md`](TASKS_BACKEND_F
 ### 7. US-MD-006: Data Dosen Manual
 | No | AC ID | Judul Kriteria | Modul | Ref BE/FE | Rincian Backend (BE) | Rincian Frontend (FE) | Ketergantungan |
 |---|---|---|---|---|---|---|---|
-| 26 | `AC-MD-006.01` | Menambahkan dosen manual | Master Data | BE-07, FE-08 | Skema tabel `dosen`, kolom NIDN/NIP, nama, gelar, status_kepegawaian, keahlian. | Form tambah dosen, input gelar depan/belakang, selector status kepegawaian, tabel dosen. | AC-AUTH-001.03 |
-| 27 | `AC-MD-006.02` | Mencegah NIDN/NIP ganda | Master Data | BE-07, FE-08 | UNIQUE constraint pada kolom `nidn_nip`, validasi keunikan identitas. | Validasi form dengan pesan spesifik jika NIDN/NIP sudah terdaftar. | AC-MD-006.01 |
-| 28 | `AC-MD-006.03` | Memperbarui data dosen | Master Data | BE-07, FE-08 | Query update profil dosen, validasi keunikan identitas saat diedit. | Modal edit data dosen, pre-filled form, toast konfirmasi perubahan. | AC-MD-006.01 |
+| 26 | `AC-MD-006.01` | Menambahkan data dosen (NIP, Nama, Departemen) | Master Data | BE-07, FE-08 | Skema tabel `dosen`, kolom NIP, nama, departemen (status kepegawaian & keahlian dihapus). | Form tambah dosen dengan input NIP, Nama, dan Departemen; tabel dosen. | AC-AUTH-001.03 |
+| 27 | `AC-MD-006.02` | Mencegah NIP ganda | Master Data | BE-07, FE-08 | UNIQUE constraint pada kolom `nip`, validasi keunikan identitas. | Validasi form dengan pesan spesifik jika NIP sudah terdaftar. | AC-MD-006.01 |
+| 28 | `AC-MD-006.03` | Memperbarui data dosen melalui pop-up (Aksi Ubah & Hapus) | Master Data | BE-07, FE-08 | Query update data dosen (NIP, Nama, Departemen, Status Aktif/Tidak Aktif). | Kolom aksi tabel hanya Ubah dan Hapus; tombol Ubah membuka pop-up NIP, Nama, Departemen, Status. | AC-MD-006.01 |
 | 29 | `AC-MD-006.04` | Mencegah penghapusan dosen bertugas | Master Data | BE-07, FE-08 | FK constraint check ke tabel `kelas_dosen`, tolak hapus jika dosen sedang/pernah ditugaskan. | Konfirmasi dialog proteksi penugasan saat admin mencoba menghapus dosen. | AC-MD-006.01 |
 
 ---
@@ -124,20 +124,20 @@ Dokumen ini memecah tugas makro di [`TASKS_BACKEND_FRONTEND.md`](TASKS_BACKEND_F
 ### 8. US-MD-007: Impor Massal Dosen
 | No | AC ID | Judul Kriteria | Modul | Ref BE/FE | Rincian Backend (BE) | Rincian Frontend (FE) | Ketergantungan |
 |---|---|---|---|---|---|---|---|
-| 30 | `AC-MD-007.01` | Mengunduh templat dosen | Master Data | BE-08, FE-09 | Endpoint/helper penyedia berkas templat Excel (XLSX/CSV) dengan header kolom dosen standar. | Tombol "Unduh Templat Dosen" di antarmuka dosen, auto-download file. | AC-MD-006.01 |
-| 31 | `AC-MD-007.02` | Mengimpor baris dosen valid | Master Data | BE-08, FE-09 | Parser XLSX/CSV dosen, batch insert ke tabel `dosen`, kembalikan statistik hasil impor. | Area upload berkas dosen, indikator proses parsing, rekap jumlah data masuk. | AC-MD-007.01 |
-| 32 | `AC-MD-007.03` | Melewati NIDN/NIP duplikat | Master Data | BE-08, FE-09 | Deteksi identitas ganda (di file dan DB), catat baris duplikat, lanjutkan baris unik lainnya. | Tampilan rincian baris yang dilewati beserta nomor baris dan alasan NIDN ganda. | AC-MD-007.02 |
-| 33 | `AC-MD-007.04` | Menolak berkas dosen tidak valid | Master Data | BE-08, FE-09 | Validasi integritas berkas, verifikasi header kolom wajib (NIDN, Nama, Gelar, Status). | Banner error penolakan berkas jika format tidak sesuai atau kolom wajib hilang. | AC-MD-007.02 |
+| 30 | `AC-MD-007.01` | Mengunduh templat dosen | Master Data | BE-08, FE-09 | Endpoint/helper penyedia berkas templat Excel (XLSX/CSV) dengan header kolom ringkas `nip,nama,departemen`. | Tombol "Unduh Templat Dosen" di antarmuka dosen, auto-download file. | AC-MD-006.01 |
+| 31 | `AC-MD-007.02` | Mengimpor baris dosen valid | Master Data | BE-08, FE-09 | Parser XLSX/CSV dosen `nip,nama,departemen`, batch insert ke tabel `dosen`. | Area upload berkas dosen, indikator proses parsing, rekap jumlah data masuk. | AC-MD-007.01 |
+| 32 | `AC-MD-007.03` | Melewati NIP duplikat | Master Data | BE-08, FE-09 | Deteksi NIP ganda (di file dan DB), catat baris duplikat, lanjutkan baris unik lainnya. | Tampilan rincian baris yang dilewati beserta nomor baris dan alasan NIP ganda. | AC-MD-007.02 |
+| 33 | `AC-MD-007.04` | Menolak berkas dosen tidak valid | Master Data | BE-08, FE-09 | Validasi integritas berkas, verifikasi header kolom wajib (`nip,nama,departemen`). | Banner error penolakan berkas jika format tidak sesuai atau kolom wajib hilang. | AC-MD-007.02 |
 
 ---
 
 ## 📌 Milestone 2: Pengelolaan Kelas & Penugasan (16 AC)
-*Target: Pembuatan kelas perkuliahan pada semester aktif, penambahan/penghapusan peserta kelas mahasiswa, penugasan dosen multi-peran dengan aturan PJMK tunggal, serta filter dan dasbor kelas.*
+*Target: Pembuatan kelas perkuliahan dengan Tahun Angkatan, penambahan peserta dengan filter prodi & angkatan, penugasan dosen pengampu dengan filter departemen (penguji ditiadakan), serta filter dan dasbor kelas.*
 
 ### 9. US-KL-001: Pembuatan Kelas
 | No | AC ID | Judul Kriteria | Modul | Ref BE/FE | Rincian Backend (BE) | Rincian Frontend (FE) | Ketergantungan |
 |---|---|---|---|---|---|---|---|
-| 34 | `AC-KL-001.01` | Membuat kelas pada semester aktif | Kelas | BE-09, FE-10 | Skema tabel `kelas`, relasi ke `mata_kuliah`, `program_studi`, dan `tahun_ajaran` (aktif). | Formulir Buat Kelas, dropdown matkul & prodi, auto-lock ke semester aktif saat ini. | AC-MD-002.02, AC-MD-003.01 |
+| 34 | `AC-KL-001.01` | Membuat kelas dengan tahun angkatan | Kelas | BE-09, FE-10 | Skema tabel `kelas` kolom `tahun_angkatan`, relasi ke `mata_kuliah`, `program_studi`, dan `tahun_ajaran` (aktif). | Formulir Buat Kelas, input Tahun Angkatan rombel (menggantikan nama kelas bebas), dropdown matkul & prodi. | AC-MD-002.02, AC-MD-003.01 |
 | 35 | `AC-KL-001.02` | Menolak kelas tanpa data wajib | Kelas | BE-09, FE-10 | Validasi Zod dan constraint DB: tolak kelas jika tidak ada semester aktif atau field kosong. | Validasi form di sisi klien, pesan error informatif jika semester aktif belum disetel. | AC-KL-001.01 |
 | 36 | `AC-KL-001.03` | Menampilkan kelas baru pada daftar | Kelas | BE-09, FE-10 | Query retrieve kelas beserta relasi data induk; return ID kelas baru pasca insert. | Pengalihan/tautan langsung ke halaman detail kelas baru setelah berhasil dibuat. | AC-KL-001.01 |
 
@@ -146,7 +146,7 @@ Dokumen ini memecah tugas makro di [`TASKS_BACKEND_FRONTEND.md`](TASKS_BACKEND_F
 ### 10. US-KL-002: Pendaftaran Peserta Kelas
 | No | AC ID | Judul Kriteria | Modul | Ref BE/FE | Rincian Backend (BE) | Rincian Frontend (FE) | Ketergantungan |
 |---|---|---|---|---|---|---|---|
-| 37 | `AC-KL-002.01` | Mendaftarkan beberapa mahasiswa | Kelas | BE-10, FE-11 | Skema `kelas_mahasiswa`, endpoint/query batch insert relasi mahasiswa ke kelas. | Komponen multi-select / search modal mahasiswa, checkbox pilihan, tombol simpan peserta. | AC-KL-001.01, AC-MD-004.01 |
+| 37 | `AC-KL-002.01` | Mendaftarkan mahasiswa dengan filter prodi & angkatan | Kelas | BE-10, FE-11 | Endpoint batch insert peserta kelas join mahasiswa dengan filter prodi & angkatan. | Modal Tambah Peserta dengan filter Program Studi dan Tahun Angkatan, checkbox pilihan mahasiswa. | AC-KL-001.01, AC-MD-004.01 |
 | 38 | `AC-KL-002.02` | Mencegah peserta ganda | Kelas | BE-10, FE-11 | Composite PRIMARY KEY / UNIQUE `(kelas_id, mahasiswa_id)` pada tabel `kelas_mahasiswa`. | Filter pencarian otomatis menyembunyikan/menonaktifkan mahasiswa yang sudah terdaftar. | AC-KL-002.01 |
 | 39 | `AC-KL-002.03` | Menghapus peserta dari kelas | Kelas | BE-10, FE-11 | Query delete dari `kelas_mahasiswa` berdasarkan `kelas_id` dan `mahasiswa_id`. | Tombol hapus/keluarkan pada baris tabel peserta, pembaruan counter jumlah peserta. | AC-KL-002.01 |
 | 40 | `AC-KL-002.04` | Menggunakan daftar peserta terbaru | Kelas | BE-10, FE-11 | Query aggregate hitung peserta (`count(mahasiswa_id)`) dan join peserta terurut abjad/NIM. | Sinkronisasi counter peserta pada badge header kelas dan data tabel peserta. | AC-KL-002.01 |
@@ -156,11 +156,11 @@ Dokumen ini memecah tugas makro di [`TASKS_BACKEND_FRONTEND.md`](TASKS_BACKEND_F
 ### 11. US-KL-003: Penugasan Dosen
 | No | AC ID | Judul Kriteria | Modul | Ref BE/FE | Rincian Backend (BE) | Rincian Frontend (FE) | Ketergantungan |
 |---|---|---|---|---|---|---|---|
-| 41 | `AC-KL-003.01` | Menetapkan satu PJMK | Kelas | BE-11, FE-12 | Skema `kelas_dosen`, kolom `peran` enum ('pjmk', 'pengampu', 'penguji'); simpan penugasan. | Tab Penugasan Dosen, pemilih dosen untuk peran PJMK, badge visual penanda PJMK. | AC-KL-001.01, AC-MD-006.01 |
-| 42 | `AC-KL-003.02` | Menetapkan beberapa pengampu/penguji | Kelas | BE-11, FE-12 | Dukungan relasi multiple dosen per kelas untuk peran 'pengampu' dan 'penguji'. | UI multi-select/tag input untuk memilih dosen tim pengampu dan dosen tim penguji. | AC-KL-003.01 |
-| 43 | `AC-KL-003.03` | Mencegah PJMK ganda (Constraint PJMK) | Kelas | BE-11, FE-12 | Aturan bisnis / partial unique index atau trigger: maksimal tepat 1 PJMK per `kelas_id`. | Validasi UI menolak penambahan PJMK kedua, memberi opsi ganti PJMK jika sudah ada. | AC-KL-003.01 |
-| 44 | `AC-KL-003.04` | Mencegah penugasan dosen ganda | Kelas | BE-11, FE-12 | UNIQUE constraint `(kelas_id, dosen_id, peran)` untuk cegah pasangan dosen-peran berulang. | Dropdown otomatis memfilter dosen yang telah memiliki peran tersebut di kelas. | AC-KL-003.01 |
-| 45 | `AC-KL-003.05` | Memperbarui dokumen pasca penugasan | Kelas | BE-11, FE-12 | Kueri penugasan terbaru selalu di-fetch sebelum generate dokumen/tampilan kelas. | Rincian kelas menampilkan dosen terkini tanpa memerlukan hard-reload peramban. | AC-KL-003.01 |
+| 41 | `AC-KL-003.01` | Menetapkan satu PJMK | Kelas | BE-11, FE-12 | Skema `kelas_dosen`, kolom `peran` enum ('pjmk', 'pengampu'); simpan penugasan. | Tab Penugasan Dosen, pemilih dosen untuk peran PJMK, badge visual penanda PJMK. | AC-KL-001.01, AC-MD-006.01 |
+| 42 | `AC-KL-003.02` | Menetapkan dosen pengampu dengan filter departemen | Kelas | BE-11, FE-12 | Dukungan relasi multiple dosen pengampu per kelas; query filter by departemen. | Pop-up modal Tambah Pengampu dilengkapi filter Departemen dosen; tampilkan seluruh pengampu terpilih. | AC-KL-003.01 |
+| 43 | `AC-KL-003.03` | Menghapus dosen pengampu dari penugasan | Kelas | BE-11, FE-12 | Query delete penugasan dosen pengampu dari tabel `kelas_dosen`. | Tombol Hapus/Delete pada tiap baris pengampu terpilih dengan konfirmasi. | AC-KL-003.02 |
+| 44 | `AC-KL-003.04` | Dosen penguji ditiadakan (Pengampu = Penguji) | Kelas | BE-11, FE-12 | Enum `peran_dosen_kelas` hanya 'pjmk' dan 'pengampu'; tidak ada tabel/role penguji. | Bagian tabel Dosen Penguji ditiadakan di UI (Dosen Pengampu otomatis bertindak sebagai Penguji). | AC-KL-003.01 |
+| 45 | `AC-KL-003.05` | Memperbarui dokumen pasca penugasan | Kelas | BE-11, FE-12 | Kueri penugasan terbaru (PJMK dan semua Dosen Pengampu) selalu di-fetch sebelum generate dokumen/tampilan. | Tampilan rincian info kelas menampilkan PJMK dan seluruh Pengampu terkini. | AC-KL-003.01 |
 
 ---
 
@@ -175,25 +175,25 @@ Dokumen ini memecah tugas makro di [`TASKS_BACKEND_FRONTEND.md`](TASKS_BACKEND_F
 ---
 
 ## 📌 Milestone 3: Dokumen Operasional & Nilai (17 AC)
-*Target: Generator dokumen siap cetak PDF/Excel (A4/F4) untuk DHK dan DHU, sistem input & konversi nilai otomatis skala 0-100 ke huruf (A-E), serta ekspor formulir nilai.*
+*Target: Generator dokumen siap cetak dan ekspor format PDF & Excel (.xlsx) tanpa dropdown ukuran kertas untuk DHK (16 pertemuan), DHUN (terpadu presensi dan nilai), serta Formulir Nilai Terisi.*
 
 ### 13. US-OP-001: Ekspor Daftar Hadir Kuliah (DHK)
 | No | AC ID | Judul Kriteria | Modul | Ref BE/FE | Rincian Backend (BE) | Rincian Frontend (FE) | Ketergantungan |
 |---|---|---|---|---|---|---|---|
-| 50 | `AC-OP-001.01` | Mengekspor DHK siap cetak A4/F4 | Operasional | BE-13, FE-14 | Layout cetak berbasis CSS print (@media print) & generator @react-pdf / exceljs presisi A4 dan F4. | Tombol "Ekspor DHK" pada rincian kelas, opsi pilihan ukuran kertas (A4 / F4). | AC-KL-002.04, AC-KL-003.05 |
-| 51 | `AC-OP-001.02` | Memuat pertemuan 1-16 & tanda tangan | Operasional | BE-13, FE-14 | Grid tabel presensi 16 kolom pertemuan, identitas kelas, ruang tanda tangan mahasiswa & dosen. | Dialog/pratinjau cetak memastikan 16 kolom dan kotak ttd tampil proporsional. | AC-OP-001.01 |
-| 52 | `AC-OP-001.03` | Memperbarui hasil ekspor DHK | Operasional | BE-13, FE-14 | Fetch data peserta & dosen teraktual saat tombol generate di-klik. | Hasil download PDF selalu mencerminkan susunan peserta & dosen paling mutakhir. | AC-OP-001.01 |
+| 50 | `AC-OP-001.01` | Mengekspor DHK (PDF & Excel) | Operasional | BE-13, FE-14 | Generator @react-pdf & exceljs format DHK (PDF & .xlsx) terstandarisasi tanpa konfigurasi ukuran kertas. | Tombol "Ekspor DHK", modal/menu pilihan format (PDF / Excel), auto-download. | AC-KL-002.04, AC-KL-003.05 |
+| 51 | `AC-OP-001.02` | Memuat pertemuan 1-16 & tanda tangan | Operasional | BE-13, FE-14 | Grid tabel presensi 16 kolom pertemuan standar admin FKG, identitas kelas, ruang tanda tangan PJMK. | Pratinjau layout memastikan 16 kolom dan kotak ttd tampil proporsional. | AC-OP-001.01 |
+| 52 | `AC-OP-001.03` | Memperbarui hasil ekspor DHK | Operasional | BE-13, FE-14 | Fetch data peserta & dosen teraktual saat tombol generate di-klik. | Hasil download PDF/Excel selalu mencerminkan susunan peserta & dosen paling mutakhir. | AC-OP-001.01 |
 | 53 | `AC-OP-001.04` | Menangani kelas tanpa peserta pada DHK | Operasional | BE-13, FE-14 | Validasi jumlah peserta > 0 sebelum membuat berkas DHK, tolak ekspor kosong. | Disabled state / toast peringatan: "Kelas belum memiliki peserta untuk diekspor". | AC-OP-001.01 |
 
 ---
 
-### 14. US-OP-002: Ekspor Daftar Hadir Ujian (DHU)
+### 14. US-OP-002: Ekspor Daftar Hadir Ujian dan Nilai (DHUN)
 | No | AC ID | Judul Kriteria | Modul | Ref BE/FE | Rincian Backend (BE) | Rincian Frontend (FE) | Ketergantungan |
 |---|---|---|---|---|---|---|---|
-| 54 | `AC-OP-002.01` | Mengekspor DHU siap cetak A4/F4 | Operasional | BE-14, FE-15 | Service generator dokumen DHU siap cetak ukuran A4 dan F4 standar FKG. | Tombol "Ekspor DHU", modal konfigurasi format cetak dan pemicu download. | AC-KL-002.04 |
-| 55 | `AC-OP-002.02` | Memuat kolom presensi & tanda tangan ujian | Operasional | BE-14, FE-15 | Header dokumen ujian, kolom tanda tangan peserta ujian, dan verifikasi pengawas. | Penataan tata letak dokumen formal ujian sesuai standar cetak dokumen FKG. | AC-OP-002.01 |
-| 56 | `AC-OP-002.03` | Memperbarui peserta pada hasil ekspor DHU | Operasional | BE-14, FE-15 | Kueri real-time peserta kelas sebelum proses ekspor dijalankan. | Unduhan DHU langsung terupdate jika ada penambahan/pengurangan mahasiswa. | AC-OP-002.01 |
-| 57 | `AC-OP-002.04` | Menangani kelas tanpa peserta pada DHU | Operasional | BE-14, FE-15 | Pengecekan guard clause jumlah peserta kelas, cegah file dummy tak bermakna. | Peringatan visual interaktif jika peserta masih kosong saat tombol diklik. | AC-OP-002.01 |
+| 54 | `AC-OP-002.01` | Mengekspor DHUN (PDF & Excel) | Operasional | BE-14, FE-15 | Service generator dokumen DHUN terpadu format PDF dan Excel (.xlsx) tanpa dropdown ukuran kertas. | Menu navigasi "Daftar Hadir Ujian dan Nilai", tombol ekspor dengan pilihan PDF / Excel. | AC-KL-002.04 |
+| 55 | `AC-OP-002.02` | Memuat presensi ujian dan nilai mahasiswa | Operasional | BE-14, FE-15 | Tabel dokumen terpadu: presensi ujian, nilai angka, nilai huruf, berita acara, tanda tangan PJMK & Pengampu. | Pratinjau dokumen DHUN memuat kolom tanda tangan ujian dan rekap nilai secara rapi. | AC-OP-002.01 |
+| 56 | `AC-OP-002.03` | Memperbarui peserta pada hasil ekspor DHUN | Operasional | BE-14, FE-15 | Kueri real-time peserta dan nilai kelas sebelum proses ekspor dijalankan. | Unduhan DHUN langsung terupdate jika ada penambahan mahasiswa atau perubahan nilai. | AC-OP-002.01 |
+| 57 | `AC-OP-002.04` | Menangani kelas tanpa peserta pada DHUN | Operasional | BE-14, FE-15 | Pengecekan guard clause jumlah peserta kelas, cegah file dummy tak bermakna. | Peringatan visual interaktif jika peserta masih kosong saat tombol diklik. | AC-OP-002.01 |
 
 ---
 
@@ -208,68 +208,62 @@ Dokumen ini memecah tugas makro di [`TASKS_BACKEND_FRONTEND.md`](TASKS_BACKEND_F
 
 ---
 
-### 16. US-OP-004: Ekspor Formulir Nilai
+### 16. US-OP-004: Ekspor Formulir Nilai Terisi
 | No | AC ID | Judul Kriteria | Modul | Ref BE/FE | Rincian Backend (BE) | Rincian Frontend (FE) | Ketergantungan |
 |---|---|---|---|---|---|---|---|
-| 63 | `AC-OP-004.01` | Mengekspor formulir nilai kosong | Operasional | BE-16, FE-17 | Generator lembar nilai kosong beridentitas kelas, daftar mahasiswa, kolom kosong & ttd. | Opsi ekspor "Formulir Kosong" untuk keperluan penilaian manual dosen. | AC-KL-002.04 |
-| 64 | `AC-OP-004.02` | Mengekspor formulir nilai terisi | Operasional | BE-16, FE-17 | Generator dokumen memuat daftar mahasiswa beserta nilai angka dan nilai huruf tersimpan. | Opsi ekspor "Formulir Terisi", download PDF/Excel siap arsip. | AC-OP-003.05 |
-| 65 | `AC-OP-004.03` | Menggabungkan formulir nilai & DHU | Operasional | BE-16, FE-17 | Fitur penggabungan berkas (PDF merger): Lembar Nilai + DHU kelas bersangkutan jadi 1 file. | Checkbox opsi "Gabungkan dengan Daftar Hadir Ujian" saat melakukan ekspor. | AC-OP-002.01, AC-OP-004.02 |
-| 66 | `AC-OP-004.04` | Dokumen nilai siap cetak A4/F4 | Operasional | BE-16, FE-17 | Presisi layout margin, ukuran font, dan ruang tanda tangan dosen pengampu/PJMK. | Dukungan format kertas A4 & F4 saat mencetak dokumen nilai. | AC-OP-004.01 |
+| 63 | `AC-OP-004.01` | Mengekspor formulir nilai terisi (PDF & Excel) | Operasional | BE-16, FE-17 | Generator dokumen memuat daftar mahasiswa beserta nilai angka dan huruf (tanpa opsi kertas/kosong/gabungan). | Tombol ekspor formulir nilai terisi dengan opsi PDF dan Excel (.xlsx). | AC-OP-003.05 |
+| 64 | `AC-OP-004.02` | Memperbarui hasil ekspor formulir nilai | Operasional | BE-16, FE-17 | Real-time fetch nilai mahasiswa sebelum berkas di-generate. | File hasil unduh selalu memuat nilai angka dan nilai huruf terupdate. | AC-OP-004.01 |
 
 ---
 
 ## 📌 Milestone 4: Pengarsipan & Pelacakan Berkas (23 AC)
-*Target: Pengunggahan berkas fisik bertanda tangan basah (PDF/JPG/PNG max 5MB), pelacakan status 4 tahap (Menunggu/Diunggah/Terverifikasi/Ditolak), workflow review arsip, dan rekapitulasi kelengkapan berkas.*
+*Target: Pengunggahan 2 dokumen arsip (DHK dan DHUN), sistem 2 status (Menunggu dan Sudah Unggah), aksi tombol Edit dengan pop-up (Preview, Upload Ulang, Delete), dan rekapitulasi kelengkapan berkas.*
 
-### 17. US-AR-001: Pengarsipan Daftar Hadir Kuliah
+### 17. US-AR-001: Pengarsipan Daftar Hadir Kuliah (DHK)
 | No | AC ID | Judul Kriteria | Modul | Ref BE/FE | Rincian Backend (BE) | Rincian Frontend (FE) | Ketergantungan |
 |---|---|---|---|---|---|---|---|
-| 67 | `AC-AR-001.01` | Menyimpan pindai DHK (max 5MB) | Arsip | BE-17, FE-18 | Supabase Storage bucket `arsip`, insert tabel `arsip_berkas` tipe 'dhk', status 'diunggah'. | Dropzone unggah berkas DHK, penunjuk status file, feedback proses upload. | AC-KL-001.01 |
+| 67 | `AC-AR-001.01` | Menyimpan pindai DHK (max 5MB) | Arsip | BE-17, FE-18 | Supabase Storage bucket `arsip`, insert/upsert tabel `arsip_dokumen` jenis 'dhk', status 'sudah_unggah'. | Dropzone unggah berkas DHK, penunjuk status file, feedback proses upload. | AC-KL-001.01 |
 | 68 | `AC-AR-001.02` | Menolak berkas DHK melebihi 5MB/tipe salah | Arsip | BE-17, FE-18 | Validasi MIME-type (PDF, JPG, PNG) dan ukuran `<= 5242880 bytes` di server & storage rule. | Validasi client-side instan dengan pesan error ukuran atau format berkas tidak didukung. | AC-AR-001.01 |
-| 69 | `AC-AR-001.03` | Menangani kegagalan unggah DHK | Arsip | BE-17, FE-18 | Rollback transaksi database jika penyimpanan file ke storage gagal. | Toast notifikasi error kegagalan unggah, status arsip tidak berubah. | AC-AR-001.01 |
-| 70 | `AC-AR-001.04` | Memeriksa ulang berkas DHK pengganti | Arsip | BE-17, FE-18 | Reset status menjadi 'diunggah' otomatis saat file baru diupload menimpa file lama. | Badge status kembali menjadi "Diunggah (Menunggu Verifikasi)" setelah re-upload. | AC-AR-001.01 |
+| 69 | `AC-AR-001.03` | Menangani kegagalan unggah DHK | Arsip | BE-17, FE-18 | Rollback transaksi database jika penyimpanan file ke storage gagal. | Toast notifikasi error kegagalan unggah, status arsip tetap Menunggu. | AC-AR-001.01 |
+| 70 | `AC-AR-001.04` | Memperbarui berkas DHK via modal Edit | Arsip | BE-17, FE-18 | Upload file pengganti via modal edit, timpa file lama di storage, pertahankan status 'sudah_unggah'. | Feedback upload ulang berhasil dan tautan preview terbarukan. | AC-AR-001.01 |
 
 ---
 
-### 18. US-AR-002: Pengarsipan Daftar Hadir Ujian dan Nilai
+### 18. US-AR-002: Pengarsipan Daftar Hadir Ujian dan Nilai (DHUN)
 | No | AC ID | Judul Kriteria | Modul | Ref BE/FE | Rincian Backend (BE) | Rincian Frontend (FE) | Ketergantungan |
 |---|---|---|---|---|---|---|---|
-| 71 | `AC-AR-002.01` | Menyimpan pindai DHU atau Nilai | Arsip | BE-17, FE-19 | Penyimpanan berkas arsip terisolasi untuk jenis 'dhu' dan 'nilai' di tabel `arsip_berkas`. | Area unggah terpisah untuk DHU dan Lembar Nilai pada detail kelas. | AC-KL-001.01 |
-| 72 | `AC-AR-002.02` | Menolak berkas tidak sesuai | Arsip | BE-17, FE-19 | Filter ketat MIME-type dan batas ukuran 5 MB untuk DHU dan Nilai. | Peringatan batasan berkas yang jelas sebelum proses unggah dikirim. | AC-AR-002.01 |
-| 73 | `AC-AR-002.03` | Memisahkan status setiap jenis arsip | Arsip | BE-18, FE-19 | Independensi record status per jenis dokumen (DHK, DHU, Nilai) pada kelas yang sama. | Kartu status terpisah: status DHK tidak mempengaruhi status DHU atau Nilai. | AC-AR-002.01 |
-| 74 | `AC-AR-002.04` | Memeriksa ulang berkas pengganti DHU/Nilai | Arsip | BE-17, FE-19 | Perubahan status ke 'diunggah' saat file pengganti disubmit (mewajibkan review ulang). | Tampilan riwayat/status bahwa berkas baru perlu diverifikasi kembali. | AC-AR-002.01 |
+| 71 | `AC-AR-002.01` | Menyimpan pindai DHUN (max 5MB) | Arsip | BE-17, FE-19 | Penyimpanan berkas arsip untuk jenis 'dhun' di tabel `arsip_dokumen`, status 'sudah_unggah'. | Area unggah dokumen DHUN pada detail kelas dan menu arsip digital. | AC-KL-001.01 |
+| 72 | `AC-AR-002.02` | Menolak berkas tidak sesuai | Arsip | BE-17, FE-19 | Filter ketat MIME-type dan batas ukuran 5 MB untuk DHUN. | Peringatan batasan berkas yang jelas sebelum proses unggah dikirim. | AC-AR-002.01 |
+| 73 | `AC-AR-002.03` | Memisahkan status 2 jenis dokumen arsip | Arsip | BE-18, FE-19 | Independensi record status per jenis dokumen (DHK dan DHUN) pada kelas yang sama. | Kartu status terpisah: status DHK tidak mempengaruhi status DHUN. | AC-AR-002.01 |
 
 ---
 
 ### 19. US-AR-003: Pelacakan Status Arsip
 | No | AC ID | Judul Kriteria | Modul | Ref BE/FE | Rincian Backend (BE) | Rincian Frontend (FE) | Ketergantungan |
 |---|---|---|---|---|---|---|---|
-| 75 | `AC-AR-003.01` | Menampilkan status sebelum unggah (Menunggu) | Arsip | BE-18, FE-20 | Query status default 'menunggu' jika belum ada berkas diunggah untuk kelas tsb. | Badge abu-abu bertuliskan "Menunggu" pada baris dokumen yang belum diunggah. | AC-KL-001.01 |
-| 76 | `AC-AR-003.02` | Menandai berkas menunggu pemeriksaan (Diunggah) | Arsip | BE-18, FE-20 | Update status menjadi 'diunggah' setelah berkas tersimpan di storage. | Badge kuning bertuliskan "Diunggah" menandakan berkas ada di antrean review. | AC-AR-001.01 |
-| 77 | `AC-AR-003.03` | Mencatat hasil pemeriksaan | Arsip | BE-18, FE-20 | Kolom status 'terverifikasi' atau 'ditolak', kolom waktu verifikasi & admin_id. | Badge hijau "Terverifikasi" atau badge merah "Ditolak" sesuai hasil verifikasi. | AC-AR-004.02 |
-| 78 | `AC-AR-003.04` | Memisahkan status ketiga jenis dokumen di UI | Arsip | BE-18, FE-20 | View agregasi status kelas: DHK status, DHU status, Nilai status. | Tampilan matriks/tabel 3 kolom status arsip pada rincian kelas. | AC-AR-003.01 |
+| 75 | `AC-AR-003.01` | Menampilkan status sebelum unggah (Menunggu) | Arsip | BE-18, FE-20 | Query status default 'menunggu' jika belum ada berkas diunggah untuk kelas tsb. | Badge abu-abu/kuning bertuliskan "Menunggu" pada baris dokumen yang belum diunggah. | AC-KL-001.01 |
+| 76 | `AC-AR-003.02` | Menampilkan status setelah unggah (Sudah Unggah) | Arsip | BE-18, FE-20 | Update status menjadi 'sudah_unggah' setelah berkas tersimpan di storage (hanya ada 2 status). | Badge hijau bertuliskan "Sudah unggah" menandakan dokumen telah diarsipkan. | AC-AR-001.01 |
+| 78 | `AC-AR-003.04` | Memisahkan status kedua jenis dokumen di UI | Arsip | BE-18, FE-20 | View agregasi status kelas: DHK status dan DHUN status (dokumen nilai dihapus/digabung ke DHUN). | Tampilan matriks/tabel 2 kolom status arsip pada rincian kelas. | AC-AR-003.01 |
 
 ---
 
-### 20. US-AR-004: Pemeriksaan Arsip
+### 20. US-AR-004: Pengelolaan dan Edit Arsip Digital
 | No | AC ID | Judul Kriteria | Modul | Ref BE/FE | Rincian Backend (BE) | Rincian Frontend (FE) | Ketergantungan |
 |---|---|---|---|---|---|---|---|
-| 79 | `AC-AR-004.01` | Membuka pratinjau arsip | Arsip | BE-19, FE-21 | Signed URL generator Supabase Storage berdurasi terbatas untuk keamanan berkas. | Modal preview dokumen (PDF viewer / Image viewer) beserta identitas kelas & tipe. | AC-AR-001.01 |
-| 80 | `AC-AR-004.02` | Menerima arsip lengkap (Verifikasi) | Arsip | BE-19, FE-21 | Mutasi update status menjadi 'terverifikasi', timestamp `verified_at`, hapus alasan penolakan. | Tombol "Verifikasi / Terima", konfirmasi persetujuan dokumen, update realtime. | AC-AR-004.01 |
-| 81 | `AC-AR-004.03` | Menolak arsip dengan alasan | Arsip | BE-19, FE-21 | Mutasi status menjadi 'ditolak', simpan teks `catatan_penolakan`, timestamp penolakan. | Dialog penolakan dengan textarea input alasan penolakan berkas. | AC-AR-004.01 |
-| 82 | `AC-AR-004.04` | Mewajibkan alasan saat penolakan | Arsip | BE-19, FE-21 | Validasi Zod & DB: kolom catatan_penolakan WAJIB diisi saat status diubah ke 'ditolak'. | Validasi form: tombol submit tolak disabled jika alasan penolakan masih kosong. | AC-AR-004.03 |
-| 83 | `AC-AR-004.05` | Mencegah keputusan kedua pada berkas sama | Arsip | BE-19, FE-21 | Guard condition: cegah verifikasi ulang jika status sudah final dan file belum diganti. | Nonaktifkan tombol aksi verifikasi/tolak jika dokumen sudah diputuskan. | AC-AR-004.02 |
-| 84 | `AC-AR-004.06` | Menangani pratinjau yang gagal | Arsip | BE-19, FE-21 | Error handling URL expired / file corrupt, fallback direct download link aman. | Pesan informatif jika viewer gagal me-render berkas, plus tombol "Unduh Berkas". | AC-AR-004.01 |
+| 79 | `AC-AR-004.01` | Tombol aksi Edit dan pembukaan modal Edit | Arsip | BE-19, FE-21 | Handler aksi arsip untuk mengembalikan data berkas saat ini untuk modal pop-up Edit. | Kolom aksi pada tabel arsip berupa tombol "Edit" yang membuka modal 3 fitur. | AC-AR-001.01 |
+| 80 | `AC-AR-004.02` | Pratinjau dokumen arsip (Preview) | Arsip | BE-19, FE-21 | Signed URL generator Supabase Storage berdurasi terbatas untuk preview berkas. | Modal preview dokumen (PDF viewer / Image viewer) saat tombol "Preview Dokumen" ditekan. | AC-AR-004.01 |
+| 81 | `AC-AR-004.03` | Unggah ulang dokumen arsip (Re-upload) | Arsip | BE-19, FE-21 | Handler mutasi upload ulang: timpa file lama di storage dan update metadata berkas. | Komponen dropzone upload ulang dalam modal Edit; konfirmasi penggantian berkas. | AC-AR-004.01 |
+| 82 | `AC-AR-004.04` | Menghapus dokumen arsip (Delete) | Arsip | BE-19, FE-21 | Handler mutasi hapus berkas dari storage bucket dan ubah status record kembali ke 'menunggu'. | Tombol Hapus Dokumen di dalam modal Edit; konfirmasi penghapusan dan reset status. | AC-AR-004.01 |
 
 ---
 
 ### 21. US-AR-005: Rekapitulasi Kelengkapan Arsip
 | No | AC ID | Judul Kriteria | Modul | Ref BE/FE | Rincian Backend (BE) | Rincian Frontend (FE) | Ketergantungan |
 |---|---|---|---|---|---|---|---|
-| 85 | `AC-AR-005.01` | Menyaring rekapitulasi arsip | Arsip | BE-20, FE-22 | Query agregasi status arsip dengan filter parameter `tahun_ajaran_id` dan `prodi_id`. | Dropdown filter semester dan prodi pada halaman Rekapitulasi Arsip. | AC-MD-002.02 |
-| 86 | `AC-AR-005.02` | Menampilkan rincian status arsip | Arsip | BE-20, FE-22 | Kueri proporsi status: hitung total & persentase Menunggu, Diunggah, Ditolak, Terverifikasi. | Visualisasi progress bar / kartu statistik status dan tabel rincian per kelas. | AC-AR-005.01 |
-| 87 | `AC-AR-005.03` | Memperbarui rekapitulasi setelah perubahan | Arsip | BE-20, FE-22 | Invalidation cache / revalidasi server action setelah ada unggahan atau verifikasi baru. | Data statistik dan tabel rekapitulasi ter-refresh seketika mencerminkan data terbaru. | AC-AR-005.02 |
-| 88 | `AC-AR-005.04` | Mengekspor rekapitulasi arsip ke Excel | Arsip | BE-20, FE-22 | Service ekspor XLSX rekapitulasi memuat semester, prodi, kelas, jenis arsip, status, & catatan tolak. | Tombol "Ekspor Rekapitulasi (.xlsx)", download otomatis file laporan. | AC-AR-005.02 |
+| 85 | `AC-AR-005.01` | Menyaring rekapitulasi arsip | Arsip | BE-20, FE-22 | Query agregasi status arsip 2 dokumen (DHK & DHUN) dengan filter `tahun_ajaran_id` dan `prodi_id`. | Dropdown filter semester dan prodi pada halaman Rekapitulasi Arsip. | AC-MD-002.02 |
+| 86 | `AC-AR-005.02` | Menampilkan kelengkapan arsip (skala 2 dokumen) | Arsip | BE-20, FE-22 | Kueri kelengkapan: hitung berapa dari 2 dokumen (DHK dan DHUN) yang sudah unggah per kelas. | Visualisasi badge kelengkapan (misal "2/2 Selesai", "1/2 Lengkap") dan tabel rincian status. | AC-AR-005.01 |
+| 87 | `AC-AR-005.03` | Memperbarui rekapitulasi setelah perubahan | Arsip | BE-20, FE-22 | Invalidation cache / revalidasi server action setelah ada unggahan atau edit/delete arsip. | Data statistik dan tabel rekapitulasi ter-refresh seketika mencerminkan data terbaru. | AC-AR-005.02 |
+| 88 | `AC-AR-005.04` | Mengekspor rekapitulasi arsip ke Excel | Arsip | BE-20, FE-22 | Service ekspor XLSX rekapitulasi memuat semester, prodi, kelas, status DHK, status DHUN, & kelengkapan. | Tombol "Ekspor Rekapitulasi (.xlsx)", download otomatis file laporan. | AC-AR-005.02 |
 | 89 | `AC-AR-005.05` | Menangani cakupan rekapitulasi tanpa data | Arsip | BE-20, FE-22 | Penanganan empty query filter: return structure valid dengan count 0. | Tampilan tabel kosong dengan keterangan informatif saat tidak ada kelas di filter tsb. | AC-AR-005.01 |
 
 ---

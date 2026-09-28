@@ -66,27 +66,26 @@ Daftar program studi spesialis, magister, dan doktor.
 | `updated_at` | TIMESTAMPTZ | - |
 
 ### 2.3 tahun_ajaran
-Tahun akademik dan semester berjalan.
+Tahun akademik dan semester berjalan (mendukung multi-semester aktif).
 
 | Kolom | Tipe Data | Keterangan |
 |---|---|---|
 | `id` | UUID | PK |
 | `tahun_mulai` | INT | Contoh: 2026 |
 | `tahun_selesai` | INT | Contoh: 2027 |
-| `semester` | ENUM | `Ganjil`, `Genap` |
-| `is_active` | BOOLEAN | Hanya boleh 1 yang true (melalui constraint/function) |
+| `semester` | ENUM | `Ganjil`, `Genap`, `Antara` |
+| `is_active` | BOOLEAN | Status aktif (dapat lebih dari 1 semester aktif bersamaan) |
 | `created_at` | TIMESTAMPTZ | - |
 | `updated_at` | TIMESTAMPTZ | - |
 
 ### 2.4 mata_kuliah
-Daftar mata kuliah per program studi.
+Daftar mata kuliah per program studi (kolom SKS dihapus).
 
 | Kolom | Tipe Data | Keterangan |
 |---|---|---|
 | `id` | UUID | PK |
 | `kode` | VARCHAR | UNIQUE |
 | `nama` | VARCHAR | Nama mata kuliah |
-| `sks` | INT | Jumlah SKS (CHECK 1-12) |
 | `program_studi_id` | UUID | FK ke `program_studi` |
 | `deskripsi` | TEXT | Nullable |
 | `is_active` | BOOLEAN | Default: true |
@@ -110,17 +109,14 @@ Data induk mahasiswa.
 | `updated_at` | TIMESTAMPTZ | - |
 
 ### 2.6 dosen
-Data tenaga pengajar atau dosen.
+Data tenaga pengajar dosen (disimpan NIP, Nama, dan Departemen).
 
 | Kolom | Tipe Data | Keterangan |
 |---|---|---|
 | `id` | UUID | PK |
-| `nidn_nip` | VARCHAR | UNIQUE |
+| `nip` | VARCHAR | UNIQUE global |
 | `nama` | VARCHAR | Nama lengkap dosen |
-| `gelar_depan` | VARCHAR | Nullable |
-| `gelar_belakang` | VARCHAR | Nullable |
-| `status_kepegawaian`| ENUM | `PNS`, `non_PNS`, `kontrak` |
-| `bidang_keahlian` | VARCHAR | Nullable |
+| `departemen` | VARCHAR | Nama departemen di lingkungan FKG |
 | `email` | VARCHAR | Nullable |
 | `no_telepon` | VARCHAR | Nullable |
 | `user_id` | UUID | Nullable, FK ke `profiles` (akun login) |
@@ -129,7 +125,7 @@ Data tenaga pengajar atau dosen.
 | `updated_at` | TIMESTAMPTZ | - |
 
 ### 2.7 kelas
-Data kelas yang dibuka pada suatu semester.
+Data kelas yang dibuka pada suatu semester (menggunakan Tahun Angkatan).
 
 | Kolom | Tipe Data | Keterangan |
 |---|---|---|
@@ -137,8 +133,9 @@ Data kelas yang dibuka pada suatu semester.
 | `mata_kuliah_id` | UUID | FK ke `mata_kuliah` |
 | `tahun_ajaran_id` | UUID | FK ke `tahun_ajaran` |
 | `program_studi_id` | UUID | FK ke `program_studi` |
-| `nama_kelas` | VARCHAR | Contoh: 'Kelas A'. UNIQUE bersama MK dan TA |
-| `kapasitas` | INT | - |
+| `tahun_angkatan` | INT | Tahun angkatan rombel mahasiswa |
+| `nama_kelas` | VARCHAR | Nullable / Label kelas |
+| `kapasitas` | INT | Default: 30 |
 | `status` | ENUM | `draft`, `aktif`, `selesai` |
 | `catatan` | TEXT | Nullable |
 | `created_at` | TIMESTAMPTZ | - |
@@ -155,16 +152,16 @@ Relasi enrollment mahasiswa ke dalam kelas.
 | `created_at` | TIMESTAMPTZ | - |
 
 ### 2.9 kelas_dosen
-Penugasan dosen dalam sebuah kelas.
+Penugasan dosen dalam sebuah kelas (Dosen Pengampu = Dosen Penguji).
 
 | Kolom | Tipe Data | Keterangan |
 |---|---|---|
 | `id` | UUID | PK |
 | `kelas_id` | UUID | FK ke `kelas`. UNIQUE bersama dosen_id & peran |
 | `dosen_id` | UUID | FK ke `dosen` |
-| `peran` | ENUM | `pjmk`, `pengampu`, `penguji` |
+| `peran` | ENUM | `pjmk`, `pengampu` |
 | `created_at` | TIMESTAMPTZ | - |
-| Constraint | - | Hanya 1 PJMK per kelas (via Trigger/Index) |
+| Constraint | - | Maksimal 1 PJMK per kelas (via Partial Unique Index) |
 
 ### 2.10 nilai
 Data penilaian mahasiswa per kelas.
@@ -182,22 +179,20 @@ Data penilaian mahasiswa per kelas.
 | `updated_at` | TIMESTAMPTZ | - |
 
 ### 2.11 arsip_dokumen
-Penyimpanan metadata dokumen/berkas kelas.
+Penyimpanan metadata dokumen/berkas operasional kelas (DHK dan DHUN).
 
 | Kolom | Tipe Data | Keterangan |
 |---|---|---|
 | `id` | UUID | PK |
 | `kelas_id` | UUID | FK ke `kelas` |
-| `jenis_dokumen` | ENUM | `dhk`, `dhu`, `nilai` |
+| `jenis_dokumen` | ENUM | `dhk`, `dhun` |
 | `file_url` | TEXT | Supabase storage URL |
 | `file_name` | VARCHAR | Nama asli file |
 | `file_size` | INT | CHECK <= 5242880 (5MB) |
 | `file_type` | VARCHAR | MIME type file |
-| `status` | ENUM | `pending`, `uploaded`, `verified`, `rejected` |
+| `status` | ENUM | `menunggu`, `sudah_unggah` |
 | `uploaded_by` | UUID | FK ke `profiles` |
-| `verified_by` | UUID | Nullable, FK ke `profiles` |
-| `verified_at` | TIMESTAMPTZ | Nullable |
-| `catatan_verifikasi`| TEXT | Nullable |
+| `catatan` | TEXT | Nullable |
 | `created_at` | TIMESTAMPTZ | - |
 | `updated_at` | TIMESTAMPTZ | - |
 
@@ -207,7 +202,7 @@ Penyimpanan metadata dokumen/berkas kelas.
 
 Pembuatan index untuk optimalisasi performa query:
 1. `idx_mahasiswa_nim`: Mempercepat pencarian mahasiswa berdasarkan NIM.
-2. `idx_dosen_nidn`: Mempercepat pencarian dosen berdasarkan NIDN/NIP.
+2. `idx_dosen_nip`: Mempercepat pencarian dosen berdasarkan NIP.
 3. `idx_mata_kuliah_kode`: Mempercepat pencarian MK.
 4. `idx_kelas_ta_mk`: Pencarian kelas pada tahun ajaran dan mata kuliah tertentu.
 5. `idx_kelas_dosen_kelas_id`: Mempercepat load daftar dosen di suatu kelas.
@@ -219,8 +214,7 @@ Pembuatan index untuk optimalisasi performa query:
 ## 4. Functions & Triggers
 
 1. **`trg_calculate_nilai_huruf`**: Menghitung secara otomatis nilai huruf (A, B+, B, C+, C, D, E sesuai BR-005) dari kolom `nilai_angka` ketika ada insert atau update pada tabel `nilai`.
-2. **`enforce_single_active_tahun_ajaran`**: Memastikan ketika sebuah baris `tahun_ajaran` diset `is_active = true`, record lain yang berstatus aktif diubah menjadi `false`.
-3. **`enforce_single_pjmk`**: Trigger (atau unique partial index) yang memastikan pada tabel `kelas_dosen` dalam satu `kelas_id` hanya boleh ada maksimal 1 entri dengan `peran = 'pjmk'`.
+2. **`enforce_single_pjmk`**: Partial unique index yang memastikan pada tabel `kelas_dosen` dalam satu `kelas_id` hanya boleh ada maksimal 1 entri dengan `peran = 'pjmk'`.
 
 ---
 
@@ -241,13 +235,12 @@ Berikut adalah script lengkap (Migration, Table Creation, Constraints, Enums, RL
 -- 1. Buat Tipe Enum
 CREATE TYPE user_role AS ENUM ('admin', 'dosen');
 CREATE TYPE jenjang_prodi AS ENUM ('PPDGS', 'S2', 'S3');
-CREATE TYPE semester_tipe AS ENUM ('Ganjil', 'Genap');
+CREATE TYPE semester_tipe AS ENUM ('Ganjil', 'Genap', 'Antara');
 CREATE TYPE status_mahasiswa AS ENUM ('aktif', 'cuti', 'lulus', 'mengundurkan_diri');
-CREATE TYPE status_kepegawaian_dosen AS ENUM ('PNS', 'non_PNS', 'kontrak');
 CREATE TYPE status_kelas AS ENUM ('draft', 'aktif', 'selesai');
-CREATE TYPE peran_dosen_kelas AS ENUM ('pjmk', 'pengampu', 'penguji');
-CREATE TYPE jenis_dokumen_arsip AS ENUM ('dhk', 'dhu', 'nilai');
-CREATE TYPE status_dokumen AS ENUM ('pending', 'uploaded', 'verified', 'rejected');
+CREATE TYPE peran_dosen_kelas AS ENUM ('pjmk', 'pengampu');
+CREATE TYPE jenis_dokumen_arsip AS ENUM ('dhk', 'dhun');
+CREATE TYPE status_dokumen AS ENUM ('menunggu', 'sudah_unggah');
 
 -- 2. Buat Tabel
 
@@ -285,12 +278,11 @@ CREATE TABLE tahun_ajaran (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 2.4. mata_kuliah
+-- 2.4. mata_kuliah (SKS dihapus)
 CREATE TABLE mata_kuliah (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     kode VARCHAR(50) UNIQUE NOT NULL,
     nama VARCHAR(255) NOT NULL,
-    sks INT NOT NULL CHECK (sks >= 1 AND sks <= 12),
     program_studi_id UUID REFERENCES program_studi(id) ON DELETE RESTRICT,
     deskripsi TEXT,
     is_active BOOLEAN DEFAULT TRUE,
@@ -312,15 +304,12 @@ CREATE TABLE mahasiswa (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 2.6. dosen
+-- 2.6. dosen (NIP, Nama, Departemen)
 CREATE TABLE dosen (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    nidn_nip VARCHAR(100) UNIQUE NOT NULL,
+    nip VARCHAR(100) UNIQUE NOT NULL,
     nama VARCHAR(255) NOT NULL,
-    gelar_depan VARCHAR(50),
-    gelar_belakang VARCHAR(50),
-    status_kepegawaian status_kepegawaian_dosen DEFAULT 'PNS',
-    bidang_keahlian VARCHAR(255),
+    departemen VARCHAR(255) NOT NULL,
     email VARCHAR(255),
     no_telepon VARCHAR(50),
     user_id UUID REFERENCES profiles(id) ON DELETE SET NULL,
@@ -329,19 +318,19 @@ CREATE TABLE dosen (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 2.7. kelas
+-- 2.7. kelas (Tahun Angkatan)
 CREATE TABLE kelas (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     mata_kuliah_id UUID REFERENCES mata_kuliah(id) ON DELETE CASCADE NOT NULL,
     tahun_ajaran_id UUID REFERENCES tahun_ajaran(id) ON DELETE CASCADE NOT NULL,
     program_studi_id UUID REFERENCES program_studi(id) ON DELETE CASCADE NOT NULL,
-    nama_kelas VARCHAR(50) NOT NULL,
+    tahun_angkatan INT NOT NULL,
+    nama_kelas VARCHAR(50),
     kapasitas INT NOT NULL DEFAULT 30,
     status status_kelas DEFAULT 'draft',
     catatan TEXT,
     created_at TIMESTAMPTZ DEFAULT NOW(),
-    updated_at TIMESTAMPTZ DEFAULT NOW(),
-    UNIQUE(mata_kuliah_id, tahun_ajaran_id, nama_kelas)
+    updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- 2.8. kelas_mahasiswa
@@ -353,7 +342,7 @@ CREATE TABLE kelas_mahasiswa (
     UNIQUE(kelas_id, mahasiswa_id)
 );
 
--- 2.9. kelas_dosen
+-- 2.9. kelas_dosen (PJMK dan Pengampu; Pengampu = Penguji)
 CREATE TABLE kelas_dosen (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     kelas_id UUID REFERENCES kelas(id) ON DELETE CASCADE NOT NULL,
@@ -377,27 +366,26 @@ CREATE TABLE nilai (
     UNIQUE(kelas_id, mahasiswa_id)
 );
 
--- 2.11. arsip_dokumen
+-- 2.11. arsip_dokumen (DHK dan DHUN, status: menunggu, sudah_unggah)
 CREATE TABLE arsip_dokumen (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     kelas_id UUID REFERENCES kelas(id) ON DELETE CASCADE NOT NULL,
     jenis_dokumen jenis_dokumen_arsip NOT NULL,
-    file_url TEXT NOT NULL,
-    file_name VARCHAR(255) NOT NULL,
-    file_size INT CHECK (file_size <= 5242880) NOT NULL,
-    file_type VARCHAR(100) NOT NULL,
-    status status_dokumen DEFAULT 'pending',
+    file_url TEXT,
+    file_name VARCHAR(255),
+    file_size INT CHECK (file_size <= 5242880),
+    file_type VARCHAR(100),
+    status status_dokumen DEFAULT 'menunggu',
     uploaded_by UUID REFERENCES profiles(id) ON DELETE SET NULL,
-    verified_by UUID REFERENCES profiles(id) ON DELETE SET NULL,
-    verified_at TIMESTAMPTZ,
-    catatan_verifikasi TEXT,
+    catatan TEXT,
     created_at TIMESTAMPTZ DEFAULT NOW(),
-    updated_at TIMESTAMPTZ DEFAULT NOW()
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    UNIQUE(kelas_id, jenis_dokumen)
 );
 
 -- 3. Indexes
 CREATE INDEX idx_mahasiswa_nim ON mahasiswa(nim);
-CREATE INDEX idx_dosen_nidn_nip ON dosen(nidn_nip);
+CREATE INDEX idx_dosen_nip ON dosen(nip);
 CREATE INDEX idx_mata_kuliah_kode ON mata_kuliah(kode);
 CREATE INDEX idx_kelas_ta_mk ON kelas(tahun_ajaran_id, mata_kuliah_id);
 CREATE INDEX idx_kelas_dosen_kelas_id ON kelas_dosen(kelas_id);
@@ -452,23 +440,6 @@ $$ LANGUAGE plpgsql;
 CREATE TRIGGER trg_calc_nilai_huruf
 BEFORE INSERT OR UPDATE OF nilai_angka ON nilai
 FOR EACH ROW EXECUTE FUNCTION fn_calculate_nilai_huruf();
-
--- 4.3 Enforce single active tahun ajaran
-CREATE OR REPLACE FUNCTION fn_enforce_single_active_ta()
-RETURNS TRIGGER AS $$
-BEGIN
-    IF NEW.is_active = TRUE THEN
-        UPDATE tahun_ajaran SET is_active = FALSE WHERE id <> NEW.id AND is_active = TRUE;
-    END IF;
-    RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
-
-CREATE TRIGGER trg_single_active_ta
-BEFORE INSERT OR UPDATE OF is_active ON tahun_ajaran
-FOR EACH ROW
-WHEN (NEW.is_active = TRUE)
-EXECUTE FUNCTION fn_enforce_single_active_ta();
 
 
 -- 5. Row Level Security (RLS)

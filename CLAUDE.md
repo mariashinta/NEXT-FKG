@@ -95,14 +95,14 @@ Setiap kode yang dibuat harus patuh pada aturan bisnis (Business Rules) berikut:
 
 | ID | Nama Aturan | Deskripsi & Validasi |
 |----|-------------|----------------------|
-| **BR-001** | **Semester Aktif Tunggal** | Hanya boleh ada **1** semester berstatus aktif (`is_active = true`) dalam satu waktu di tabel `tahun_ajaran`. Pengaktifan semester lain otomatis menonaktifkan semester sebelumnya. |
-| **BR-002** | **Batas 1 PJMK per Kelas** | Dalam satu kelas, peran `pjmk` (Penanggung Jawab Mata Kuliah) maksimal hanya boleh dipegang oleh **1** orang dosen. Peran `pengampu` dan `penguji` boleh lebih dari 1 orang. |
-| **BR-003** | **DHK 16 Pertemuan** | Daftar Hadir Kuliah (DHK) mencakup 16 kali pertemuan. Setiap entitas presensi memiliki status: `Hadir`, `Izin`, `Sakit`, atau `Alpa`. |
-| **BR-004** | **Rentang Nilai Angka** | Komponen evaluasi (Tugas, UTS, UAS, atau Nilai Akhir) harus berada pada rentang angka bulat/desimal valid `0.00` hingga `100.00`. |
+| **BR-001** | **Multi-Semester Aktif** | Sistem mendukung **lebih dari 1** semester berstatus aktif (`is_active = true`) dalam satu waktu di tabel `tahun_ajaran` untuk memfasilitasi semester reguler dan semester antara/transisi. |
+| **BR-002** | **Batas 1 PJMK & Pengampu = Penguji** | Dalam satu kelas, peran `pjmk` maksimal hanya boleh dipegang oleh **1** orang dosen. Tim `pengampu` boleh lebih dari 1 orang dan **otomatis bertindak sebagai penguji** ujian akhir (tidak ada entitas penguji terpisah). |
+| **BR-003** | **DHK 16 Pertemuan** | Daftar Hadir Kuliah (DHK) mencakup 16 kali pertemuan. Setiap entitas presensi memiliki ruang tanda tangan mahasiswa dan dosen pengampu. |
+| **BR-004** | **Rentang Nilai Angka** | Komponen evaluasi nilai akhir harus berada pada rentang angka bulat/desimal valid `0.00` hingga `100.00`. |
 | **BR-005** | **Standar Konversi Nilai Huruf** | Konversi nilai angka ke huruf dan bobot indeks prestasi:<br>• **85.00 – 100.00** : `A` (Bobot 4.00)<br>• **75.00 – 84.99** : `B+` (Bobot 3.50)<br>• **65.00 – 74.99** : `B` (Bobot 3.00)<br>• **55.00 – 64.99** : `C+` (Bobot 2.50)<br>• **45.00 – 54.99** : `C` (Bobot 2.00)<br>• **35.00 – 44.99** : `D` (Bobot 1.00)<br>• **0.00 – 34.99** : `E` (Bobot 0.00) |
-| **BR-006** | **Siklus Status Arsip Berkas** | Status dokumen arsip per kelas (`dhk`, `dhu`, `nilai`) memiliki state machine:<br>`pending` (belum ada file) → `uploaded` (menunggu verifikasi) → `verified` (disetujui) atau `rejected` (ditolak dengan alasan revisi). Mengunggah ulang berkas yang ditolak mengembalikan status ke `uploaded`. |
-| **BR-007** | **Validasi Berkas Unggahan** | File unggahan arsip scan basah dibatasi maksimal **5 MB** dan format yang diizinkan hanya **PDF, JPG, JPEG, PNG**. |
-| **BR-008** | **Standar Ukuran Cetak** | Seluruh dokumen cetak (DHK, DHU, Lembar Nilai) harus diformat siap cetak pada kertas standar **A4** atau **F4 (Folio/Legal)** dengan margin rapi. |
+| **BR-006** | **Status Arsip Berkas DHK & DHUN** | Berkas arsip fisik terbagi menjadi 2 jenis: **DHK** dan **DHUN** (Daftar Hadir Ujian dan Nilai). Status arsip disederhanakan menjadi 2 status: `menunggu` (belum ada file) dan `sudah_unggah` (berkas scan tersimpan). Tersedia aksi Edit (Pratinjau, Unggah Ulang, dan Hapus Berkas). |
+| **BR-007** | **Validasi Berkas Unggahan** | File unggahan arsip scan basah dibatasi maksimal **5 MB** dan format yang diizinkan adalah **PDF, JPG, JPEG, PNG**. |
+| **BR-008** | **Pilihan Ekspor PDF & Excel** | Seluruh dokumen cetak (DHK, DHUN, Formulir Nilai) diformat sesuai standar resmi admin FKG dan dapat diekspor dalam format **PDF** siap cetak atau **Excel (.xlsx)**. |
 
 ---
 
