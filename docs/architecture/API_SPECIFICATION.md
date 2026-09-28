@@ -1,8 +1,8 @@
-# Spesifikasi API: NEXT
+# Spesifikasi Data Access Layer & Server Actions: NEXT
 
-Aplikasi ini menggunakan **Next.js 14+ (App Router)** dan **Supabase**. Komunikasi data dilakukan menggunakan Supabase Client-Side SDK secara langsung ke database PostgreSQL melalui PostgREST, sehingga tidak mengandalkan REST API tradisional.
+Aplikasi ini menggunakan **Next.js 14+ (App Router)** dengan **Drizzle ORM** dan **Supabase**. Seluruh operasi mutasi dan pengambilan data dilakukan melalui **Next.js Server Actions** dan **Server Components** menggunakan Drizzle ORM yang terhubung langsung ke Supabase PostgreSQL, sementara autentikasi sesi dan penyimpanan berkas arsip dikelola via pustaka `@supabase/ssr`.
 
-Berikut adalah spesifikasi fungsi-fungsi akses data, yang dikelompokkan berdasarkan modul.
+Berikut adalah spesifikasi fungsi-fungsi data access layer, yang dikelompokkan berdasarkan modul.
 
 ---
 
@@ -18,7 +18,7 @@ Berikut adalah spesifikasi fungsi-fungsi akses data, yang dikelompokkan berdasar
   const { data, error } = await supabase.from('program_studi').select('*');
   ```
 - **Error Handling:** Jika `error` tidak null, kembalikan response atau lempar custom error.
-- **Permission:** Admin, Kaprodi, Staff
+- **Permission:** Administrator Akademik
 
 #### `getProgramStudiById`
 - **Parameter:** `id: string`
@@ -28,7 +28,7 @@ Berikut adalah spesifikasi fungsi-fungsi akses data, yang dikelompokkan berdasar
   const { data, error } = await supabase.from('program_studi').select('*').eq('id', id).single();
   ```
 - **Error Handling:** Tangani error `PGRST116` jika tidak ditemukan.
-- **Permission:** Admin, Kaprodi, Staff
+- **Permission:** Administrator Akademik
 
 #### `createProgramStudi`
 - **Parameter:** `data: Omit<ProgramStudi, 'id' | 'created_at'>`
@@ -110,7 +110,7 @@ Berikut adalah spesifikasi fungsi-fungsi akses data, yang dikelompokkan berdasar
   if (prodiId) query = query.eq('prodi_id', prodiId);
   const { data, error } = await query;
   ```
-- **Permission:** Admin, Staff, Kaprodi, Dosen terkait
+- **Permission:** Administrator Akademik
 
 ### 2.2. Kelas Mahasiswa
 - `getMahasiswaByKelas(kelasId: string)`
@@ -120,9 +120,9 @@ Berikut adalah spesifikasi fungsi-fungsi akses data, yang dikelompokkan berdasar
 
 ### 2.3. Kelas Dosen
 - `getDosenByKelas(kelasId: string)`
-- `assignDosenToKelas(kelasId: string, dosenId: string, isPjmk: boolean)`
+- `assignDosenToKelas(kelasId: string, dosenId: string, peran: 'pjmk' | 'pengampu' | 'penguji')`
 - `removeDosenFromKelas(kelasId: string, dosenId: string)`
-  *Catatan:* Pada saat `remove` atau `assign`, aplikasikan _enforce PJMK constraint_ (Pastikan minimal dan maksimal ada 1 PJMK per kelas).
+  *Catatan:* Pada saat `remove` atau `assign`, aplikasikan _enforce PJMK constraint_ (Pastikan tepat 1 PJMK per kelas).
 
 ---
 
@@ -140,7 +140,7 @@ Berikut adalah spesifikasi fungsi-fungsi akses data, yang dikelompokkan berdasar
   ```typescript
   const { data, error } = await supabase.from('nilai').upsert({ kelas_id: kelasId, mahasiswa_id: mahasiswaId, nilai });
   ```
-- **Permission:** Dosen PJMK, Admin
+- **Permission:** Administrator Akademik
 
 - `getNilaiByKelas(kelasId: string)`
 - `updateNilai(id: string, nilai: number)`
@@ -153,9 +153,10 @@ Berikut adalah spesifikasi fungsi-fungsi akses data, yang dikelompokkan berdasar
 
 ### 4.1. Manajemen Arsip
 - `getArsipByKelas(kelasId: string)`
-- `uploadArsip(kelasId: string, file: File, tipe: string)`: Menggunakan `supabase.storage.from('arsip').upload(...)` kemudian simpan metadatanya ke tabel `arsip`.
-- `updateStatusArsip(id: string, status: 'pending' | 'verified' | 'rejected')`
+- `uploadArsip(kelasId: string, file: File, tipe: 'dhk' | 'dhu' | 'nilai')`: Menggunakan `supabase.storage.from('arsip_bucket').upload(...)` kemudian simpan metadatanya ke tabel `arsip_dokumen`.
+- `updateStatusArsip(id: string, status: 'pending' | 'uploaded' | 'verified' | 'rejected', catatan?: string)`
 - `verifyArsip(id: string)`
+- `rejectArsip(id: string, catatanRevisi: string)`
 - `deleteArsip(id: string)`: Hapus dari tabel dan bucket storage.
 
 ### 4.2. Dashboard

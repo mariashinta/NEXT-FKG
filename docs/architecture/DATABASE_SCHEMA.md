@@ -193,7 +193,7 @@ Penyimpanan metadata dokumen/berkas kelas.
 | `file_name` | VARCHAR | Nama asli file |
 | `file_size` | INT | CHECK <= 5242880 (5MB) |
 | `file_type` | VARCHAR | MIME type file |
-| `status` | ENUM | `pending`, `uploaded`, `verified` |
+| `status` | ENUM | `pending`, `uploaded`, `verified`, `rejected` |
 | `uploaded_by` | UUID | FK ke `profiles` |
 | `verified_by` | UUID | Nullable, FK ke `profiles` |
 | `verified_at` | TIMESTAMPTZ | Nullable |
@@ -218,7 +218,7 @@ Pembuatan index untuk optimalisasi performa query:
 
 ## 4. Functions & Triggers
 
-1. **`trg_calculate_nilai_huruf`**: Menghitung secara otomatis nilai huruf (A, AB, B, dst) dari kolom `nilai_angka` ketika ada insert atau update pada tabel `nilai`.
+1. **`trg_calculate_nilai_huruf`**: Menghitung secara otomatis nilai huruf (A, B+, B, C+, C, D, E sesuai BR-005) dari kolom `nilai_angka` ketika ada insert atau update pada tabel `nilai`.
 2. **`enforce_single_active_tahun_ajaran`**: Memastikan ketika sebuah baris `tahun_ajaran` diset `is_active = true`, record lain yang berstatus aktif diubah menjadi `false`.
 3. **`enforce_single_pjmk`**: Trigger (atau unique partial index) yang memastikan pada tabel `kelas_dosen` dalam satu `kelas_id` hanya boleh ada maksimal 1 entri dengan `peran = 'pjmk'`.
 
@@ -226,11 +226,10 @@ Pembuatan index untuk optimalisasi performa query:
 
 ## 5. Storage Buckets
 
-Bucket yang digunakan adalah **`arsip-dokumen`**.
+Bucket yang digunakan adalah **`arsip_bucket`**.
 - File dibuat private dan membutuhkan autentikasi (Supabase RLS).
 - Kebijakan Storage:
-  - Admin: Full Access (Insert, Select, Update, Delete)
-  - Dosen: Hanya dapat Insert dan Select pada dokumen yang berkaitan dengan kelas yang dia ajar.
+  - Admin (Administrator Akademik): Full Access (Insert, Select, Update, Delete)
 
 ---
 
@@ -248,7 +247,7 @@ CREATE TYPE status_kepegawaian_dosen AS ENUM ('PNS', 'non_PNS', 'kontrak');
 CREATE TYPE status_kelas AS ENUM ('draft', 'aktif', 'selesai');
 CREATE TYPE peran_dosen_kelas AS ENUM ('pjmk', 'pengampu', 'penguji');
 CREATE TYPE jenis_dokumen_arsip AS ENUM ('dhk', 'dhu', 'nilai');
-CREATE TYPE status_dokumen AS ENUM ('pending', 'uploaded', 'verified');
+CREATE TYPE status_dokumen AS ENUM ('pending', 'uploaded', 'verified', 'rejected');
 
 -- 2. Buat Tabel
 
@@ -257,7 +256,7 @@ CREATE TABLE profiles (
     id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
     full_name VARCHAR(255) NOT NULL,
     email VARCHAR(255) NOT NULL,
-    role user_role DEFAULT 'dosen'::user_role NOT NULL,
+    role user_role DEFAULT 'admin'::user_role NOT NULL,
     avatar_url TEXT,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
@@ -435,12 +434,12 @@ CREATE OR REPLACE FUNCTION fn_calculate_nilai_huruf()
 RETURNS TRIGGER AS $$
 BEGIN
     IF NEW.nilai_angka IS NOT NULL THEN
-        IF NEW.nilai_angka >= 86 THEN NEW.nilai_huruf = 'A';
-        ELSIF NEW.nilai_angka >= 78 THEN NEW.nilai_huruf = 'AB';
-        ELSIF NEW.nilai_angka >= 70 THEN NEW.nilai_huruf = 'B';
-        ELSIF NEW.nilai_angka >= 62 THEN NEW.nilai_huruf = 'BC';
-        ELSIF NEW.nilai_angka >= 54 THEN NEW.nilai_huruf = 'C';
-        ELSIF NEW.nilai_angka >= 40 THEN NEW.nilai_huruf = 'D';
+        IF NEW.nilai_angka >= 85 THEN NEW.nilai_huruf = 'A';
+        ELSIF NEW.nilai_angka >= 75 THEN NEW.nilai_huruf = 'B+';
+        ELSIF NEW.nilai_angka >= 65 THEN NEW.nilai_huruf = 'B';
+        ELSIF NEW.nilai_angka >= 55 THEN NEW.nilai_huruf = 'C+';
+        ELSIF NEW.nilai_angka >= 45 THEN NEW.nilai_huruf = 'C';
+        ELSIF NEW.nilai_angka >= 35 THEN NEW.nilai_huruf = 'D';
         ELSE NEW.nilai_huruf = 'E';
         END IF;
     ELSE
@@ -557,18 +556,12 @@ USING (
 );
 
 -- 6. Storage Bucket Configuration (pseudo-SQL/Supabase Functionality)
--- Catatan: Eksekusi ini harus via dashboard Supabase atau API karena storage.buckets di manage oleh sistem Supabase.
+-- Catatan: Eksekusi ini harus via dashboard Supabase atau API karena storage.buckets di-manage oleh sistem Supabase.
 /*
-INSERT INTO storage.buckets (id, name, public) VALUES ('arsip-dokumen', 'arsip-dokumen', false);
+INSERT INTO storage.buckets (id, name, public) VALUES ('arsip_bucket', 'arsip_bucket', false);
 
 CREATE POLICY "Admin Full Access Storage" ON storage.objects FOR ALL 
-USING ( bucket_id = 'arsip-dokumen' AND is_admin() );
-
-CREATE POLICY "Dosen Insert/Read Storage" ON storage.objects FOR ALL 
-USING (
-    bucket_id = 'arsip-dokumen' 
-    AND EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND role = 'dosen')
-);
+USING ( bucket_id = 'arsip_bucket' AND is_admin() );
 */
 
 

@@ -37,27 +37,45 @@ Fokus utama unit testing adalah memastikan logika murni JavaScript/TypeScript be
 import { describe, it, expect } from 'vitest';
 import { calculateGradeLetter } from '@/utils/grades';
 
-describe('calculateGradeLetter', () => {
+describe('calculateGradeLetter (BR-005)', () => {
   it('harus mengembalikan A jika nilai >= 85', () => {
-    expect(calculateGradeLetter(86)).toBe('A');
     expect(calculateGradeLetter(85)).toBe('A');
+    expect(calculateGradeLetter(92)).toBe('A');
   });
 
-  it('harus mengembalikan AB jika 80 <= nilai < 85', () => {
-    expect(calculateGradeLetter(82)).toBe('AB');
+  it('harus mengembalikan B+ jika 75 <= nilai < 85', () => {
+    expect(calculateGradeLetter(75)).toBe('B+');
+    expect(calculateGradeLetter(84.9)).toBe('B+');
   });
 
-  it('harus mengembalikan B jika 75 <= nilai < 80', () => {
-    expect(calculateGradeLetter(75)).toBe('B');
+  it('harus mengembalikan B jika 65 <= nilai < 75', () => {
+    expect(calculateGradeLetter(65)).toBe('B');
+    expect(calculateGradeLetter(74.9)).toBe('B');
   });
 
-  it('harus mengembalikan E jika nilai < 50', () => {
-    expect(calculateGradeLetter(40)).toBe('E');
+  it('harus mengembalikan C+ jika 55 <= nilai < 65', () => {
+    expect(calculateGradeLetter(55)).toBe('C+');
+    expect(calculateGradeLetter(64.9)).toBe('C+');
+  });
+
+  it('harus mengembalikan C jika 45 <= nilai < 55', () => {
+    expect(calculateGradeLetter(45)).toBe('C');
+    expect(calculateGradeLetter(54.9)).toBe('C');
+  });
+
+  it('harus mengembalikan D jika 35 <= nilai < 45', () => {
+    expect(calculateGradeLetter(35)).toBe('D');
+    expect(calculateGradeLetter(44.9)).toBe('D');
+  });
+
+  it('harus mengembalikan E jika nilai < 35', () => {
+    expect(calculateGradeLetter(34.9)).toBe('E');
+    expect(calculateGradeLetter(0)).toBe('E');
   });
 
   it('harus menangani nilai tidak valid (null/undefined/negatif)', () => {
     expect(calculateGradeLetter(-5)).toBe('E');
-    expect(calculateGradeLetter(150)).toBe('A'); // Asumsi capped di atas limit
+    expect(calculateGradeLetter(150)).toBe('A'); // Capped di batas atas
   });
 });
 ```
@@ -81,14 +99,14 @@ Menguji interaksi antar komponen dan service. Pada NEXT, ini difokuskan pada int
 Playwright digunakan untuk menguji aplikasi dari kacamata pengguna secara keseluruhan di dalam lingkungan browser yang nyata.
 
 ### Test Scenarios:
-1. **Login Flow:** Menguji form login, penanganan kredensial salah, dan redirect berdasarkan role pengguna setelah berhasil login.
+1. **Login Flow:** Menguji form login Administrator, penanganan kredensial salah, dan redirect ke dasbor utama setelah berhasil login.
 2. **CRUD Program Studi:** Menambahkan program studi baru, melakukan edit nama/kode, dan menghapusnya dari Master Data.
 3. **Import Mahasiswa via CSV:** Menavigasi ke halaman mahasiswa, mengunggah file `test-mahasiswa.csv`, dan memverifikasi data muncul di tabel.
 4. **Alur Manajemen Kelas:** Admin membuat kelas baru, menetapkan mata kuliah, menetapkan dosen PJMK, dan menambahkan beberapa mahasiswa ke kelas tersebut.
-5. **Input Nilai & Konversi:** Dosen membuka kelas, mengisi nilai UTS/UAS pada tabel input, memverifikasi bahwa huruf mutu terhitung otomatis, lalu menyimpan nilai.
+5. **Input Nilai & Konversi:** Admin membuka kelas, mengisi nilai angka pada tabel input, memverifikasi bahwa huruf mutu terhitung otomatis sesuai standar BR-005, lalu menyimpan nilai.
 6. **Export DHK/DHU:** Mengklik tombol cetak DHK dan memverifikasi bahwa unduhan file PDF dimulai dengan format nama file yang benar.
-7. **Upload Arsip:** Membuka tab arsip kelas, mengunggah file RPS (mock PDF file), dan melihat perubahan status menjadi "Uploaded".
-8. **Role-Based Access Control (RBAC):** Login sebagai dosen biasa dan memastikan tombol 'Hapus Kelas' (khusus admin) tidak tersedia atau dinonaktifkan.
+7. **Upload & Verifikasi Arsip:** Membuka tab arsip kelas, mengunggah file scan berkas fisik (mock PDF/PNG), melihat perubahan status menjadi "Uploaded", lalu melakukan verifikasi atau penolakan dengan catatan revisi.
+8. **Proteksi Route & Sesi (Auth Guard):** Memastikan akses langsung ke URL halaman internal tanpa login langsung dialihkan ke halaman login, dan sesi kedaluwarsa terlindungi.
 
 ---
 
