@@ -115,7 +115,8 @@ Berikut adalah spesifikasi fungsi-fungsi data access layer, yang dikelompokkan b
 
 #### `createKelas`
 - **Parameter:** `data: { mata_kuliah_id, tahun_ajaran_id, program_studi_id, tahun_angkatan, kapasitas, catatan? }`
-- **Keterangan:** Input kelas menggunakan `tahun_angkatan` menggantikan rombel bebas.
+- **Keterangan:** Sistem membentuk dan menyimpan `nama_kelas` dari jenjang dan kode program studi terpilih serta `tahun_angkatan`, dengan format `<jenjang> - <kode program studi> - <tahun angkatan>` (contoh: `S2 - MIKG - 2026`). Nilai ini tidak diisi bebas dan dihitung ulang saat program studi atau tahun angkatan diubah.
+- **Normalisasi label:** Jika kode prodi pada data master sudah diawali jenjang yang sama (misalnya `S2-MIKG`), awalan itu tidak diulang pada bagian kode dalam nama kelas.
 
 ### 2.2. Kelas Mahasiswa
 - `getMahasiswaByKelas(kelasId: string)`
@@ -135,7 +136,7 @@ Berikut adalah spesifikasi fungsi-fungsi data access layer, yang dikelompokkan b
 
 ### 3.1. Dokumen Operasional
 - `generateDHK(kelasId: string, format: 'pdf' | 'xlsx')`: Membentuk Daftar Hadir Kuliah (16 pertemuan) dalam format PDF atau Excel (.xlsx) tanpa dropdown ukuran kertas.
-- `generateDHUN(kelasId: string, format: 'pdf' | 'xlsx')`: Membentuk Daftar Hadir Ujian dan Nilai terpadu dalam format PDF atau Excel (.xlsx) tanpa dropdown ukuran kertas.
+- `generateDHUN(kelasId: string, format: 'pdf' | 'xlsx')`: Membentuk Daftar Hadir Ujian dan Nilai terpadu dalam format PDF atau Excel (.xlsx) tanpa dropdown ukuran kertas; identitas angkatan, mata kuliah, dan semester diambil dari kelas terpilih pada Master Kelas.
 - `generateFormNilai(kelasId: string, format: 'pdf' | 'xlsx')`: Membentuk formulir rekap nilai terisi dalam format PDF atau Excel (.xlsx) tanpa pilihan ukuran kertas, tanpa mode formulir kosong, dan tanpa dokumen gabungan terpisah.
 
 ### 3.2. Manajemen Nilai
@@ -149,6 +150,7 @@ Berikut adalah spesifikasi fungsi-fungsi data access layer, yang dikelompokkan b
 - **Permission:** Administrator Akademik
 
 - `getNilaiByKelas(kelasId: string)`
+- `getNilaiByFilter(filter: { kelasId?: string; semesterId?: string; mataKuliahId?: string })`: Mengambil daftar peserta dan nilai dengan filter gabungan. Pilihan `kelasId` berasal dari Master Kelas; angkatan tidak menjadi filter terpisah karena sudah tercantum dalam nama kelas. `semesterId` dan `mataKuliahId` merujuk ke data master semester dan mata kuliah. Filter yang tidak diisi diabaikan dan hasil tanpa kecocokan berupa daftar kosong.
 - `updateNilai(id: string, nilai: number)`
 - `bulkInputNilai(dataArray: NilaiInsert[])`
 

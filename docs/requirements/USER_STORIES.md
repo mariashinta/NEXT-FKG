@@ -80,8 +80,10 @@ Dokumen pendamping [PRD](PRD.md). Setiap cerita memiliki kriteria penerimaan den
 ## US-KL-001: Pembuatan Kelas
 
 **Sebagai** Administrator Akademik FKG,  
-**Saya ingin** membuat kelas dengan memasukkan tahun angkatan rombel pada semester aktif dan program studi terkait,  
+**Saya ingin** membuat kelas dengan memilih tahun angkatan rombel dan program studi pada semester aktif,<br>
 **Agar** setiap kegiatan perkuliahan tercatat pada periode, angkatan, dan program yang benar.
+
+Nama kelas dan angkatan ditampilkan dengan format **jenjang - kode program studi - tahun angkatan**, misalnya `S2 - MIKG - 2026`. Nama ini dibuat otomatis dari data program studi dan tahun angkatan.
 
 > Cerita fondasi untuk plotting, penugasan, operasional, dan arsip kelas. Rujukan: FR-KL-001. Prasyarat: US-MD-001, US-MD-002, dan US-MD-003.
 
@@ -112,7 +114,7 @@ Dokumen pendamping [PRD](PRD.md). Setiap cerita memiliki kriteria penerimaan den
 ## US-OP-001: Ekspor Daftar Hadir Kuliah
 
 **Sebagai** Administrator Akademik FKG,  
-**Saya ingin** mengekspor Daftar Hadir Kuliah (16 pertemuan) dalam format PDF atau Excel (.xlsx) tanpa dropdown ukuran kertas,  
+**Saya ingin** memilih nama kelas dari Manajemen Kelas (termasuk angkatan pada nama kelas), mata kuliah, semester, dan format PDF atau Excel (.xlsx), memeriksa pratinjau, lalu mengunduh Daftar Hadir Kuliah (16 pertemuan) melalui satu tombol,<br>
 **Agar** dokumen presensi perkuliahan dapat langsung dicetak atau diolah dalam format standar admin.
 
 > Rujukan: FR-OP-001. Prasyarat: US-KL-001, US-KL-002, dan US-KL-003.
@@ -120,7 +122,7 @@ Dokumen pendamping [PRD](PRD.md). Setiap cerita memiliki kriteria penerimaan den
 ## US-OP-002: Ekspor Daftar Hadir Ujian dan Nilai (DHUN)
 
 **Sebagai** Administrator Akademik FKG,  
-**Saya ingin** mengekspor Daftar Hadir Ujian dan Nilai (DHUN) dalam format PDF atau Excel (.xlsx) tanpa dropdown ukuran kertas,  
+**Saya ingin** memilih kelas dan angkatan dari Master Kelas (angkatan sudah tercantum pada nama kelas), mata kuliah, semester, dan format PDF atau Excel (.xlsx), memeriksa pratinjau, lalu mengunduh DHUN melalui satu tombol,  
 **Agar** presensi ujian dan evaluasi nilai mahasiswa tersaji terpadu dalam satu dokumen resmi.
 
 > Rujukan: FR-OP-002. Prasyarat: US-KL-001 dan US-KL-002.
@@ -128,23 +130,23 @@ Dokumen pendamping [PRD](PRD.md). Setiap cerita memiliki kriteria penerimaan den
 ## US-OP-003: Pencatatan dan Konversi Nilai
 
 **Sebagai** Administrator Akademik FKG,  
-**Saya ingin** mencatat nilai angka mahasiswa dan melihat hasil konversi ke nilai huruf,  
+**Saya ingin** memfilter daftar nilai berdasarkan Kelas & Angkatan, Semester, dan Mata Kuliah, lalu mencatat nilai angka mahasiswa dan melihat hasil konversi ke nilai huruf,  
 **Agar** hasil evaluasi tersimpan secara digital dengan skala yang konsisten.
 
-> Rujukan: FR-OP-003, BR-005. Prasyarat: US-KL-001 dan US-KL-002.
+> Rujukan: FR-OP-003, BR-005. Kelas & Angkatan berasal dari Master Kelas dengan angkatan tercantum pada nama kelas; Semester dan Mata Kuliah berasal dari data master masing-masing. Prasyarat: US-KL-001 dan US-KL-002.
 
 ## US-OP-004: Ekspor Formulir Nilai Terisi
 
 **Sebagai** Administrator Akademik FKG,  
-**Saya ingin** mengekspor formulir rekap nilai yang sudah terisi dalam format PDF atau Excel (.xlsx) tanpa opsi ukuran kertas, formulir kosong, atau dokumen gabungan,  
+**Saya ingin** memilih Kelas & Angkatan dari Master Kelas, Mata Kuliah, Semester, dan format PDF atau Excel (.xlsx), melihat pratinjau yang sesuai, lalu mengunduh Formulir Nilai Terisi melalui satu tombol tanpa opsi ukuran kertas, formulir kosong, atau dokumen gabungan,  
 **Agar** dokumen rekapitulasi nilai siap diperiksa dan ditandatangani oleh dosen.
 
-> Rujukan: FR-OP-004. Prasyarat: US-KL-001 dan US-KL-002; nilai terisi berasal dari US-OP-003.
+> Rujukan: FR-OP-004. Angkatan sudah tercantum pada nama kelas di Master Kelas. Prasyarat: US-KL-001 dan US-KL-002; nilai terisi berasal dari US-OP-003.
 
 ## US-AR-001: Pengarsipan Daftar Hadir Kuliah (DHK)
 
 **Sebagai** Administrator Akademik FKG,  
-**Saya ingin** mengunggah hasil pindai Daftar Hadir Kuliah (DHK) yang sudah ditandatangani,  
+**Saya ingin** memilih semester, kelas, mata kuliah, dan jenis arsip pada popup Unggah Dokumen sebelum mengunggah hasil pindai Daftar Hadir Kuliah (DHK) yang sudah ditandatangani,<br>
 **Agar** bukti presensi perkuliahan tersimpan dan dapat ditelusuri secara digital.
 
 > Rujukan: FR-AR-001, BR-006, BR-007. Prasyarat: US-KL-001.
@@ -152,7 +154,7 @@ Dokumen pendamping [PRD](PRD.md). Setiap cerita memiliki kriteria penerimaan den
 ## US-AR-002: Pengarsipan Daftar Hadir Ujian dan Nilai (DHUN)
 
 **Sebagai** Administrator Akademik FKG,  
-**Saya ingin** mengunggah hasil pindai dokumen Daftar Hadir Ujian dan Nilai (DHUN) yang sudah ditandatangani,  
+**Saya ingin** memilih semester, kelas, mata kuliah, dan jenis arsip pada popup Unggah Dokumen sebelum mengunggah hasil pindai Daftar Hadir Ujian dan Nilai (DHUN) yang sudah ditandatangani,<br>
 **Agar** bukti evaluasi akhir semester tersimpan untuk setiap kelas.
 
 > Rujukan: FR-AR-002, BR-006, BR-007. Prasyarat: US-KL-001.

@@ -125,7 +125,7 @@ Data tenaga pengajar dosen (disimpan NIP, Nama, dan Departemen).
 | `updated_at` | TIMESTAMPTZ | - |
 
 ### 2.7 kelas
-Data kelas yang dibuka pada suatu semester (menggunakan Tahun Angkatan).
+Data kelas yang dibuka pada suatu semester. Nama kelas mengikuti format `<jenjang> - <kode program studi> - <tahun angkatan>`; aplikasi membentuknya dari program studi dan tahun angkatan, bukan dari label bebas. Jika kode pada data master sudah diawali jenjang yang sama (misalnya `S2-MIKG`), awalan itu tidak diulang dalam nama kelas (`S2 - MIKG - 2026`).
 
 | Kolom | Tipe Data | Keterangan |
 |---|---|---|
@@ -134,7 +134,7 @@ Data kelas yang dibuka pada suatu semester (menggunakan Tahun Angkatan).
 | `tahun_ajaran_id` | UUID | FK ke `tahun_ajaran` |
 | `program_studi_id` | UUID | FK ke `program_studi` |
 | `tahun_angkatan` | INT | Tahun angkatan rombel mahasiswa |
-| `nama_kelas` | VARCHAR | Nullable / Label kelas |
+| `nama_kelas` | VARCHAR(50) | Wajib; dibentuk otomatis, contoh `S2 - MIKG - 2026` |
 | `kapasitas` | INT | Default: 30 |
 | `status` | ENUM | `draft`, `aktif`, `selesai` |
 | `catatan` | TEXT | Nullable |
@@ -318,14 +318,14 @@ CREATE TABLE dosen (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 2.7. kelas (Tahun Angkatan)
+-- 2.7. kelas (Nama kelas dibentuk dari jenjang, kode prodi, dan tahun angkatan)
 CREATE TABLE kelas (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     mata_kuliah_id UUID REFERENCES mata_kuliah(id) ON DELETE CASCADE NOT NULL,
     tahun_ajaran_id UUID REFERENCES tahun_ajaran(id) ON DELETE CASCADE NOT NULL,
     program_studi_id UUID REFERENCES program_studi(id) ON DELETE CASCADE NOT NULL,
     tahun_angkatan INT NOT NULL,
-    nama_kelas VARCHAR(50),
+    nama_kelas VARCHAR(50) NOT NULL,
     kapasitas INT NOT NULL DEFAULT 30,
     status status_kelas DEFAULT 'draft',
     catatan TEXT,

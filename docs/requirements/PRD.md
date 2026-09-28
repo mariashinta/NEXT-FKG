@@ -65,7 +65,7 @@ Aplikasi **NEXT** bertujuan untuk mendigitalisasi dan mengotomatisasi proses ope
 ### Modul 2: Manajemen Kelas & Penugasan Dosen
 | ID | Fitur | Deskripsi |
 |---|---|---|
-| **FR-KL-001** | Pembuatan Kelas Berdasarkan Angkatan | Admin dapat membuat kelas baru dengan memilih Mata Kuliah, Program Studi, Tahun Angkatan, dan Semester terkait. |
+| **FR-KL-001** | Pembuatan Kelas Berdasarkan Angkatan | Admin dapat membuat kelas baru dengan memilih Mata Kuliah, Program Studi, Tahun Angkatan, dan Semester terkait. Nama kelas dibuat otomatis dengan format `<jenjang> - <kode program studi> - <tahun angkatan>` (contoh: `S2 - MIKG - 2026`), diperbarui bila program studi atau tahun angkatan berubah, dan ditampilkan tanpa kode `KLS-` terpisah. |
 | **FR-KL-002** | Plotting Mahasiswa Peserta | Admin dapat memasukkan mahasiswa ke dalam sebuah kelas menggunakan pop-up tambah peserta yang dilengkapi filter Program Studi dan Tahun Angkatan. |
 | **FR-KL-003** | Penugasan Dosen (Pengampu = Penguji) | Admin dapat menetapkan dosen ke dalam kelas:<br>1. **PJMK**: Maksimal 1 orang per kelas, dipilih dengan filter Departemen.<br>2. **Dosen Pengampu**: Bisa lebih dari 1 orang, dipilih melalui pop-up dengan filter Departemen dan memiliki opsi hapus. Dosen pengampu otomatis bertindak sebagai dosen penguji (tidak ada daftar terpisah penguji). |
 | **FR-KL-004** | Dashboard & Rincian Kelas | Sistem menyediakan tampilan ringkasan kelas dan rincian kelas: menampilkan Dosen PJMK dan seluruh tim dosen pengampu, status arsip hanya DHK dan DHUN, serta tombol dokumen operasional DHK dan DHUN. |
@@ -73,17 +73,17 @@ Aplikasi **NEXT** bertujuan untuk mendigitalisasi dan mengotomatisasi proses ope
 ### Modul 3: Operasional Perkuliahan & Evaluasi
 | ID | Fitur | Deskripsi |
 |---|---|---|
-| **FR-OP-001** | Export Daftar Hadir Kuliah (DHK) | Sistem dapat menghasilkan (export) DHK dalam format pilihan PDF atau Excel (.xlsx) sesuai format resmi hasil ekspor admin. Ukuran kertas tidak dibatasi/dihapus pilihannya. Dokumen memuat tabel pertemuan 1 hingga 16 dengan kolom tanda tangan mahasiswa dan dosen pengampu. |
-| **FR-OP-002** | Export Daftar Hadir Ujian dan Nilai (DHUN) | Sistem dapat menghasilkan DHUN yang memadukan presensi kehadiran ujian mahasiswa dengan nilai akhir (angka dan huruf) dalam pilihan format PDF atau Excel (.xlsx). Pilihan ukuran kertas ditiadakan. |
-| **FR-OP-003** | Input & Konversi Nilai | Admin dapat memasukkan nilai mahasiswa (skala 0-100) berdasarkan rekapitulasi penilaian dari dosen. Sistem otomatis mengkonversi ke huruf (A/B+/B/C+/C/D/E) berdasarkan standar yang ditetapkan. |
-| **FR-OP-004** | Export Formulir Nilai Terisi | Sistem dapat menghasilkan dokumen cetak Formulir Nilai yang telah terisi dalam format PDF atau Excel. Pilihan ukuran kertas, jenis formulir kosong, dan dokumen gabungan ditiadakan. |
+| **FR-OP-001** | Export Daftar Hadir Kuliah (DHK) | Admin memilih nama kelas dari Manajemen Kelas (nama kelas sudah mencakup angkatan), mata kuliah, semester, dan format PDF atau Excel (.xlsx), melihat pratinjau, lalu mengunduh dokumen melalui satu tombol. Halaman tidak menampilkan ringkasan berkas ekspor atau pilihan ukuran kertas. Dokumen memuat tabel pertemuan 1 hingga 16 dengan kolom tanda tangan mahasiswa dan dosen pengampu. |
+| **FR-OP-002** | Export Daftar Hadir Ujian dan Nilai (DHUN) | Admin memilih kelas dan angkatan melalui nama kelas dari Master Kelas (angkatan tercantum pada nama kelas), mata kuliah, semester, dan format PDF atau Excel (.xlsx), melihat pratinjau, lalu mengunduh dokumen melalui satu tombol. Halaman tidak menampilkan Ringkasan Berkas Ekspor atau pilihan ukuran kertas. Dokumen memadukan presensi ujian dengan nilai akhir angka dan huruf. |
+| **FR-OP-003** | Input & Konversi Nilai | Admin memfilter daftar input nilai berdasarkan Kelas & Angkatan dari Master Kelas (angkatan sudah tercantum pada nama kelas), Semester dari data master semester, dan Mata Kuliah dari data master mata kuliah. Admin dapat memasukkan nilai mahasiswa (skala 0-100) berdasarkan rekapitulasi penilaian dari dosen. Sistem otomatis mengkonversi ke huruf (A/B+/B/C+/C/D/E) berdasarkan standar yang ditetapkan. |
+| **FR-OP-004** | Export Formulir Nilai Terisi | Admin memilih Kelas & Angkatan dari Master Kelas (angkatan sudah tercantum pada nama kelas), mata kuliah, semester, serta format PDF atau Excel (.xlsx); pratinjau mengikuti filter dan satu tombol mengunduh Formulir Nilai Terisi. Pilihan ukuran kertas, formulir kosong, dan dokumen gabungan ditiadakan. |
 
 ### Modul 4: Pelaporan & Digitalisasi Berkas
 | ID | Fitur | Deskripsi |
 |---|---|---|
-| **FR-AR-001** | Pengelolaan Arsip DHK & DHUN | Hanya 2 jenis berkas yang diunggah: DHK dan DHUN (Format PDF/JPG/PNG, Maks. 5MB). |
+| **FR-AR-001** | Pengelolaan Arsip DHK & DHUN | Popup unggah menyediakan pilihan Semester, Kelas, Mata Kuliah, dan Jenis Arsip (DHK atau DHUN); pilihan kelas mengikuti semester dan mata kuliah mengikuti kelas. Format berkas PDF/JPG/JPEG/PNG, maksimal 5 MB. |
 | **FR-AR-002** | Status Unggah 2-State | Status unggah dokumen disederhanakan hanya menjadi 2 status: **"Sudah unggah"** dan **"Menunggu"**. |
-| **FR-AR-003** | Modal Edit Arsip | Tombol aksi pada tabel arsip berupa tombol **Edit** yang membuka dialog pop-up dengan 3 kemampuan: Pratinjau Dokumen, Unggah Ulang Dokumen, dan Hapus Dokumen. |
+| **FR-AR-003** | Modal Edit Arsip | Tombol aksi pada tabel arsip berupa tombol **Edit** yang membuka dialog pop-up dengan 3 kemampuan: Pratinjau Dokumen, Unggah Ulang Dokumen, dan Hapus Dokumen. Tabel arsip menampilkan Semester, Kelas, Mata Kuliah, status DHK, status DHUN, Pembaruan Terakhir, dan Aksi. |
 | **FR-AR-004** | Dashboard & Rekapitulasi Kelengkapan Arsip | Menampilkan statistik grafis/tabel kelengkapan dokumen arsip (DHK & DHUN) per program studi dan semester secara keseluruhan. |
 
 ---
@@ -112,7 +112,7 @@ Sistem ini didesain dengan arsitektur **Single Primary Role / Admin-Centric**, d
 | **Membuat Kelas & Plotting** | ✅ Full Access | Mengatur kelas, menugaskan PJMK, Pengampu, Penguji, dan plotting peserta kelas. |
 | **Akses Detail Kelas** | ✅ Full Access | Mengakses seluruh kelas di seluruh program studi (PPDGS, S2, S3). |
 | **Export Dokumen Cetak** (DHK, DHU, Form Nilai) | ✅ Full Access | Mencetak dokumen siap pakai format A4/F4 sebelum perkuliahan/ujian dimulai. |
-| **Input Nilai Mahasiswa** | ✅ Full Access | Memasukkan nilai angka dari lembar penilaian dosen dengan konversi otomatis ke huruf. |
+| **Input Nilai Mahasiswa** | ✅ Full Access | Memfilter nilai dengan Kelas & Angkatan, Semester, dan Mata Kuliah dari data master; memasukkan nilai angka dengan konversi otomatis ke huruf. |
 | **Upload Arsip Scan Dokumen** | ✅ Full Access | Mengunggah scan berkas fisik bertanda tangan basah (DHK, DHU, Lembar Nilai). |
 | **Verifikasi Status Arsip** | ✅ Full Access | Memeriksa keabsahan dan kejelasan berkas scan fisik serta mengubah status menjadi Verified. |
 | **Dashboard Kelengkapan Arsip & Laporan** | ✅ Full Access | Memantau persentase kelengkapan berkas per prodi dan mengekspor rekapitulasi. |

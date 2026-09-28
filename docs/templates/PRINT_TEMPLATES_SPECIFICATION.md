@@ -19,6 +19,8 @@ Sistem menyediakan opsi unduhan langsung dalam format **PDF** dan **Excel (.xlsx
 
 *Catatan: Pilihan ukuran kertas manual ditiadakan pada antarmuka pengguna demi keseragaman format administratif.*
 
+Pada menu Formulir Nilai, admin memilih Kelas & Angkatan dari Master Kelas (tahun angkatan sudah menjadi bagian nama kelas), Mata Kuliah, Semester, dan format PDF atau Excel. Pratinjau menyesuaikan pilihan tersebut dan hanya ada satu tombol **Unduh Dokumen** untuk menghasilkan Formulir Nilai Terisi.
+
 ---
 
 ## 2. Header / Kop Dokumen
@@ -31,10 +33,12 @@ Setiap dokumen cetak dan ekspor memuat kop resmi:
 ========================================================================================
 DOKUMEN: [DAFTAR HADIR KULIAH / DAFTAR HADIR UJIAN DAN NILAI / FORMULIR REKAPITULASI NILAI]
 Semester: [Ganjil/Genap 2026/2027] | Program Studi: [Nama Prodi]
-Mata Kuliah: [Kode MK] - [Nama Mata Kuliah] | Tahun Angkatan: [Tahun]
+Mata Kuliah: [Kode MK] - [Nama Mata Kuliah] | Nama Kelas & Angkatan: [Jenjang - Kode Prodi - Tahun Angkatan]
 Dosen PJMK: [Nama & Departemen Dosen] | Pengampu: [Nama Pengampu 1, Nama Pengampu 2, ...]
 ========================================================================================
 ```
+
+Nama kelas dan angkatan pada dokumen mengikuti format yang sama dengan Manajemen Kelas, misalnya `S2 - MIKG - 2026`. Jika kode prodi pada data master sudah diawali jenjang yang sama, awalan itu tidak diulang dalam nama.
 
 ---
 

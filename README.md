@@ -50,7 +50,7 @@ Aplikasi NEXT terbagi menjadi 4 modul fungsional utama:
 - **Data Dosen:** Pengelolaan profil dosen (NIDN/NIP unik, gelar, keahlian, status kepegawaian) serta **Bulk Import** massal via Excel/CSV.
 
 ### 👥 Modul 2: Manajemen Kelas & Penugasan Dosen
-- **Pembuatan Kelas:** Pembuatan kelas per mata kuliah yang otomatis terikat ke semester aktif dan program studi terkait.
+- **Pembuatan Kelas:** Pembuatan kelas per mata kuliah yang otomatis terikat ke semester aktif dan program studi terkait. Nama kelas dan angkatan dibentuk otomatis dengan format `jenjang - kode program studi - tahun angkatan` (contoh: `S2 - MIKG - 2026`; awalan jenjang yang berulang pada kode master tidak ditampilkan dua kali). Nama tersebut menjadi identitas kelas yang ditampilkan tanpa kode `KLS-` terpisah.
 - **Plotting Mahasiswa Peserta:** Pendaftaran mahasiswa ke kelas menggunakan antarmuka multi-select dan pencarian kolektif.
 - **Multi-Role Plotting Dosen:**
   - **PJMK (Penanggung Jawab Mata Kuliah):** Maksimal 1 orang per kelas.
@@ -61,8 +61,8 @@ Aplikasi NEXT terbagi menjadi 4 modul fungsional utama:
 ### 📋 Modul 3: Operasional Perkuliahan & Evaluasi
 - **Export Daftar Hadir Kuliah (DHK):** Export dokumen presensi 16 kali pertemuan siap cetak ukuran A4/F4 (Landscape) lengkap dengan ruang paraf mahasiswa dan dosen.
 - **Export Daftar Hadir Ujian (DHU):** Export dokumen presensi ujian siap cetak ukuran A4/F4 (Portrait).
-- **Input & Konversi Nilai Otomatis:** Input nilai angka skala 0–100 dengan konversi otomatis ke nilai huruf (`A`, `B+`, `B`, `C+`, `C`, `D`, `E`) dan bobot IPK secara real-time.
-- **Export Formulir Nilai:** Cetak lembar nilai (kosong atau terisi) serta opsi penggabungan dengan DHU untuk disahkan oleh dosen PJMK.
+- **Input & Konversi Nilai Otomatis:** Filter daftar nilai berdasarkan Kelas & Angkatan dari Master Kelas (angkatan tercantum pada nama kelas), Semester, dan Mata Kuliah dari data master; masukkan nilai angka 0–100 dengan konversi otomatis ke nilai huruf (`A`, `B+`, `B`, `C+`, `C`, `D`, `E`) dan bobot IPK secara real-time.
+- **Export Formulir Nilai Terisi:** Pilih kelas & angkatan dari Master Kelas (angkatan tercantum pada nama kelas), mata kuliah, semester, dan format PDF/Excel; pratinjau mengikuti filter dan satu tombol **Unduh Dokumen** menghasilkan formulir nilai terisi.
 
 ### 🗄️ Modul 4: Repositori & Verifikasi Arsip Berkas
 - **Unggah Arsip Scan Basah:** Upload berkas fisik DHK, DHU, dan Nilai yang sudah ditandatangani basah (format PDF/JPG/JPEG/PNG, maks. 5 MB).
@@ -177,7 +177,7 @@ erDiagram
 - **`mata_kuliah`**: Master kurikulum (`kode`, `nama`, `sks`, `program_studi_id`).
 - **`mahasiswa`**: Data peserta didik (`nim`, `nama`, `angkatan`, `program_studi_id`, `status`).
 - **`dosen`**: Data tenaga pendidik (`nidn_nip`, `nama`, `gelar`, `status_kepegawaian`, `bidang_keahlian`).
-- **`kelas`**: Entitas kelas semesteran (`kode_kelas`, `mata_kuliah_id`, `tahun_ajaran_id`, `kuota_maksimal`).
+- **`kelas`**: Entitas kelas semesteran (`nama_kelas` format jenjang - kode program studi - tahun angkatan, `tahun_angkatan`, `mata_kuliah_id`, `tahun_ajaran_id`, `kapasitas`).
 - **`kelas_dosen`**: Penugasan dosen ke kelas dengan peran (`pjmk`, `pengampu`, `penguji`).
 - **`kelas_mahasiswa`**: Plotting peserta kelas (`kelas_id`, `mahasiswa_id`).
 - **`nilai`**: Nilai mahasiswa per kelas (`nilai_angka`, `nilai_huruf`, `bobot_ipk`).
@@ -196,7 +196,7 @@ erDiagram
 Sesuai [Spesifikasi Dokumen Cetak](docs/templates/PRINT_TEMPLATES_SPECIFICATION.md):
 - **Daftar Hadir Kuliah (DHK):** Orientasi **Landscape**, memuat kop resmi universitas/fakultas, identitas kelas, tabel presensi 16 kolom sesi perkuliahan, persentase kehadiran, kolom tanda tangan dosen pengampu per sesi, dan blok tanda tangan pengesahan PJMK.
 - **Daftar Hadir Ujian (DHU):** Orientasi **Portrait**, memuat daftar mahasiswa peserta, kolom tanda tangan kehadiran ujian, dan blok tanda tangan pengawas/penguji.
-- **Formulir Nilai:** Orientasi **Portrait**, mendukung mode kosong (blank form) maupun terisi nilai, atau mode gabungan (DHU + Form Nilai) untuk efisiensi administrasi dosen.
+- **Formulir Nilai Terisi:** Orientasi **Portrait**, dengan filter kelas & angkatan dari Master Kelas, mata kuliah, semester, dan format PDF/Excel; tersedia satu tombol unduh.
 
 ### Impor Massal Data (XLSX / CSV)
 Sesuai [Spesifikasi Template Impor](docs/templates/IMPORT_TEMPLATES_SPECIFICATION.md):
@@ -347,8 +347,8 @@ Repositori ini menyertakan prototipe antarmuka interaktif siap pakai di direktor
 | **Penugasan Dosen** | [`dist/screens/penugasan-dosen.html`](dist/screens/penugasan-dosen.html) | Plotting dosen PJMK, Pengampu, dan Penguji |
 | **Presensi Kuliah (DHK)** | [`dist/screens/presensi-dhk.html`](dist/screens/presensi-dhk.html) | Tampilan pratinjau DHK 16 pertemuan siap cetak |
 | **Presensi Ujian (DHU)** | [`dist/screens/presensi-dhu.html`](dist/screens/presensi-dhu.html) | Tampilan pratinjau DHU siap cetak |
-| **Input Nilai** | [`dist/screens/nilai.html`](dist/screens/nilai.html) | Matriks pengisian nilai mahasiswa & konversi otomatis |
-| **Formulir Nilai** | [`dist/screens/form-nilai.html`](dist/screens/form-nilai.html) | Formulir nilai resmi siap cetak dan penggabungan dengan DHU |
+| **Input Nilai** | [`dist/screens/nilai.html`](dist/screens/nilai.html) | Filter kelas & angkatan, semester, mata kuliah; tabel pengisian nilai & konversi otomatis |
+| **Formulir Nilai** | [`dist/screens/form-nilai.html`](dist/screens/form-nilai.html) | Filter kelas & angkatan, mata kuliah, semester, dan format ekspor; satu tombol unduh formulir nilai terisi |
 | **Arsip Digital** | [`dist/screens/arsip.html`](dist/screens/arsip.html) | Repositori unggah berkas fisik bertanda tangan basah |
 | **Verifikasi Arsip** | [`dist/screens/verifikasi-arsip.html`](dist/screens/verifikasi-arsip.html) | Pratinjau berkas, input catatan revisi, dan keputusan verifikasi |
 | **Rekapitulasi Arsip** | [`dist/screens/rekap-arsip.html`](dist/screens/rekap-arsip.html) | Laporan agregat kelengkapan dokumen per prodi |

@@ -207,10 +207,10 @@ Setiap kriteria menyatakan kondisi, tindakan, dan hasil yang diharapkan. Pengece
 
 ## US-KL-001: Pembuatan Kelas
 
-#### AC-KL-001.01: Membuat kelas dengan tahun angkatan
+#### AC-KL-001.01: Membuat kelas dengan nama otomatis berdasarkan jenjang, prodi, dan angkatan
 - **DIBERIKAN** semester aktif, program studi, dan mata kuliah terkait tersedia
-- **KETIKA** Administrator memasukkan Tahun Angkatan rombel (menggantikan nama kelas bebas) dan menyimpan kelas
-- **MAKA** kelas tersimpan dengan tahun angkatan, mata kuliah, program studi, dan semester yang dipilih
+- **KETIKA** Administrator memilih Program Studi dan memasukkan Tahun Angkatan, lalu menyimpan kelas
+- **MAKA** nama kelas dibuat dengan format `<jenjang> - <kode program studi> - <tahun angkatan>` (contoh: kode prodi master `S2-MIKG` ditampilkan sebagai `S2 - MIKG - 2026`)<br>**DAN** nama tersebut tampil tanpa kode `KLS-` terpisah<br>**DAN** nama kelas serta tahun angkatan tersimpan bersama mata kuliah, program studi, dan semester yang dipilih
 
 #### AC-KL-001.02: Menolak kelas tanpa data wajib
 - **DIBERIKAN** belum ada semester aktif atau data wajib kelas belum lengkap
@@ -221,6 +221,11 @@ Setiap kriteria menyatakan kondisi, tindakan, dan hasil yang diharapkan. Pengece
 - **DIBERIKAN** kelas berhasil disimpan
 - **KETIKA** Administrator membuka daftar kelas
 - **MAKA** kelas muncul pada daftar<br>**DAN** dapat dibuka ke halaman rincian
+
+#### AC-KL-001.04: Memperbarui nama kelas saat program studi atau angkatan berubah
+- **DIBERIKAN** Administrator mengubah Program Studi atau Tahun Angkatan pada informasi kelas
+- **KETIKA** perubahan disimpan
+- **MAKA** nama kelas dihitung ulang mengikuti jenjang, kode program studi, dan tahun angkatan terbaru
 
 ## US-KL-002: Pendaftaran Peserta Kelas
 
@@ -295,32 +300,37 @@ Setiap kriteria menyatakan kondisi, tindakan, dan hasil yang diharapkan. Pengece
 
 ## US-OP-001: Ekspor Daftar Hadir Kuliah
 
-#### AC-OP-001.01: Mengekspor daftar hadir kuliah (PDF & Excel)
-- **DIBERIKAN** kelas memiliki peserta
-- **KETIKA** Administrator memilih ekspor Daftar Hadir Kuliah dengan format PDF atau Excel (.xlsx) (tanpa dropdown ukuran kertas)
-- **MAKA** sistem menghasilkan berkas sesuai format pilihan yang siap cetak dan terstandarisasi
+#### AC-OP-001.01: Memilih data dan format dokumen DHK
+- **DIBERIKAN** Administrator berada pada halaman Daftar Hadir Kuliah
+- **KETIKA** Administrator memilih nama Kelas dari Manajemen Kelas, Mata Kuliah, Semester, dan format PDF atau Excel (.xlsx); angkatan tercantum pada nama kelas
+- **MAKA** semua pilihan tersedia pada halaman dan pratinjau dapat diperbarui sesuai pilihan
 
-#### AC-OP-001.02: Memuat 16 pertemuan dan ruang tanda tangan
+#### AC-OP-001.02: Mengunduh dokumen DHK
+- **DIBERIKAN** kelas memiliki peserta dan Administrator telah memilih data serta format dokumen
+- **KETIKA** Administrator menekan satu tombol **Unduh Dokumen**
+- **MAKA** sistem menghasilkan berkas sesuai format pilihan yang siap cetak dan terstandarisasi<br>**DAN** halaman tidak menampilkan Ringkasan Berkas Ekspor atau tombol unduh/ekspor duplikat
+
+#### AC-OP-001.03: Memuat 16 pertemuan dan ruang tanda tangan
 - **DIBERIKAN** berkas Daftar Hadir Kuliah berhasil dibuat
 - **KETIKA** Administrator membuka dan memeriksa berkas
 - **MAKA** berkas memuat identitas kelas, daftar peserta, pertemuan 1 sampai 16, rekapitulasi kehadiran, serta ruang tanda tangan Dosen PJMK
 
-#### AC-OP-001.03: Memperbarui hasil ekspor
+#### AC-OP-001.04: Memperbarui hasil ekspor
 - **DIBERIKAN** data kelas atau peserta berubah dan tersimpan
 - **KETIKA** Administrator mengekspor ulang daftar hadir
 - **MAKA** berkas menggunakan data terbaru
 
-#### AC-OP-001.04: Menangani kelas tanpa peserta
+#### AC-OP-001.05: Menangani kelas tanpa peserta
 - **DIBERIKAN** kelas belum memiliki peserta
 - **KETIKA** Administrator meminta ekspor daftar hadir
 - **MAKA** sistem memberi tahu bahwa daftar peserta kosong<br>**DAN** tidak menghasilkan dokumen presensi yang menyesatkan
 
 ## US-OP-002: Ekspor Daftar Hadir Ujian dan Nilai (DHUN)
 
-#### AC-OP-002.01: Mengekspor daftar hadir ujian dan nilai (PDF & Excel)
-- **DIBERIKAN** kelas memiliki peserta
-- **KETIKA** Administrator memilih ekspor Daftar Hadir Ujian dan Nilai dengan pilihan format PDF atau Excel (.xlsx) (tanpa dropdown ukuran kertas)
-- **MAKA** sistem menghasilkan dokumen resmi terpadu yang memuat presensi ujian dan rekap nilai
+#### AC-OP-002.01: Memilih data dan format dokumen DHUN
+- **DIBERIKAN** Administrator berada pada halaman Daftar Hadir Ujian dan Nilai
+- **KETIKA** Administrator memilih kelas dari Master Kelas (angkatan tercantum dalam nama kelas), mata kuliah, semester, dan format PDF atau Excel (.xlsx)
+- **MAKA** pilihan tersedia pada halaman dan pratinjau mengikuti data yang dipilih<br>**DAN** halaman menyediakan satu tombol **Unduh Dokumen** tanpa Ringkasan Berkas Ekspor atau tombol ekspor/unduh duplikat
 
 #### AC-OP-002.02: Memuat kolom presensi ujian dan nilai mahasiswa
 - **DIBERIKAN** berkas DHUN berhasil dibuat
@@ -364,12 +374,19 @@ Setiap kriteria menyatakan kondisi, tindakan, dan hasil yang diharapkan. Pengece
 - **KETIKA** Administrator membuka kembali kelas
 - **MAKA** nilai tampil untuk mahasiswa yang benar
 
+#### AC-OP-003.06: Memfilter daftar input nilai dari data master
+- **DIBERIKAN** data Master Kelas, semester, mata kuliah, dan nilai mahasiswa tersedia
+- **KETIKA** Administrator memilih Kelas & Angkatan, Semester, dan/atau Mata Kuliah
+- **MAKA** pilihan Kelas & Angkatan berasal dari Master Kelas dengan angkatan sudah tercantum pada nama kelas<br>**DAN** pilihan Semester dan Mata Kuliah berasal dari data master masing-masing<br>**DAN** daftar nilai hanya menampilkan mahasiswa dari kombinasi filter yang dipilih<br>**DAN** sistem menampilkan keadaan kosong yang jelas bila tidak ada hasil
+
 ## US-OP-004: Ekspor Formulir Nilai Terisi
 
 #### AC-OP-004.01: Mengekspor formulir nilai terisi (PDF & Excel)
-- **DIBERIKAN** nilai mahasiswa telah tersimpan
-- **KETIKA** Administrator memilih ekspor Formulir Nilai dalam format PDF atau Excel (.xlsx) (tanpa opsi formulir kosong, tanpa dokumen gabungan, dan tanpa dropdown ukuran kertas)
+- **DIBERIKAN** nilai mahasiswa telah tersimpan serta data Master Kelas, Mata Kuliah, dan Semester tersedia
+- **KETIKA** Administrator memilih Kelas & Angkatan dari Master Kelas, Mata Kuliah, Semester, format PDF atau Excel (.xlsx), lalu menekan satu tombol Unduh Dokumen
 - **MAKA** dokumen menampilkan identitas kelas, daftar mahasiswa, nilai angka, dan nilai huruf terisi
+- **DAN** pratinjau mengikuti pilihan filter
+- **DAN** tidak tersedia pilihan formulir kosong, dokumen gabungan, atau ukuran kertas
 
 #### AC-OP-004.02: Memperbarui hasil ekspor formulir nilai
 - **DIBERIKAN** nilai mahasiswa diperbarui di sistem
@@ -393,6 +410,11 @@ Setiap kriteria menyatakan kondisi, tindakan, dan hasil yang diharapkan. Pengece
 - **KETIKA** proses unggah berakhir
 - **MAKA** status tetap Menunggu<br>**DAN** pesan kegagalan ditampilkan
 
+#### AC-AR-001.04: Memilih konteks DHK pada popup unggah
+- **DIBERIKAN** Administrator membuka popup Unggah Dokumen
+- **KETIKA** Administrator memilih Semester, Kelas, Mata Kuliah, dan jenis arsip DHK
+- **MAKA** pilihan Kelas mengikuti Semester yang dipilih<br>**DAN** pilihan Mata Kuliah mengikuti Kelas yang dipilih<br>**DAN** dokumen dihubungkan dengan kelas dan semester yang sesuai
+
 ## US-AR-002: Pengarsipan Daftar Hadir Ujian dan Nilai (DHUN)
 
 #### AC-AR-002.01: Menyimpan pindai DHUN
@@ -410,6 +432,11 @@ Setiap kriteria menyatakan kondisi, tindakan, dan hasil yang diharapkan. Pengece
 - **KETIKA** unggahan dilakukan
 - **MAKA** status unggah DHK dan DHUN dikelola secara independen pada setiap kelas
 
+#### AC-AR-002.04: Memilih konteks DHUN pada popup unggah
+- **DIBERIKAN** Administrator membuka popup Unggah Dokumen
+- **KETIKA** Administrator memilih Semester, Kelas, Mata Kuliah, dan jenis arsip DHUN
+- **MAKA** pilihan Kelas mengikuti Semester yang dipilih<br>**DAN** pilihan Mata Kuliah mengikuti Kelas yang dipilih<br>**DAN** dokumen dihubungkan dengan kelas dan semester yang sesuai
+
 ## US-AR-003: Pelacakan Status Arsip
 
 #### AC-AR-003.01: Menampilkan status sebelum unggah (Menunggu)
@@ -421,6 +448,16 @@ Setiap kriteria menyatakan kondisi, tindakan, dan hasil yang diharapkan. Pengece
 - **DIBERIKAN** berkas DHK atau DHUN berhasil diunggah
 - **KETIKA** Administrator melihat status arsip
 - **MAKA** status dokumen berubah menjadi Sudah Unggah (status dokumen hanya 2: Sudah Unggah dan Menunggu)
+
+#### AC-AR-003.03: Menampilkan identitas dan status arsip pada tabel
+- **DIBERIKAN** Administrator membuka halaman Arsip Digital
+- **KETIKA** tabel arsip ditampilkan
+- **MAKA** tabel memuat Semester, Kelas, Mata Kuliah, DHK, DHUN, Pembaruan Terakhir, dan Aksi
+
+#### AC-AR-003.04: Memperbarui tanggal perubahan arsip
+- **DIBERIKAN** dokumen pada suatu kelas diunggah, diunggah ulang, atau dihapus
+- **KETIKA** aksi berhasil
+- **MAKA** kolom Pembaruan Terakhir untuk kelas tersebut menampilkan tanggal perubahan terbaru
 
 ## US-AR-004: Pengelolaan dan Edit Arsip Digital
 

@@ -137,7 +137,7 @@ Dokumen ini memecah tugas makro di [`TASKS_BACKEND_FRONTEND.md`](TASKS_BACKEND_F
 ### 9. US-KL-001: Pembuatan Kelas
 | No | AC ID | Judul Kriteria | Modul | Ref BE/FE | Rincian Backend (BE) | Rincian Frontend (FE) | Ketergantungan |
 |---|---|---|---|---|---|---|---|
-| 34 | `AC-KL-001.01` | Membuat kelas dengan tahun angkatan | Kelas | BE-09, FE-10 | Skema tabel `kelas` kolom `tahun_angkatan`, relasi ke `mata_kuliah`, `program_studi`, dan `tahun_ajaran` (aktif). | Formulir Buat Kelas, input Tahun Angkatan rombel (menggantikan nama kelas bebas), dropdown matkul & prodi. | AC-MD-002.02, AC-MD-003.01 |
+| 34 | `AC-KL-001.01` | Membuat kelas dengan nama otomatis berdasarkan prodi dan angkatan | Kelas | BE-09, FE-10 | Skema tabel `kelas` menyimpan `tahun_angkatan` dan `nama_kelas` hasil format jenjang - kode program studi - tahun angkatan; relasi ke `mata_kuliah`, `program_studi`, dan `tahun_ajaran` (aktif). | Formulir Buat Kelas menampilkan nama otomatis dari jenjang, kode prodi, dan tahun angkatan; dropdown mata kuliah & prodi. | AC-MD-002.02, AC-MD-003.01 |
 | 35 | `AC-KL-001.02` | Menolak kelas tanpa data wajib | Kelas | BE-09, FE-10 | Validasi Zod dan constraint DB: tolak kelas jika tidak ada semester aktif atau field kosong. | Validasi form di sisi klien, pesan error informatif jika semester aktif belum disetel. | AC-KL-001.01 |
 | 36 | `AC-KL-001.03` | Menampilkan kelas baru pada daftar | Kelas | BE-09, FE-10 | Query retrieve kelas beserta relasi data induk; return ID kelas baru pasca insert. | Pengalihan/tautan langsung ke halaman detail kelas baru setelah berhasil dibuat. | AC-KL-001.01 |
 
@@ -174,8 +174,8 @@ Dokumen ini memecah tugas makro di [`TASKS_BACKEND_FRONTEND.md`](TASKS_BACKEND_F
 
 ---
 
-## 📌 Milestone 3: Dokumen Operasional & Nilai (17 AC)
-*Target: Generator dokumen siap cetak dan ekspor format PDF & Excel (.xlsx) tanpa dropdown ukuran kertas untuk DHK (16 pertemuan), DHUN (terpadu presensi dan nilai), serta Formulir Nilai Terisi.*
+## 📌 Milestone 3: Dokumen Operasional & Nilai (18 AC)
+*Target: Generator dokumen siap cetak dan ekspor format PDF & Excel (.xlsx) tanpa dropdown ukuran kertas untuk DHK (16 pertemuan), DHUN (terpadu presensi dan nilai), serta Formulir Nilai Terisi; input nilai difilter berdasarkan Kelas & Angkatan, Semester, dan Mata Kuliah dari data master.*
 
 ### 13. US-OP-001: Ekspor Daftar Hadir Kuliah (DHK)
 | No | AC ID | Judul Kriteria | Modul | Ref BE/FE | Rincian Backend (BE) | Rincian Frontend (FE) | Ketergantungan |
@@ -190,7 +190,7 @@ Dokumen ini memecah tugas makro di [`TASKS_BACKEND_FRONTEND.md`](TASKS_BACKEND_F
 ### 14. US-OP-002: Ekspor Daftar Hadir Ujian dan Nilai (DHUN)
 | No | AC ID | Judul Kriteria | Modul | Ref BE/FE | Rincian Backend (BE) | Rincian Frontend (FE) | Ketergantungan |
 |---|---|---|---|---|---|---|---|
-| 54 | `AC-OP-002.01` | Mengekspor DHUN (PDF & Excel) | Operasional | BE-14, FE-15 | Service generator dokumen DHUN terpadu format PDF dan Excel (.xlsx) tanpa dropdown ukuran kertas. | Menu navigasi "Daftar Hadir Ujian dan Nilai", tombol ekspor dengan pilihan PDF / Excel. | AC-KL-002.04 |
+| 54 | `AC-OP-002.01` | Memilih data dan format dokumen DHUN | Operasional | BE-14, FE-15 | Service generator dokumen DHUN terpadu format PDF dan Excel (.xlsx), dengan konteks kelas dari Master Kelas. | Filter kelas & angkatan (angkatan tercantum pada nama kelas), mata kuliah, semester, dan format; pratinjau serta satu tombol "Unduh Dokumen", tanpa Ringkasan Berkas Ekspor. | AC-KL-002.04 |
 | 55 | `AC-OP-002.02` | Memuat presensi ujian dan nilai mahasiswa | Operasional | BE-14, FE-15 | Tabel dokumen terpadu: presensi ujian, nilai angka, nilai huruf, berita acara, tanda tangan PJMK & Pengampu. | Pratinjau dokumen DHUN memuat kolom tanda tangan ujian dan rekap nilai secara rapi. | AC-OP-002.01 |
 | 56 | `AC-OP-002.03` | Memperbarui peserta pada hasil ekspor DHUN | Operasional | BE-14, FE-15 | Kueri real-time peserta dan nilai kelas sebelum proses ekspor dijalankan. | Unduhan DHUN langsung terupdate jika ada penambahan mahasiswa atau perubahan nilai. | AC-OP-002.01 |
 | 57 | `AC-OP-002.04` | Menangani kelas tanpa peserta pada DHUN | Operasional | BE-14, FE-15 | Pengecekan guard clause jumlah peserta kelas, cegah file dummy tak bermakna. | Peringatan visual interaktif jika peserta masih kosong saat tombol diklik. | AC-OP-002.01 |
@@ -205,14 +205,15 @@ Dokumen ini memecah tugas makro di [`TASKS_BACKEND_FRONTEND.md`](TASKS_BACKEND_F
 | 60 | `AC-OP-003.03` | Mengonversi nilai ekstrem (100 dan 0) | Operasional | BE-15, FE-16 | Validasi batas batas atas 100=A dan batas batas bawah 0=E. | Indikator visual akurat untuk nilai ekstrem tanpa crash perhitungan. | AC-OP-003.01 |
 | 61 | `AC-OP-003.04` | Menolak nilai di luar rentang (0-100) | Operasional | BE-15, FE-16 | CHECK constraint database `(nilai_angka >= 0 AND nilai_angka <= 100)` dan Zod range. | Highlight merah pada cell input dan pesan validasi jika nilai < 0 atau > 100. | AC-OP-003.01 |
 | 62 | `AC-OP-003.05` | Mempertahankan nilai tersimpan | Operasional | BE-15, FE-16 | Query select data nilai join mahasiswa, konsistensi data terurut. | Nilai tersimpan tetap muncul konsisten saat halaman kelas dibuka kembali. | AC-OP-003.01 |
+| 63 | `AC-OP-003.06` | Memfilter daftar nilai berdasarkan data master | Operasional | BE-15, FE-16 | Kueri nilai mengikuti kelas, semester, dan mata kuliah terkait; angkatan dibaca dari identitas kelas pada Master Kelas. | Filter Kelas & Angkatan dari Master Kelas, Semester, dan Mata Kuliah dari master terkait; daftar nilai dan keadaan kosong mengikuti kombinasi filter. | AC-OP-003.01 |
 
 ---
 
 ### 16. US-OP-004: Ekspor Formulir Nilai Terisi
 | No | AC ID | Judul Kriteria | Modul | Ref BE/FE | Rincian Backend (BE) | Rincian Frontend (FE) | Ketergantungan |
 |---|---|---|---|---|---|---|---|
-| 63 | `AC-OP-004.01` | Mengekspor formulir nilai terisi (PDF & Excel) | Operasional | BE-16, FE-17 | Generator dokumen memuat daftar mahasiswa beserta nilai angka dan huruf (tanpa opsi kertas/kosong/gabungan). | Tombol ekspor formulir nilai terisi dengan opsi PDF dan Excel (.xlsx). | AC-OP-003.05 |
-| 64 | `AC-OP-004.02` | Memperbarui hasil ekspor formulir nilai | Operasional | BE-16, FE-17 | Real-time fetch nilai mahasiswa sebelum berkas di-generate. | File hasil unduh selalu memuat nilai angka dan nilai huruf terupdate. | AC-OP-004.01 |
+| 64 | `AC-OP-004.01` | Mengekspor formulir nilai terisi (PDF & Excel) | Operasional | BE-16, FE-17 | Generator dokumen memuat daftar mahasiswa beserta nilai angka dan huruf (tanpa opsi kertas/kosong/gabungan). | Filter Kelas & Angkatan dari Master Kelas, Mata Kuliah, Semester, dan format PDF/Excel; pratinjau mengikuti filter dengan satu tombol Unduh Dokumen. | AC-OP-003.05 |
+| 65 | `AC-OP-004.02` | Memperbarui hasil ekspor formulir nilai | Operasional | BE-16, FE-17 | Real-time fetch nilai mahasiswa sebelum berkas di-generate. | File hasil unduh selalu memuat nilai angka dan nilai huruf terupdate. | AC-OP-004.01 |
 
 ---
 

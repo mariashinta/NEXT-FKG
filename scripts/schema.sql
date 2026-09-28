@@ -89,14 +89,14 @@ CREATE TABLE IF NOT EXISTS dosen (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 2.7. kelas (Tahun Angkatan)
+-- 2.7. kelas (Nama kelas dibentuk dari jenjang, kode prodi, dan tahun angkatan)
 CREATE TABLE IF NOT EXISTS kelas (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     mata_kuliah_id UUID REFERENCES mata_kuliah(id) ON DELETE CASCADE NOT NULL,
     tahun_ajaran_id UUID REFERENCES tahun_ajaran(id) ON DELETE CASCADE NOT NULL,
     program_studi_id UUID REFERENCES program_studi(id) ON DELETE CASCADE NOT NULL,
     tahun_angkatan INT NOT NULL,
-    nama_kelas VARCHAR(50),
+    nama_kelas VARCHAR(50) NOT NULL,
     kapasitas INT NOT NULL DEFAULT 30,
     status status_kelas DEFAULT 'draft',
     catatan TEXT,
