@@ -125,7 +125,7 @@ Berikut adalah spesifikasi fungsi-fungsi data access layer, yang dikelompokkan b
 
 ### 2.3. Kelas Dosen
 - `getDosenByKelas(kelasId: string)`: Mengembalikan Dosen PJMK dan semua Dosen Pengampu.
-- `assignDosenToKelas(kelasId: string, dosenId: string, peran: 'pjmk' | 'pengampu')`: Penugasan dosen dengan filter departemen pada pop-up; Dosen Pengampu = Dosen Penguji.
+- `assignDosenToKelas(kelasId: string, dosenId: string, peran: 'pjmk' | 'pengampu')`: Penugasan dosen dengan filter departemen (baik untuk Dosen PJMK maupun Dosen Pengampu pada pop-up); Dosen Pengampu = Dosen Penguji.
 - `removeDosenFromKelas(kelasId: string, dosenId: string)`: Fitur delete dosen pengampu dari daftar penugasan kelas.
   *Catatan:* Pada saat `remove` atau `assign`, aplikasikan _enforce PJMK constraint_ (Pastikan tepat 1 PJMK per kelas).
 

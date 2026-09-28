@@ -246,8 +246,8 @@ Setiap kriteria menyatakan kondisi, tindakan, dan hasil yang diharapkan. Pengece
 
 ## US-KL-003: Penugasan Dosen
 
-#### AC-KL-003.01: Menetapkan satu PJMK
-- **DIBERIKAN** Administrator memilih satu dosen sebagai PJMK
+#### AC-KL-003.01: Menetapkan satu PJMK dengan filter departemen
+- **DIBERIKAN** Administrator memilih satu dosen sebagai PJMK dengan menggunakan filter departemen
 - **KETIKA** penugasan disimpan
 - **MAKA** dosen tampil sebagai PJMK pada rincian dan ringkasan kelas
 

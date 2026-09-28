@@ -256,6 +256,30 @@
   filterMhsProdi?.addEventListener('change', filterMhsModal);
   filterMhsAngkatan?.addEventListener('change', filterMhsModal);
 
+  // Filter Departemen pada Dosen PJMK
+  const filterPjmkDeptSelect = document.getElementById('pjmkFilterDept');
+  const selectDosenPjmk = document.getElementById('selectDosenPjmk');
+  filterPjmkDeptSelect?.addEventListener('change', () => {
+    const dept = filterPjmkDeptSelect.value;
+    if (!selectDosenPjmk) return;
+    let hasVisibleSelected = false;
+    Array.from(selectDosenPjmk.options).forEach((opt) => {
+      if (!opt.value) return;
+      const optDept = opt.dataset.dept || '';
+      const isVisible = dept === 'semua' || optDept === dept;
+      opt.hidden = !isVisible;
+      if (isVisible && opt.value === selectDosenPjmk.value) {
+        hasVisibleSelected = true;
+      }
+    });
+    if (!hasVisibleSelected) {
+      const firstVisible = Array.from(selectDosenPjmk.options).find((opt) => !opt.hidden && opt.value);
+      if (firstVisible) {
+        selectDosenPjmk.value = firstVisible.value;
+      }
+    }
+  });
+
   // Filter Departemen pada Tambah Dosen Pengampu
   const filterDeptSelect = document.getElementById('modalFilterDept');
   const selectDosenPengampu = document.getElementById('selectDosenPengampu');

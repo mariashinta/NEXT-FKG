@@ -67,7 +67,7 @@ Aplikasi **NEXT** bertujuan untuk mendigitalisasi dan mengotomatisasi proses ope
 |---|---|---|
 | **FR-KL-001** | Pembuatan Kelas Berdasarkan Angkatan | Admin dapat membuat kelas baru dengan memilih Mata Kuliah, Program Studi, Tahun Angkatan, dan Semester terkait. |
 | **FR-KL-002** | Plotting Mahasiswa Peserta | Admin dapat memasukkan mahasiswa ke dalam sebuah kelas menggunakan pop-up tambah peserta yang dilengkapi filter Program Studi dan Tahun Angkatan. |
-| **FR-KL-003** | Penugasan Dosen (Pengampu = Penguji) | Admin dapat menetapkan dosen ke dalam kelas:<br>1. **PJMK**: Maksimal 1 orang per kelas.<br>2. **Dosen Pengampu**: Bisa lebih dari 1 orang, dipilih melalui pop-up dengan filter Departemen dan memiliki opsi hapus. Dosen pengampu otomatis bertindak sebagai dosen penguji (tidak ada daftar terpisah penguji). |
+| **FR-KL-003** | Penugasan Dosen (Pengampu = Penguji) | Admin dapat menetapkan dosen ke dalam kelas:<br>1. **PJMK**: Maksimal 1 orang per kelas, dipilih dengan filter Departemen.<br>2. **Dosen Pengampu**: Bisa lebih dari 1 orang, dipilih melalui pop-up dengan filter Departemen dan memiliki opsi hapus. Dosen pengampu otomatis bertindak sebagai dosen penguji (tidak ada daftar terpisah penguji). |
 | **FR-KL-004** | Dashboard & Rincian Kelas | Sistem menyediakan tampilan ringkasan kelas dan rincian kelas: menampilkan Dosen PJMK dan seluruh tim dosen pengampu, status arsip hanya DHK dan DHUN, serta tombol dokumen operasional DHK dan DHUN. |
 
 ### Modul 3: Operasional Perkuliahan & Evaluasi

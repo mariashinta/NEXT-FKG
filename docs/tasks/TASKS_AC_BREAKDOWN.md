@@ -156,7 +156,7 @@ Dokumen ini memecah tugas makro di [`TASKS_BACKEND_FRONTEND.md`](TASKS_BACKEND_F
 ### 11. US-KL-003: Penugasan Dosen
 | No | AC ID | Judul Kriteria | Modul | Ref BE/FE | Rincian Backend (BE) | Rincian Frontend (FE) | Ketergantungan |
 |---|---|---|---|---|---|---|---|
-| 41 | `AC-KL-003.01` | Menetapkan satu PJMK | Kelas | BE-11, FE-12 | Skema `kelas_dosen`, kolom `peran` enum ('pjmk', 'pengampu'); simpan penugasan. | Tab Penugasan Dosen, pemilih dosen untuk peran PJMK, badge visual penanda PJMK. | AC-KL-001.01, AC-MD-006.01 |
+| 41 | `AC-KL-003.01` | Menetapkan satu PJMK dengan filter departemen | Kelas | BE-11, FE-12 | Skema `kelas_dosen`, kolom `peran` enum ('pjmk', 'pengampu'); simpan penugasan. | Tab Penugasan Dosen, filter Departemen untuk Dosen PJMK, pemilih dosen untuk peran PJMK, badge visual penanda PJMK. | AC-KL-001.01, AC-MD-006.01 |
 | 42 | `AC-KL-003.02` | Menetapkan dosen pengampu dengan filter departemen | Kelas | BE-11, FE-12 | Dukungan relasi multiple dosen pengampu per kelas; query filter by departemen. | Pop-up modal Tambah Pengampu dilengkapi filter Departemen dosen; tampilkan seluruh pengampu terpilih. | AC-KL-003.01 |
 | 43 | `AC-KL-003.03` | Menghapus dosen pengampu dari penugasan | Kelas | BE-11, FE-12 | Query delete penugasan dosen pengampu dari tabel `kelas_dosen`. | Tombol Hapus/Delete pada tiap baris pengampu terpilih dengan konfirmasi. | AC-KL-003.02 |
 | 44 | `AC-KL-003.04` | Dosen penguji ditiadakan (Pengampu = Penguji) | Kelas | BE-11, FE-12 | Enum `peran_dosen_kelas` hanya 'pjmk' dan 'pengampu'; tidak ada tabel/role penguji. | Bagian tabel Dosen Penguji ditiadakan di UI (Dosen Pengampu otomatis bertindak sebagai Penguji). | AC-KL-003.01 |
