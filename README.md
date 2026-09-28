@@ -98,7 +98,8 @@ Seluruh logika sistem, antarmuka, dan skema database mengacu pada aturan bisnis 
 | **Bahasa Pemrograman** | [TypeScript 5+](https://www.typescriptlang.org/) | Strict type-safety end-to-end dari database hingga antarmuka |
 | **UI Library & Components** | [shadcn/ui](https://ui.shadcn.com/) / [Radix UI](https://www.radix-ui.com/) | Primitif komponen UI yang aksesibel, modular, dan modern |
 | **Styling & Icons** | [Tailwind CSS](https://tailwindcss.com/) + [Lucide React](https://lucide.dev/) | Utility-first CSS, styling responsif & konsistensi icon library |
-| **BaaS & Cloud Database** | [Supabase](https://supabase.com/) (PostgreSQL 15+) | Managed PostgreSQL, Database Triggers & Functions, Supabase Auth, Storage |
+| **BaaS & Cloud Database** | [Supabase](https://supabase.com/) (PostgreSQL 15+) | Managed PostgreSQL, Database Triggers & Functions, Supabase Auth |
+| **Object Storage** | [MinIO](https://min.io/) / [Supabase Storage](https://supabase.com/storage) | Penyimpanan berkas arsip fisik scan (DHK & DHUN) S3-compatible |
 | **ORM & Data Layer** | [Drizzle ORM](https://orm.drizzle.team/) (`drizzle-orm`, `postgres`) | Type-safe relational queries, schema TypeScript, dan ACID database transactions |
 | **Form & Validasi** | [React Hook Form](https://react-hook-form.com/) + [Zod](https://zod.dev/) | Validasi skema formulir ketat di sisi klien maupun Server Actions |
 | **Data Tables & URL State** | [TanStack Table v8](https://tanstack.com/table/v8) + [nuqs](https://nuqs.47ng.com/) | Headless data table & URL search params synchronization |
@@ -123,13 +124,13 @@ flowchart TD
         Actions["Server Actions (Mutasi & Transaksi ACID)"]
         Middleware["Next.js Middleware (Auth & Session Guard)"]
         Drizzle["Drizzle ORM (Type-Safe Query & Schema)"]
-        ServerStorage["Supabase Storage Server Client"]
+        StorageClient["Object Storage Client (@aws-sdk/client-s3)"]
     end
 
-    subgraph SupabaseCloud["Supabase Managed Cloud Infrastructure"]
+    subgraph Infrastructure["Infrastructure & Storage Layer"]
         AuthService["Supabase Auth (JWT & Cookie Session)"]
         Postgres[(PostgreSQL 15+\nTriggers, Pooler 6543)]
-        StorageBucket["Supabase Storage\n(Bucket: arsip_bucket)"]
+        ObjectStorage["MinIO / Supabase Storage\n(Bucket: arsip-bucket)"]
     end
 
     Client <-->|Server Actions / Server Fetch| Server
@@ -137,7 +138,7 @@ flowchart TD
     Actions <-->|Relational Queries & db.transaction| Drizzle
     RSC <-->|Server Queries| Drizzle
     Drizzle <-->|Supavisor Pooler Port 6543| Postgres
-    ServerStorage <-->|Upload / Signed URL| StorageBucket
+    StorageClient <-->|Upload / Signed URL| ObjectStorage
     ClientAuth <-->|Login / Logout| AuthService
 ```
 
@@ -282,11 +283,20 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=<your-supabase-anon-key>
 2. Jalankan skrip DDL skema: [`scripts/schema.sql`](scripts/schema.sql).
 3. Jalankan skrip data awal (seed): [`scripts/seed.sql`](scripts/seed.sql).
 
-### 5. Konfigurasi Supabase Storage
+### 5. Konfigurasi Object Storage (MinIO / Supabase Storage)
+
+#### Opsi A: MinIO (Rekomendasi On-Premise / Dev)
+1. Jalankan layanan MinIO menggunakan Docker Compose:
+   ```bash
+   docker compose up -d
+   ```
+2. Container `minio-init` akan secara otomatis membuat bucket privat `arsip-bucket`.
+3. Akses MinIO Web Console di [http://localhost:9001](http://localhost:9001) (User: `minioadmin`, Password: `miniopassword`).
+
+#### Opsi B: Supabase Storage (Alternatif Full-Cloud)
 1. Buka menu **Storage** pada Dashboard Supabase.
-2. Buat Bucket baru bernama: `arsip_bucket`.
-3. Set status bucket sebagai **Private**.
-4. Tambahkan Storage Policy agar pengguna terautentikasi (Administrator) memiliki akses `SELECT`, `INSERT`, `UPDATE`, dan `DELETE`.
+2. Buat Bucket baru bernama `arsip-bucket` dengan status **Private**.
+3. Tambahkan Storage Policy agar pengguna terautentikasi (Administrator) memiliki akses `SELECT`, `INSERT`, `UPDATE`, dan `DELETE`.
 
 ### 6. Pembuatan Pengguna Administrator Awal
 1. Pada menu **Authentication > Users** di Supabase, buat pengguna baru (misal: `admin@fkg.ac.id`).

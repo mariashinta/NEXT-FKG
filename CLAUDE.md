@@ -26,9 +26,10 @@ Aplikasi **NEXT** adalah sistem operasional akademik terpusat untuk Fakultas Ked
 | **Fullstack Framework** | `Next.js 14+` | App Router, Server Components & Server Actions |
 | **UI Library & Components** | `React 18+`, `shadcn/ui`, `Radix UI` | Accessible modern component primitives |
 | **Styling** | `Tailwind CSS`, `Lucide React` | Utility-first styling & consistent icons |
-| **BaaS & Cloud Database** | `Supabase (PostgreSQL 15+)` | PostgreSQL host, Auth session, Storage bucket |
+| **BaaS & Cloud Database** | `Supabase (PostgreSQL 15+)` | PostgreSQL host & Auth session |
+| **Object Storage** | `MinIO (S3-Compatible)` / `Supabase Storage` | Penyimpanan berkas arsip scan (DHK & DHUN) |
 | **ORM & Data Layer** | `Drizzle ORM` (`drizzle-orm`, `postgres`, `drizzle-kit`) | Type-safe queries, relational API, ACID transactions |
-| **BaaS Client Libraries** | `@supabase/supabase-js`, `@supabase/ssr` | Cookie-based session & Storage client |
+| **Storage & BaaS Client Libraries** | `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`, `@supabase/ssr` | S3 client & cookie-based Supabase Auth session |
 | **Forms & Validation** | `React Hook Form`, `Zod`, `@hookform/resolvers` | Strict client & server-side schema validation |
 | **Data Tables & URL State** | `TanStack Table v8`, `nuqs` | Headless data table & URL search params synchronization |
 | **PDF & Print Processing** | Native CSS Print (`@media print`), `@react-pdf/renderer` | Layout cetak A4/F4 vektor & programmatic PDF download |
@@ -461,11 +462,14 @@ Pahami trigger otomatis yang ada di `scripts/schema.sql`:
 2. **Trigger 1 PJMK (BR-002):** Validasi sebelum insert/update ke `kelas_dosen` memastikan tidak ada lebih dari 1 dosen dengan `peran = 'pjmk'` pada satu `kelas_id`.
 3. **Trigger Hitung Nilai Huruf (BR-005):** Menghitung `nilai_huruf` secara otomatis saat `nilai_angka` disimpan di tabel `nilai`.
 
-### 8.3 Supabase Storage (`arsip_bucket`)
+### 8.3 Object Storage (MinIO / S3-Compatible & Supabase Storage)
 
-- Bucket nama: `arsip_bucket` (Private).
-- Struktur direktori penyimpanan di bucket: `arsip/{tahun_ajaran}/{kelas_id}/{jenis_dokumen}_{timestamp}.{ext}`.
-- Validasi tipe file sisi klien dan sisi server: `application/pdf`, `image/jpeg`, `image/png`. Batas ukuran: 5MB (BR-007).
+- **Provider Utama:** MinIO Object Storage (Self-hosted via `docker-compose.yml`, 100% S3-Compatible) / Supabase Storage.
+- **Bucket nama:** `arsip-bucket` (Private).
+- **Struktur direktori penyimpanan di bucket:** `arsip/{tahun_ajaran}/{kelas_id}/{jenis_dokumen}_{timestamp}.{ext}`.
+- **Client SDK:** `@aws-sdk/client-s3` dan `@aws-sdk/s3-request-presigner` via helper `src/lib/storage.ts`.
+- **Validasi tipe file:** Sisi klien dan server membatasi MIME type `application/pdf`, `image/jpeg`, `image/png` dengan batas ukuran maksimal **5MB** (BR-007).
+- **Akses & Pratinjau:** Server Actions / Route Handler membuat Presigned URL berdurasi 3600 detik (1 jam) untuk pratinjau dan unduh berkas privat secara aman tanpa mengekspos bucket ke publik.
 
 ---
 

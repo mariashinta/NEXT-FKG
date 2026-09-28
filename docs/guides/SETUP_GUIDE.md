@@ -27,8 +27,8 @@ bun create next-app . \
 Instal pustaka utama untuk Supabase, Drizzle ORM, form validation, data table, PDF/Excel, dan utilitas:
 
 ```bash
-# BaaS (Auth & Storage)
-bun add @supabase/supabase-js @supabase/ssr
+# BaaS (Auth) & Object Storage (MinIO / S3)
+bun add @supabase/supabase-js @supabase/ssr @aws-sdk/client-s3 @aws-sdk/s3-request-presigner
 
 # Database & ORM (Koneksi ke Supabase PostgreSQL)
 bun add drizzle-orm postgres
@@ -73,6 +73,14 @@ DATABASE_URL=postgresql://postgres.<project-ref>:<db-password>@aws-0-ap-southeas
 
 # Gunakan Direct URL (Port 5432) khusus untuk menjalankan migrasi Drizzle CLI
 DIRECT_URL=postgresql://postgres.<project-ref>:<db-password>@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres
+
+# Object Storage (MinIO S3-Compatible, Server-Only)
+STORAGE_ENDPOINT=http://127.0.0.1:9000
+STORAGE_ACCESS_KEY=minioadmin
+STORAGE_SECRET_KEY=miniopassword
+STORAGE_BUCKET=arsip-bucket
+STORAGE_REGION=us-east-1
+STORAGE_USE_SSL=false
 ```
 
 ## 6. Konfigurasi Drizzle ORM di Next.js
@@ -155,9 +163,19 @@ bun x shadcn-ui@latest add button input form label table dialog select dropdown-
    bun x drizzle-kit introspect # Atau drizzle-kit push
    ```
 
-## 10. Setup Storage Bucket
+## 10. Setup Object Storage (MinIO / Supabase Storage)
+
+### Opsi A: Menggunakan MinIO (Rekomendasi On-Premise / Dev)
+1. Jalankan container MinIO menggunakan Docker Compose yang telah disediakan di root:
+   ```bash
+   docker compose up -d
+   ```
+2. Container `minio-init` akan secara otomatis membuat bucket `arsip-bucket` (Private).
+3. Akses MinIO Web Console di [http://localhost:9001](http://localhost:9001) dengan username `minioadmin` dan password `miniopassword`.
+
+### Opsi B: Menggunakan Supabase Storage (Alternatif Full-Cloud)
 1. Di Dashboard Supabase, buka menu **Storage**.
-2. Klik **New Bucket**, beri nama `arsip_bucket`.
+2. Klik **New Bucket**, beri nama `arsip-bucket`.
 3. Set bucket sebagai **Private**.
 4. Tambahkan Policy agar pengguna terautentikasi (Administrator) dapat melakukan operasi `Insert`, `Select`, `Update`, dan `Delete`.
 
@@ -187,6 +205,6 @@ Buka browser dan akses [http://localhost:3000](http://localhost:3000).
 - [ ] Form Auth Login Supabase berhasil menetapkan *session cookie* dengan benar.
 - [ ] Proteksi `middleware.ts` berhasil mengalihkan akses rute `/dashboard` tanpa sesi kembali ke `/login`.
 - [ ] Komponen shadcn/ui me-render dengan baik dan presisi sesuai prototipe di `dist/screens/`.
-- [ ] Fitur *Storage Upload* berhasil mengunggah berkas dummy PDF/PNG < 5MB ke `arsip_bucket`.
+- [ ] Fitur *Storage Upload* berhasil mengunggah berkas dummy PDF/PNG < 5MB ke `arsip-bucket` (MinIO / Supabase Storage).
 - [ ] URL Search Params (`nuqs`) pada TanStack Table bekerja saat paginasi dan filter diubah.
 - [ ] Unit testing Vitest berjalan lancar: `bun test`.

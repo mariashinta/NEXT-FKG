@@ -1,0 +1,29 @@
+services:
+  minio:
+    image: minio/minio:latest
+    container_name: minio-fkg
+    restart: unless-stopped
+    ports:
+      - "9000:9000"   # S3 API Endpoint
+      - "9001:9001"   # Web Console UI
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: miniopassword
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      sleep 2;
+      /usr/bin/mc alias set local http://minio:9000 minioadmin miniopassword;
+      /usr/bin/mc mb --ignore-existing local/arsip-bucket;
+      exit 0;
+      "
+
+volumes:
+  minio_data:

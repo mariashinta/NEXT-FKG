@@ -158,7 +158,7 @@ Berikut adalah spesifikasi fungsi-fungsi data access layer, yang dikelompokkan b
 
 ### 4.1. Manajemen Arsip Digital
 - `getArsipByKelas(kelasId: string)`: Mengambil metadata arsip DHK dan DHUN untuk kelas tersebut.
-- `uploadArsip(kelasId: string, file: File, tipe: 'dhk' | 'dhun')`: Menggunakan `supabase.storage.from('arsip_bucket').upload(...)` kemudian simpan metadatanya ke tabel `arsip_dokumen` dengan status `sudah_unggah`.
+- `uploadArsip(kelasId: string, file: File, tipe: 'dhk' | 'dhun')`: Mengunggah berkas via helper storage (`uploadFileToStorage` ke `arsip-bucket`), kemudian simpan metadatanya ke tabel `arsip_dokumen` dengan status `sudah_unggah`.
 - `updateStatusArsip(id: string, status: 'menunggu' | 'sudah_unggah', catatan?: string)`: Status dokumen hanya 2: `menunggu` dan `sudah_unggah`.
 - `editArsip(id: string, action: 'preview' | 'reupload' | 'delete', newFile?: File)`: Aksi tombol Edit dengan pop-up:
   1. **Preview dokumen**: Membuka pratinjau berkas yang diunggah.

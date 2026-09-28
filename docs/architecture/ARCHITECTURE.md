@@ -11,7 +11,7 @@ graph TD
     Client[Next.js Client Components\nReact Hook Form, TanStack Table, nuqs]
     Server[Next.js Server Components & Server Actions\nApp Router, Middleware]
     Auth[Supabase Auth\nSession Cookies via @supabase/ssr]
-    Storage[Supabase Storage\nBucket: arsip_bucket]
+    Storage[Object Storage: MinIO / Supabase\nBucket: arsip-bucket]
     Drizzle[Drizzle ORM\nType-safe Queries, Relational API, db.transaction]
     DB[(Supabase PostgreSQL\nTriggers, Constraints, Pooler 6543)]
 
@@ -32,7 +32,7 @@ graph TD
 - **Database & Cloud Infrastructure:**
   - **Database Host:** Supabase PostgreSQL 15+ (Managed Cloud PostgreSQL, Database Triggers & Functions)
   - **Auth:** Supabase Auth via `@supabase/ssr` (Cookie-based session untuk Administrator Akademik)
-  - **Storage:** Supabase Storage (Private bucket `arsip_bucket` untuk scan berkas fisik maks 5MB)
+  - **Storage:** MinIO Object Storage (Self-hosted S3-compatible) / Supabase Storage (Private bucket `arsip-bucket` maks 5MB)
 - **ORM & Data Layer:**
   - **ORM:** Drizzle ORM (`drizzle-orm`, `postgres` / `postgres-js`)
   - **Migration & Schema CLI:** `drizzle-kit`
@@ -94,8 +94,9 @@ src/
       schema.ts            # Definisi skema tabel, relasi, dan enum TypeScript
     supabase/
       client.ts            # Supabase client untuk browser (Auth)
-      server.ts            # Supabase client untuk Server Actions/Components (Auth, Storage)
+      server.ts            # Supabase client untuk Server Actions/Components (Auth)
       middleware.ts        # Helper session refresh di Next.js Middleware
+    storage.ts             # S3/MinIO Object Storage client helper (Upload, Presigned URL)
     actions/               # Next.js Server Actions (CRUD & business logic)
     utils/
     validators/            # Skema validasi Zod (shared client/server)
@@ -118,9 +119,9 @@ drizzle.config.ts          # Konfigurasi Drizzle Kit untuk migrasi database
 - **URL Query State (`nuqs`):** State tabel (nomor halaman, keyword pencarian, filter prodi, filter semester) disinkronkan ke URL parameter browser agar link tabel dapat di-bookmark dan di-refresh dengan status yang konsisten.
 
 ## 6. File Upload Architecture
-- Terintegrasi dengan **Supabase Storage**.
-- Setiap file scan fisik yang sudah ditandatangani basah (DHK, DHU, Lembar Nilai) diunggah ke private bucket `arsip_bucket`.
-- **Bucket Policies:** Hanya *Authenticated Admin* yang berhak mengunggah, memperbarui, dan menghapus berkas. Berkas diakses melalui *Signed URL* berdurasi terbatas.
+- Terintegrasi dengan **Object Storage** (MinIO S3-Compatible / Supabase Storage).
+- Setiap file scan fisik yang sudah ditandatangani basah (DHK, DHU, Lembar Nilai) diunggah ke private bucket `arsip-bucket`.
+- **Keamanan & Otorisasi:** Hanya *Authenticated Admin* yang berhak mengunggah, memperbarui, dan menghapus berkas. Berkas diakses melalui *Presigned/Signed URL* berdurasi terbatas (3600 detik).
 - **Validasi Unggahan:** Validasi sisi klien dan server menggunakan Zod (ukuran file maksimal 5MB, format diperbolehkan: `.pdf`, `.jpg`, `.jpeg`, `.png` sesuai BR-006 & BR-007).
 
 ## 7. PDF/Excel Generation Strategy
