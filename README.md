@@ -338,6 +338,8 @@ bun x playwright test
 
 Repositori ini menyertakan prototipe antarmuka interaktif siap pakai di direktori [`dist/`](dist/). Prototipe mencakup seluruh alur layar sesuai spesifikasi UI/UX:
 
+Pada semua layar prototipe, grup **Operasional**—DHK, DHU, Input Nilai, dan Formulir Nilai—ditampilkan di urutan pertama setelah logo agar mudah dijangkau.
+
 | Layar Operasional | Tautan Berkas Prototipe | Deskripsi |
 |:---|:---|:---|
 | **Dashboard Utama** | [`dist/index.html`](dist/index.html) | Ringkasan statistik, status semester, dan widget kelengkapan arsip |

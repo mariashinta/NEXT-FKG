@@ -55,7 +55,7 @@ Daftar rincian kerja untuk pengembang Backend dan Frontend:
 
 ### 4. [Desain Antarmuka (`design/`)](design/)
 Pedoman perancangan antarmuka pengguna:
-- [**UI_UX_SPECIFICATION.md**](design/UI_UX_SPECIFICATION.md) — Design system token, palet warna Biru Akademik FKG, hierarki tipografi Inter, komponen interaktif, dan layout responsif.
+- [**UI_UX_SPECIFICATION.md**](design/UI_UX_SPECIFICATION.md) — Design system token, palet warna Biru Akademik FKG, urutan navigasi menu, komponen interaktif, dan layout responsif.
 
 ### 5. [Templat Dokumen & Impor (`templates/`)](templates/)
 Standarisasi format masukan dan luaran berkas:

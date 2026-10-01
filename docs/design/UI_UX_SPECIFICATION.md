@@ -50,19 +50,24 @@
 ## 2. Layout Structure
 
 ### Sidebar Navigation (Collapsible)
-- **Dashboard**
-- **Master Data** (Submenu)
+- **Operasional** (grup menu pertama setelah logo)
+  - Daftar Hadir Kuliah (DHK)
+  - Daftar Hadir Ujian (DHU)
+  - Input Nilai
+  - Formulir Nilai
+- **Workspace**
+  - Dashboard
+  - Manajemen Kelas
+  - Arsip Digital
+- **Data Master** (Submenu)
   - Program Studi
   - Tahun Ajaran
   - Mata Kuliah
   - Mahasiswa
   - Dosen
-- **Manajemen Kelas**
-- **Operasional** (Submenu)
-  - Daftar Hadir
-  - Nilai
-- **Arsip Dokumen**
-- **Pengaturan**
+- **Pelaporan**
+  - Rekapitulasi Arsip
+  - Pengaturan
 
 ### Header
 - User Info (Avatar, Nama, Role)
