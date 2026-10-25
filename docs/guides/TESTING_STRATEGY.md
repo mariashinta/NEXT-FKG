@@ -103,7 +103,7 @@ Playwright digunakan untuk menguji aplikasi dari kacamata pengguna secara keselu
 2. **CRUD Program Studi:** Menambahkan program studi baru, melakukan edit nama/kode, dan menghapusnya dari Master Data.
 3. **Import Mahasiswa via CSV:** Menavigasi ke halaman mahasiswa, mengunggah file `test-mahasiswa.csv`, dan memverifikasi data muncul di tabel.
 4. **Alur Manajemen Kelas:** Admin membuat kelas baru, menetapkan mata kuliah, menetapkan dosen PJMK, dan menambahkan beberapa mahasiswa ke kelas tersebut.
-5. **Input Nilai & Konversi:** Admin membuka kelas, mengisi nilai angka pada tabel input, memverifikasi bahwa huruf mutu terhitung otomatis sesuai standar BR-005, lalu menyimpan nilai.
+5. **Input Nilai:** Admin memilih metode angka atau huruf; angka divalidasi 0–100 dan dikonversi sesuai BR-005, sedangkan huruf dipilih langsung. Verifikasi bahwa perubahan hanya berlaku pada baris yang diedit dan nilai huruf langsung tidak membuat nilai angka.
 6. **Export DHK/DHU:** Mengklik tombol cetak DHK dan memverifikasi bahwa unduhan file PDF dimulai dengan format nama file yang benar.
 7. **Upload & Verifikasi Arsip:** Membuka tab arsip kelas, mengunggah file scan berkas fisik (mock PDF/PNG), melihat perubahan status menjadi "Uploaded", lalu melakukan verifikasi atau penolakan dengan catatan revisi.
 8. **Proteksi Route & Sesi (Auth Guard):** Memastikan akses langsung ke URL halaman internal tanpa login langsung dialihkan ke halaman login, dan sesi kedaluwarsa terlindungi.

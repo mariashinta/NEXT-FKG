@@ -172,7 +172,8 @@ Data penilaian mahasiswa per kelas.
 | `kelas_id` | UUID | FK ke `kelas`. UNIQUE bersama mahasiswa_id |
 | `mahasiswa_id` | UUID | FK ke `mahasiswa` |
 | `nilai_angka` | DECIMAL(5,2)| CHECK 0-100 |
-| `nilai_huruf` | VARCHAR | Auto-calculated (via Trigger) |
+| `nilai_huruf` | VARCHAR | Hasil konversi angka atau input langsung A/B+/B/C+/C/D/E |
+| `metode_input` | VARCHAR(10) | `angka` atau `huruf`; menentukan sumber nilai per mahasiswa |
 | `catatan` | TEXT | Nullable |
 | `input_by` | UUID | FK ke `profiles` |
 | `created_at` | TIMESTAMPTZ | - |
@@ -213,7 +214,7 @@ Pembuatan index untuk optimalisasi performa query:
 
 ## 4. Functions & Triggers
 
-1. **`trg_calculate_nilai_huruf`**: Menghitung secara otomatis nilai huruf (A, B+, B, C+, C, D, E sesuai BR-005) dari kolom `nilai_angka` ketika ada insert atau update pada tabel `nilai`.
+1. **`trg_calc_nilai_huruf`**: Menghitung nilai huruf dari `nilai_angka` sesuai BR-005 untuk baris bermetode `angka`; baris bermetode `huruf` menyimpan pilihan langsung dan mengosongkan `nilai_angka`.
 2. **`enforce_single_pjmk`**: Partial unique index yang memastikan pada tabel `kelas_dosen` dalam satu `kelas_id` hanya boleh ada maksimal 1 entri dengan `peran = 'pjmk'`.
 
 ---
@@ -359,11 +360,13 @@ CREATE TABLE nilai (
     mahasiswa_id UUID REFERENCES mahasiswa(id) ON DELETE CASCADE NOT NULL,
     nilai_angka DECIMAL(5,2) CHECK (nilai_angka >= 0 AND nilai_angka <= 100),
     nilai_huruf VARCHAR(5),
+    metode_input VARCHAR(10) NOT NULL DEFAULT 'angka' CHECK (metode_input IN ('angka', 'huruf')),
     catatan TEXT,
     input_by UUID REFERENCES profiles(id) ON DELETE SET NULL,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW(),
-    UNIQUE(kelas_id, mahasiswa_id)
+    UNIQUE(kelas_id, mahasiswa_id),
+    CONSTRAINT chk_nilai_huruf CHECK (nilai_huruf IS NULL OR nilai_huruf IN ('A', 'B+', 'B', 'C+', 'C', 'D', 'E'))
 );
 
 -- 2.11. arsip_dokumen (DHK dan DHUN, status: menunggu, sudah_unggah)
@@ -417,11 +420,11 @@ CREATE TRIGGER update_kelas_updated_at BEFORE UPDATE ON kelas FOR EACH ROW EXECU
 CREATE TRIGGER update_nilai_updated_at BEFORE UPDATE ON nilai FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_arsip_updated_at BEFORE UPDATE ON arsip_dokumen FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
--- 4.2 Auto calculate nilai_huruf
+-- 4.2 Sinkronisasi nilai angka/huruf sesuai metode input
 CREATE OR REPLACE FUNCTION fn_calculate_nilai_huruf()
 RETURNS TRIGGER AS $$
 BEGIN
-    IF NEW.nilai_angka IS NOT NULL THEN
+    IF NEW.metode_input = 'angka' AND NEW.nilai_angka IS NOT NULL THEN
         IF NEW.nilai_angka >= 85 THEN NEW.nilai_huruf = 'A';
         ELSIF NEW.nilai_angka >= 75 THEN NEW.nilai_huruf = 'B+';
         ELSIF NEW.nilai_angka >= 65 THEN NEW.nilai_huruf = 'B';
@@ -430,15 +433,17 @@ BEGIN
         ELSIF NEW.nilai_angka >= 35 THEN NEW.nilai_huruf = 'D';
         ELSE NEW.nilai_huruf = 'E';
         END IF;
-    ELSE
+    ELSIF NEW.metode_input = 'angka' THEN
         NEW.nilai_huruf = NULL;
+    ELSE
+        NEW.nilai_angka = NULL;
     END IF;
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
 
 CREATE TRIGGER trg_calc_nilai_huruf
-BEFORE INSERT OR UPDATE OF nilai_angka ON nilai
+BEFORE INSERT OR UPDATE OF nilai_angka, nilai_huruf, metode_input ON nilai
 FOR EACH ROW EXECUTE FUNCTION fn_calculate_nilai_huruf();
 
 

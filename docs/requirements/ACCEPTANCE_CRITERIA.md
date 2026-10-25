@@ -209,7 +209,7 @@ Setiap kriteria menyatakan kondisi, tindakan, dan hasil yang diharapkan. Pengece
 
 #### AC-KL-001.01: Membuat kelas dengan nama otomatis berdasarkan jenjang, prodi, dan angkatan
 - **DIBERIKAN** semester aktif, program studi, dan mata kuliah terkait tersedia
-- **KETIKA** Administrator memilih Program Studi dan memasukkan Tahun Angkatan, lalu menyimpan kelas
+- **KETIKA** Administrator memilih Program Studi, memilih Tahun Angkatan dari dropdown, lalu menyimpan kelas
 - **MAKA** nama kelas dibuat dengan format `<jenjang> - <kode program studi> - <tahun angkatan>` (contoh: kode prodi master `S2-MIKG` ditampilkan sebagai `S2 - MIKG - 2026`)<br>**DAN** nama tersebut tampil tanpa kode `KLS-` terpisah<br>**DAN** nama kelas serta tahun angkatan tersimpan bersama mata kuliah, program studi, dan semester yang dipilih
 
 #### AC-KL-001.02: Menolak kelas tanpa data wajib
@@ -300,15 +300,15 @@ Setiap kriteria menyatakan kondisi, tindakan, dan hasil yang diharapkan. Pengece
 
 ## US-OP-001: Ekspor Daftar Hadir Kuliah
 
-#### AC-OP-001.01: Memilih data dan format dokumen DHK
+#### AC-OP-001.01: Menggunakan konteks kelas untuk dokumen DHK
 - **DIBERIKAN** Administrator berada pada halaman Daftar Hadir Kuliah
-- **KETIKA** Administrator memilih nama Kelas dari Manajemen Kelas, Mata Kuliah, Semester, dan format PDF atau Excel (.xlsx); angkatan tercantum pada nama kelas
-- **MAKA** semua pilihan tersedia pada halaman dan pratinjau dapat diperbarui sesuai pilihan
+- **KETIKA** Administrator membuka tab DHK pada rincian kelas
+- **MAKA** pratinjau langsung tampil dengan kelas, mata kuliah, dan semester dari detail kelas<br>**DAN** halaman tidak menampilkan filter kelas, mata kuliah, atau semester<br>**DAN** pilihan format, tombol **Print**, dan **Unduh Dokumen** sejajar di header pratinjau
 
 #### AC-OP-001.02: Mengunduh dokumen DHK
-- **DIBERIKAN** kelas memiliki peserta dan Administrator telah memilih data serta format dokumen
-- **KETIKA** Administrator menekan satu tombol **Unduh Dokumen**
-- **MAKA** sistem menghasilkan berkas sesuai format pilihan yang siap cetak dan terstandarisasi<br>**DAN** halaman tidak menampilkan Ringkasan Berkas Ekspor atau tombol unduh/ekspor duplikat
+- **DIBERIKAN** kelas yang sedang dibuka memiliki peserta dan Administrator memilih format dokumen
+- **KETIKA** Administrator menekan tombol **Print** atau **Unduh Dokumen** pada header pratinjau
+- **MAKA** tombol **Print** membuka dialog cetak dan tombol **Unduh Dokumen** menghasilkan berkas sesuai format pilihan<br>**DAN** halaman tidak menampilkan Ringkasan Berkas Ekspor atau pilihan ukuran kertas
 
 #### AC-OP-001.03: Memuat 16 pertemuan dan ruang tanda tangan
 - **DIBERIKAN** berkas Daftar Hadir Kuliah berhasil dibuat
@@ -327,15 +327,15 @@ Setiap kriteria menyatakan kondisi, tindakan, dan hasil yang diharapkan. Pengece
 
 ## US-OP-002: Ekspor Daftar Hadir Ujian dan Nilai (DHUN)
 
-#### AC-OP-002.01: Memilih data dan format dokumen DHUN
+#### AC-OP-002.01: Menggunakan konteks kelas untuk dokumen DHUN
 - **DIBERIKAN** Administrator berada pada halaman Daftar Hadir Ujian dan Nilai
-- **KETIKA** Administrator memilih kelas dari Master Kelas (angkatan tercantum dalam nama kelas), mata kuliah, semester, dan format PDF atau Excel (.xlsx)
-- **MAKA** pilihan tersedia pada halaman dan pratinjau mengikuti data yang dipilih<br>**DAN** halaman menyediakan satu tombol **Unduh Dokumen** tanpa Ringkasan Berkas Ekspor atau tombol ekspor/unduh duplikat
+- **KETIKA** Administrator membuka tab DHUN pada rincian kelas
+- **MAKA** pratinjau langsung tampil dengan kelas, mata kuliah, dan semester dari detail kelas<br>**DAN** halaman tidak menampilkan filter kelas, mata kuliah, atau semester<br>**DAN** pilihan jenis ujian, format, tombol **Print**, dan **Unduh Dokumen** tampil pada header pratinjau; **Print** membuka dialog cetak dan **Unduh Dokumen** memakai format terpilih<br>**DAN** halaman tidak menampilkan Ringkasan Berkas Ekspor atau pilihan ukuran kertas
 
 #### AC-OP-002.02: Memuat kolom presensi ujian dan nilai mahasiswa
 - **DIBERIKAN** berkas DHUN berhasil dibuat
 - **KETIKA** Administrator memeriksa berkas
-- **MAKA** berkas memuat identitas kelas, daftar mahasiswa, kolom tanda tangan ujian, nilai angka, nilai huruf, berita acara ujian, serta tanda tangan Dosen PJMK dan Dosen Pengampu
+- **MAKA** berkas memuat identitas kelas, daftar mahasiswa, kolom tanda tangan ujian, nilai angka (atau — bila tidak tersedia), nilai huruf, berita acara ujian, serta tanda tangan Dosen PJMK dan Dosen Pengampu
 
 #### AC-OP-002.03: Memperbarui daftar peserta pada hasil ekspor
 - **DIBERIKAN** daftar peserta berubah dan perubahan tersimpan
@@ -349,49 +349,53 @@ Setiap kriteria menyatakan kondisi, tindakan, dan hasil yang diharapkan. Pengece
 
 ## US-OP-003: Pencatatan dan Konversi Nilai
 
-#### AC-OP-003.01: Mengonversi nilai dalam rentang
-- **DIBERIKAN** nilai angka berada di antara 0 dan 100
-- **KETIKA** nilai dimasukkan
-- **MAKA** sistem menampilkan nilai huruf sesuai BR-005<br>**DAN** menyimpan nilai setelah Administrator mengonfirmasi
+#### AC-OP-003.01: Memilih metode input nilai
+- **DIBERIKAN** Administrator membuka tab Input Nilai pada kelas
+- **KETIKA** Administrator memilih metode Nilai angka atau Nilai huruf
+- **MAKA** tabel menampilkan input yang sesuai untuk metode terpilih<br>**DAN** input angka menampilkan konversi huruf otomatis sesuai BR-005<br>**DAN** input huruf menyediakan pilihan A, B+, B, C+, C, D, dan E<br>**DAN** perubahan disimpan melalui satu tombol **Simpan nilai** di bagian atas tabel
 
-#### AC-OP-003.02: Mengonversi nilai pada ambang batas
-- **DIBERIKAN** nilai angka tepat 85, 75, 65, 55, 45, atau 35
+#### AC-OP-003.02: Mengonversi nilai angka pada ambang batas
+- **DIBERIKAN** metode input Nilai angka dan nilai tepat 85, 75, 65, 55, 45, atau 35
 - **KETIKA** sistem melakukan konversi
 - **MAKA** nilai huruf berturut-turut adalah A, B+, B, C+, C, dan D
 
-#### AC-OP-003.03: Mengonversi nilai tertinggi dan terendah
-- **DIBERIKAN** nilai angka adalah 100 atau 0
+#### AC-OP-003.03: Mengonversi nilai angka tertinggi dan terendah
+- **DIBERIKAN** metode input Nilai angka dan nilai 100 atau 0
 - **KETIKA** sistem melakukan konversi
 - **MAKA** nilai 100 menjadi A<br>**DAN** nilai 0 menjadi E
 
-#### AC-OP-003.04: Menolak nilai di luar rentang
-- **DIBERIKAN** nilai kurang dari 0, lebih dari 100, atau bukan angka
-- **KETIKA** Administrator menyimpan nilai
+#### AC-OP-003.04: Menolak nilai tidak valid
+- **DIBERIKAN** metode Nilai angka dengan nilai kurang dari 0, lebih dari 100, atau bukan angka, atau metode Nilai huruf dengan pilihan selain A/B+/B/C+/C/D/E
+- **KETIKA** Administrator menyimpan perubahan
 - **MAKA** sistem menolak nilai<br>**DAN** menandai baris yang perlu diperbaiki
 
 #### AC-OP-003.05: Mempertahankan nilai yang tersimpan
-- **DIBERIKAN** nilai angka dan huruf telah disimpan
+- **DIBERIKAN** nilai angka atau huruf telah disimpan
 - **KETIKA** Administrator membuka kembali kelas
-- **MAKA** nilai tampil untuk mahasiswa yang benar
+- **MAKA** nilai tampil untuk mahasiswa yang benar bersama metode inputnya
 
-#### AC-OP-003.06: Memfilter daftar input nilai dari data master
-- **DIBERIKAN** data Master Kelas, semester, mata kuliah, dan nilai mahasiswa tersedia
-- **KETIKA** Administrator memilih Kelas & Angkatan, Semester, dan/atau Mata Kuliah
-- **MAKA** pilihan Kelas & Angkatan berasal dari Master Kelas dengan angkatan sudah tercantum pada nama kelas<br>**DAN** pilihan Semester dan Mata Kuliah berasal dari data master masing-masing<br>**DAN** daftar nilai hanya menampilkan mahasiswa dari kombinasi filter yang dipilih<br>**DAN** sistem menampilkan keadaan kosong yang jelas bila tidak ada hasil
+#### AC-OP-003.06: Menampilkan nilai untuk kelas yang sedang dibuka
+- **DIBERIKAN** Administrator membuka rincian kelas yang memiliki data nilai
+- **KETIKA** Administrator membuka tab Input Nilai
+- **MAKA** konteks kelas menampilkan nama kelas, mata kuliah, dan semester dari rincian yang dibuka<br>**DAN** tidak ada kontrol filter kelas, semester, atau mata kuliah<br>**DAN** daftar hanya menampilkan mahasiswa pada kelas tersebut<br>**DAN** sistem menampilkan keadaan kosong yang jelas bila kelas belum memiliki mahasiswa atau nilai
 
-## US-OP-004: Ekspor Formulir Nilai Terisi
+#### AC-OP-003.07: Menyimpan nilai huruf langsung tanpa nilai angka
+- **DIBERIKAN** Administrator memilih metode Nilai huruf dan memilih A, B+, B, C+, C, D, atau E pada baris mahasiswa
+- **KETIKA** Administrator menyimpan perubahan
+- **MAKA** nilai huruf tersimpan tanpa membuat nilai angka<br>**DAN** kolom nilai angka pada pratinjau dan ekspor menampilkan — untuk baris tersebut<br>**DAN** nilai pada baris lain yang tidak diubah tetap tersimpan seperti semula
 
-#### AC-OP-004.01: Mengekspor formulir nilai terisi (PDF & Excel)
+## US-OP-004: Ekspor Formulir Nilai dari Tab Input Nilai
+
+#### AC-OP-004.01: Mencetak atau mengunduh formulir dari tab Input Nilai
 - **DIBERIKAN** nilai mahasiswa telah tersimpan serta data Master Kelas, Mata Kuliah, dan Semester tersedia
-- **KETIKA** Administrator memilih Kelas & Angkatan dari Master Kelas, Mata Kuliah, Semester, format PDF atau Excel (.xlsx), lalu menekan satu tombol Unduh Dokumen
-- **MAKA** dokumen menampilkan identitas kelas, daftar mahasiswa, nilai angka, dan nilai huruf terisi
-- **DAN** pratinjau mengikuti pilihan filter
-- **DAN** tidak tersedia pilihan formulir kosong, dokumen gabungan, atau ukuran kertas
+- **KETIKA** Administrator membuka tab Input Nilai pada kelas tersebut, memilih format PDF atau Excel (.xlsx), lalu menekan Print atau Unduh Dokumen
+- **MAKA** pratinjau Formulir Nilai Terisi langsung tampil dengan kelas, mata kuliah, dan semester dari detail kelas tanpa filter tambahan<br>**DAN** tombol Print dan Unduh Dokumen tampil sejajar di bagian atas pratinjau<br>**DAN** dokumen menampilkan identitas kelas, daftar mahasiswa, serta nilai angka dan nilai huruf terbaru yang tersimpan; nilai angka ditampilkan sebagai — untuk nilai yang dimasukkan langsung sebagai huruf
+- **DAN** tidak ada menu atau halaman Formulir Nilai terpisah, pilihan ukuran kertas, formulir kosong, atau dokumen gabungan
 
-#### AC-OP-004.02: Memperbarui hasil ekspor formulir nilai
-- **DIBERIKAN** nilai mahasiswa diperbarui di sistem
-- **KETIKA** Administrator mengekspor ulang Formulir Nilai
-- **MAKA** berkas cetak/ekspor menampilkan nilai terbaru secara konsisten
+#### AC-OP-004.02: Memperbarui formulir setelah nilai disimpan
+- **DIBERIKAN** nilai mahasiswa telah diperbarui dan disimpan
+- **KETIKA** Administrator membuka pratinjau atau mengunduh Formulir Nilai dari tab Input Nilai
+- **MAKA** pratinjau dan dokumen menampilkan nilai terbaru secara konsisten
 
 ## US-AR-001: Pengarsipan Daftar Hadir Kuliah (DHK)
 

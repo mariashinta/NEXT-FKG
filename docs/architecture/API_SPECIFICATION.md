@@ -150,7 +150,7 @@ Berikut adalah spesifikasi fungsi-fungsi data access layer, yang dikelompokkan b
 - **Permission:** Administrator Akademik
 
 - `getNilaiByKelas(kelasId: string)`
-- `getNilaiByFilter(filter: { kelasId?: string; semesterId?: string; mataKuliahId?: string })`: Mengambil daftar peserta dan nilai dengan filter gabungan. Pilihan `kelasId` berasal dari Master Kelas; angkatan tidak menjadi filter terpisah karena sudah tercantum dalam nama kelas. `semesterId` dan `mataKuliahId` merujuk ke data master semester dan mata kuliah. Filter yang tidak diisi diabaikan dan hasil tanpa kecocokan berupa daftar kosong.
+- `getNilaiByKelas(kelasId: string)`: Mengambil peserta dan nilai untuk kelas yang sedang dibuka. Semester dan mata kuliah diturunkan dari detail kelas; layar tidak menyediakan filter kelas, semester, atau mata kuliah. Kelas tanpa nilai mengembalikan daftar kosong.
 - `updateNilai(id: string, nilai: number)`
 - `bulkInputNilai(dataArray: NilaiInsert[])`
 

@@ -15,11 +15,11 @@ Sistem menyediakan opsi unduhan langsung dalam format **PDF** dan **Excel (.xlsx
 |---|---|---|---|
 | **DHK** | Landscape (16 pertemuan) | PDF & Excel (.xlsx) | Standar admin FKG (16 pertemuan kuliah dengan rekapitulasi kehadiran) |
 | **DHUN** | Portrait / Landscape | PDF & Excel (.xlsx) | Dokumen terpadu memuat presensi ujian dan nilai akhir mahasiswa |
-| **Form Nilai** | Portrait | PDF & Excel (.xlsx) | Daftar nilai terisi lengkap dengan nilai angka, nilai huruf, dan persentase |
+| **Form Nilai** | Portrait | PDF & Excel (.xlsx) | Daftar nilai terisi; nilai angka dan huruf ditampilkan sesuai metode input, dengan — bila angka tidak tersedia untuk nilai huruf yang diinput langsung |
 
-*Catatan: Pilihan ukuran kertas manual ditiadakan pada antarmuka pengguna demi keseragaman format administratif.*
+*Catatan: Pilihan ukuran kertas manual ditiadakan pada antarmuka pengguna demi keseragaman format administratif. Pada layar sempit, susun header pratinjau dan kontrolnya secara vertikal.*
 
-Pada menu Formulir Nilai, admin memilih Kelas & Angkatan dari Master Kelas (tahun angkatan sudah menjadi bagian nama kelas), Mata Kuliah, Semester, dan format PDF atau Excel. Pratinjau menyesuaikan pilihan tersebut dan hanya ada satu tombol **Unduh Dokumen** untuk menghasilkan Formulir Nilai Terisi.
+Pada tab DHK, DHUN, dan Input Nilai, pratinjau dokumen langsung tampil mengikuti kelas yang sedang dibuka. Letakkan judul **Pratinjau [nama dokumen]** dan keterangan konteks kelas di sisi kiri header kartu; sejajarkan kontrol format ekspor, tombol **Print**, dan **Unduh Dokumen** di sisi kanan. DHUN juga menampilkan pilihan jenis ujian di area kontrol yang sama. Tombol **Print** membuka dialog cetak; tombol **Unduh Dokumen** memakai format terpilih. Kontrol ekspor, navigasi, dan elemen aplikasi disembunyikan pada hasil cetak sehingga hanya isi dokumen yang dicetak. Formulir Nilai Terisi tetap berada langsung di tab **Input Nilai**, tanpa tombol pembuka atau halaman terpisah.
 
 ---
 
@@ -72,7 +72,7 @@ Nama kelas dan angkatan pada dokumen mengikuti format yang sama dengan Manajemen
   2. `NIM`
   3. `Nama Mahasiswa`
   4. `Tanda Tangan Mahasiswa (Ujian)`
-  5. `Nilai Angka (0–100)`
+  5. `Nilai Angka (0–100)`; tampilkan `—` bila nilai diinput langsung sebagai huruf
   6. `Nilai Huruf (A/B+/B/C+/C/D/E)`
   7. `Catatan / Keterangan`
 - **Bagian Bawah (Footer & Blok Tanda Tangan):**
@@ -92,7 +92,7 @@ Nama kelas dan angkatan pada dokumen mengikuti format yang sama dengan Manajemen
   1. `No`
   2. `NIM`
   3. `Nama Mahasiswa`
-  4. `Nilai Angka (0–100)`
+  4. `Nilai Angka (0–100)`; tampilkan `—` bila nilai diinput langsung sebagai huruf
   5. `Nilai Huruf (A/B+/B/C+/C/D/E)`
   6. `Status Kelulusan / Catatan`
 - **Rentang Konversi Nilai Acuan (dicantumkan di catatan kaki dokumen):**

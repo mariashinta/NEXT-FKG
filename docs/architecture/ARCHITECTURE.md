@@ -141,7 +141,7 @@ drizzle.config.ts          # Konfigurasi Drizzle Kit untuk migrasi database
 
 ## 9. Security Considerations
 - **Environment Protection:** Kredensial koneksi PostgreSQL (`DATABASE_URL`) hanya berada di sisi server (*server-only*), tidak pernah terekspos ke bundle browser client (`NEXT_PUBLIC_*`).
-- **Database Triggers & Constraints:** Logika bisnis mutlak (seperti hanya 1 semester aktif, maksimal 1 PJMK per kelas, dan auto-konversi nilai huruf BR-005) ditegakkan langsung pada level PostgreSQL database melalui triggers dan check constraints.
+- **Database Triggers & Constraints:** Logika bisnis mutlak (seperti hanya 1 semester aktif, maksimal 1 PJMK per kelas, dan konversi angka ke huruf atau validasi input huruf sesuai BR-005) ditegakkan langsung pada level PostgreSQL database melalui triggers dan check constraints.
 - **Input Validation:** Zod digunakan untuk validasi skema input berlapis, baik pada formulir frontend maupun Server Actions.
 - **File Upload Security:** Supabase Storage policies membatasi tipe MIME dan kuota ukuran berkas (maks. 5MB).
 - **CSRF & XSS:** Next.js mengamankan Server Actions secara default dengan proteksi CSRF berbasis header origin, cookie `SameSite=Lax/Strict`, serta sanitasi konten.

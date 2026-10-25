@@ -34,7 +34,7 @@ Pengelolaan akademik di jenjang pascasarjana dan spesialis Fakultas Kedokteran G
 
 Aplikasi **NEXT** hadir sebagai sistem operasional terpusat yang mendigitalisasi dan mengotomatisasi alur kerja tersebut:
 - **Pengguna Utama (Primary User):** **Administrator Akademik FKG** (Akses tunggal/Superuser). Dosen dan Mahasiswa berkedudukan sebagai *entitas data* terkelola di dalam sistem, bukan pengguna yang melakukan login mandiri.
-- **Fokus Sistem:** Sentralisasi master data, plotting kelas dan penugasan dosen multi-role, pencetakan dokumen perkuliahan siap cetak (DHK, DHU, Lembar Nilai) standar A4/F4, input nilai otomatis terkonversi, serta repositori dan pelacakan verifikasi berkas scan fisik bertanda tangan basah.
+- **Fokus Sistem:** Sentralisasi master data, plotting kelas dan penugasan dosen multi-role, pencetakan dokumen perkuliahan siap cetak (DHK, DHU, Lembar Nilai) standar A4/F4, input nilai angka atau huruf, serta repositori dan pelacakan verifikasi berkas scan fisik bertanda tangan basah.
 
 ---
 
@@ -59,10 +59,9 @@ Aplikasi NEXT terbagi menjadi 4 modul fungsional utama:
 - **Dashboard Ringkasan Kelas:** Daftar seluruh kelas per semester dilengkapi informasi prodi, PJMK, kuota peserta, dan status arsip.
 
 ### 📋 Modul 3: Operasional Perkuliahan & Evaluasi
-- **Export Daftar Hadir Kuliah (DHK):** Export dokumen presensi 16 kali pertemuan siap cetak ukuran A4/F4 (Landscape) lengkap dengan ruang paraf mahasiswa dan dosen.
-- **Export Daftar Hadir Ujian (DHU):** Export dokumen presensi ujian siap cetak ukuran A4/F4 (Portrait).
-- **Input & Konversi Nilai Otomatis:** Filter daftar nilai berdasarkan Kelas & Angkatan dari Master Kelas (angkatan tercantum pada nama kelas), Semester, dan Mata Kuliah dari data master; masukkan nilai angka 0–100 dengan konversi otomatis ke nilai huruf (`A`, `B+`, `B`, `C+`, `C`, `D`, `E`) dan bobot IPK secara real-time.
-- **Export Formulir Nilai Terisi:** Pilih kelas & angkatan dari Master Kelas (angkatan tercantum pada nama kelas), mata kuliah, semester, dan format PDF/Excel; pratinjau mengikuti filter dan satu tombol **Unduh Dokumen** menghasilkan formulir nilai terisi.
+- **Export Daftar Hadir Kuliah (DHK):** Ekspor dokumen presensi 16 pertemuan untuk kelas yang sedang dibuka; data kelas, mata kuliah, dan semester terikat pada detail kelas. Admin hanya memilih format ekspor.
+- **Export Daftar Hadir Ujian dan Nilai (DHUN):** Ekspor dokumen untuk kelas yang sedang dibuka tanpa filter kelas, mata kuliah, atau semester; admin memilih jenis ujian dan format ekspor.
+- **Input & Formulir Nilai:** Pada tab Input Nilai di rincian kelas, admin memilih metode input angka (0–100) atau huruf (A/B+/B/C+/C/D/E). Input angka dikonversi otomatis ke huruf; input huruf disimpan langsung tanpa menebak nilai angka. Metode berlaku pada baris yang diubah, sedangkan nilai tersimpan lain tidak berubah. Pratinjau dan ekspor menampilkan nilai terbaru; kolom angka berisi tanda — untuk nilai yang diinput sebagai huruf.
 
 ### 🗄️ Modul 4: Repositori & Verifikasi Arsip Berkas
 - **Unggah Arsip Scan Basah:** Upload berkas fisik DHK, DHU, dan Nilai yang sudah ditandatangani basah (format PDF/JPG/JPEG/PNG, maks. 5 MB).
@@ -82,7 +81,7 @@ Seluruh logika sistem, antarmuka, dan skema database mengacu pada aturan bisnis 
 | **BR-002** | **Batas 1 PJMK per Kelas** | Dalam satu kelas, peran `pjmk` maksimal hanya boleh dipegang oleh **1** orang dosen. Peran `pengampu` dan `penguji` boleh lebih dari 1 orang. |
 | **BR-003** | **DHK 16 Pertemuan** | Daftar Hadir Kuliah (DHK) mencakup 16 kali pertemuan perkuliahan. |
 | **BR-004** | **Rentang Nilai Angka** | Nilai angka evaluasi harus berada pada rentang valid `0.00` hingga `100.00`. |
-| **BR-005** | **Standar Konversi Nilai Huruf & Bobot** | • **85.00 – 100.00** : `A` (Bobot 4.00)<br>• **75.00 – 84.99** : `B+` (Bobot 3.50)<br>• **65.00 – 74.99** : `B` (Bobot 3.00)<br>• **55.00 – 64.99** : `C+` (Bobot 2.50)<br>• **45.00 – 54.99** : `C` (Bobot 2.00)<br>• **35.00 – 44.99** : `D` (Bobot 1.00)<br>• **0.00 – 34.99** : `E` (Bobot 0.00) |
+| **BR-005** | **Standar Konversi Nilai Huruf & Bobot** | • **85.00 – 100.00** : `A` (Bobot 4.00)<br>• **75.00 – 84.99** : `B+` (Bobot 3.50)<br>• **65.00 – 74.99** : `B` (Bobot 3.00)<br>• **55.00 – 64.99** : `C+` (Bobot 2.50)<br>• **45.00 – 54.99** : `C` (Bobot 2.00)<br>• **35.00 – 44.99** : `D` (Bobot 1.00)<br>• **0.00 – 34.99** : `E` (Bobot 0.00)<br>Nilai huruf juga dapat diinput langsung; nilai angka tidak diturunkan dari huruf. |
 | **BR-006** | **Siklus Status Arsip Berkas** | Alur status dokumen kelas (`dhk`, `dhu`, `nilai`):<br>`pending` → `uploaded` → `verified` / `rejected`.<br>Unggahan baru atas berkas yang ditolak mengembalikan status ke `uploaded`. |
 | **BR-007** | **Validasi Berkas Unggahan** | Ukuran file maksimal **5 MB** dengan format berkas yang diizinkan hanya **PDF, JPG, JPEG, PNG**. |
 | **BR-008** | **Standar Ukuran Cetak** | Seluruh dokumen cetak (DHK, DHU, Lembar Nilai) diformat siap cetak pada kertas standar **A4** (210×297 mm) atau **F4 / Folio** (215×330 mm) dengan margin standar 15 mm. |
@@ -180,13 +179,13 @@ erDiagram
 - **`kelas`**: Entitas kelas semesteran (`nama_kelas` format jenjang - kode program studi - tahun angkatan, `tahun_angkatan`, `mata_kuliah_id`, `tahun_ajaran_id`, `kapasitas`).
 - **`kelas_dosen`**: Penugasan dosen ke kelas dengan peran (`pjmk`, `pengampu`, `penguji`).
 - **`kelas_mahasiswa`**: Plotting peserta kelas (`kelas_id`, `mahasiswa_id`).
-- **`nilai`**: Nilai mahasiswa per kelas (`nilai_angka`, `nilai_huruf`, `bobot_ipk`).
+- **`nilai`**: Nilai mahasiswa per kelas (`nilai_angka`, `nilai_huruf`, `metode_input`), dengan metode angka/huruf disimpan per mahasiswa.
 - **`arsip_berkas`**: Repositori file scan fisik (`jenis_dokumen`: `dhk` / `dhu` / `nilai`, `file_url`, `status_dokumen`, `catatan_revisi`).
 
 ### Database Triggers & Automasi:
 1. **`trg_single_active_semester`**: Menjamin atomisitas aturan BR-001 — pengaktifan satu semester otomatis mengubah semester lain menjadi nonaktif.
 2. **`trg_single_pjmk_per_kelas`**: Mencegah lebih dari 1 dosen berstatus PJMK pada kelas yang sama (BR-002).
-3. **`trg_calculate_nilai_huruf`**: Otomatisasi kalkulasi nilai huruf dan indeks prestasi (BR-005) setiap kali `nilai_angka` dibuat atau diperbarui.
+3. **`trg_calc_nilai_huruf`**: Menghitung nilai huruf dari nilai angka sesuai BR-005 untuk baris bermetode angka; baris bermetode huruf menyimpan huruf yang dipilih dan membiarkan nilai angka kosong.
 
 ---
 
@@ -196,7 +195,7 @@ erDiagram
 Sesuai [Spesifikasi Dokumen Cetak](docs/templates/PRINT_TEMPLATES_SPECIFICATION.md):
 - **Daftar Hadir Kuliah (DHK):** Orientasi **Landscape**, memuat kop resmi universitas/fakultas, identitas kelas, tabel presensi 16 kolom sesi perkuliahan, persentase kehadiran, kolom tanda tangan dosen pengampu per sesi, dan blok tanda tangan pengesahan PJMK.
 - **Daftar Hadir Ujian (DHU):** Orientasi **Portrait**, memuat daftar mahasiswa peserta, kolom tanda tangan kehadiran ujian, dan blok tanda tangan pengawas/penguji.
-- **Formulir Nilai Terisi:** Orientasi **Portrait**, dengan filter kelas & angkatan dari Master Kelas, mata kuliah, semester, dan format PDF/Excel; tersedia satu tombol unduh.
+- **Formulir Nilai Terisi:** Orientasi **Portrait**, langsung tampil di tab Input Nilai sesuai detail kelas tanpa filter tambahan dan tombol Print serta Unduh Dokumen di atas pratinjau.
 
 ### Impor Massal Data (XLSX / CSV)
 Sesuai [Spesifikasi Template Impor](docs/templates/IMPORT_TEMPLATES_SPECIFICATION.md):
@@ -212,7 +211,7 @@ Sesuai [Spesifikasi Template Impor](docs/templates/IMPORT_TEMPLATES_SPECIFICATIO
 NEXT-FKG/
 ├── dist/                          # Prototipe UI interaktif (HTML/CSS/JS siap pakai)
 │   ├── assets/                    # Styling sistem & skrip interaktif prototipe
-│   ├── screens/                   # Halaman-halaman antarmuka operasional (18 screens)
+│   ├── screens/                   # Halaman-halaman antarmuka operasional (19 screens)
 │   └── index.html                 # Pintu masuk prototipe (Dashboard interaktif)
 ├── docs/                          # Dokumentasi spesifikasi lengkap proyek
 │   ├── README.md                  # Indeks utama navigasi dokumentasi
@@ -338,20 +337,20 @@ bun x playwright test
 
 Repositori ini menyertakan prototipe antarmuka interaktif siap pakai di direktori [`dist/`](dist/). Prototipe mencakup seluruh alur layar sesuai spesifikasi UI/UX:
 
-Pada semua layar prototipe, grup **Operasional**—DHK, DHU, Input Nilai, dan Formulir Nilai—ditampilkan di urutan pertama setelah logo agar mudah dijangkau.
+Pada prototipe, DHK, DHUN, Input Nilai (termasuk pilihan metode angka/huruf, pratinjau dan ekspor Formulir Nilai), serta Arsip Digital tersedia sebagai tab pada rincian setiap kelas di menu **Manajemen Kelas**. Tab DHK, DHUN, dan Input Nilai memakai konteks kelas terbuka tanpa filter kelas, mata kuliah, atau semester. Semua fitur tersebut tidak tampil sebagai menu sidebar tersendiri.
+Grup **Data Master** ditempatkan paling bawah pada sidebar, setelah grup Pelaporan.
 
 | Layar Operasional | Tautan Berkas Prototipe | Deskripsi |
 |:---|:---|:---|
-| **Dashboard Utama** | [`dist/index.html`](dist/index.html) | Ringkasan statistik, status semester, dan widget kelengkapan arsip |
+| **Dashboard Utama** | [`dist/index.html`](dist/index.html) | Ringkasan statistik, kelas semester aktif, dan kelengkapan arsip; tanpa kartu akses cepat, tombol muat ulang tersedia di header |
 | **Manajemen Kelas** | [`dist/screens/kelas.html`](dist/screens/kelas.html) | Daftar kelas semesteran, filter prodi, dan status dokumen |
-| **Rincian Kelas** | [`dist/screens/kelas-detail.html`](dist/screens/kelas-detail.html) | Tinjauan peserta, penugasan dosen, dan arsip berkas kelas |
+| **Rincian Kelas** | [`dist/screens/kelas-detail.html`](dist/screens/kelas-detail.html) | Tab Info, Mahasiswa, Dosen, DHK, DHUN, Input Nilai, dan Arsip Digital |
 | **Plotting Peserta** | [`dist/screens/peserta-kelas.html`](dist/screens/peserta-kelas.html) | Antarmuka penambahan dan pencarian peserta kelas |
 | **Penugasan Dosen** | [`dist/screens/penugasan-dosen.html`](dist/screens/penugasan-dosen.html) | Plotting dosen PJMK, Pengampu, dan Penguji |
-| **Presensi Kuliah (DHK)** | [`dist/screens/presensi-dhk.html`](dist/screens/presensi-dhk.html) | Tampilan pratinjau DHK 16 pertemuan siap cetak |
-| **Presensi Ujian (DHU)** | [`dist/screens/presensi-dhu.html`](dist/screens/presensi-dhu.html) | Tampilan pratinjau DHU siap cetak |
-| **Input Nilai** | [`dist/screens/nilai.html`](dist/screens/nilai.html) | Filter kelas & angkatan, semester, mata kuliah; tabel pengisian nilai & konversi otomatis |
-| **Formulir Nilai** | [`dist/screens/form-nilai.html`](dist/screens/form-nilai.html) | Filter kelas & angkatan, mata kuliah, semester, dan format ekspor; satu tombol unduh formulir nilai terisi |
-| **Arsip Digital** | [`dist/screens/arsip.html`](dist/screens/arsip.html) | Repositori unggah berkas fisik bertanda tangan basah |
+| **Daftar Hadir Kuliah (DHK)** | [`dist/screens/presensi-dhk.html`](dist/screens/presensi-dhk.html) | Submenu rincian kelas; kelas/mata kuliah/semester terikat, hanya format ekspor yang dipilih |
+| **Daftar Hadir Ujian dan Nilai (DHUN)** | [`dist/screens/presensi-dhu.html`](dist/screens/presensi-dhu.html) | Submenu rincian kelas; kelas/mata kuliah/semester terikat, admin memilih jenis ujian dan format |
+| **Input Nilai** | [`dist/screens/nilai.html`](dist/screens/nilai.html) | Submenu rincian kelas dengan pilihan input angka/huruf per baris yang diubah; satu tombol Simpan nilai dan pratinjau langsung dengan tombol Print dan Unduh Dokumen |
+| **Arsip Digital** | [`dist/screens/arsip.html`](dist/screens/arsip.html) | Submenu rincian kelas untuk unggah dan pelacakan arsip scan |
 | **Verifikasi Arsip** | [`dist/screens/verifikasi-arsip.html`](dist/screens/verifikasi-arsip.html) | Pratinjau berkas, input catatan revisi, dan keputusan verifikasi |
 | **Rekapitulasi Arsip** | [`dist/screens/rekap-arsip.html`](dist/screens/rekap-arsip.html) | Laporan agregat kelengkapan dokumen per prodi |
 | **Master Program Studi** | [`dist/screens/program-studi.html`](dist/screens/program-studi.html) | Kelola data prodi PPDGS, S2, dan S3 |

@@ -130,12 +130,20 @@ CREATE TABLE IF NOT EXISTS nilai (
     mahasiswa_id UUID REFERENCES mahasiswa(id) ON DELETE CASCADE NOT NULL,
     nilai_angka DECIMAL(5,2) CHECK (nilai_angka >= 0 AND nilai_angka <= 100),
     nilai_huruf VARCHAR(5),
+    metode_input VARCHAR(10) NOT NULL DEFAULT 'angka',
     catatan TEXT,
     input_by UUID REFERENCES profiles(id) ON DELETE SET NULL,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW(),
     UNIQUE(kelas_id, mahasiswa_id)
 );
+
+-- Mendukung input langsung angka atau huruf, termasuk pada tabel yang sudah dibuat.
+ALTER TABLE nilai ADD COLUMN IF NOT EXISTS metode_input VARCHAR(10) NOT NULL DEFAULT 'angka';
+ALTER TABLE nilai DROP CONSTRAINT IF EXISTS chk_nilai_metode_input;
+ALTER TABLE nilai ADD CONSTRAINT chk_nilai_metode_input CHECK (metode_input IN ('angka', 'huruf'));
+ALTER TABLE nilai DROP CONSTRAINT IF EXISTS chk_nilai_huruf;
+ALTER TABLE nilai ADD CONSTRAINT chk_nilai_huruf CHECK (nilai_huruf IS NULL OR nilai_huruf IN ('A', 'B+', 'B', 'C+', 'C', 'D', 'E'));
 
 -- 2.11. arsip_dokumen (DHK dan DHUN, status: menunggu, sudah_unggah)
 CREATE TABLE IF NOT EXISTS arsip_dokumen (
@@ -195,11 +203,11 @@ CREATE TRIGGER update_nilai_updated_at BEFORE UPDATE ON nilai FOR EACH ROW EXECU
 DROP TRIGGER IF EXISTS update_arsip_updated_at ON arsip_dokumen;
 CREATE TRIGGER update_arsip_updated_at BEFORE UPDATE ON arsip_dokumen FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
--- 4.2 Auto calculate nilai_huruf (BR-005)
+-- 4.2 Sinkronisasi nilai angka/huruf sesuai metode input (BR-005)
 CREATE OR REPLACE FUNCTION fn_calculate_nilai_huruf()
 RETURNS TRIGGER AS $$
 BEGIN
-    IF NEW.nilai_angka IS NOT NULL THEN
+    IF NEW.metode_input = 'angka' AND NEW.nilai_angka IS NOT NULL THEN
         IF NEW.nilai_angka >= 85 THEN NEW.nilai_huruf = 'A';
         ELSIF NEW.nilai_angka >= 75 THEN NEW.nilai_huruf = 'B+';
         ELSIF NEW.nilai_angka >= 65 THEN NEW.nilai_huruf = 'B';
@@ -208,8 +216,10 @@ BEGIN
         ELSIF NEW.nilai_angka >= 35 THEN NEW.nilai_huruf = 'D';
         ELSE NEW.nilai_huruf = 'E';
         END IF;
-    ELSE
+    ELSIF NEW.metode_input = 'angka' THEN
         NEW.nilai_huruf = NULL;
+    ELSE
+        NEW.nilai_angka = NULL;
     END IF;
     RETURN NEW;
 END;
@@ -217,7 +227,7 @@ $$ LANGUAGE plpgsql;
 
 DROP TRIGGER IF EXISTS trg_calc_nilai_huruf ON nilai;
 CREATE TRIGGER trg_calc_nilai_huruf
-BEFORE INSERT OR UPDATE OF nilai_angka ON nilai
+BEFORE INSERT OR UPDATE OF nilai_angka, nilai_huruf, metode_input ON nilai
 FOR EACH ROW EXECUTE FUNCTION fn_calculate_nilai_huruf();
 
 -- 4.3 Multi-Semester Aktif

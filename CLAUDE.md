@@ -13,7 +13,7 @@
 Aplikasi **NEXT** adalah sistem operasional akademik terpusat untuk Fakultas Kedokteran Gigi (FKG) pada 3 jenjang pendidikan lanjutan: **PPDGS** (Program Pendidikan Dokter Gigi Spesialis), **Magister (S2)**, dan **Doktoral (S3)**.
 
 - **Primary User:** **Administrator Akademik FKG** (Akses tunggal/Superuser). Dosen dan Mahasiswa adalah entitas data yang dikelola di dalam sistem, bukan pengguna yang melakukan login mandiri.
-- **Fokus Utama:** Digitalisasi data master, plotting kelas dan penugasan dosen multi-role, pencetakan dokumen siap cetak (DHK, DHU, Lembar Nilai) standar A4/F4, input nilai otomatis terkonversi, serta repositori dan tracking verifikasi arsip berkas bertanda tangan basah.
+- **Fokus Utama:** Digitalisasi data master, plotting kelas dan penugasan dosen multi-role, pencetakan dokumen siap cetak (DHK, DHU, Lembar Nilai) standar A4/F4, input nilai angka atau huruf dengan konversi otomatis untuk input angka, serta repositori dan tracking verifikasi arsip berkas bertanda tangan basah.
 
 ---
 
@@ -100,7 +100,7 @@ Setiap kode yang dibuat harus patuh pada aturan bisnis (Business Rules) berikut:
 | **BR-002** | **Batas 1 PJMK & Pengampu = Penguji** | Dalam satu kelas, peran `pjmk` maksimal hanya boleh dipegang oleh **1** orang dosen. Tim `pengampu` boleh lebih dari 1 orang dan **otomatis bertindak sebagai penguji** ujian akhir (tidak ada entitas penguji terpisah). |
 | **BR-003** | **DHK 16 Pertemuan** | Daftar Hadir Kuliah (DHK) mencakup 16 kali pertemuan. Setiap entitas presensi memiliki ruang tanda tangan mahasiswa dan dosen pengampu. |
 | **BR-004** | **Rentang Nilai Angka** | Komponen evaluasi nilai akhir harus berada pada rentang angka bulat/desimal valid `0.00` hingga `100.00`. |
-| **BR-005** | **Standar Konversi Nilai Huruf** | Konversi nilai angka ke huruf dan bobot indeks prestasi:<br>• **85.00 – 100.00** : `A` (Bobot 4.00)<br>• **75.00 – 84.99** : `B+` (Bobot 3.50)<br>• **65.00 – 74.99** : `B` (Bobot 3.00)<br>• **55.00 – 64.99** : `C+` (Bobot 2.50)<br>• **45.00 – 54.99** : `C` (Bobot 2.00)<br>• **35.00 – 44.99** : `D` (Bobot 1.00)<br>• **0.00 – 34.99** : `E` (Bobot 0.00) |
+| **BR-005** | **Standar Konversi Nilai Huruf** | Nilai dapat diinput sebagai angka atau huruf. Input angka dikonversi ke huruf dan bobot indeks prestasi:<br>• **85.00 – 100.00** : `A` (Bobot 4.00)<br>• **75.00 – 84.99** : `B+` (Bobot 3.50)<br>• **65.00 – 74.99** : `B` (Bobot 3.00)<br>• **55.00 – 64.99** : `C+` (Bobot 2.50)<br>• **45.00 – 54.99** : `C` (Bobot 2.00)<br>• **35.00 – 44.99** : `D` (Bobot 1.00)<br>• **0.00 – 34.99** : `E` (Bobot 0.00)<br>Input huruf langsung menerima A/B+/B/C+/C/D/E dan tidak membuat nilai angka. |
 | **BR-006** | **Status Arsip Berkas DHK & DHUN** | Berkas arsip fisik terbagi menjadi 2 jenis: **DHK** dan **DHUN** (Daftar Hadir Ujian dan Nilai). Status arsip disederhanakan menjadi 2 status: `menunggu` (belum ada file) dan `sudah_unggah` (berkas scan tersimpan). Tersedia aksi Edit (Pratinjau, Unggah Ulang, dan Hapus Berkas). |
 | **BR-007** | **Validasi Berkas Unggahan** | File unggahan arsip scan basah dibatasi maksimal **5 MB** dan format yang diizinkan adalah **PDF, JPG, JPEG, PNG**. |
 | **BR-008** | **Pilihan Ekspor PDF & Excel** | Seluruh dokumen cetak (DHK, DHUN, Formulir Nilai) diformat sesuai standar resmi admin FKG dan dapat diekspor dalam format **PDF** siap cetak atau **Excel (.xlsx)**. |
@@ -129,16 +129,20 @@ NEXT-FKG/
 │   │   │   │   ├── mata-kuliah/page.tsx
 │   │   │   │   ├── mahasiswa/page.tsx
 │   │   │   │   └── dosen/page.tsx
-│   │   │   ├── kelas/          # Kelola Kelas, Plotting Mhs, Penugasan Dosen
+│   │   │   ├── kelas/          # Daftar kelas dan seluruh alur pada rincian kelas
 │   │   │   │   ├── page.tsx
-│   │   │   │   └── [kelasId]/page.tsx
-│   │   │   ├── operasional/    # DHK, DHU, Input Nilai
-│   │   │   │   ├── dhk/page.tsx
-│   │   │   │   ├── dhu/page.tsx
-│   │   │   │   └── nilai/page.tsx
-│   │   │   └── arsip/          # Repositori & Verifikasi Berkas
-│   │   │       ├── page.tsx
-│   │   │       └── verifikasi/page.tsx
+│   │   │   │   └── [kelasId]/
+│   │   │   │       ├── page.tsx          # Info kelas
+│   │   │   │       ├── mahasiswa/page.tsx
+│   │   │   │       ├── dosen/page.tsx
+│   │   │   │       ├── dhk/page.tsx
+│   │   │   │       ├── dhu/page.tsx
+│   │   │   │       ├── nilai/page.tsx
+│   │   │   │       └── arsip/page.tsx
+│   │   │   ├── operasional/
+│   │   │   │   └── formulir-nilai/page.tsx
+│   │   │   └── arsip/
+│   │   │       └── verifikasi/page.tsx  # Antrean pemeriksaan arsip
 │   │   └── api/                # Next.js Route Handlers (jika diperlukan)
 │   ├── components/
 │   │   ├── ui/                 # Primitif shadcn/ui (button, dialog, table, toast, dll)
@@ -203,7 +207,7 @@ Sesuai dengan `docs/architecture/DATABASE_SCHEMA.md`:
 | Elemen | Konvensi | Contoh |
 |--------|----------|--------|
 | Tables | `snake_case` (lowercase) | `profiles`, `program_studi`, `tahun_ajaran`, `mata_kuliah`, `mahasiswa`, `dosen`, `kelas`, `kelas_peserta`, `kelas_dosen`, `nilai`, `arsip_dokumen` |
-| Columns | `snake_case` | `id`, `created_at`, `program_studi_id`, `is_active`, `nilai_angka`, `nilai_huruf` |
+| Columns | `snake_case` | `id`, `created_at`, `program_studi_id`, `is_active`, `nilai_angka`, `nilai_huruf`, `metode_input` |
 | Primary keys | `id` (UUID) | `id` |
 | Foreign keys | `{referenced_table_singular}_id` | `program_studi_id`, `mata_kuliah_id`, `kelas_id` |
 | Enums | `snake_case` | `user_role`, `jenjang_prodi`, `status_dokumen`, `peran_dosen_kelas` |
@@ -460,7 +464,7 @@ CREATE POLICY "Admin full access" ON program_studi
 Pahami trigger otomatis yang ada di `scripts/schema.sql`:
 1. **Trigger Semester Aktif Tunggal (BR-001):** Jika ada baris `tahun_ajaran` di-update menjadi `is_active = true`, semua baris lain di-update menjadi `false`.
 2. **Trigger 1 PJMK (BR-002):** Validasi sebelum insert/update ke `kelas_dosen` memastikan tidak ada lebih dari 1 dosen dengan `peran = 'pjmk'` pada satu `kelas_id`.
-3. **Trigger Hitung Nilai Huruf (BR-005):** Menghitung `nilai_huruf` secara otomatis saat `nilai_angka` disimpan di tabel `nilai`.
+3. **Trigger Sinkronisasi Nilai (BR-005):** Menghitung `nilai_huruf` otomatis untuk baris bermetode angka; baris bermetode huruf menyimpan pilihan huruf dan membiarkan `nilai_angka` kosong.
 
 ### 8.3 Object Storage (MinIO / S3-Compatible & Supabase Storage)
 

@@ -136,60 +136,125 @@
   }));
 
   const gradeLetter = (raw) => {
+    if (raw == null || String(raw).trim() === '') return '';
     const score = Number(raw);
     if (!Number.isFinite(score) || score < 0 || score > 100) return '';
     if (score >= 85) return 'A'; if (score >= 75) return 'B+'; if (score >= 65) return 'B';
     if (score >= 55) return 'C+'; if (score >= 45) return 'C'; if (score >= 35) return 'D'; return 'E';
   };
-  document.querySelectorAll('[data-score-input]').forEach((input) => {
-    input.required = true;
-    const update = () => {
-      const row = input.closest('tr');
-      const letter = row?.querySelector('[data-score-letter]');
-      const value = gradeLetter(input.value);
-      if (letter) letter.textContent = value || '—';
-      input.setCustomValidity(input.value !== '' && !value ? 'Masukkan nilai angka antara 0 dan 100.' : '');
-    };
-    input.addEventListener('input', update); update();
-  });
-
-  const scoreClassFilter = document.querySelector('[data-score-filter="class"]');
-  const scoreSemesterFilter = document.querySelector('[data-score-filter="semester"]');
-  const scoreCourseFilter = document.querySelector('[data-score-filter="course"]');
-  const scoreRows = [...document.querySelectorAll('[data-score-row]')];
-  const scoreEmptyState = document.querySelector('#scoreEmptyState');
-  const scoreSummary = document.querySelector('[data-score-summary]');
-  const scoreCount = document.querySelector('[data-score-count]');
-  const updateScoreFilters = () => {
-    if (!scoreClassFilter || !scoreSemesterFilter || !scoreCourseFilter) return;
-    let visibleCount = 0;
-    scoreRows.forEach((row) => {
-      const matches = (!scoreClassFilter.value || row.dataset.class === scoreClassFilter.value)
-        && (!scoreSemesterFilter.value || row.dataset.semester === scoreSemesterFilter.value)
-        && (!scoreCourseFilter.value || row.dataset.course === scoreCourseFilter.value);
-      row.hidden = !matches;
-      if (matches) visibleCount += 1;
-    });
-    if (scoreEmptyState) scoreEmptyState.hidden = visibleCount > 0;
-    const selectedClass = scoreClassFilter.selectedOptions[0];
-    const selectedSemester = scoreSemesterFilter.selectedOptions[0];
-    const selectedCourse = scoreCourseFilter.selectedOptions[0];
-    const selectedLabels = [
-      scoreSemesterFilter.value ? selectedSemester?.textContent : '',
-      scoreClassFilter.value ? selectedClass?.textContent : '',
-      scoreCourseFilter.value ? selectedCourse?.textContent : '',
-    ].filter(Boolean);
-    if (scoreSummary) {
-      const rosterCount = selectedClass?.dataset.count;
-      scoreSummary.textContent = `${selectedLabels.join(' · ') || 'Semua kelas'} · ${rosterCount || visibleCount} mahasiswa`;
-    }
-    if (scoreCount) {
-      const rosterCount = selectedClass?.dataset.count || visibleCount;
-      scoreCount.textContent = `${visibleCount} dari ${rosterCount} mahasiswa · nilai di luar rentang ditolak`;
+  const scoreModeSelect = document.querySelector('[data-score-mode]');
+  const getScoreMode = () => scoreModeSelect?.value === 'huruf' ? 'huruf' : 'angka';
+  const activeScoreInput = (row) => row.querySelector(getScoreMode() === 'huruf' ? '[data-score-letter-input]' : '[data-score-number-input]');
+  const updateScoreRow = (row) => {
+    const numberInput = row.querySelector('[data-score-number-input]');
+    const numberEmpty = row.querySelector('[data-score-number-empty]');
+    const letter = row.querySelector('[data-score-letter]');
+    const letterInput = row.querySelector('[data-score-letter-input]');
+    const mode = getScoreMode();
+    const savedMode = row.dataset.scoreEntryMode || 'angka';
+    if (mode === 'angka') {
+      if (numberInput) { numberInput.hidden = false; numberInput.readOnly = false; numberInput.required = true; numberInput.setCustomValidity(numberInput.value !== '' && !gradeLetter(numberInput.value) ? 'Masukkan nilai angka antara 0 dan 100.' : ''); }
+      if (numberEmpty) numberEmpty.hidden = true;
+      if (letter) { letter.textContent = savedMode === 'angka' ? (gradeLetter(numberInput?.value) || '—') : (letterInput?.value || '—'); letter.hidden = false; }
+      if (letterInput) { letterInput.hidden = true; letterInput.required = false; }
+    } else {
+      if (numberInput) {
+        numberInput.readOnly = savedMode === 'angka';
+        numberInput.required = false;
+        numberInput.setCustomValidity('');
+        numberInput.hidden = savedMode === 'huruf';
+      }
+      if (numberEmpty) numberEmpty.hidden = savedMode !== 'huruf';
+      if (letter) letter.hidden = true;
+      if (letterInput) { letterInput.hidden = false; letterInput.required = true; }
     }
   };
-  [scoreClassFilter, scoreSemesterFilter, scoreCourseFilter].forEach((select) => select?.addEventListener('change', updateScoreFilters));
-  updateScoreFilters();
+  const scoreRows = [...document.querySelectorAll('[data-score-row]')];
+  scoreRows.forEach((row) => {
+    const numberInput = row.querySelector('[data-score-number-input]');
+    const letterInput = row.querySelector('[data-score-letter-input]');
+    const markPending = () => {
+      row.dataset.scoreDirty = 'true';
+      const status = row.querySelector('.status');
+      if (status) { status.className = 'status pending'; status.textContent = 'Belum disimpan'; }
+    };
+    numberInput?.addEventListener('input', () => {
+      row.dataset.scoreEntryMode = 'angka';
+      const value = gradeLetter(numberInput.value);
+      if (letterInput) letterInput.value = value;
+      updateScoreRow(row);
+      markPending();
+      updateScoreExportPreview();
+    });
+    letterInput?.addEventListener('change', () => {
+      row.dataset.scoreEntryMode = 'huruf';
+      if (numberInput) numberInput.value = '';
+      updateScoreRow(row);
+      markPending();
+      updateScoreExportPreview();
+    });
+    updateScoreRow(row);
+  });
+  scoreModeSelect?.addEventListener('change', () => {
+    const letterMode = getScoreMode() === 'huruf';
+    document.querySelectorAll('[data-score-letter-heading]').forEach((node) => { node.textContent = letterMode ? 'Nilai huruf' : 'Konversi huruf'; });
+    document.querySelectorAll('[data-score-mode-hint]').forEach((node) => {
+      node.textContent = letterMode
+        ? 'Pilih nilai huruf secara langsung. Nilai angka tidak dibuat otomatis; baris lain yang tidak diubah tetap tersimpan.'
+        : 'Nilai huruf dihitung otomatis sesuai rentang konversi. Metode ini berlaku pada baris yang diubah.';
+    });
+    scoreRows.forEach(updateScoreRow);
+    updateScoreExportPreview();
+  });
+
+  const scoreContext = document.querySelector('[data-score-context]');
+  const scoreEmptyState = document.querySelector('#scoreEmptyState');
+  const scoreCount = document.querySelector('[data-score-count]');
+  const updateScoreRows = () => {
+    scoreRows.forEach((row) => { row.hidden = false; });
+    const visibleCount = scoreRows.length;
+    if (scoreEmptyState) scoreEmptyState.hidden = visibleCount > 0;
+    const rosterCount = Number(scoreContext?.dataset.rosterCount || visibleCount);
+    if (scoreCount) scoreCount.textContent = `${visibleCount} dari ${rosterCount} mahasiswa · nilai di luar rentang ditolak`;
+  };
+  const updateScoreExportPreview = () => {
+    const preview = document.querySelector('[data-score-preview-rows]');
+    if (!preview) return;
+    const className = scoreContext?.dataset.class || '';
+    const semester = scoreContext?.dataset.semester || '';
+    const course = scoreContext?.dataset.course || '';
+    const contextReady = Boolean(className && semester && course);
+    document.querySelectorAll('[data-score-preview-class]').forEach((node) => { node.textContent = contextReady ? className : 'Kelas'; });
+    document.querySelectorAll('[data-score-preview-semester]').forEach((node) => { node.textContent = contextReady ? semester : 'Semester'; });
+    document.querySelectorAll('[data-score-preview-course]').forEach((node) => { node.textContent = contextReady ? course : 'Mata kuliah'; });
+    const matchingRows = contextReady ? scoreRows.filter((row) => !row.hidden) : [];
+    document.querySelectorAll('[data-score-preview-count]').forEach((node) => { node.textContent = String(matchingRows.length); });
+    preview.replaceChildren();
+    if (!matchingRows.length) {
+      const row = document.createElement('tr');
+      const cell = document.createElement('td');
+      cell.colSpan = 5;
+      cell.style.textAlign = 'center';
+      cell.textContent = contextReady ? 'Belum ada mahasiswa pada kelas ini.' : 'Informasi kelas belum tersedia.';
+      row.append(cell);
+      preview.append(row);
+      return;
+    }
+    matchingRows.forEach((source, index) => {
+      const cells = source.querySelectorAll('td');
+      const row = document.createElement('tr');
+      const rowMode = source.dataset.scoreEntryMode || 'angka';
+      const values = [String(index + 1), cells[1]?.textContent.trim() || '', cells[2]?.textContent.trim() || '', rowMode === 'angka' ? (source.querySelector('[data-score-number-input]')?.value || '—') : '—', rowMode === 'angka' ? (source.querySelector('[data-score-letter]')?.textContent.trim() || '—') : (source.querySelector('[data-score-letter-input]')?.value || '—')];
+      values.forEach((value) => {
+        const cell = document.createElement('td');
+        cell.textContent = value;
+        row.append(cell);
+      });
+      preview.append(row);
+    });
+  };
+  updateScoreRows();
+  updateScoreExportPreview();
   document.querySelectorAll('input[type="file"][data-upload]').forEach((input) => {
     const fileChanged = (file) => {
       if (!file) return;
@@ -350,7 +415,7 @@
       if (preview) preview.value = formatClassName(program, year);
     };
     form.elements.namedItem('prodi')?.addEventListener('change', updateClassNamePreview);
-    form.elements.namedItem('angkatan')?.addEventListener('input', updateClassNamePreview);
+    form.elements.namedItem('angkatan')?.addEventListener('change', updateClassNamePreview);
     updateClassNamePreview();
   });
 
@@ -822,66 +887,57 @@
   }));
 
   document.querySelectorAll('[data-confirm-save-scores]').forEach((button) => button.addEventListener('click', () => {
-    showActionDialog({title:'Konfirmasi penyimpanan nilai', message:'Nilai angka dan hasil konversi huruf pada daftar ini akan disimpan. Pastikan semua nilai berada pada rentang 0–100.', confirmLabel:'Konfirmasi & simpan', tone:'info', onConfirm:() => {
-      const scores = scoreRows.filter((row) => !row.hidden).flatMap((row) => [...row.querySelectorAll('[data-score-input]')]);
-      const invalid = scores.find((input) => !input.checkValidity());
-      if (invalid) { invalid.reportValidity(); return; }
-      scores.forEach((input) => {
-        const status = input.closest('tr')?.querySelector('.status');
+    showActionDialog({title:'Konfirmasi penyimpanan nilai', message:'Perubahan pada baris bertanda Belum disimpan akan disimpan sesuai metode input masing-masing. Nilai angka menghasilkan konversi huruf; nilai huruf tidak menghasilkan nilai angka.', confirmLabel:'Konfirmasi & simpan', tone:'info', onConfirm:() => {
+      const rowsToSave = scoreRows.filter((row) => row.dataset.scoreDirty === 'true' || row.querySelector('.status.pending'));
+      if (!rowsToSave.length) { notify('Tidak ada perubahan nilai untuk disimpan.'); return; }
+      const invalidRow = rowsToSave.find((row) => {
+        if (row.dataset.scoreEntryMode === 'huruf') return !['A', 'B+', 'B', 'C+', 'C', 'D', 'E'].includes(row.querySelector('[data-score-letter-input]')?.value || '');
+        const input = row.querySelector('[data-score-number-input]');
+        return !gradeLetter(input?.value) || !input?.checkValidity();
+      });
+      if (invalidRow) {
+        const mode = invalidRow.dataset.scoreEntryMode || 'angka';
+        if (scoreModeSelect && scoreModeSelect.value !== mode) { scoreModeSelect.value = mode; scoreModeSelect.dispatchEvent(new Event('change')); }
+        const input = activeScoreInput(invalidRow);
+        input?.reportValidity();
+        notify(mode === 'huruf' ? 'Pilih nilai huruf A, B+, B, C+, C, D, atau E.' : 'Masukkan nilai angka antara 0 dan 100.');
+        return;
+      }
+      rowsToSave.forEach((row) => {
+        row.dataset.scoreDirty = 'false';
+        const status = row.querySelector('.status');
         if (status) { status.className = 'status aktif'; status.textContent = 'Tersimpan'; }
       });
       notify('Nilai tersimpan untuk mahasiswa yang sesuai.');
     }});
   }));
 
-  // DHK filters update the document preview before download.
-  const dhkClass = document.querySelector('#dhkClass');
-  const dhkCourse = document.querySelector('#dhkCourse');
-  const dhkSemester = document.querySelector('#dhkSemester');
-  const updateDhkPreview = () => {
-    if (!dhkClass || !dhkCourse || !dhkSemester) return;
-    const classLabel = dhkClass.options[dhkClass.selectedIndex].text;
-    const courseLabel = dhkCourse.options[dhkCourse.selectedIndex].text;
-    document.querySelectorAll('[data-dhk-preview-class]').forEach((node) => { node.textContent = classLabel; });
-    document.querySelectorAll('[data-dhk-preview-course]').forEach((node) => { node.textContent = courseLabel; });
-    document.querySelectorAll('[data-dhk-preview-semester]').forEach((node) => { node.textContent = dhkSemester.value; });
+  // Keep the selected exam type reflected in the DHUN document preview.
+  const dhunExamType = document.querySelector('#examType');
+  const updateDhunExamPreview = () => {
+    const label = dhunExamType?.selectedOptions[0]?.textContent || '';
+    document.querySelectorAll('[data-dhun-exam-type]').forEach((node) => { node.textContent = label; });
   };
-  [dhkClass, dhkCourse, dhkSemester].forEach((control) => control?.addEventListener('change', updateDhkPreview));
-  document.querySelector('[data-dhk-preview-update]')?.addEventListener('click', updateDhkPreview);
+  dhunExamType?.addEventListener('change', updateDhunExamPreview);
+  updateDhunExamPreview();
+  const validateScoreExport = () => {
+    const matchingRows = scoreRows.filter((row) => !row.hidden);
+    if (!matchingRows.length) { notify('Belum ada mahasiswa pada kelas ini.'); return false; }
+    const invalidRow = matchingRows.filter((row) => row.dataset.scoreDirty === 'true').find((row) => row.dataset.scoreEntryMode === 'huruf' ? !['A', 'B+', 'B', 'C+', 'C', 'D', 'E'].includes(row.querySelector('[data-score-letter-input]')?.value || '') : (() => { const input = row.querySelector('[data-score-number-input]'); return !gradeLetter(input?.value) || !input?.checkValidity(); })());
+    if (invalidRow) { notify('Perbaiki nilai yang belum valid sebelum mencetak atau mengunduh.'); return false; }
+    if (matchingRows.some((row) => row.querySelector('.status.pending'))) { notify('Simpan nilai terlebih dahulu agar formulir memuat data terbaru.'); return false; }
+    return true;
+  };
+  document.querySelectorAll('[data-print-score-form]').forEach((button) => button.addEventListener('click', () => {
+    if (validateScoreExport()) window.print();
+  }));
 
-  // DHUN filters update the document preview before download.
-  const dhunClass = document.querySelector('#dhunClass');
-  const dhunCourse = document.querySelector('#dhunCourse');
-  const dhunSemester = document.querySelector('#dhunSemester');
-  const updateDhunPreview = () => {
-    if (!dhunClass || !dhunCourse || !dhunSemester) return;
-    const classLabel = dhunClass.options[dhunClass.selectedIndex].text;
-    const courseLabel = dhunCourse.options[dhunCourse.selectedIndex].text;
-    document.querySelectorAll('[data-dhun-preview-class]').forEach((node) => { node.textContent = classLabel; });
-    document.querySelectorAll('[data-dhun-preview-course]').forEach((node) => { node.textContent = courseLabel; });
-    document.querySelectorAll('[data-dhun-preview-semester]').forEach((node) => { node.textContent = dhunSemester.value; });
-  };
-  [dhunClass, dhunCourse, dhunSemester].forEach((control) => control?.addEventListener('change', updateDhunPreview));
-  document.querySelector('[data-dhun-preview-update]')?.addEventListener('click', updateDhunPreview);
-
-  // Form Nilai filters update the document preview immediately.
-  const formNilaiClass = document.querySelector('#formNilaiClass');
-  const formNilaiCourse = document.querySelector('#formNilaiCourse');
-  const formNilaiSemester = document.querySelector('#formNilaiSemester');
-  const updateFormNilaiPreview = () => {
-    if (!formNilaiClass || !formNilaiCourse || !formNilaiSemester) return;
-    const classLabel = formNilaiClass.options[formNilaiClass.selectedIndex].text;
-    const courseLabel = formNilaiCourse.options[formNilaiCourse.selectedIndex].text;
-    document.querySelectorAll('[data-form-nilai-class]').forEach((node) => { node.textContent = classLabel; });
-    document.querySelectorAll('[data-form-nilai-course]').forEach((node) => { node.textContent = courseLabel; });
-    document.querySelectorAll('[data-form-nilai-semester]').forEach((node) => { node.textContent = formNilaiSemester.value; });
-  };
-  [formNilaiClass, formNilaiCourse, formNilaiSemester].forEach((control) => control?.addEventListener('change', updateFormNilaiPreview));
-  updateFormNilaiPreview();
+  document.querySelectorAll('[data-print-document]').forEach((button) => button.addEventListener('click', () => window.print()));
 
   // Export Format Switcher (PDF / Excel)
   document.querySelectorAll('[data-export-btn]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (btn.hasAttribute('data-score-export-btn') && !validateScoreExport()) return;
       const formatSelect = document.querySelector('select[name="export_format"]') || document.getElementById('exportFormat');
       const format = formatSelect?.value || 'pdf';
       const docName = btn.dataset.docName || 'Dokumen';

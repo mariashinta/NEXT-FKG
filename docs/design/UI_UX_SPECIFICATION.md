@@ -50,24 +50,27 @@
 ## 2. Layout Structure
 
 ### Sidebar Navigation (Collapsible)
-- **Operasional** (grup menu pertama setelah logo)
-  - Daftar Hadir Kuliah (DHK)
-  - Daftar Hadir Ujian (DHU)
-  - Input Nilai
-  - Formulir Nilai
 - **Workspace**
   - Dashboard
   - Manajemen Kelas
-  - Arsip Digital
-- **Data Master** (Submenu)
+    - Info kelas
+    - Mahasiswa
+    - Dosen
+    - Daftar Hadir Kuliah (DHK)
+    - Daftar Hadir Ujian dan Nilai (DHUN)
+    - Input Nilai
+    - Arsip Digital
+- **Pelaporan**
+  - Rekapitulasi Arsip
+  - Pengaturan
+- **Data Master** (grup navigasi paling bawah)
   - Program Studi
   - Tahun Ajaran
   - Mata Kuliah
   - Mahasiswa
   - Dosen
-- **Pelaporan**
-  - Rekapitulasi Arsip
-  - Pengaturan
+
+DHK, DHUN, Input Nilai (termasuk ekspor Formulir Nilai), dan Arsip Digital merupakan tab pada rincian kelas, bukan menu sidebar.
 
 ### Header
 - User Info (Avatar, Nama, Role)
@@ -89,7 +92,7 @@
 - **Statistik Cards:** Menampilkan metrik utama seperti Total Mahasiswa, Total Dosen, Total Kelas Aktif, dan Kelengkapan Arsip (%).
 - **Chart:** Bar chart yang menampilkan distribusi mahasiswa per program studi.
 - **Tabel:** Menampilkan daftar kelas pada semester aktif beserta status kelengkapan arsipnya.
-- **Quick Actions:** Tombol akses cepat untuk: Tambah Kelas, Input Nilai, dan Upload Arsip.
+- **Kontrol Ringkasan:** Informasi waktu pembaruan dan tombol **Muat ulang ringkasan** berada di area header dashboard. Dashboard tidak menampilkan kartu/menu akses cepat.
 
 ### Halaman Master Data (Pola Seragam)
 - **List View:** Menggunakan DataTable (TanStack Table) dengan fitur pencarian (search), penyaringan (filter), paginasi, dan aksi massal (bulk actions seperti hapus terpilih).
@@ -98,22 +101,23 @@
 
 ### Halaman Manajemen Kelas
 - **List View:** Ditampilkan dalam bentuk Card grid atau Tabel, dengan filter untuk Program Studi dan Tahun Ajaran.
+- **Form Tambah Kelas:** Mata Kuliah, Program Studi, Tahun Angkatan, dan Semester wajib dipilih. Tahun Angkatan menggunakan dropdown dengan pilihan 2010–2040 dan placeholder **Pilih tahun angkatan**. Setelah prodi dan tahun dipilih, pratinjau nama kelas yang hanya-baca diperbarui otomatis.
 - **Nama kelas & angkatan:** Dibentuk otomatis dari jenjang, kode program studi, dan tahun angkatan dalam format `jenjang - kode program studi - tahun angkatan` (contoh: `S2 - MIKG - 2026`). Jika kode prodi di data master sudah diawali jenjang yang sama, awalan itu tidak diulang. Perubahan program studi atau tahun angkatan memperbarui nama ini sebelum disimpan. Tampilkan nama tersebut tanpa kode `KLS-` terpisah.
 - **Detail Kelas (Tab-based Navigation):**
   - **Tab Info:** Detail informasi mata kuliah, semester, dan program studi.
   - **Tab Mahasiswa:** Tabel daftar peserta kelas, tombol untuk menambah atau menghapus mahasiswa dari kelas.
-  - **Tab Dosen:** Daftar dosen pengajar per peran (Penanggung Jawab Mata Kuliah/PJMK, Dosen Pengampu, Dosen Penguji).
-  - **Tab Presensi:** Akses tombol untuk melakukan export Daftar Hadir Kuliah (DHK) dan Daftar Hadir Ujian (DHU).
-  - **Tab Nilai:** Grid input nilai yang menyerupai spreadsheet, dilengkapi auto-calculate untuk konversi huruf mutu secara otomatis.
-  - **Tab Arsip:** Area untuk melakukan upload dan melacak status arsip (RPS, Berita Acara, dll).
+  - **Tab Dosen:** Daftar dosen pengajar per peran (Penanggung Jawab Mata Kuliah/PJMK dan Dosen Pengampu yang juga bertindak sebagai penguji).
+  - **Tab Daftar Hadir Kuliah (DHK):** Generator dan pratinjau ekspor DHK 16 pertemuan.
+  - **Tab Daftar Hadir Ujian dan Nilai (DHUN):** Generator dan pratinjau dokumen ujian yang memuat nilai akhir.
+  - **Tab Input Nilai:** Tampilkan grid nilai sesuai kelas yang sedang dibuka tanpa filter kelas, mata kuliah, atau semester. Sediakan pemilih metode input angka atau huruf; angka dikonversi otomatis, sedangkan huruf dipilih langsung tanpa konversi balik. Pratinjau Formulir Nilai Terisi langsung tampil.
+  - **Tab Arsip Digital:** Unggah, pratinjau, dan pelacakan arsip DHK/DHUN untuk kelas.
 
-### Halaman Operasional
-- **Generator DHK:** Sediakan filter nama Kelas dari Manajemen Kelas (angkatan sudah tercantum pada nama kelas), Mata Kuliah, Semester, dan format ekspor (PDF/Excel). Pratinjau mengikuti pilihan filter; tampilkan satu tombol **Unduh Dokumen** dan jangan tampilkan Ringkasan Berkas Ekspor.
-- **Generator DHUN:** Sediakan pilihan Kelas & Angkatan dari Master Kelas (angkatan sudah tercantum pada nama kelas), Mata Kuliah, Semester, dan format ekspor (PDF/Excel). Pratinjau mengikuti pilihan; sediakan satu tombol **Unduh Dokumen** tanpa Ringkasan Berkas Ekspor.
-- **Generator Formulir Nilai:** Sediakan pilihan Kelas & Angkatan dari Master Kelas (angkatan tercantum pada nama kelas), Mata Kuliah, Semester, dan format ekspor (PDF/Excel). Pratinjau mengikuti pilihan filter; sediakan satu tombol **Unduh Dokumen** untuk Formulir Nilai Terisi.
-- **Nilai Input:** Sediakan filter **Kelas & Angkatan**, **Semester**, dan **Mata Kuliah**. Pilihan Kelas & Angkatan diambil dari Master Kelas; tahun angkatan sudah menjadi bagian dari nama kelas dan tidak dibuat sebagai filter terpisah. Pilihan Semester dan Mata Kuliah diambil dari master masing-masing. Perubahan filter memuat daftar nilai mahasiswa yang sesuai dan menampilkan keadaan kosong bila tidak ada hasil. Tabel tetap mendukung input nilai per mahasiswa secara inline serta konversi huruf otomatis.
+### Tab Operasional pada Rincian Kelas
+- **Generator DHK:** Gunakan kelas, mata kuliah, dan semester yang terikat pada rincian kelas tanpa kontrol filter. Tampilkan pratinjau langsung di kartu **Dokumen kelas**; sejajarkan pilihan format PDF/Excel serta tombol **Print** dan **Unduh Dokumen** di header pratinjau.
+- **Generator DHUN:** Gunakan kelas, mata kuliah, dan semester yang terikat pada rincian kelas tanpa kontrol filter. Letakkan pilihan jenis ujian, format PDF/Excel, tombol **Print**, dan **Unduh Dokumen** pada header kartu pratinjau; pratinjau langsung mengikuti konteks kelas.
+- **Input Nilai dan Formulir Nilai:** Tampilkan nilai untuk kelas, mata kuliah, dan semester yang sedang dibuka tanpa filter data. Tampilkan konteks kelas sebagai informasi tetap. Sediakan pemilih **Jenis input nilai** dengan opsi **Nilai angka** dan **Nilai huruf**. Tabel mendukung input inline sesuai metode: nilai angka 0–100 dikonversi otomatis ke huruf; huruf A/B+/B/C+/C/D/E dipilih langsung dan tidak menghasilkan angka. Metode yang dipilih berlaku pada baris yang diedit saja, sehingga nilai lain yang tersimpan tetap dipertahankan. Sediakan satu tombol **Simpan nilai** di bagian atas tabel. Pratinjau formulir selalu tampil; letakkan pilihan format PDF/Excel serta tombol **Print** dan **Unduh Dokumen** di atas pratinjau. Gunakan nilai terbaru yang tersimpan; tampilkan — untuk nilai angka yang tidak tersedia karena input dilakukan langsung sebagai huruf. Jangan sediakan menu atau halaman formulir terpisah.
 
-### Halaman Arsip
+### Tab Arsip Digital pada Rincian Kelas
 - **Tabel Arsip Digital:** Kolom berurutan: Semester, Kelas, Mata Kuliah, DHK, DHUN, Pembaruan Terakhir, dan Aksi. Status DHK dan DHUN ditampilkan terpisah untuk setiap kelas.
 - **Popup Unggah Dokumen:** Menyediakan pilihan Semester, Kelas, Mata Kuliah, dan Jenis Arsip (DHK/DHUN). Pilihan kelas mengikuti semester yang dipilih dan mata kuliah mengikuti kelas yang dipilih. Berkas scan menerima PDF/JPG/JPEG/PNG hingga 5 MB.
 - **Pembaruan Arsip:** Tanggal Pembaruan Terakhir berubah setelah dokumen diunggah, diunggah ulang, atau dihapus.

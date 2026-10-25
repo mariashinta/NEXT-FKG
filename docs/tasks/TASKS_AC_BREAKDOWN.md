@@ -175,13 +175,13 @@ Dokumen ini memecah tugas makro di [`TASKS_BACKEND_FRONTEND.md`](TASKS_BACKEND_F
 ---
 
 ## 📌 Milestone 3: Dokumen Operasional & Nilai (18 AC)
-*Target: Generator dokumen siap cetak dan ekspor format PDF & Excel (.xlsx) tanpa dropdown ukuran kertas untuk DHK (16 pertemuan), DHUN (terpadu presensi dan nilai), serta Formulir Nilai Terisi; input nilai difilter berdasarkan Kelas & Angkatan, Semester, dan Mata Kuliah dari data master.*
+*Target: Generator DHK dan DHUN serta input/ekspor nilai menggunakan kelas, mata kuliah, dan semester terikat pada detail kelas tanpa filter data di layar; format ekspor dan jenis ujian tetap dapat dipilih.*
 
 ### 13. US-OP-001: Ekspor Daftar Hadir Kuliah (DHK)
 | No | AC ID | Judul Kriteria | Modul | Ref BE/FE | Rincian Backend (BE) | Rincian Frontend (FE) | Ketergantungan |
 |---|---|---|---|---|---|---|---|
-| 50 | `AC-OP-001.01` | Mengekspor DHK (PDF & Excel) | Operasional | BE-13, FE-14 | Generator @react-pdf & exceljs format DHK (PDF & .xlsx) terstandarisasi tanpa konfigurasi ukuran kertas. | Tombol "Ekspor DHK", modal/menu pilihan format (PDF / Excel), auto-download. | AC-KL-002.04, AC-KL-003.05 |
-| 51 | `AC-OP-001.02` | Memuat pertemuan 1-16 & tanda tangan | Operasional | BE-13, FE-14 | Grid tabel presensi 16 kolom pertemuan standar admin FKG, identitas kelas, ruang tanda tangan PJMK. | Pratinjau layout memastikan 16 kolom dan kotak ttd tampil proporsional. | AC-OP-001.01 |
+| 50 | `AC-OP-001.01` | Mengekspor DHK (PDF & Excel) | Operasional | BE-13, FE-14 | Generator @react-pdf & exceljs format DHK (PDF & .xlsx) terstandarisasi tanpa konfigurasi ukuran kertas. | Header pratinjau menampilkan pilihan format PDF/Excel, tombol Print, dan Unduh Dokumen yang sejajar. | AC-KL-002.04, AC-KL-003.05 |
+| 51 | `AC-OP-001.02` | Memuat pertemuan 1-16 & tanda tangan | Operasional | BE-13, FE-14 | Grid tabel presensi 16 kolom pertemuan standar admin FKG, identitas kelas, ruang tanda tangan PJMK. | Pratinjau langsung tampil mengikuti kelas aktif; layout memastikan 16 pertemuan dan kotak tanda tangan proporsional. | AC-OP-001.01 |
 | 52 | `AC-OP-001.03` | Memperbarui hasil ekspor DHK | Operasional | BE-13, FE-14 | Fetch data peserta & dosen teraktual saat tombol generate di-klik. | Hasil download PDF/Excel selalu mencerminkan susunan peserta & dosen paling mutakhir. | AC-OP-001.01 |
 | 53 | `AC-OP-001.04` | Menangani kelas tanpa peserta pada DHK | Operasional | BE-13, FE-14 | Validasi jumlah peserta > 0 sebelum membuat berkas DHK, tolak ekspor kosong. | Disabled state / toast peringatan: "Kelas belum memiliki peserta untuk diekspor". | AC-OP-001.01 |
 
@@ -190,8 +190,8 @@ Dokumen ini memecah tugas makro di [`TASKS_BACKEND_FRONTEND.md`](TASKS_BACKEND_F
 ### 14. US-OP-002: Ekspor Daftar Hadir Ujian dan Nilai (DHUN)
 | No | AC ID | Judul Kriteria | Modul | Ref BE/FE | Rincian Backend (BE) | Rincian Frontend (FE) | Ketergantungan |
 |---|---|---|---|---|---|---|---|
-| 54 | `AC-OP-002.01` | Memilih data dan format dokumen DHUN | Operasional | BE-14, FE-15 | Service generator dokumen DHUN terpadu format PDF dan Excel (.xlsx), dengan konteks kelas dari Master Kelas. | Filter kelas & angkatan (angkatan tercantum pada nama kelas), mata kuliah, semester, dan format; pratinjau serta satu tombol "Unduh Dokumen", tanpa Ringkasan Berkas Ekspor. | AC-KL-002.04 |
-| 55 | `AC-OP-002.02` | Memuat presensi ujian dan nilai mahasiswa | Operasional | BE-14, FE-15 | Tabel dokumen terpadu: presensi ujian, nilai angka, nilai huruf, berita acara, tanda tangan PJMK & Pengampu. | Pratinjau dokumen DHUN memuat kolom tanda tangan ujian dan rekap nilai secara rapi. | AC-OP-002.01 |
+| 54 | `AC-OP-002.01` | Menggunakan konteks kelas untuk dokumen DHUN | Operasional | BE-14, FE-15 | Service generator DHUN memakai `kelasId` yang sedang dibuka dengan format PDF atau Excel (.xlsx). | Tanpa filter kelas, mata kuliah, atau semester; header pratinjau menampilkan pilihan jenis ujian dan format, serta tombol Print dan Unduh Dokumen yang sejajar. | AC-KL-002.04 |
+| 55 | `AC-OP-002.02` | Memuat presensi ujian dan nilai mahasiswa | Operasional | BE-14, FE-15 | Tabel dokumen terpadu: presensi ujian, nilai angka (atau — bila tidak tersedia), nilai huruf, berita acara, tanda tangan PJMK & Pengampu. | Pratinjau dokumen DHUN memuat kolom tanda tangan ujian dan rekap nilai secara rapi. | AC-OP-002.01 |
 | 56 | `AC-OP-002.03` | Memperbarui peserta pada hasil ekspor DHUN | Operasional | BE-14, FE-15 | Kueri real-time peserta dan nilai kelas sebelum proses ekspor dijalankan. | Unduhan DHUN langsung terupdate jika ada penambahan mahasiswa atau perubahan nilai. | AC-OP-002.01 |
 | 57 | `AC-OP-002.04` | Menangani kelas tanpa peserta pada DHUN | Operasional | BE-14, FE-15 | Pengecekan guard clause jumlah peserta kelas, cegah file dummy tak bermakna. | Peringatan visual interaktif jika peserta masih kosong saat tombol diklik. | AC-OP-002.01 |
 
@@ -200,20 +200,20 @@ Dokumen ini memecah tugas makro di [`TASKS_BACKEND_FRONTEND.md`](TASKS_BACKEND_F
 ### 15. US-OP-003: Pencatatan dan Konversi Nilai
 | No | AC ID | Judul Kriteria | Modul | Ref BE/FE | Rincian Backend (BE) | Rincian Frontend (FE) | Ketergantungan |
 |---|---|---|---|---|---|---|---|
-| 58 | `AC-OP-003.01` | Mengonversi nilai dalam rentang (BR-005) | Operasional | BE-15, FE-16 | Skema tabel `nilai`, fungsi konversi angka ke huruf sesuai aturan FKG, upsert mutasi. | Tabel input nilai per baris mahasiswa, input nilai angka dengan auto-conversion huruf. | AC-KL-002.01 |
+| 58 | `AC-OP-003.01`, `AC-OP-003.07` | Memilih metode input angka atau huruf | Operasional | BE-15, FE-16 | Skema tabel `nilai` dengan metode input per baris; konversi angka ke huruf atau simpan huruf langsung tanpa nilai angka. | Pemilih metode input angka/huruf; input dan validasi sesuai metode; angka dikonversi otomatis, huruf langsung; satu tombol Simpan nilai. | AC-KL-002.01 |
 | 59 | `AC-OP-003.02` | Mengonversi nilai pada ambang batas | Operasional | BE-15, FE-16 | Unit test & logic: 85=A, 75=B+, 65=B, 55=C+, 45=C, 35=D secara presisi tanpa pembulatan keliru. | Nilai huruf pada badge berubah seketika saat angka ambang batas dimasukkan. | AC-OP-003.01 |
 | 60 | `AC-OP-003.03` | Mengonversi nilai ekstrem (100 dan 0) | Operasional | BE-15, FE-16 | Validasi batas batas atas 100=A dan batas batas bawah 0=E. | Indikator visual akurat untuk nilai ekstrem tanpa crash perhitungan. | AC-OP-003.01 |
-| 61 | `AC-OP-003.04` | Menolak nilai di luar rentang (0-100) | Operasional | BE-15, FE-16 | CHECK constraint database `(nilai_angka >= 0 AND nilai_angka <= 100)` dan Zod range. | Highlight merah pada cell input dan pesan validasi jika nilai < 0 atau > 100. | AC-OP-003.01 |
+| 61 | `AC-OP-003.04` | Menolak nilai tidak valid | Operasional | BE-15, FE-16 | CHECK constraint rentang angka dan enum nilai huruf yang diizinkan. | Tandai baris dan tampilkan pesan validasi sesuai metode input. | AC-OP-003.01 |
 | 62 | `AC-OP-003.05` | Mempertahankan nilai tersimpan | Operasional | BE-15, FE-16 | Query select data nilai join mahasiswa, konsistensi data terurut. | Nilai tersimpan tetap muncul konsisten saat halaman kelas dibuka kembali. | AC-OP-003.01 |
-| 63 | `AC-OP-003.06` | Memfilter daftar nilai berdasarkan data master | Operasional | BE-15, FE-16 | Kueri nilai mengikuti kelas, semester, dan mata kuliah terkait; angkatan dibaca dari identitas kelas pada Master Kelas. | Filter Kelas & Angkatan dari Master Kelas, Semester, dan Mata Kuliah dari master terkait; daftar nilai dan keadaan kosong mengikuti kombinasi filter. | AC-OP-003.01 |
+| 63 | `AC-OP-003.06` | Menampilkan nilai untuk kelas yang sedang dibuka | Operasional | BE-15, FE-16 | Kueri nilai mengikuti kelas, semester, dan mata kuliah pada detail kelas. | Tidak ada filter kelas/semester/mata kuliah; daftar nilai dan keadaan kosong mengikuti kelas yang sedang dibuka. Satu tombol Simpan nilai berada di bagian atas tabel. | AC-OP-003.01 |
 
 ---
 
-### 16. US-OP-004: Ekspor Formulir Nilai Terisi
+### 16. US-OP-004: Ekspor Formulir Nilai dari Tab Input Nilai
 | No | AC ID | Judul Kriteria | Modul | Ref BE/FE | Rincian Backend (BE) | Rincian Frontend (FE) | Ketergantungan |
 |---|---|---|---|---|---|---|---|
-| 64 | `AC-OP-004.01` | Mengekspor formulir nilai terisi (PDF & Excel) | Operasional | BE-16, FE-17 | Generator dokumen memuat daftar mahasiswa beserta nilai angka dan huruf (tanpa opsi kertas/kosong/gabungan). | Filter Kelas & Angkatan dari Master Kelas, Mata Kuliah, Semester, dan format PDF/Excel; pratinjau mengikuti filter dengan satu tombol Unduh Dokumen. | AC-OP-003.05 |
-| 65 | `AC-OP-004.02` | Memperbarui hasil ekspor formulir nilai | Operasional | BE-16, FE-17 | Real-time fetch nilai mahasiswa sebelum berkas di-generate. | File hasil unduh selalu memuat nilai angka dan nilai huruf terupdate. | AC-OP-004.01 |
+| 64 | `AC-OP-004.01` | Mencetak atau mengunduh formulir nilai dari tab Input Nilai | Operasional | BE-16, FE-17 | Generator dokumen memuat nilai angka dan huruf terbaru; tampilkan — untuk angka yang tidak tersedia pada input huruf. | Pratinjau selalu tampil sesuai kelas yang sedang dibuka tanpa filter tambahan; pilihan format, tombol Print, dan Unduh Dokumen sejajar di atas pratinjau. | AC-OP-003.05 |
+| 65 | `AC-OP-004.02` | Memperbarui hasil ekspor formulir nilai | Operasional | BE-16, FE-17 | Ambil nilai tersimpan terbaru sebelum berkas dibuat. | Pratinjau dan file unduhan selalu memuat nilai yang sama dengan tabel nilai tersimpan. | AC-OP-004.01 |
 
 ---
 
