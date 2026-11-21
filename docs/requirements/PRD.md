@@ -84,7 +84,7 @@ Aplikasi **NEXT** bertujuan untuk mendigitalisasi dan mengotomatisasi proses ope
 | **FR-AR-001** | Pengelolaan Arsip DHK & DHUN | Halaman Arsip menampilkan ringkasan kelengkapan dan tabel status per kelas dengan tautan ke riwayat. Unggah DHK/DHUN dilakukan dari tab Arsip pada detail kelas yang sedang dibuka. Format PDF/JPG/JPEG/PNG, maksimal 5 MB per berkas. |
 | **FR-AR-002** | Riwayat Unggahan per Kelas | Setiap unggahan DHK atau DHUN menjadi record baru. Tab Arsip Digital pada detail kelas hanya menampilkan dokumen kelas tersebut, diurutkan dari unggahan terbaru, termasuk beberapa dokumen untuk jenis yang sama. Unggah ulang menambah versi baru dan mempertahankan unggahan terdahulu. |
 | **FR-AR-003** | Status dan Pengelolaan Arsip | Status **Sudah unggah** atau **Menunggu** dihitung per jenis dokumen dari ada/tidaknya riwayat unggahan. Menu Arsip global bersifat hanya lihat; pratinjau, unggah, dan hapus per record tersedia melalui riwayat pada detail kelas. Rekap memakai status dokumen yang masih tersimpan. |
-| **FR-AR-004** | Dashboard & Rekapitulasi Kelengkapan Arsip | Halaman Arsip menampilkan kelengkapan DHK dan DHUN dengan filter program studi dan semester serta ekspor rekap. Menu Arsip ditempatkan setelah Workspace. |
+| **FR-AR-004** | Dashboard & Rekapitulasi Kelengkapan Arsip | Halaman Arsip menampilkan kelengkapan DHK dan DHUN dengan filter program studi dan semester serta ekspor rekap. Menu Arsip berada di grup Workspace. |
 
 ---
 
@@ -141,8 +141,7 @@ Daftar cerita pengguna ada di [USER_STORIES.md](USER_STORIES.md). Kriteria pener
 ## 8. Wireframe Description / UI Flow
 
 **Navigasi Utama (Sidebar), dari atas ke bawah:**
-- **Workspace:** Dashboard dan Manajemen Kelas.
-- **Arsip:** Satu menu **Arsip** untuk melihat status dokumen dan ringkasan kelengkapan, ditempatkan setelah Workspace.
+- **Workspace:** Dashboard, Manajemen Kelas, dan Arsip.
 - **Data Master:** Program Studi, Tahun Ajaran & Semester, Mata Kuliah, Mahasiswa, dan Dosen.
 - **Pengaturan:** Pengaturan sistem, ditempatkan paling akhir sebelum area profil.
 

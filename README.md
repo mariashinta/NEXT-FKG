@@ -337,7 +337,7 @@ bun x playwright test
 
 Repositori ini menyertakan prototipe antarmuka interaktif siap pakai di direktori [`dist/`](dist/). Prototipe mencakup seluruh alur layar sesuai spesifikasi UI/UX:
 
-Pada prototipe, DHK, DHUN, Input Nilai (termasuk pilihan metode angka/huruf, pratinjau dan ekspor Formulir Nilai), serta Arsip tersedia sebagai tab pada rincian kelas. Menu **Arsip**, setelah Workspace di sidebar, menampilkan ringkasan kelengkapan dan satu tabel status DHK/DHUN dengan filter, ekspor CSV, dan tautan riwayat per kelas. Unggah dan pengelolaan arsip dilakukan dari tab Arsip pada rincian kelas. Unggahan baru menjadi record historis; beberapa berkas DHK maupun DHUN dapat tersimpan pada kelas yang sama. Urutan sidebar diakhiri dengan Data Master lalu Pengaturan.
+Pada prototipe, DHK, DHUN, Input Nilai (termasuk pilihan metode angka/huruf, pratinjau dan ekspor Formulir Nilai), serta Arsip tersedia sebagai tab pada rincian kelas. Menu **Arsip** di grup Workspace menampilkan ringkasan kelengkapan dan satu tabel status DHK/DHUN dengan filter, ekspor CSV, dan tautan riwayat per kelas. Unggah dan pengelolaan arsip dilakukan dari tab Arsip pada rincian kelas. Unggahan baru menjadi record historis; beberapa berkas DHK maupun DHUN dapat tersimpan pada kelas yang sama. Urutan sidebar diakhiri dengan Data Master lalu Pengaturan.
 
 | Layar Operasional | Tautan Berkas Prototipe | Deskripsi |
 |:---|:---|:---|

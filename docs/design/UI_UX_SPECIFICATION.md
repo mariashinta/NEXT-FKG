@@ -50,8 +50,7 @@
 ## 2. Layout Structure
 
 ### Sidebar Navigation (Collapsible)
-- **Workspace:** Dashboard dan Manajemen Kelas.
-- **Arsip:** Satu halaman untuk status dan kelengkapan DHK/DHUN, ditempatkan setelah Workspace.
+- **Workspace:** Dashboard, Manajemen Kelas, dan Arsip.
 - **Data Master:** Program Studi, Tahun Ajaran, Mata Kuliah, Mahasiswa, dan Dosen.
 - **Pengaturan:** Pengaturan sistem, ditempatkan paling akhir sebelum area profil.
 
