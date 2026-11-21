@@ -180,7 +180,7 @@ Data penilaian mahasiswa per kelas.
 | `updated_at` | TIMESTAMPTZ | - |
 
 ### 2.11 arsip_dokumen
-Penyimpanan metadata dokumen/berkas operasional kelas (DHK dan DHUN).
+Penyimpanan metadata historis setiap unggahan dokumen operasional kelas (DHK dan DHUN). Beberapa record untuk kombinasi `kelas_id` dan `jenis_dokumen` diperbolehkan; status ringkasan kelas dihitung dari record yang masih tersimpan.
 
 | Kolom | Tipe Data | Keterangan |
 |---|---|---|
@@ -209,6 +209,7 @@ Pembuatan index untuk optimalisasi performa query:
 5. `idx_kelas_dosen_kelas_id`: Mempercepat load daftar dosen di suatu kelas.
 6. `idx_kelas_mahasiswa_kelas_id`: Mempercepat load mahasiswa di suatu kelas.
 7. `idx_nilai_kelas_mahasiswa`: Cepat menemukan nilai mahasiswa tertentu.
+8. `idx_arsip_kelas_jenis_created`: Memuat riwayat unggahan per kelas dan jenis dokumen dari yang terbaru.
 
 ---
 
@@ -382,9 +383,11 @@ CREATE TABLE arsip_dokumen (
     uploaded_by UUID REFERENCES profiles(id) ON DELETE SET NULL,
     catatan TEXT,
     created_at TIMESTAMPTZ DEFAULT NOW(),
-    updated_at TIMESTAMPTZ DEFAULT NOW(),
-    UNIQUE(kelas_id, jenis_dokumen)
+    updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- Hapus constraint lama agar record histori berulang dapat disimpan.
+ALTER TABLE arsip_dokumen DROP CONSTRAINT IF EXISTS arsip_dokumen_kelas_id_jenis_dokumen_key;
 
 -- 3. Indexes
 CREATE INDEX idx_mahasiswa_nim ON mahasiswa(nim);
@@ -394,6 +397,7 @@ CREATE INDEX idx_kelas_ta_mk ON kelas(tahun_ajaran_id, mata_kuliah_id);
 CREATE INDEX idx_kelas_dosen_kelas_id ON kelas_dosen(kelas_id);
 CREATE INDEX idx_kelas_mahasiswa_kelas_id ON kelas_mahasiswa(kelas_id);
 CREATE INDEX idx_nilai_kelas_mahasiswa ON nilai(kelas_id, mahasiswa_id);
+CREATE INDEX idx_arsip_kelas_jenis_created ON arsip_dokumen(kelas_id, jenis_dokumen, created_at DESC);
 
 -- Partial Unique Index untuk enforce maksimal 1 PJMK per kelas
 CREATE UNIQUE INDEX trg_enforce_one_pjmk ON kelas_dosen (kelas_id) WHERE peran = 'pjmk';

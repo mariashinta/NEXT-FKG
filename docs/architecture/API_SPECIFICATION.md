@@ -159,13 +159,13 @@ Berikut adalah spesifikasi fungsi-fungsi data access layer, yang dikelompokkan b
 ## 4. Modul Arsip
 
 ### 4.1. Manajemen Arsip Digital
-- `getArsipByKelas(kelasId: string)`: Mengambil metadata arsip DHK dan DHUN untuk kelas tersebut.
-- `uploadArsip(kelasId: string, file: File, tipe: 'dhk' | 'dhun')`: Mengunggah berkas via helper storage (`uploadFileToStorage` ke `arsip-bucket`), kemudian simpan metadatanya ke tabel `arsip_dokumen` dengan status `sudah_unggah`.
-- `updateStatusArsip(id: string, status: 'menunggu' | 'sudah_unggah', catatan?: string)`: Status dokumen hanya 2: `menunggu` dan `sudah_unggah`.
-- `editArsip(id: string, action: 'preview' | 'reupload' | 'delete', newFile?: File)`: Aksi tombol Edit dengan pop-up:
-  1. **Preview dokumen**: Membuka pratinjau berkas yang diunggah.
-  2. **Upload ulang dokumen**: Mengganti berkas fisik dengan scan berkas baru.
-  3. **Delete dokumen**: Menghapus berkas fisik dari storage dan mengembalikan status ke `menunggu`.
+- `getArsipByKelas(kelasId: string)`: Mengambil seluruh record arsip DHK/DHUN milik kelas, diurutkan dari `created_at` terbaru. Tab Arsip Digital kelas hanya menampilkan hasil untuk `kelasId` tersebut.
+- `uploadArsip(kelasId: string, file: File, tipe: 'dhk' | 'dhun')`: Mengunggah berkas ke `arsip-bucket`, lalu **menambahkan record baru** ke `arsip_dokumen` dengan status `sudah_unggah`. Setiap kelas dapat memiliki banyak record untuk tipe yang sama.
+- `getStatusArsipTerbaru(kelasId: string)`: Menghasilkan status ringkasan DHK dan DHUN. Status `sudah_unggah` jika setidaknya ada satu record tersimpan untuk jenis tersebut; selain itu `menunggu`.
+- `editArsip(id: string, action: 'preview' | 'append' | 'delete', newFile?: File)`: Aksi pada satu record:
+  1. **Preview dokumen**: Membuka pratinjau berkas yang dipilih.
+  2. **Unggah versi baru**: Membuat record unggahan baru dan mempertahankan semua record terdahulu.
+  3. **Delete dokumen**: Menghapus record dan berkas yang dipilih saja. Status ringkasan menjadi `menunggu` hanya jika tidak ada record tersisa untuk jenis itu.
 
 ### 4.2. Dashboard & Rekapitulasi
-- `getKelengkapanArsip(tahunAjaranId: string)`: Mengambil status kelengkapan 2 dokumen (DHK & DHUN) per kelas untuk divisualisasikan dalam dashboard dan tabel rekapitulasi.
+- `getKelengkapanArsip(tahunAjaranId: string)`: Mengambil status terkini DHK dan DHUN per kelas (agregasi dari riwayat record) untuk divisualisasikan dalam dashboard dan tabel rekapitulasi.
