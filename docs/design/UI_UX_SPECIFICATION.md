@@ -76,7 +76,8 @@ Halaman **Arsip** menampilkan ringkasan kelengkapan dan satu tabel status DHK/DH
 - **Statistik Cards:** Menampilkan metrik utama seperti Total Mahasiswa, Total Dosen, Total Kelas Aktif, dan Kelengkapan Arsip (%).
 - **Chart:** Bar chart yang menampilkan distribusi mahasiswa per program studi.
 - **Tabel:** Menampilkan daftar kelas pada semester aktif beserta status kelengkapan arsipnya.
-- **Kontrol Ringkasan:** Informasi waktu pembaruan dan tombol **Muat ulang ringkasan** berada di area header dashboard. Dashboard tidak menampilkan kartu/menu akses cepat.
+- **Kontrol Ringkasan:** Informasi waktu pembaruan dan tombol **Muat ulang ringkasan** berada di area header dashboard.
+- **Akses Cepat Kelas:** Sediakan pintasan DHK, DHUN, Input Nilai, dan Riwayat Arsip Kelas. Dialog pemilih kelas memiliki filter Semester, Program Studi, dan Mata Kuliah. Semester aktif dipilih saat pertama dibuka. Pilihan program studi dan mata kuliah mengikuti filter sebelumnya. Admin juga bisa mencari nama kelas atau tahun angkatan langsung di dropdown **Kelas dan angkatan**. Buka tab yang dipilih pada rincian kelas, dengan konteks kelas yang tetap terbawa saat berpindah tab.
 
 ### Halaman Master Data (Pola Seragam)
 - **List View:** Menggunakan DataTable (TanStack Table) dengan fitur pencarian (search), penyaringan (filter), paginasi, dan aksi massal (bulk actions seperti hapus terpilih).

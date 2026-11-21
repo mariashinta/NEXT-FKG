@@ -143,13 +143,13 @@
     if (modal === actionDialog) actionOnConfirm = null;
     if (lastModalTrigger?.isConnected) lastModalTrigger.focus();
   };
-  const openModal = (modal, trigger = document.activeElement) => {
+  const openModal = (modal, trigger = document.activeElement, initialFocus = null) => {
     if (!modal) return;
     lastModalTrigger = trigger;
     modal.setAttribute('aria-hidden', 'false');
     modal.querySelector('.modal')?.setAttribute('aria-hidden', 'false');
     modal.classList.add('open');
-    requestAnimationFrame(() => modal.querySelector('input:not([type="hidden"]),select,textarea,button:not([disabled]),a[href]')?.focus());
+    requestAnimationFrame(() => (initialFocus || modal.querySelector('input:not([type="hidden"]),select,textarea,button:not([disabled]),a[href]'))?.focus());
   };
   const showActionDialog = ({title, message, confirmLabel, onConfirm, content, tone = 'info'}) => {
     actionDialog.querySelector('#prototypeActionTitle').textContent = title;
@@ -221,6 +221,134 @@
     (!program || record.program === program) &&
     matchesClassQuery(record, query)
   );
+
+  const shortcutForm = document.querySelector('[data-class-shortcut-form]');
+  if (shortcutForm) {
+    const modal = shortcutForm.closest('.modal-backdrop');
+    const {semester, program, course} = shortcutForm.elements;
+    const classInput = document.getElementById('shortcutClass');
+    const options = document.getElementById('shortcutClassOptions');
+    const submit = shortcutForm.querySelector('[type="submit"]');
+    const result = document.getElementById('shortcutResult');
+    const records = Object.values(classes);
+    let destination = '';
+    let selectedClass = null;
+    let activeIndex = -1;
+    let matches = [];
+    setFilterOptions(semester, 'Semua semester', [activeSemester, ...records.map((record) => record.semesterLabel)]);
+    semester.value = activeSemester;
+    const classFilters = [
+      {control:program, label:'Semua program studi', value:(record) => record.program},
+      {control:course, label:'Semua mata kuliah', value:(record) => record.courseCode && record.courseCode !== '—' ? `${record.courseName} · ${record.courseCode}` : record.courseName}
+    ];
+    const filterClasses = () => {
+      let available = records.filter((record) => !semester.value || record.semesterLabel === semester.value);
+      for (const {control, label, value} of classFilters) {
+        const selected = control.value;
+        const choices = available.map(value).sort((a, b) => a.localeCompare(b, 'id'));
+        setFilterOptions(control, label, choices);
+        if (choices.includes(selected)) {
+          control.value = selected;
+          available = available.filter((record) => value(record) === selected);
+        }
+      }
+      return available;
+    };
+    let availableClasses = filterClasses();
+    const closeOptions = () => {
+      options.hidden = true;
+      classInput.setAttribute('aria-expanded', 'false');
+      classInput.removeAttribute('aria-activedescendant');
+      result.textContent = '';
+    };
+    const showMatches = () => {
+      const query = selectedClass ? '' : classInput.value;
+      matches = availableClasses.filter((record) => matchesClassQuery(record, query));
+      activeIndex = -1;
+      classInput.removeAttribute('aria-activedescendant');
+      options.replaceChildren(...matches.map((record, index) => {
+        const option = document.createElement('li');
+        option.id = 'shortcutOption-' + index;
+        option.setAttribute('role', 'option');
+        option.setAttribute('aria-selected', String(record === selectedClass));
+        option.dataset.index = index;
+        option.textContent = record.className;
+        return option;
+      }));
+      options.hidden = false;
+      classInput.setAttribute('aria-expanded', 'true');
+      result.textContent = matches.length ? matches.length + ' kelas ditemukan.' : 'Tidak ada kelas yang cocok. Ubah filter atau kata kunci.';
+    };
+    const selectClass = (index) => {
+      selectedClass = matches[index];
+      classInput.value = selectedClass.className;
+      submit.disabled = false;
+      closeOptions();
+    };
+    document.querySelectorAll('[data-class-shortcut]').forEach((button) => button.addEventListener('click', () => {
+      destination = button.dataset.classShortcut;
+      document.getElementById('classShortcutTitle').textContent = button.textContent.trim();
+      openModal(modal, button, classInput);
+      showMatches();
+    }));
+    [semester, program, course].forEach((control) => control.addEventListener('change', () => {
+      availableClasses = filterClasses();
+      if (selectedClass && !availableClasses.includes(selectedClass)) {
+        selectedClass = null;
+        classInput.value = '';
+        submit.disabled = true;
+      }
+      if (!options.hidden) showMatches();
+    }));
+    classInput.addEventListener('focus', () => {
+      if (options.hidden) showMatches();
+      if (selectedClass) classInput.select();
+    });
+    classInput.addEventListener('click', () => {
+      if (options.hidden) showMatches();
+      if (selectedClass) classInput.select();
+    });
+    classInput.addEventListener('blur', closeOptions);
+    classInput.addEventListener('input', () => {
+      selectedClass = null;
+      submit.disabled = true;
+      showMatches();
+    });
+    classInput.addEventListener('keydown', (event) => {
+      if (event.isComposing) return;
+      if (event.key === 'Escape' && !options.hidden) {
+        event.preventDefault();
+        event.stopPropagation();
+        closeOptions();
+      } else if (event.key === 'Enter' && !options.hidden && activeIndex >= 0) {
+        event.preventDefault();
+        selectClass(activeIndex);
+      } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        if (options.hidden) showMatches();
+        if (!matches.length) return;
+        const step = event.key === 'ArrowDown' ? 1 : -1;
+        options.children[activeIndex]?.removeAttribute('data-active');
+        const nextIndex = activeIndex === -1 && step === -1 ? matches.length - 1 : activeIndex + step;
+        activeIndex = Math.max(0, Math.min(matches.length - 1, nextIndex));
+        const option = options.children[activeIndex];
+        option.setAttribute('data-active', '');
+        classInput.setAttribute('aria-activedescendant', option.id);
+        option.scrollIntoView({block:'nearest'});
+      }
+    });
+    options.addEventListener('mousedown', (event) => {
+      if (event.target.closest('[role="option"]')) event.preventDefault();
+    });
+    options.addEventListener('click', (event) => {
+      const option = event.target.closest('[role="option"]');
+      if (option) selectClass(Number(option.dataset.index));
+    });
+    shortcutForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (destination && selectedClass) location.href = classUrl(destination, selectedClass.id);
+    });
+  }
 
   const classList = document.querySelector('[data-class-list]');
   const renderClassList = () => {

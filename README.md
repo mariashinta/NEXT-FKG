@@ -341,7 +341,7 @@ Pada prototipe, DHK, DHUN, Input Nilai (termasuk pilihan metode angka/huruf, pra
 
 | Layar Operasional | Tautan Berkas Prototipe | Deskripsi |
 |:---|:---|:---|
-| **Dashboard Utama** | [`dist/index.html`](dist/index.html) | Ringkasan statistik, kelas semester aktif, dan kelengkapan arsip; tanpa kartu akses cepat, tombol muat ulang tersedia di header |
+| **Dashboard Utama** | [`dist/index.html`](dist/index.html) | Ringkasan statistik dan arsip, serta akses cepat DHK, DHUN, Input Nilai, dan Riwayat Arsip Kelas dengan filter semester, program studi, dan mata kuliah serta dropdown kelas yang bisa dicari |
 | **Manajemen Kelas** | [`dist/screens/kelas.html`](dist/screens/kelas.html) | Daftar kelas semesteran, filter prodi, dan status dokumen |
 | **Rincian Kelas** | [`dist/screens/kelas-detail.html`](dist/screens/kelas-detail.html) | Tab Info, Mahasiswa, Dosen, DHK, DHUN, Input Nilai, dan Arsip Digital |
 | **Plotting Peserta** | [`dist/screens/peserta-kelas.html`](dist/screens/peserta-kelas.html) | Antarmuka penambahan dan pencarian peserta kelas |

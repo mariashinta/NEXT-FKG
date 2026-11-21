@@ -4,5 +4,50 @@
 <div class="main"><header class="topbar"><div class="topbar-left"><button class="mobile-menu" aria-label="Buka menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div class="crumb">NEXT <span style="padding:0 5px;color:#c0cad2">/</span><b>Dashboard</b></div></div><div class="top-actions"><span class="semester-pill"><i class="live-dot"></i> Ganjil 2026/2027</span><button class="icon-btn" data-toast="Tidak ada notifikasi baru." aria-label="Notifikasi">♧<i class="alert-dot"></i></button><a class="avatar" href="screens/pengaturan.html" title="Pengaturan">AA</a></div></header><main class="content">
 <div class="page-head"><div><div class="eyebrow">Ringkasan operasional</div><h1>Selamat pagi, Admin.</h1><p class="page-intro">Pantau kegiatan akademik semester Ganjil 2026/2027.</p></div><div class="head-actions"><span class="chip">Data diperbarui hari ini, 09.42</span><button class="btn btn-sm" data-toast="Data dashboard berhasil dimuat ulang.">↻ Muat ulang ringkasan</button></div></div>
 <div class="stats-grid"><article class="card stat-card"><div class="stat-label">Program studi</div><div class="stat-value">12</div><div class="stat-note">PPDGS, S2, dan S3</div></article><article class="card stat-card"><div class="stat-label">Kelas semester aktif</div><div class="stat-value">36</div><div class="stat-note">Ganjil 2026/2027</div></article><article class="card stat-card"><div class="stat-label">Mahasiswa aktif</div><div class="stat-value">428</div><div class="stat-note">12 ditambahkan bulan ini</div></article><article class="card stat-card"><div class="stat-label">Kelengkapan arsip (DHK & DHUN)</div><div class="stat-value">83%</div><div class="stat-note">30 dari 36 kelas lengkap</div></article></div>
+<section class="card card-pad dashboard-shortcuts" aria-labelledby="classShortcutsTitle">
+  <h2 class="card-title" id="classShortcutsTitle">Akses Cepat Kelas</h2>
+  <div class="quick-actions">
+    <button type="button" class="btn" data-class-shortcut="screens/presensi-dhk.html">Daftar Hadir Kuliah (DHK)</button>
+    <button type="button" class="btn" data-class-shortcut="screens/presensi-dhu.html">Daftar Hadir Ujian dan Nilai (DHUN)</button>
+    <button type="button" class="btn" data-class-shortcut="screens/nilai.html">Input Nilai</button>
+    <button type="button" class="btn" data-class-shortcut="screens/arsip-kelas.html">Riwayat Arsip Kelas</button>
+  </div>
+</section>
+<div class="modal-backdrop" id="classShortcutModal" aria-hidden="true">
+  <section class="modal" aria-labelledby="classShortcutTitle">
+    <div class="modal-head">
+      <h2 id="classShortcutTitle">Pilih kelas</h2>
+      <button class="modal-close" type="button" data-close-modal aria-label="Tutup dialog">×</button>
+    </div>
+    <form data-class-shortcut-form>
+      <div class="field-grid three-cols">
+        <div class="field">
+          <label for="shortcutSemester">Semester</label>
+          <select id="shortcutSemester" name="semester"></select>
+        </div>
+        <div class="field">
+          <label for="shortcutProgram">Program studi</label>
+          <select id="shortcutProgram" name="program"></select>
+        </div>
+        <div class="field">
+          <label for="shortcutCourse">Mata kuliah</label>
+          <select id="shortcutCourse" name="course"></select>
+        </div>
+        <div class="field full">
+          <label for="shortcutClass">Kelas dan angkatan</label>
+          <div class="shortcut-class-input">
+            <input id="shortcutClass" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="shortcutClassOptions" aria-describedby="shortcutResult" autocomplete="off" placeholder="Cari nama kelas atau tahun angkatan" required>
+          </div>
+          <ul class="shortcut-class-options" id="shortcutClassOptions" role="listbox" aria-label="Pilihan kelas" hidden></ul>
+          <span class="hint" id="shortcutResult" role="status"></span>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn" type="button" data-close-modal>Batal</button>
+        <button class="btn btn-primary" type="submit" disabled>Buka tab</button>
+      </div>
+    </form>
+  </section>
+</div>
 <div class="dashboard-grid"><section class="card card-pad table-card"><div class="card-head"><div><div class="card-title">Kelas semester aktif</div><div class="card-caption">Kelas, angkatan, dan status dokumen operasional</div></div><a class="btn btn-sm" href="screens/kelas.html">Lihat semua →</a></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Kelas & Angkatan</th><th>Mata kuliah</th><th>Program studi</th><th>PJMK</th><th>Peserta</th><th>Arsip</th></tr></thead><tbody><tr data-archive-dashboard-row data-class-id="s2-ikg-2026"><td><b>S2 - IKG - 2026</b></td><td>Metodologi Penelitian</td><td>S2 Ilmu Kedokteran Gigi</td><td>drg. R. Aditya</td><td>24 / 30</td><td><span class="status verified">Sudah unggah</span></td></tr><tr data-archive-dashboard-row data-class-id="ppdgs-kg-2026"><td><b>PPDGS - KG - 2026</b></td><td>Konservasi Gigi Lanjut</td><td>PPDGS Konservasi</td><td>drg. Maya Putri</td><td>16 / 18</td><td><span class="status verified">Sudah unggah</span></td></tr><tr data-archive-dashboard-row data-class-id="s3-dikg-2025"><td><b>S3 - DIKG - 2025</b></td><td>Filsafat Ilmu</td><td>Doktor Ilmu Kedokteran Gigi</td><td>Belum ditetapkan</td><td>0 mahasiswa</td><td><span class="status pending">Menunggu</span></td></tr></tbody></table></div></section><section class="card card-pad"><div class="card-head"><div><div class="card-title">Kelengkapan arsip</div><div class="card-caption">Ganjil 2026/2027</div></div><a class="btn btn-sm" href="screens/arsip.html?semester=Ganjil+2026%2F2027">Buka rekap</a></div><div class="archive-summary"><div class="donut"><strong>83%<small>lengkap</small></strong></div><div class="legend"><div class="legend-row">Sudah unggah (DHK & DHUN) <b>30 kelas</b></div><div class="legend-row">Menunggu berkas <b>6 kelas</b></div></div></div><div class="progress"><span style="width:83%"></span></div></section></div>
 </main></div></div><div class="toast" role="status" aria-live="polite"></div><script src="assets/prototype.js"></script></body></html>
