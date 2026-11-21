@@ -215,17 +215,17 @@ NEXT-FKG/
 │   └── index.html                 # Pintu masuk prototipe (Dashboard interaktif)
 ├── docs/                          # Dokumentasi spesifikasi lengkap proyek
 │   ├── README.md                  # Indeks utama navigasi dokumentasi
-│   ├── requirements/              # Spesifikasi kebutuhan (PRD, User Stories, AC)
-│   │   ├── PRD.md
-│   │   ├── USER_STORIES.md
-│   │   └── ACCEPTANCE_CRITERIA.md
+│   ├── requirements/              # PRD dan dokumen kebutuhan sebelumnya
+│   ├── business/                  # User Stories, kriteria penerimaan, dan sprint
+│   │   ├── user-story.md
+│   │   ├── sprint-breakdown.md
+│   │   ├── acceptance-criteria.md
+│   │   └── acceptance-criteria-breakdown/
 │   ├── architecture/              # Arsitektur sistem, database DDL, & API
 │   │   ├── ARCHITECTURE.md
 │   │   ├── DATABASE_SCHEMA.md
 │   │   └── API_SPECIFICATION.md
-│   ├── tasks/                     # Backlog tugas & rincian per nomor AC
-│   │   ├── TASKS_BACKEND_FRONTEND.md
-│   │   └── TASKS_AC_BREAKDOWN.md
+│   ├── archive/tasks/             # Arsip pemecahan tugas BE dan FE
 │   ├── design/                    # Panduan desain & UI/UX specification
 │   │   └── UI_UX_SPECIFICATION.md
 │   ├── templates/                 # Format templat cetak & impor massal
@@ -376,10 +376,9 @@ Untuk rincian teknis, fungsional, dan arsitektural yang lebih mendalam, silakan 
 | **Arsitektur Sistem** | [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) | Arsitektur fullstack, auth flow, upload flow, state management, dan deployment |
 | **Skema Database** | [`docs/architecture/DATABASE_SCHEMA.md`](docs/architecture/DATABASE_SCHEMA.md) | DDL tables, enum, trigger rules, functions, index, dan kebijakan RLS Supabase |
 | **Spesifikasi API** | [`docs/architecture/API_SPECIFICATION.md`](docs/architecture/API_SPECIFICATION.md) | Kontrak endpoint, PostgREST SDK client, dan Next.js Server Actions |
-| **Kriteria Penerimaan** | [`docs/requirements/ACCEPTANCE_CRITERIA.md`](docs/requirements/ACCEPTANCE_CRITERIA.md) | Daftar Acceptance Criteria (AC) teruji untuk setiap user story |
-| **Daftar Tugas BE & FE** | [`docs/tasks/TASKS_BACKEND_FRONTEND.md`](docs/tasks/TASKS_BACKEND_FRONTEND.md) | Roadmap backlog tugas backend & frontend berurutan dengan relasi dependensi |
-| **Rincian Tugas AC** | [`docs/tasks/TASKS_AC_BREAKDOWN.md`](docs/tasks/TASKS_AC_BREAKDOWN.md) | Pemecahan unit tugas atomik per nomor AC untuk GitHub Issue & Projects |
-| **Cerita Pengguna** | [`docs/requirements/USER_STORIES.md`](docs/requirements/USER_STORIES.md) | Daftar User Stories lengkap dari sudut pandang Administrator Akademik |
+| **Cerita Pengguna** | [`docs/business/user-story.md`](docs/business/user-story.md) | Cerita pengguna dari sudut pandang Administrator Akademik FKG |
+| **Kriteria Penerimaan** | [`docs/business/acceptance-criteria.md`](docs/business/acceptance-criteria.md) | Indeks skenario Gherkin untuk setiap sprint |
+| **Pembagian Sprint** | [`docs/business/sprint-breakdown.md`](docs/business/sprint-breakdown.md) | Tujuan sprint dan cerita pengguna dalam cakupan |
 | **Strategi Pengujian** | [`docs/guides/TESTING_STRATEGY.md`](docs/guides/TESTING_STRATEGY.md) | Standar implementasi TDD, unit test Vitest, mocking SDK, dan E2E Playwright |
 | **Spesifikasi Dokumen Cetak** | [`docs/templates/PRINT_TEMPLATES_SPECIFICATION.md`](docs/templates/PRINT_TEMPLATES_SPECIFICATION.md) | Standar layout A4/F4 dokumen DHK (16 sesi), DHU, dan Formulir Nilai |
 | **Spesifikasi Template Impor** | [`docs/templates/IMPORT_TEMPLATES_SPECIFICATION.md`](docs/templates/IMPORT_TEMPLATES_SPECIFICATION.md) | Spesifikasi kolom dan validasi berkas impor massal mahasiswa dan dosen |

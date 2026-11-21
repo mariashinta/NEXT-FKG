@@ -74,13 +74,12 @@ Seluruh implementasi fitur **WAJIB** merujuk pada spesifikasi dokumen di direkto
 |---------|--------|----------------|
 | **Indeks Dokumentasi** | [docs/README.md](file:///Users/gaudentiusgiden/dev/explore-dev/NEXT-FKG/docs/README.md) | Indeks utama navigasi seluruh berkas dokumentasi |
 | **PRD** | [docs/requirements/PRD.md](file:///Users/gaudentiusgiden/dev/explore-dev/NEXT-FKG/docs/requirements/PRD.md) | Visi produk, persona, batasan modul, dan non-functional requirements |
-| **Cerita Pengguna** | [docs/requirements/USER_STORIES.md](file:///Users/gaudentiusgiden/dev/explore-dev/NEXT-FKG/docs/requirements/USER_STORIES.md) | Daftar User Stories lengkap dari sudut pandang Administrator Akademik |
-| **Kriteria Penerimaan** | [docs/requirements/ACCEPTANCE_CRITERIA.md](file:///Users/gaudentiusgiden/dev/explore-dev/NEXT-FKG/docs/requirements/ACCEPTANCE_CRITERIA.md) | Kriteria pengujian (AC) detail tiap user story |
+| **Cerita Pengguna** | [docs/business/user-story.md](docs/business/user-story.md) | Cerita pengguna dari sudut pandang Administrator Akademik FKG |
+| **Kriteria Penerimaan** | [docs/business/acceptance-criteria.md](docs/business/acceptance-criteria.md) | Indeks skenario Gherkin per sprint |
+| **Pembagian Sprint** | [docs/business/sprint-breakdown.md](docs/business/sprint-breakdown.md) | Tujuan sprint dan cerita pengguna dalam cakupan |
 | **Arsitektur Sistem** | [docs/architecture/ARCHITECTURE.md](file:///Users/gaudentiusgiden/dev/explore-dev/NEXT-FKG/docs/architecture/ARCHITECTURE.md) | Diagram arsitektur, auth flow, upload flow, state management, direktori Next.js |
 | **Skema Database** | [docs/architecture/DATABASE_SCHEMA.md](file:///Users/gaudentiusgiden/dev/explore-dev/NEXT-FKG/docs/architecture/DATABASE_SCHEMA.md) | Skema relasi PostgreSQL, RLS policies, trigger rules, dan function database |
 | **Spesifikasi API** | [docs/architecture/API_SPECIFICATION.md](file:///Users/gaudentiusgiden/dev/explore-dev/NEXT-FKG/docs/architecture/API_SPECIFICATION.md) | Kontrak fungsi data layer Supabase PostgREST & Next.js Server Actions |
-| **Daftar Tugas BE & FE** | [docs/tasks/TASKS_BACKEND_FRONTEND.md](file:///Users/gaudentiusgiden/dev/explore-dev/NEXT-FKG/docs/tasks/TASKS_BACKEND_FRONTEND.md) | Roadmap daftar tugas berurutan dengan relasi dependensi |
-| **Rincian Tugas AC** | [docs/tasks/TASKS_AC_BREAKDOWN.md](file:///Users/gaudentiusgiden/dev/explore-dev/NEXT-FKG/docs/tasks/TASKS_AC_BREAKDOWN.md) | Rincian unit tugas per nomor AC untuk GitHub Issue & Project |
 | **UI/UX Spesifikasi** | [docs/design/UI_UX_SPECIFICATION.md](file:///Users/gaudentiusgiden/dev/explore-dev/NEXT-FKG/docs/design/UI_UX_SPECIFICATION.md) | Palet warna, tipografi, desain halaman, dan layout responsif |
 | **Spesifikasi Dokumen Cetak** | [docs/templates/PRINT_TEMPLATES_SPECIFICATION.md](file:///Users/gaudentiusgiden/dev/explore-dev/NEXT-FKG/docs/templates/PRINT_TEMPLATES_SPECIFICATION.md) | Layout cetak A4/F4 untuk DHK (16 sesi), DHU, dan Form Nilai |
 | **Spesifikasi Template Impor** | [docs/templates/IMPORT_TEMPLATES_SPECIFICATION.md](file:///Users/gaudentiusgiden/dev/explore-dev/NEXT-FKG/docs/templates/IMPORT_TEMPLATES_SPECIFICATION.md) | Kolom wajib, validasi baris, dan penanganan bulk error XLSX/CSV |
@@ -717,7 +716,7 @@ Dilarang keras menggunakan `--no-verify` untuk melewati pre-commit hook!
 
 Sebelum menulis baris kode apa pun, agen **WAJIB** membaca dan memahami konteks proyek dari:
 1. `docs/requirements/PRD.md` — Pahami ruang lingkup dan batasan modul.
-2. `docs/requirements/ACCEPTANCE_CRITERIA.md` & `docs/tasks/TASKS_BACKEND_FRONTEND.md` — Pahami kriteria penerimaan spesifik tugas yang dikerjakan.
+2. Gunakan `docs/business/sprint-breakdown.md` untuk mencari cerita terkait dan `docs/business/acceptance-criteria.md` untuk membuka skenario Gherkin tugas yang dikerjakan.
 3. `docs/architecture/DATABASE_SCHEMA.md` & `scripts/schema.sql` — Pahami struktur tabel dan kolom.
 4. `dist/screens/*.html` — Periksa referensi UI visual yang sudah disiapkan di prototipe.
 

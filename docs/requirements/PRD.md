@@ -135,7 +135,7 @@ Sistem ini didesain dengan arsitektur **Single Primary Role / Admin-Centric**, d
 
 ## 7. User Stories
 
-Daftar cerita pengguna ada di [USER_STORIES.md](USER_STORIES.md). Kriteria penerimaan dipisahkan ke [ACCEPTANCE_CRITERIA.md](ACCEPTANCE_CRITERIA.md).
+Lihat [cerita pengguna](../business/user-story.md), [kriteria penerimaan](../business/acceptance-criteria.md), dan [pembagian sprint](../business/sprint-breakdown.md).
 
 ---
 ## 8. Wireframe Description / UI Flow

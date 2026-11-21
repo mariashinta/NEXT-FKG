@@ -1,7 +1,9 @@
 # Daftar Tugas Backend dan Frontend
 **Sistem NEXT — Operasional Akademik Pascasarjana dan Spesialis FKG**
 
-Sumber kebutuhan: [Kriteria Penerimaan](../requirements/ACCEPTANCE_CRITERIA.md). Cerita pengguna: [USER_STORIES.md](../requirements/USER_STORIES.md). Rincian per nomor AC untuk GitHub Project: [Rincian Tugas AC](TASKS_AC_BREAKDOWN.md). Setiap tugas mencantumkan ID kriteria yang menjadi acuan penyelesaian.
+> Arsip rencana tugas. Lihat [pembagian sprint aktif](../../business/sprint-breakdown.md).
+
+Sumber kebutuhan: [Kriteria Penerimaan](../../requirements/ACCEPTANCE_CRITERIA.md). Cerita pengguna: [USER_STORIES.md](../../requirements/USER_STORIES.md). Rincian per nomor AC untuk GitHub Project: [Rincian Tugas AC](TASKS_AC_BREAKDOWN.md). Setiap tugas mencantumkan ID kriteria yang menjadi acuan penyelesaian.
 
 ## Cara Membaca Daftar
 
@@ -31,9 +33,9 @@ Sumber kebutuhan: [Kriteria Penerimaan](../requirements/ACCEPTANCE_CRITERIA.md).
 | [ ] **BE-14** | Pembuat Daftar Hadir Ujian dan Nilai (DHUN) | Hasilkan dokumen PDF dan XLSX (tanpa pilihan ukuran kertas) yang memuat presensi ujian dan nilai mahasiswa; gunakan daftar peserta terbaru. | AC-OP-002.01–AC-OP-002.04 | BE-09, BE-10 |
 | [ ] **BE-15** | Penyimpanan dan konversi nilai per kelas | Sediakan kueri nilai berdasarkan kelas; simpan `metode_input` (angka/huruf) per mahasiswa; konversi angka sesuai BR-005 atau simpan huruf langsung tanpa nilai angka; validasi metode dan nilai; pertahankan baris yang tidak diubah. | AC-OP-003.01–AC-OP-003.07 | BE-09, BE-10 |
 | [ ] **BE-16** | Pembuat Formulir Nilai Terisi | Hasilkan formulir rekap nilai terisi dalam format PDF dan XLSX (tanpa opsi kertas/kosong/gabungan); tampilkan nilai dan data kelas terbaru. | AC-OP-004.01–AC-OP-004.02 | BE-10, BE-15 |
-| [ ] **BE-17** | Penyimpanan arsip digital (DHK & DHUN) | Siapkan penyimpanan berkas 2 jenis arsip: DHK dan DHUN; validasi jenis PDF/JPG/PNG dan batas 5 MB di server; kaitkan berkas ke kelas; kelola 2 status (Menunggu dan Sudah Unggah). | AC-AR-001.01–AC-AR-001.04, AC-AR-002.01–AC-AR-002.03 | BE-01, BE-09, BE-10 |
-| [ ] **BE-18** | Status arsip per jenis dokumen | Simpan status 2 keadaan (Menunggu atau Sudah Unggah) secara terpisah untuk DHK dan DHUN pada tiap kelas. | AC-AR-003.01–AC-AR-003.02 | BE-17 |
-| [ ] **BE-19** | Layanan Edit arsip digital | Sediakan akses aman ke berkas untuk pratinjau, fungsi unggah ulang berkas baru, dan fungsi hapus berkas (mengembalikan status ke Menunggu). | AC-AR-004.01–AC-AR-004.04 | BE-17, BE-18 |
+| [ ] **BE-17** | Penyimpanan riwayat arsip digital (DHK & DHUN) | Simpan setiap unggahan sebagai record terpisah per kelas dan jenis dokumen; validasi PDF/JPG/JPEG/PNG dan batas 5 MB di server. | AC-AR-001.01–AC-AR-001.04, AC-AR-002.01–AC-AR-002.03 | BE-01, BE-09, BE-10 |
+| [ ] **BE-18** | Status ringkasan per jenis dokumen | Hitung status Menunggu/Sudah Unggah dari record DHK dan DHUN yang masih tersimpan; sediakan riwayat per kelas terbaru lebih dulu. | AC-AR-003.01–AC-AR-003.05 | BE-17 |
+| [ ] **BE-19** | Aksi arsip per record | Sediakan akses aman untuk pratinjau dan hapus satu record; unggah versi baru menambahkan record tanpa menimpa berkas terdahulu. | AC-AR-004.01–AC-AR-004.04 | BE-17, BE-18 |
 | [ ] **BE-20** | Kueri dan ekspor rekap arsip | Sediakan kueri ringkasan dasbor; penyaringan semester/prodi untuk 2 jenis arsip (DHK & DHUN), statistik kelengkapan per kelas (skala 2), serta ekspor laporan. | AC-DASH-001.01–AC-DASH-001.02, AC-AR-005.01–AC-AR-005.05 | BE-12, BE-18, BE-19 |
 | [ ] **BE-21** | Konsistensi data, kegagalan, dan waktu tanggap | Pastikan operasi gagal tidak mengubah data lama atau memberi hasil sukses palsu; dukung pembacaan data tersimpan terbaru; penuhi batas waktu CRUD dan ekspor pada PRD. | AC-DASH-001.03, AC-UMUM.02–AC-UMUM.04 | Seluruh layanan BE |
 
@@ -56,12 +58,12 @@ Sumber kebutuhan: [Kriteria Penerimaan](../requirements/ACCEPTANCE_CRITERIA.md).
 | [ ] **FE-13** | Daftar dan penyaring kelas | Tampilkan kode kelas, mata kuliah, prodi, PJMK, jumlah peserta; sediakan penyaring semester/prodi dan keadaan kosong. | AC-KL-004.01–AC-KL-004.04 | BE-12, FE-10 |
 | [ ] **FE-14** | Aksi ekspor Daftar Hadir Kuliah | Gunakan konteks kelas dari detail kelas tanpa filter; tampilkan pratinjau 16 pertemuan, lalu sejajarkan pilihan format PDF/Excel dengan tombol Print dan Unduh Dokumen pada header pratinjau. | AC-OP-001.01–AC-OP-001.04 | BE-13, FE-11, FE-12 |
 | [ ] **FE-15** | Aksi ekspor Daftar Hadir Ujian dan Nilai (DHUN) | Gunakan kelas, mata kuliah, dan semester dari detail kelas tanpa filter; tampilkan pratinjau serta sejajarkan pilihan jenis ujian, format PDF/Excel, tombol Print, dan Unduh Dokumen pada header pratinjau. | AC-OP-002.01–AC-OP-002.04 | BE-14, FE-11 |
-| [ ] **FE-16** | Tabel pencatatan nilai per kelas | Tampilkan pemilih metode angka/huruf dan input yang sesuai; konversi otomatis hanya untuk angka, validasi nilai huruf, pertahankan baris yang tidak diubah, tampilkan keadaan kosong dan status simpan, serta sediakan satu tombol Simpan nilai di bagian atas tabel. | AC-OP-003.01–AC-OP-003.07 | BE-15, FE-11 |
+| [ ] **FE-16** | Tabel pencatatan nilai per kelas | Tampilkan pemilih metode angka/huruf dan input yang sesuai; konversi otomatis hanya untuk angka, validasi nilai huruf, pertahankan baris yang tidak diubah, tampilkan keadaan kosong dan status simpan, serta sediakan satu tombol Simpan nilai di kanan ringkasan di bawah tabel input. | AC-OP-003.01–AC-OP-003.07 | BE-15, FE-11 |
 | [ ] **FE-17** | Ekspor Formulir Nilai dari Input Nilai | Tampilkan pratinjau langsung berdasarkan kelas yang sedang dibuka tanpa filter tambahan; sejajarkan pilihan format, tombol Print, dan Unduh Dokumen di atas pratinjau. | AC-OP-004.01–AC-OP-004.02 | BE-16, FE-16 |
-| [ ] **FE-18** | Pengarsipan DHK | Sediakan area unggah berkas DHK bertanda tangan basah; tampilkan batas jenis berkas dan ukuran 5 MB; perbarui status menjadi Sudah Unggah. | AC-AR-001.01–AC-AR-001.04 | BE-17, FE-10 |
-| [ ] **FE-19** | Pengarsipan DHUN | Sediakan area unggah berkas DHUN; tampilkan batas berkas dan hasil unggahan; kelola status secara mandiri. | AC-AR-002.01–AC-AR-002.03 | BE-17, FE-10 |
-| [ ] **FE-20** | Tampilan pelacakan status arsip | Tampilkan status arsip 2 jenis dokumen (DHK & DHUN) dengan 2 status utama (Sudah Unggah dan Menunggu) pada rincian kelas dan menu arsip digital. | AC-AR-003.01–AC-AR-003.02 | BE-18, FE-18, FE-19 |
-| [ ] **FE-21** | Modal Edit arsip digital | Buat tombol aksi Edit pada tabel arsip dengan modal pop-up yang memuat: Preview Dokumen, Upload Ulang Dokumen, dan Delete Dokumen. | AC-AR-004.01–AC-AR-004.04 | BE-19, FE-20 |
+| [ ] **FE-18** | Pengarsipan DHK | Sediakan unggah DHK pada tab Arsip detail kelas; tampilkan batas format/ukuran 5 MB dan tambahkan setiap unggahan ke riwayat. Menu Arsip global hanya menampilkan data. | AC-AR-001.01–AC-AR-001.04 | BE-17, FE-10 |
+| [ ] **FE-19** | Pengarsipan DHUN | Sediakan unggah DHUN pada tab Arsip detail kelas; tampilkan batas format/ukuran 5 MB dan simpan tiap unggahan sebagai riwayat baru. Menu Arsip global hanya menampilkan data. | AC-AR-002.01–AC-AR-002.04 | BE-17, FE-10 |
+| [ ] **FE-20** | Riwayat dan status arsip | Tampilkan status DHK/DHUN lintas kelas di menu Arsip hanya-lihat; tautan Lihat riwayat membuka arsip detail kelas yang diurutkan terbaru lebih dulu. | AC-AR-003.01–AC-AR-003.05 | BE-18, FE-18, FE-19 |
+| [ ] **FE-21** | Aksi per record arsip | Sediakan pratinjau dan penghapusan satu record; unggah baru menambah baris riwayat tanpa menghapus versi lama. | AC-AR-004.01–AC-AR-004.04 | BE-19, FE-20 |
 | [ ] **FE-22** | Dasbor dan ekspor rekap arsip | Sediakan penyaring semester/prodi, kelengkapan skala 2 dokumen (DHK & DHUN), serta ekspor laporan rekapitulasi. | AC-AR-005.01–AC-AR-005.05 | BE-20, FE-02, FE-20 |
 | [ ] **FE-23** | Komponen keadaan dan umpan balik bersama | Terapkan tampilan keadaan memuat/kosong/gagal, pesan tindakan perbaikan, pemuatan ulang data terbaru, dan pesan keberhasilan hanya setelah penyimpanan berhasil. | AC-DASH-001.02–AC-DASH-001.03, AC-UMUM.02–AC-UMUM.03 | BE-21 |
 

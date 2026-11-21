@@ -11,17 +11,17 @@ Seluruh spesifikasi teknis, rancangan arsitektur, kebutuhan produk, panduan anta
 ```text
 docs/
 ├── README.md                              # Indeks utama dokumentasi (dokumen ini)
-├── requirements/                          # Spesifikasi Kebutuhan & Cerita Pengguna
-│   ├── PRD.md                             # Product Requirements Document
-│   ├── USER_STORIES.md                    # Daftar User Stories lengkap
-│   └── ACCEPTANCE_CRITERIA.md             # Kriteria Penerimaan (AC) per User Story
+├── requirements/                          # PRD dan dokumen kebutuhan sebelumnya
+├── business/                              # Cerita pengguna dan kriteria penerimaan
+│   ├── user-story.md                      # Daftar cerita pengguna
+│   ├── sprint-breakdown.md                # Tujuan dan cakupan tiap sprint
+│   ├── acceptance-criteria.md             # Indeks skenario
+│   └── acceptance-criteria-breakdown/    # Skenario Gherkin per sprint
 ├── architecture/                          # Arsitektur Sistem, Database, & API
 │   ├── ARCHITECTURE.md                    # Arsitektur sistem, auth & data flow
 │   ├── DATABASE_SCHEMA.md                 # Skema DDL PostgreSQL, RLS, & Trigger
 │   └── API_SPECIFICATION.md               # Kontrak Data Access Layer & Server Actions
-├── tasks/                                 # Perencanaan & Pemecahan Tugas Pengembang
-│   ├── TASKS_BACKEND_FRONTEND.md          # Roadmap backlog tugas BE & FE
-│   └── TASKS_AC_BREAKDOWN.md              # Rincian atomik per nomor AC untuk GitHub Issue
+├── archive/tasks/                         # Arsip pemecahan tugas BE dan FE
 ├── design/                                # Panduan Desain Sistem & UI/UX
 │   └── UI_UX_SPECIFICATION.md             # Design token, warna, tipografi, & komponen
 ├── templates/                             # Spesifikasi Templat Dokumen & Data Impor
@@ -37,10 +37,7 @@ docs/
 ## 📑 Rincian Berkas per Folder
 
 ### 1. [Kebutuhan Produk (`requirements/`)](requirements/)
-Modul ini mendefinisikan latar belakang masalah, sasaran produk, batasan cakupan, dan cerita pengguna yang menjadi acuan seluruh pengembangan:
-- [**PRD.md**](requirements/PRD.md) — *Product Requirements Document*: visi produk, profil pengguna, modul fungsional, dan *Non-Functional Requirements* (NFR).
-- [**USER_STORIES.md**](requirements/USER_STORIES.md) — Daftar skenario pengguna dari perspektif Administrator Akademik FKG.
-- [**ACCEPTANCE_CRITERIA.md**](requirements/ACCEPTANCE_CRITERIA.md) — Kriteria pengujian dan penerimaan detail (AC) untuk setiap skenario kebutuhan.
+[PRD](requirements/PRD.md) menjelaskan visi produk, profil pengguna, modul fungsional, dan persyaratan nonfungsional.
 
 ### 2. [Arsitektur & Teknis (`architecture/`)](architecture/)
 Dokumen fondasi teknis, model relasional basis data, dan antarmuka integrasi:
@@ -48,10 +45,15 @@ Dokumen fondasi teknis, model relasional basis data, dan antarmuka integrasi:
 - [**DATABASE_SCHEMA.md**](architecture/DATABASE_SCHEMA.md) — Desain skema basis data PostgreSQL, relasi ERD, aturan RLS, fungsi SQL, dan pemicu (*triggers*).
 - [**API_SPECIFICATION.md**](architecture/API_SPECIFICATION.md) — Spesifikasi antarmuka fungsi data layer, mutasi Server Actions, dan tipe kembalian.
 
-### 3. [Tugas & Backlog (`tasks/`)](tasks/)
-Daftar rincian kerja untuk pengembang Backend dan Frontend:
-- [**TASKS_BACKEND_FRONTEND.md**](tasks/TASKS_BACKEND_FRONTEND.md) — Daftar urutan tugas bertahap (BE-01 s/d BE-25 dan FE-01 s/d FE-25) berserta relasi dependensi.
-- [**TASKS_AC_BREAKDOWN.md**](tasks/TASKS_AC_BREAKDOWN.md) — Pemecahan tugas atomik per nomor AC untuk kebutuhan impor issues ke GitHub Project / Kanban.
+### 3. [Cerita Pengguna dan Kriteria Penerimaan](business/)
+
+- [Cerita pengguna](business/user-story.md) memuat kebutuhan Administrator Akademik FKG.
+- [Pembagian sprint](business/sprint-breakdown.md) memuat tujuan dan cakupan masing-masing sprint.
+- [Indeks kriteria penerimaan](business/acceptance-criteria.md) menghubungkan setiap sprint dengan skenario Given/When/Then.
+
+Setelah skenario diubah, jalankan `python3 scripts/build_ac_index.py --write` dari root repositori untuk memperbarui indeks.
+
+Rincian teknis dan dependensi dari rencana sebelumnya tersedia di [arsip tugas](archive/tasks/).
 
 ### 4. [Desain Antarmuka (`design/`)](design/)
 Pedoman perancangan antarmuka pengguna:

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # ==============================================================================
-# Script Otomatis Pembuat GitHub Milestones, Labels, dan Issues per Nomor AC
+# Script Pembuat GitHub Milestones, Labels, dan Issues dari Arsip Tugas
 # Repository: mariashinta/NEXT-FKG
 # ==============================================================================
 
@@ -70,7 +70,7 @@ bun -e '
 const fs = require("fs");
 const { execSync } = require("child_process");
 
-const content = fs.readFileSync("docs/tasks/TASKS_AC_BREAKDOWN.md", "utf-8");
+const content = fs.readFileSync("docs/archive/tasks/TASKS_AC_BREAKDOWN.md", "utf-8");
 const lines = content.split("\n");
 
 let currentMilestone = "";

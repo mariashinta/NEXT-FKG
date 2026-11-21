@@ -1,7 +1,9 @@
 # Rincian Tugas Berdasarkan Acceptance Criteria (AC)
 **Sistem NEXT — Operasional Akademik Pascasarjana dan Spesialis FKG**
 
-Dokumen ini memecah tugas makro di [`TASKS_BACKEND_FRONTEND.md`](TASKS_BACKEND_FRONTEND.md) dan [`ACCEPTANCE_CRITERIA.md`](../requirements/ACCEPTANCE_CRITERIA.md) menjadi unit tugas atomik per nomor **Acceptance Criteria (AC)**. Format ini dirancang khusus untuk mempermudah pembuatan **GitHub Issues & GitHub Projects (Kanban/Roadmap)**.
+> Arsip pemecahan tugas. Lihat [indeks kriteria penerimaan aktif](../../business/acceptance-criteria.md).
+
+Dokumen ini memecah tugas makro di [`TASKS_BACKEND_FRONTEND.md`](TASKS_BACKEND_FRONTEND.md) dan [`ACCEPTANCE_CRITERIA.md`](../../requirements/ACCEPTANCE_CRITERIA.md) menjadi unit tugas atomik per nomor **Acceptance Criteria (AC)**. Format ini dirancang khusus untuk mempermudah pembuatan **GitHub Issues & GitHub Projects (Kanban/Roadmap)**.
 
 ---
 
@@ -205,7 +207,7 @@ Dokumen ini memecah tugas makro di [`TASKS_BACKEND_FRONTEND.md`](TASKS_BACKEND_F
 | 60 | `AC-OP-003.03` | Mengonversi nilai ekstrem (100 dan 0) | Operasional | BE-15, FE-16 | Validasi batas batas atas 100=A dan batas batas bawah 0=E. | Indikator visual akurat untuk nilai ekstrem tanpa crash perhitungan. | AC-OP-003.01 |
 | 61 | `AC-OP-003.04` | Menolak nilai tidak valid | Operasional | BE-15, FE-16 | CHECK constraint rentang angka dan enum nilai huruf yang diizinkan. | Tandai baris dan tampilkan pesan validasi sesuai metode input. | AC-OP-003.01 |
 | 62 | `AC-OP-003.05` | Mempertahankan nilai tersimpan | Operasional | BE-15, FE-16 | Query select data nilai join mahasiswa, konsistensi data terurut. | Nilai tersimpan tetap muncul konsisten saat halaman kelas dibuka kembali. | AC-OP-003.01 |
-| 63 | `AC-OP-003.06` | Menampilkan nilai untuk kelas yang sedang dibuka | Operasional | BE-15, FE-16 | Kueri nilai mengikuti kelas, semester, dan mata kuliah pada detail kelas. | Tidak ada filter kelas/semester/mata kuliah; daftar nilai dan keadaan kosong mengikuti kelas yang sedang dibuka. Satu tombol Simpan nilai berada di bagian atas tabel. | AC-OP-003.01 |
+| 63 | `AC-OP-003.06` | Menampilkan nilai untuk kelas yang sedang dibuka | Operasional | BE-15, FE-16 | Kueri nilai mengikuti kelas, semester, dan mata kuliah pada detail kelas. | Tidak ada filter kelas/semester/mata kuliah; daftar nilai dan keadaan kosong mengikuti kelas yang sedang dibuka. Satu tombol Simpan nilai berada di bawah tabel input, di kanan ringkasan jumlah mahasiswa. | AC-OP-003.01 |
 
 ---
 
@@ -217,25 +219,25 @@ Dokumen ini memecah tugas makro di [`TASKS_BACKEND_FRONTEND.md`](TASKS_BACKEND_F
 
 ---
 
-## 📌 Milestone 4: Pengarsipan & Pelacakan Berkas (23 AC)
-*Target: Pengunggahan 2 dokumen arsip (DHK dan DHUN), sistem 2 status (Menunggu dan Sudah Unggah), aksi tombol Edit dengan pop-up (Preview, Upload Ulang, Delete), dan rekapitulasi kelengkapan berkas.*
+## 📌 Milestone 4: Pengarsipan & Pelacakan Berkas (24 AC)
+*Target: Pengelolaan riwayat unggahan DHK dan DHUN per kelas, status ringkasan (Menunggu dan Sudah Unggah), pratinjau/hapus per record, serta satu menu Arsip hanya-lihat di grup Workspace.*
 
 ### 17. US-AR-001: Pengarsipan Daftar Hadir Kuliah (DHK)
 | No | AC ID | Judul Kriteria | Modul | Ref BE/FE | Rincian Backend (BE) | Rincian Frontend (FE) | Ketergantungan |
 |---|---|---|---|---|---|---|---|
-| 67 | `AC-AR-001.01` | Menyimpan pindai DHK (max 5MB) | Arsip | BE-17, FE-18 | Supabase Storage bucket `arsip`, insert/upsert tabel `arsip_dokumen` jenis 'dhk', status 'sudah_unggah'. | Dropzone unggah berkas DHK, penunjuk status file, feedback proses upload. | AC-KL-001.01 |
+| 67 | `AC-AR-001.01` | Menyimpan pindai DHK (max 5MB) | Arsip | BE-17, FE-18 | Supabase Storage bucket `arsip`, insert record baru ke tabel `arsip_dokumen` jenis 'dhk', status 'sudah_unggah'; tidak mengubah record sebelumnya. | Dropzone unggah DHK pada tab Arsip detail kelas, feedback proses unggah, serta riwayat per kelas. Menu global hanya lihat. | AC-KL-001.01 |
 | 68 | `AC-AR-001.02` | Menolak berkas DHK melebihi 5MB/tipe salah | Arsip | BE-17, FE-18 | Validasi MIME-type (PDF, JPG, PNG) dan ukuran `<= 5242880 bytes` di server & storage rule. | Validasi client-side instan dengan pesan error ukuran atau format berkas tidak didukung. | AC-AR-001.01 |
 | 69 | `AC-AR-001.03` | Menangani kegagalan unggah DHK | Arsip | BE-17, FE-18 | Rollback transaksi database jika penyimpanan file ke storage gagal. | Toast notifikasi error kegagalan unggah, status arsip tetap Menunggu. | AC-AR-001.01 |
-| 70 | `AC-AR-001.04` | Memperbarui berkas DHK via modal Edit | Arsip | BE-17, FE-18 | Upload file pengganti via modal edit, timpa file lama di storage, pertahankan status 'sudah_unggah'. | Feedback upload ulang berhasil dan tautan preview terbarukan. | AC-AR-001.01 |
+| 70 | `AC-AR-001.04` | Menambah versi DHK ke riwayat | Arsip | BE-17, FE-18 | Upload versi baru menyimpan metadata dan file sebagai record historis terpisah. | Versi baru muncul di atas riwayat DHK kelas; unggahan terdahulu tetap tersedia. | AC-AR-001.01 |
 
 ---
 
 ### 18. US-AR-002: Pengarsipan Daftar Hadir Ujian dan Nilai (DHUN)
 | No | AC ID | Judul Kriteria | Modul | Ref BE/FE | Rincian Backend (BE) | Rincian Frontend (FE) | Ketergantungan |
 |---|---|---|---|---|---|---|---|
-| 71 | `AC-AR-002.01` | Menyimpan pindai DHUN (max 5MB) | Arsip | BE-17, FE-19 | Penyimpanan berkas arsip untuk jenis 'dhun' di tabel `arsip_dokumen`, status 'sudah_unggah'. | Area unggah dokumen DHUN pada detail kelas dan menu arsip digital. | AC-KL-001.01 |
+| 71 | `AC-AR-002.01` | Menyimpan pindai DHUN (max 5MB) | Arsip | BE-17, FE-19 | Insert setiap unggahan DHUN sebagai record terpisah di tabel `arsip_dokumen`, status 'sudah_unggah'. | Area unggah DHUN tersedia pada tab Arsip detail kelas; setiap unggahan masuk riwayat kelas. Menu global hanya lihat. | AC-KL-001.01 |
 | 72 | `AC-AR-002.02` | Menolak berkas tidak sesuai | Arsip | BE-17, FE-19 | Filter ketat MIME-type dan batas ukuran 5 MB untuk DHUN. | Peringatan batasan berkas yang jelas sebelum proses unggah dikirim. | AC-AR-002.01 |
-| 73 | `AC-AR-002.03` | Memisahkan status 2 jenis dokumen arsip | Arsip | BE-18, FE-19 | Independensi record status per jenis dokumen (DHK dan DHUN) pada kelas yang sama. | Kartu status terpisah: status DHK tidak mempengaruhi status DHUN. | AC-AR-002.01 |
+| 73 | `AC-AR-002.03` | Memisahkan status 2 jenis dokumen arsip | Arsip | BE-18, FE-19 | Hitung status terkini per jenis dokumen dari record yang masih tersimpan; DHK dan DHUN tetap independen. | Status ringkasan DHK tidak mempengaruhi DHUN; halaman kelas menampilkan semua record unggahan. | AC-AR-002.01 |
 
 ---
 
@@ -244,17 +246,17 @@ Dokumen ini memecah tugas makro di [`TASKS_BACKEND_FRONTEND.md`](TASKS_BACKEND_F
 |---|---|---|---|---|---|---|---|
 | 75 | `AC-AR-003.01` | Menampilkan status sebelum unggah (Menunggu) | Arsip | BE-18, FE-20 | Query status default 'menunggu' jika belum ada berkas diunggah untuk kelas tsb. | Badge abu-abu/kuning bertuliskan "Menunggu" pada baris dokumen yang belum diunggah. | AC-KL-001.01 |
 | 76 | `AC-AR-003.02` | Menampilkan status setelah unggah (Sudah Unggah) | Arsip | BE-18, FE-20 | Update status menjadi 'sudah_unggah' setelah berkas tersimpan di storage (hanya ada 2 status). | Badge hijau bertuliskan "Sudah unggah" menandakan dokumen telah diarsipkan. | AC-AR-001.01 |
-| 78 | `AC-AR-003.04` | Memisahkan status kedua jenis dokumen di UI | Arsip | BE-18, FE-20 | View agregasi status kelas: DHK status dan DHUN status (dokumen nilai dihapus/digabung ke DHUN). | Tampilan matriks/tabel 2 kolom status arsip pada rincian kelas. | AC-AR-003.01 |
+| 78 | `AC-AR-003.04` | Menampilkan riwayat arsip kelas | Arsip | BE-18, FE-20 | Query seluruh record DHK/DHUN memakai `kelas_id`, urut terbaru lebih dulu; status ringkasan tetap dihitung terpisah per tipe. | Tab Arsip Digital hanya menampilkan berkas yang diunggah untuk kelas aktif, termasuk beberapa record per tipe. | AC-AR-003.01 |
 
 ---
 
 ### 20. US-AR-004: Pengelolaan dan Edit Arsip Digital
 | No | AC ID | Judul Kriteria | Modul | Ref BE/FE | Rincian Backend (BE) | Rincian Frontend (FE) | Ketergantungan |
 |---|---|---|---|---|---|---|---|
-| 79 | `AC-AR-004.01` | Tombol aksi Edit dan pembukaan modal Edit | Arsip | BE-19, FE-21 | Handler aksi arsip untuk mengembalikan data berkas saat ini untuk modal pop-up Edit. | Kolom aksi pada tabel arsip berupa tombol "Edit" yang membuka modal 3 fitur. | AC-AR-001.01 |
+| 79 | `AC-AR-004.01` | Aksi pada setiap record riwayat | Arsip | BE-19, FE-21 | Handler menerima ID record arsip yang dipilih. | Aksi Pratinjau dan Hapus tersedia pada baris riwayat dokumen. | AC-AR-001.01 |
 | 80 | `AC-AR-004.02` | Pratinjau dokumen arsip (Preview) | Arsip | BE-19, FE-21 | Signed URL generator Supabase Storage berdurasi terbatas untuk preview berkas. | Modal preview dokumen (PDF viewer / Image viewer) saat tombol "Preview Dokumen" ditekan. | AC-AR-004.01 |
-| 81 | `AC-AR-004.03` | Unggah ulang dokumen arsip (Re-upload) | Arsip | BE-19, FE-21 | Handler mutasi upload ulang: timpa file lama di storage dan update metadata berkas. | Komponen dropzone upload ulang dalam modal Edit; konfirmasi penggantian berkas. | AC-AR-004.01 |
-| 82 | `AC-AR-004.04` | Menghapus dokumen arsip (Delete) | Arsip | BE-19, FE-21 | Handler mutasi hapus berkas dari storage bucket dan ubah status record kembali ke 'menunggu'. | Tombol Hapus Dokumen di dalam modal Edit; konfirmasi penghapusan dan reset status. | AC-AR-004.01 |
+| 81 | `AC-AR-004.03` | Menambah unggahan versi baru | Arsip | BE-19, FE-21 | Handler menyimpan file dan metadata sebagai record baru, bukan menimpa file sebelumnya. | Dialog unggah menambahkan berkas baru ke bagian teratas riwayat. | AC-AR-004.01 |
+| 82 | `AC-AR-004.04` | Menghapus satu record arsip | Arsip | BE-19, FE-21 | Hapus file dan metadata berdasarkan ID record terpilih; status jenis kembali `menunggu` hanya jika tidak ada record lain. | Konfirmasi hapus berlaku untuk satu baris dan riwayat lainnya tetap tampil. | AC-AR-004.01 |
 
 ---
 
