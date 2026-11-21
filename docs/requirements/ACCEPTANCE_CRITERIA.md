@@ -352,7 +352,7 @@ Setiap kriteria menyatakan kondisi, tindakan, dan hasil yang diharapkan. Pengece
 #### AC-OP-003.01: Memilih metode input nilai
 - **DIBERIKAN** Administrator membuka tab Input Nilai pada kelas
 - **KETIKA** Administrator memilih metode Nilai angka atau Nilai huruf
-- **MAKA** tabel menampilkan input yang sesuai untuk metode terpilih<br>**DAN** input angka menampilkan konversi huruf otomatis sesuai BR-005<br>**DAN** input huruf menyediakan pilihan A, B+, B, C+, C, D, dan E<br>**DAN** perubahan disimpan melalui satu tombol **Simpan nilai** di bagian atas tabel
+- **MAKA** tabel menampilkan input yang sesuai untuk metode terpilih<br>**DAN** input angka menampilkan konversi huruf otomatis sesuai BR-005<br>**DAN** input huruf menyediakan pilihan A, B+, B, C+, C, D, dan E<br>**DAN** perubahan disimpan melalui satu tombol **Simpan nilai** di bawah tabel, sejajar di kanan dengan ringkasan jumlah mahasiswa dan validasi nilai
 
 #### AC-OP-003.02: Mengonversi nilai angka pada ambang batas
 - **DIBERIKAN** metode input Nilai angka dan nilai tepat 85, 75, 65, 55, 45, atau 35

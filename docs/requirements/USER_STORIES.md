@@ -130,7 +130,7 @@ Nama kelas dan angkatan ditampilkan dengan format **jenjang - kode program studi
 ## US-OP-003: Pencatatan dan Konversi Nilai
 
 **Sebagai** Administrator Akademik FKG,
-**Saya ingin** memilih apakah akan memasukkan nilai angka atau nilai huruf untuk mahasiswa di kelas yang sedang dibuka, lalu menyimpan perubahan dengan satu tombol Simpan nilai di bagian atas,<br>
+**Saya ingin** memilih apakah akan memasukkan nilai angka atau nilai huruf untuk mahasiswa di kelas yang sedang dibuka, lalu menyimpan perubahan dengan satu tombol Simpan nilai di bawah tabel input,<br>
 **Agar** penilaian dapat dicatat sesuai format yang tersedia tanpa mengubah nilai lain yang sudah tersimpan.
 
 > Rujukan: FR-OP-003, BR-005. Metode input dapat dipilih antara angka 0–100 (huruf dihitung otomatis) dan huruf A/B+/B/C+/C/D/E (tanpa konversi balik ke angka). Pilihan berlaku pada baris yang diubah; baris lain tetap seperti tersimpan. Nilai mengikuti konteks kelas tanpa kontrol filter. Prasyarat: US-KL-001 dan US-KL-002.
