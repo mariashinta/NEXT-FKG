@@ -81,10 +81,10 @@ Aplikasi **NEXT** bertujuan untuk mendigitalisasi dan mengotomatisasi proses ope
 ### Modul 4: Pelaporan & Digitalisasi Berkas
 | ID | Fitur | Deskripsi |
 |---|---|---|
-| **FR-AR-001** | Pengelolaan Arsip DHK & DHUN | Popup unggah menyediakan pilihan Semester, Kelas, Mata Kuliah, dan Jenis Arsip (DHK atau DHUN); pilihan kelas mengikuti semester dan mata kuliah mengikuti kelas. Format berkas PDF/JPG/JPEG/PNG, maksimal 5 MB. |
-| **FR-AR-002** | Status Unggah 2-State | Status unggah dokumen disederhanakan hanya menjadi 2 status: **"Sudah unggah"** dan **"Menunggu"**. |
-| **FR-AR-003** | Modal Edit Arsip | Tombol aksi pada tabel arsip berupa tombol **Edit** yang membuka dialog pop-up dengan 3 kemampuan: Pratinjau Dokumen, Unggah Ulang Dokumen, dan Hapus Dokumen. Tabel arsip menampilkan Semester, Kelas, Mata Kuliah, status DHK, status DHUN, Pembaruan Terakhir, dan Aksi. |
-| **FR-AR-004** | Dashboard & Rekapitulasi Kelengkapan Arsip | Menampilkan statistik grafis/tabel kelengkapan dokumen arsip (DHK & DHUN) per program studi dan semester secara keseluruhan. |
+| **FR-AR-001** | Pengelolaan Arsip DHK & DHUN | Halaman Arsip menampilkan ringkasan kelengkapan dan tabel status per kelas dengan tautan ke riwayat. Unggah DHK/DHUN dilakukan dari tab Arsip pada detail kelas yang sedang dibuka. Format PDF/JPG/JPEG/PNG, maksimal 5 MB per berkas. |
+| **FR-AR-002** | Riwayat Unggahan per Kelas | Setiap unggahan DHK atau DHUN menjadi record baru. Tab Arsip Digital pada detail kelas hanya menampilkan dokumen kelas tersebut, diurutkan dari unggahan terbaru, termasuk beberapa dokumen untuk jenis yang sama. Unggah ulang menambah versi baru dan mempertahankan unggahan terdahulu. |
+| **FR-AR-003** | Status dan Pengelolaan Arsip | Status **Sudah unggah** atau **Menunggu** dihitung per jenis dokumen dari ada/tidaknya riwayat unggahan. Menu Arsip global bersifat hanya lihat; pratinjau, unggah, dan hapus per record tersedia melalui riwayat pada detail kelas. Rekap memakai status dokumen yang masih tersimpan. |
+| **FR-AR-004** | Dashboard & Rekapitulasi Kelengkapan Arsip | Halaman Arsip menampilkan kelengkapan DHK dan DHUN dengan filter program studi dan semester serta ekspor rekap. Menu Arsip ditempatkan setelah Workspace. |
 
 ---
 
@@ -128,8 +128,8 @@ Sistem ini didesain dengan arsitektur **Single Primary Role / Admin-Centric**, d
 | **BR-003** | Hanya diperbolehkan ada 1 (satu) semester yang berstatus "Aktif" pada satu waktu tertentu. |
 | **BR-004** | Dalam 1 kelas yang sama, hanya diperbolehkan terdapat 1 (satu) Dosen PJMK. |
 | **BR-005** | Konversi nilai angka ke huruf mengikuti standar berikut:<br>- **A** ≥ 85<br>- **B+** ≥ 75 dan < 85<br>- **B** ≥ 65 dan < 75<br>- **C+** ≥ 55 dan < 65<br>- **C** ≥ 45 dan < 55<br>- **D** ≥ 35 dan < 45<br>- **E** < 35<br>Nilai huruf juga dapat dipilih langsung dengan skala A/B+/B/C+/C/D/E. Input langsung huruf tidak menghasilkan nilai angka; kolom angka pada rekap ditampilkan sebagai —. Metode hanya berubah untuk baris yang diubah.
-| **BR-006** | Ukuran maksimum setiap file arsip (DHK/DHU/Nilai) yang diunggah adalah 5MB. |
-| **BR-007** | Ekstensi file arsip digital yang diizinkan hanya: `.pdf`, `.jpg`, `.jpeg`, `.png`. |
+| **BR-006** | Setiap unggahan DHK atau DHUN menjadi record historis baru. Satu kelas dapat memiliki beberapa record untuk jenis yang sama; mengunggah versi baru mempertahankan record sebelumnya, dan menghapus satu record tidak menghapus record lainnya. |
+| **BR-007** | File arsip DHK/DHUN dibatasi maksimal 5 MB dan hanya menerima format `.pdf`, `.jpg`, `.jpeg`, atau `.png`. |
 
 ---
 
@@ -142,10 +142,11 @@ Daftar cerita pengguna ada di [USER_STORIES.md](USER_STORIES.md). Kriteria pener
 
 **Navigasi Utama (Sidebar), dari atas ke bawah:**
 - **Workspace:** Dashboard dan Manajemen Kelas.
-- **Pelaporan:** Rekapitulasi Arsip dan Pengaturan.
-- **Data Master:** Program Studi, Tahun Ajaran & Semester, Mata Kuliah, Mahasiswa, dan Dosen (grup navigasi paling bawah).
+- **Arsip:** Satu menu **Arsip** untuk melihat status dokumen dan ringkasan kelengkapan, ditempatkan setelah Workspace.
+- **Data Master:** Program Studi, Tahun Ajaran & Semester, Mata Kuliah, Mahasiswa, dan Dosen.
+- **Pengaturan:** Pengaturan sistem, ditempatkan paling akhir sebelum area profil.
 
-DHK, DHUN, Input Nilai beserta pratinjau/ekspor Formulir Nilai, dan Arsip Digital tersedia dari tab rincian kelas, bukan sebagai menu sidebar.
+DHK, DHUN, Input Nilai, dan Arsip tersedia sebagai tab rincian kelas. Menu Arsip global menampilkan status dokumen dan ringkasan kelengkapan pada satu halaman. Tab Arsip di detail kelas menampilkan serta mengelola riwayat kelas yang sedang dibuka.
 
 **Layout Halaman Kunci:**
 - **Dashboard Admin:** Menampilkan *Summary Cards* (Jumlah Prodi, Total Kelas Aktif, Mahasiswa Aktif). Di bawahnya terdapat Grafik *Pie Chart* Status Kelengkapan Arsip (Verified, Uploaded, Rejected, Pending) per Semester Aktif.

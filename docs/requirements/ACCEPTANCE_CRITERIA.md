@@ -414,10 +414,10 @@ Setiap kriteria menyatakan kondisi, tindakan, dan hasil yang diharapkan. Pengece
 - **KETIKA** proses unggah berakhir
 - **MAKA** status tetap Menunggu<br>**DAN** pesan kegagalan ditampilkan
 
-#### AC-AR-001.04: Memilih konteks DHK pada popup unggah
-- **DIBERIKAN** Administrator membuka popup Unggah Dokumen
-- **KETIKA** Administrator memilih Semester, Kelas, Mata Kuliah, dan jenis arsip DHK
-- **MAKA** pilihan Kelas mengikuti Semester yang dipilih<br>**DAN** pilihan Mata Kuliah mengikuti Kelas yang dipilih<br>**DAN** dokumen dihubungkan dengan kelas dan semester yang sesuai
+#### AC-AR-001.04: Mengunggah DHK dari detail kelas
+- **DIBERIKAN** Administrator membuka tab Arsip pada detail kelas
+- **KETIKA** Administrator memilih jenis dokumen DHK dan berkas yang valid
+- **MAKA** unggahan terhubung otomatis dengan kelas yang sedang dibuka<br>**DAN** menu Arsip global tetap hanya menampilkan data
 
 ## US-AR-002: Pengarsipan Daftar Hadir Ujian dan Nilai (DHUN)
 
@@ -436,10 +436,10 @@ Setiap kriteria menyatakan kondisi, tindakan, dan hasil yang diharapkan. Pengece
 - **KETIKA** unggahan dilakukan
 - **MAKA** status unggah DHK dan DHUN dikelola secara independen pada setiap kelas
 
-#### AC-AR-002.04: Memilih konteks DHUN pada popup unggah
-- **DIBERIKAN** Administrator membuka popup Unggah Dokumen
-- **KETIKA** Administrator memilih Semester, Kelas, Mata Kuliah, dan jenis arsip DHUN
-- **MAKA** pilihan Kelas mengikuti Semester yang dipilih<br>**DAN** pilihan Mata Kuliah mengikuti Kelas yang dipilih<br>**DAN** dokumen dihubungkan dengan kelas dan semester yang sesuai
+#### AC-AR-002.04: Mengunggah DHUN dari detail kelas
+- **DIBERIKAN** Administrator membuka tab Arsip pada detail kelas
+- **KETIKA** Administrator memilih jenis dokumen DHUN dan berkas yang valid
+- **MAKA** unggahan terhubung otomatis dengan kelas yang sedang dibuka<br>**DAN** unggahan masuk sebagai record riwayat baru
 
 ## US-AR-003: Pelacakan Status Arsip
 
@@ -454,36 +454,43 @@ Setiap kriteria menyatakan kondisi, tindakan, dan hasil yang diharapkan. Pengece
 - **MAKA** status dokumen berubah menjadi Sudah Unggah (status dokumen hanya 2: Sudah Unggah dan Menunggu)
 
 #### AC-AR-003.03: Menampilkan identitas dan status arsip pada tabel
-- **DIBERIKAN** Administrator membuka halaman Arsip Digital
+- **DIBERIKAN** Administrator membuka menu Arsip
 - **KETIKA** tabel arsip ditampilkan
-- **MAKA** tabel memuat Semester, Kelas, Mata Kuliah, DHK, DHUN, Pembaruan Terakhir, dan Aksi
+- **MAKA** tabel memuat Semester, Kelas, Mata Kuliah, Program Studi, DHK, DHUN, Kelengkapan, Pembaruan Terakhir, dan Riwayat
+- **DAN** tautan Lihat riwayat membuka daftar unggahan untuk kelas pada baris tersebut<br>**DAN** menu ini tidak menyediakan aksi unggah, edit, atau hapus
 
 #### AC-AR-003.04: Memperbarui tanggal perubahan arsip
 - **DIBERIKAN** dokumen pada suatu kelas diunggah, diunggah ulang, atau dihapus
 - **KETIKA** aksi berhasil
 - **MAKA** kolom Pembaruan Terakhir untuk kelas tersebut menampilkan tanggal perubahan terbaru
 
+#### AC-AR-003.05: Menampilkan riwayat khusus kelas
+- **DIBERIKAN** Administrator membuka tab Arsip Digital pada detail kelas tertentu
+- **KETIKA** riwayat ditampilkan
+- **MAKA** hanya record milik kelas tersebut yang muncul, dengan unggahan terbaru di urutan pertama
+- **DAN** beberapa record DHK dan beberapa record DHUN dapat tampil untuk kelas yang sama
+
 ## US-AR-004: Pengelolaan dan Edit Arsip Digital
 
-#### AC-AR-004.01: Tombol aksi Edit dan pembukaan modal
-- **DIBERIKAN** data arsip pada tabel
-- **KETIKA** Administrator menekan tombol Edit pada kolom aksi
-- **MAKA** sistem menampilkan modal pop-up Edit Berkas Arsip dengan 3 fitur: Preview Dokumen, Upload Ulang Dokumen, dan Delete Dokumen
+#### AC-AR-004.01: Aksi pada setiap record riwayat
+- **DIBERIKAN** riwayat arsip kelas ditampilkan
+- **KETIKA** Administrator melihat sebuah record
+- **MAKA** tersedia aksi Pratinjau dan Hapus untuk record tersebut di detail kelas<br>**DAN** menu Arsip global hanya menyediakan tampilan data dan tautan menuju riwayat
 
 #### AC-AR-004.02: Pratinjau dokumen arsip
 - **DIBERIKAN** berkas arsip telah diunggah
-- **KETIKA** Administrator memilih tombol Pratinjau di dalam pop-up Edit
+- **KETIKA** Administrator memilih tombol Pratinjau pada record riwayat
 - **MAKA** sistem menampilkan pratinjau dokumen (PDF/gambar) secara jelas
 
-#### AC-AR-004.03: Unggah ulang dokumen arsip
-- **DIBERIKAN** Administrator memilih tombol Unggah Ulang pada pop-up Edit dan memilih berkas fisik baru
+#### AC-AR-004.03: Menambahkan versi baru ke riwayat arsip
+- **DIBERIKAN** Administrator membuka tab Arsip pada detail kelas dan memilih Unggah dokumen untuk jenis arsip yang sama
 - **KETIKA** berkas baru diunggah
-- **MAKA** berkas lama digantikan oleh berkas baru<br>**DAN** status dokumen tetap Sudah Unggah
+- **MAKA** berkas baru disimpan sebagai record riwayat baru<br>**DAN** berkas lama tetap tercatat dan dapat ditelusuri
 
 #### AC-AR-004.04: Menghapus dokumen arsip
 - **DIBERIKAN** dokumen arsip telah terunggah
-- **KETIKA** Administrator memilih tombol Hapus Dokumen pada pop-up Edit dan mengonfirmasi penghapusan
-- **MAKA** berkas fisik dihapus dari penyimpanan<br>**DAN** status dokumen kembali menjadi Menunggu
+- **KETIKA** Administrator memilih tombol Hapus pada record dan mengonfirmasi penghapusan
+- **MAKA** hanya record dan berkas yang dipilih dihapus dari penyimpanan<br>**DAN** status menjadi Menunggu hanya jika tidak ada record lain untuk jenis dokumen tersebut
 
 ## US-AR-005: Rekapitulasi Kelengkapan Arsip
 

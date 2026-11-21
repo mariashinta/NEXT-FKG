@@ -18,6 +18,93 @@
     const programCode = fullProgramCode.startsWith(`${level}-`) ? fullProgramCode.slice(level.length + 1) : fullProgramCode;
     return level && programCode && year ? `${level} - ${programCode} - ${year}` : '';
   };
+  // Satu katalog dipakai oleh pemilih kelas, rincian kelas, dan arsip.
+  const defaultClassId = 's2-ikg-2026';
+  const activeSemester = 'Ganjil 2026/2027';
+  const seedClasses = {
+    's2-ikg-2026': {id:'s2-ikg-2026', semester:'ganjil-2026', semesterLabel:activeSemester, className:'S2 - IKG - 2026', courseId:'metodologi-penelitian', courseName:'Metodologi Penelitian', courseCode:'IKG601', program:'S2 Ilmu Kedokteran Gigi', participants:24, capacity:30, pjmk:'drg. R. Aditya, Sp.KG'},
+    'ppdgs-kg-2026': {id:'ppdgs-kg-2026', semester:'ganjil-2026', semesterLabel:activeSemester, className:'PPDGS - KG - 2026', courseId:'konservasi-gigi-lanjut', courseName:'Konservasi Gigi Lanjut', courseCode:'KGS704', program:'PPDGS Konservasi', participants:16, capacity:18, pjmk:'drg. Maya Putri, Sp.KG'},
+    's3-dikg-2025': {id:'s3-dikg-2025', semester:'ganjil-2025', semesterLabel:'Ganjil 2025/2026', className:'S3 - DIKG - 2025', courseId:'filsafat-ilmu', courseName:'Filsafat Ilmu', courseCode:'—', program:'Doktor Ilmu Kedokteran Gigi', programFormValue:'S3 Ilmu Kedokteran Gigi', participants:0, capacity:12},
+    's2-mikg-2026': {id:'s2-mikg-2026', semester:'genap-2025', semesterLabel:'Genap 2025/2026', className:'S2 - MIKG - 2026', courseId:'biostatistika-terapan', courseName:'Biostatistika Terapan', courseCode:'IKG602', program:'S2 Ilmu Kedokteran Gigi', participants:20, capacity:20, pjmk:'drg. Nabila H.'}
+  };
+  const classStorageKey = 'next:classes';
+  const readSavedClasses = () => {
+    try { return JSON.parse(localStorage.getItem(classStorageKey) || '{}') || {}; }
+    catch (_) { return {}; }
+  };
+  const classes = {...seedClasses, ...readSavedClasses()};
+  const saveClass = (record) => {
+    try {
+      localStorage.setItem(classStorageKey, JSON.stringify({...readSavedClasses(), [record.id]:record}));
+    } catch (_) {
+      notify('Kelas gagal disimpan di browser.');
+      return false;
+    }
+    classes[record.id] = record;
+    return true;
+  };
+  const classUrl = (page, classId) => page + '?' + new URLSearchParams({classId});
+  const classYear = (record) => record.className.split(' - ').at(-1);
+  const detailTabs = document.querySelector('.class-detail-tabs');
+  const requestedClassId = new URLSearchParams(location.search).get('classId');
+  const currentClassId = requestedClassId || defaultClassId;
+  let currentClass = detailTabs && Object.hasOwn(classes, currentClassId) ? classes[currentClassId] : null;
+  if (detailTabs && !currentClass) {
+    location.replace('kelas.html');
+    return;
+  }
+
+  const setClassText = (selector, value) => document.querySelectorAll(selector).forEach((node) => { node.textContent = value; });
+  const renderClassContext = () => {
+    if (!currentClass) return;
+    const {className, courseName, courseCode, program, semesterLabel, participants, capacity, pjmk} = currentClass;
+    setClassText('[data-class-name], [data-dhk-preview-class], [data-dhun-preview-class]', className);
+    setClassText('[data-class-course-name], [data-dhk-preview-course], [data-dhun-preview-course]', courseName);
+    setClassText('[data-class-course-code]', courseCode);
+    setClassText('[data-class-program]', program);
+    setClassText('[data-class-semester], [data-dhk-preview-semester], [data-dhun-preview-semester]', semesterLabel);
+    setClassText('.class-monogram', className.split(' - ')[0]);
+    const semesterStatus = document.querySelector('.class-hero .status');
+    if (semesterStatus) {
+      const active = semesterLabel === activeSemester;
+      semesterStatus.className = active ? 'status aktif' : 'status info';
+      semesterStatus.textContent = active ? 'Aktif' : 'Semester lalu';
+    }
+    setClassText('[data-class-year]', 'Angkatan ' + classYear(currentClass));
+    setClassText('#classDetailIntro', className + ' · ' + semesterLabel);
+    setClassText('[data-class-archive-upload-context]', [className, courseName, semesterLabel].join(' · '));
+    setClassText('[data-class-pjmk]', pjmk || 'Belum ditetapkan');
+    setClassText('[data-class-participants]', participants + ' dari ' + capacity + ' mahasiswa');
+    const scoreContext = document.querySelector('[data-score-context]');
+    if (scoreContext) Object.assign(scoreContext.dataset, {class:className, semester:semesterLabel, course:courseName, rosterCount:participants});
+  };
+  if (currentClass) {
+    document.querySelectorAll('.class-detail-tabs a, [data-class-tab-link]').forEach((link) => {
+      link.href = classUrl(link.getAttribute('href'), currentClassId);
+    });
+    if (currentClassId !== defaultClassId) {
+      document.querySelectorAll('[data-sample-class], [data-score-row]').forEach((node) => node.remove());
+      document.querySelectorAll('[data-empty-class]').forEach((node) => { node.hidden = false; });
+      setClassText('[data-sample-lecturers]', 'Belum ditetapkan');
+      const roster = document.querySelector('#rows[data-initial-rows]');
+      const participantCount = document.querySelector('[data-participant-count]');
+      if (roster && participantCount) {
+        roster.dataset.initialRows = '0';
+        participantCount.dataset.initialCount = String(currentClass.participants);
+        participantCount.dataset.capacity = String(currentClass.capacity);
+        updateParticipantCount();
+      }
+      const pjmkSelect = document.getElementById('selectDosenPjmk');
+      if (pjmkSelect) {
+        pjmkSelect.add(new Option(currentClass.pjmk || 'Pilih dosen PJMK', ''), 0);
+        pjmkSelect.value = '';
+        setClassText('[data-pjmk-count]', currentClass.pjmk ? '1 dari 1' : '0 dari 1');
+        setClassText('[data-pengampu-count]', '0 dosen');
+      }
+    }
+    renderClassContext();
+  }
+
   const statusStyle = (raw) => {
     const status = String(raw || '').trim().toLocaleLowerCase('id');
     if (status === 'sudah unggah') return 'uploaded';
@@ -37,6 +124,7 @@
     const initialTotal = Number(counter.dataset.initialCount || rows.length);
     const initialRows = Number(tableBody.dataset.initialRows || rows.length);
     const total = Math.max(0, initialTotal + rows.length - initialRows);
+    setClassText('[data-participant-total]', total + ' mahasiswa');
     counter.textContent = `${total} dari ${capacity} mahasiswa`;
     const progress = document.querySelector('[data-participant-progress]');
     if (progress) progress.style.width = `${Math.min(100, total / capacity * 100)}%`;
@@ -120,6 +208,48 @@
       else if (!event.shiftKey && document.activeElement === focusable.at(-1)) { event.preventDefault(); focusable[0].focus(); }
     }
   });
+
+  const matchesClassQuery = (record, query) => {
+    const text = [record.className, record.courseName, record.courseCode, record.program, record.pjmk, 'angkatan'].join(' ').toLocaleLowerCase('id');
+    return query.trim().toLocaleLowerCase('id').split(/\s+/).every((word) => text.includes(word));
+  };
+  const setFilterOptions = (select, label, values) => {
+    select.replaceChildren(new Option(label, ''), ...[...new Set(values)].map((value) => new Option(value, value)));
+  };
+  const matchesClass = (record, semester, program, query) => (
+    (!semester || record.semesterLabel === semester) &&
+    (!program || record.program === program) &&
+    matchesClassQuery(record, query)
+  );
+
+  const classList = document.querySelector('[data-class-list]');
+  const renderClassList = () => {
+    if (!classList) return;
+    const semester = document.getElementById('classListSemester');
+    const program = document.getElementById('classListProgram');
+    const query = document.getElementById('classListQuery');
+    const records = Object.values(classes);
+    const selectedSemester = semester.value;
+    const selectedProgram = program.value;
+    setFilterOptions(semester, 'Semua semester', [activeSemester, ...records.map((record) => record.semesterLabel)]);
+    setFilterOptions(program, 'Semua program studi', records.map((record) => record.program));
+    semester.value = selectedSemester;
+    program.value = selectedProgram;
+    const matches = records.filter((record) => matchesClass(record, semester.value, program.value, query.value));
+    classList.innerHTML = matches.map((record) => {
+      const columns = [record.className, record.courseName, record.program, record.pjmk || 'Belum ditetapkan', record.participants + ' / ' + record.capacity, record.semesterLabel];
+      const link = classUrl('kelas-detail.html', record.id);
+      return '<tr>' + columns.map((value) => '<td>' + esc(value) + '</td>').join('') +
+        '<td><a class="btn btn-sm" href="' + esc(link) + '">Rincian</a></td></tr>';
+    }).join('');
+    if (!matches.length) classList.innerHTML = '<tr><td colspan="7">Tidak ada kelas yang cocok.</td></tr>';
+    setClassText('[data-class-list-count]', matches.length + ' dari ' + records.length + ' kelas');
+  };
+  if (classList) {
+    renderClassList();
+    document.getElementById('classListQuery').addEventListener('input', renderClassList);
+    ['classListSemester', 'classListProgram'].forEach((id) => document.getElementById(id).addEventListener('change', renderClassList));
+  }
 
   document.querySelectorAll('[data-toast]').forEach((button) => button.addEventListener('click', () => notify(button.dataset.toast)));
   document.querySelectorAll('[data-print]').forEach((button) => button.addEventListener('click', () => window.print()));
@@ -399,10 +529,25 @@
     const courseOption = courseSelect?.selectedOptions[0];
     const programOption = form.elements.namedItem('prodi')?.selectedOptions[0];
     const className = formatClassName(programOption, record.angkatan);
-    const row = document.createElement('tr');
-    row.dataset.filterValue = record.prodi.startsWith('PPDGS') ? 'PPDGS' : record.prodi.startsWith('S3') ? 'S3' : 'S2';
-    row.innerHTML = `<td><span class="primary-text">${esc(className)}</span></td><td>${esc(courseOption?.dataset.course || courseOption?.textContent.split(' · ')[0] || '')}</td><td>${esc(record.prodi)}</td><td>Belum ditetapkan</td><td>0 / 30</td><td>${esc(record.semester)}</td><td><a class="btn btn-sm" href="kelas-detail.html">Rincian</a></td>`;
-    document.querySelector('#rows')?.append(row);
+    const newClass = {
+      id: 'kelas-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+      className,
+      courseId: record.mata_kuliah,
+      courseName: courseOption.dataset.course,
+      courseCode: courseOption.dataset.code,
+      program: record.prodi === 'S3 Ilmu Kedokteran Gigi' ? seedClasses['s3-dikg-2025'].program : record.prodi,
+      programFormValue: record.prodi,
+      semesterLabel: record.semester,
+      participants: 0,
+      capacity: 30
+    };
+    if (!saveClass(newClass)) return;
+    const semesterFilter = document.getElementById('classListSemester');
+    semesterFilter.add(new Option(newClass.semesterLabel, newClass.semesterLabel));
+    semesterFilter.value = newClass.semesterLabel;
+    document.getElementById('classListProgram').value = '';
+    document.getElementById('classListQuery').value = '';
+    renderClassList();
     form.reset(); closeModal(form.closest('.modal-backdrop'));
     notify('Kelas baru berhasil ditambahkan ke daftar.');
   });
@@ -429,23 +574,21 @@
     const courseName = course?.dataset.course || course?.textContent.split(' · ')[0] || '';
     const courseCode = course?.dataset.code || course?.textContent.split(' · ').at(-1) || '';
     const className = formatClassName(program, record.angkatan);
-    const setText = (selector, value) => document.querySelectorAll(selector).forEach((element) => element.textContent = value);
-    setText('[data-class-course-name]', courseName);
-    setText('[data-class-course-code]', courseCode);
-    setText('[data-class-name]', className);
-    setText('[data-class-year]', `Angkatan ${record.angkatan}`);
-    setText('[data-class-program]', record.prodi);
-    setText('[data-class-semester]', record.semester);
-    form.elements.namedItem('angkatan').defaultValue = record.angkatan;
-    const rememberSelection = (name, value) => {
-      const control = form.elements.namedItem(name);
-      [...control.options].forEach((option) => { option.defaultSelected = (option.value || option.textContent) === value; });
+    const updatedClass = {
+      ...currentClass,
+      className,
+      courseId: record.course,
+      courseName,
+      courseCode,
+      program: record.prodi === currentClass.programFormValue ? currentClass.program : record.prodi,
+      programFormValue: record.prodi,
+      semesterLabel: record.semester
     };
-    rememberSelection('course', record.course);
-    rememberSelection('prodi', record.prodi);
-    rememberSelection('semester', record.semester);
-    const summary = document.getElementById('classDetailIntro');
-    if (summary) summary.textContent = `${className} · ${record.semester}`;
+    if (!saveClass(updatedClass)) return;
+    currentClass = updatedClass;
+    renderClassContext();
+    setClassInfoDefaults();
+    updateScoreExportPreview();
     closeModal(form.closest('.modal-backdrop'));
     notify('Informasi kelas berhasil diperbarui.');
   });
@@ -544,85 +687,200 @@
     openModal(modal, button);
   });
 
-  // Arsip Digital: Upload, preview, re-upload, and delete actions
-  let activeArchiveRow = null;
-  let activeArchiveDoc = 'dhk';
-  let activeArchiveFile = null;
-  let activeArchivePreviewUrl = null;
-  const archiveRows = [...document.querySelectorAll('[data-archive-rows] tr')];
-  const archiveSemester = document.getElementById('archiveSemester');
-  const archiveClass = document.getElementById('archiveClass');
-  const archiveCourse = document.getElementById('archiveCourse');
-  const archiveType = document.getElementById('archiveType');
+  // Arsip Digital: ringkasan global dan riwayat unggahan per kelas.
+  const archiveHistoryStorageKey = 'next:archive-history';
+  const archiveSeedHistory = [
+    {id:'seed-ppdgs-dhk', classId:'ppdgs-kg-2026', type:'dhk', fileName:'scan_dhk_ppdgs_2026.pdf', fileSize:2516582, uploadedAt:'2026-09-24T00:00:00.000Z'},
+    {id:'seed-s3-dhk', classId:'s3-dikg-2025', type:'dhk', fileName:'scan_dhk_dikg_2025.pdf', fileSize:2306867, uploadedAt:'2026-09-23T00:00:00.000Z'},
+    {id:'seed-s3-dhun', classId:'s3-dikg-2025', type:'dhun', fileName:'scan_dhun_dikg_2025.pdf', fileSize:2726297, uploadedAt:'2026-09-23T00:00:00.000Z'},
+    {id:'seed-ikg-dhk-1', classId:'s2-ikg-2026', type:'dhk', fileName:'scan_dhk_ikg_2026_pertemuan_1-8.pdf', fileSize:2202009, uploadedAt:'2026-09-12T00:00:00.000Z'},
+    {id:'seed-ikg-dhk-2', classId:'s2-ikg-2026', type:'dhk', fileName:'scan_dhk_ikg_2026.pdf', fileSize:2516582, uploadedAt:'2026-09-22T00:00:00.000Z'},
+    {id:'seed-ikg-dhun-1', classId:'s2-ikg-2026', type:'dhun', fileName:'scan_dhun_ikg_2026_uts.pdf', fileSize:2831155, uploadedAt:'2026-09-20T00:00:00.000Z'},
+    {id:'seed-ikg-dhun-2', classId:'s2-ikg-2026', type:'dhun', fileName:'scan_dhun_ikg_2026_uas.pdf', fileSize:3145728, uploadedAt:'2026-09-23T00:00:00.000Z'}
+  ].map((record) => ({...seedClasses[record.classId], ...record}));
+  const archiveFileObjects = new Map();
+  let archiveHistory = (() => {
+    try {
+      const stored = localStorage.getItem(archiveHistoryStorageKey);
+      const parsed = stored ? JSON.parse(stored) : null;
+      return Array.isArray(parsed) ? parsed : [...archiveSeedHistory];
+    } catch (_) { return [...archiveSeedHistory]; }
+  })();
+  const persistArchiveHistory = () => {
+    try { localStorage.setItem(archiveHistoryStorageKey, JSON.stringify(archiveHistory)); } catch (_) {}
+  };
+  const archiveRows = document.querySelector('[data-archive-rows]');
+  const archiveDashboardRows = [...document.querySelectorAll('[data-archive-dashboard-row]')];
+  const archiveSemesterFilter = document.querySelector('[data-archive-semester-filter]');
+  const archiveProgramFilter = document.querySelector('[data-archive-program-filter]');
   const archiveStatusFilter = document.querySelector('[data-archive-status-filter]');
-  const archiveTypeFilter = document.querySelector('[data-archive-type-filter]');
   const archiveSearch = document.querySelector('[data-archive-search]');
-  const archiveRowsFor = (semester, classId) => archiveRows.filter((row) =>
-    (!semester || row.dataset.semester === semester) && (!classId || row.dataset.classId === classId));
-  const populateArchiveSelect = (select, rows, valueKey, labelForRow, placeholder) => {
-    if (!select) return;
-    select.replaceChildren(new Option(placeholder, ''));
-    const seen = new Set();
-    rows.forEach((row) => {
-      const value = row.dataset[valueKey];
-      if (!value || seen.has(value)) return;
-      seen.add(value);
-      select.add(new Option(labelForRow(row), value));
+  const classArchiveRows = document.querySelector('[data-class-archive-history]');
+  const classArchiveFilter = document.querySelector('[data-class-archive-filter]');
+  const classArchiveEmpty = document.querySelector('[data-class-archive-empty]');
+  const classArchiveCount = document.querySelector('[data-class-archive-count]');
+  let activeArchivePreviewUrl = null;
+  const archiveRecordsFor = (classId, type) => archiveHistory.filter((record) =>
+    (!classId || record.classId === classId) && (!type || record.type === type));
+  const archiveRecordOrder = (a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime();
+  const formatArchiveUpdateDate = (date) => date ? new Intl.DateTimeFormat('id-ID', {
+    day:'2-digit', month:'short', year:'numeric'
+  }).format(new Date(date)) : '—';
+  const formatArchiveSize = (bytes) => {
+    const size = Number(bytes || 0);
+    if (!size) return '—';
+    return size >= 1024 * 1024 ? `${(size / 1024 / 1024).toFixed(2)} MB` : `${Math.max(1, Math.round(size / 1024))} KB`;
+  };
+  const renderArchiveTable = () => {
+    if (!archiveRows) return;
+    const semester = archiveSemesterFilter.value;
+    const program = archiveProgramFilter.value;
+    const query = archiveSearch.value;
+    const status = archiveStatusFilter.value;
+    const archiveStatusBadge = (uploaded) => uploaded
+      ? '<span class="status verified">Sudah unggah</span>'
+      : '<span class="status pending">Menunggu</span>';
+    const matchingClasses = Object.values(classes)
+      .filter((record) => matchesClass(record, semester, program, query))
+      .map((record) => {
+        const history = archiveRecordsFor(record.id).sort(archiveRecordOrder);
+        const dhk = history.some((entry) => entry.type === 'dhk');
+        const dhun = history.some((entry) => entry.type === 'dhun');
+        return {...record, dhk, dhun, uploaded: Number(dhk) + Number(dhun), lastUpload: history[0]?.uploadedAt};
+      })
+      .filter(({dhk, dhun, uploaded}) => {
+        const statusMatches = {
+          complete: uploaded === 2,
+          incomplete: uploaded < 2,
+          uploaded: uploaded > 0,
+          'dhk-uploaded': dhk,
+          'dhk-pending': !dhk,
+          'dhun-uploaded': dhun,
+          'dhun-pending': !dhun
+        };
+        return !status || statusMatches[status];
+      });
+
+    archiveRows.innerHTML = matchingClasses.map((record) => `
+      <tr>
+        <td>${esc(record.semesterLabel)}</td>
+        <td><b>${esc(record.className)}</b></td>
+        <td>${esc(record.courseName)}</td>
+        <td>${esc(record.program)}</td>
+        <td>${archiveStatusBadge(record.dhk)}</td>
+        <td>${archiveStatusBadge(record.dhun)}</td>
+        <td data-csv-value="${record.uploaded * 50}%">${record.uploaded} / 2</td>
+        <td>${formatArchiveUpdateDate(record.lastUpload)}</td>
+        <td data-csv-skip><a class="btn btn-sm" href="${esc(classUrl('arsip-kelas.html', record.id))}">Lihat riwayat</a></td>
+      </tr>`).join('');
+    const complete = matchingClasses.filter((record) => record.uploaded === 2).length;
+    setClassText('[data-archive-total]', matchingClasses.length);
+    setClassText('[data-archive-complete]', complete);
+    setClassText('[data-archive-incomplete]', matchingClasses.length - complete);
+    document.querySelector('[data-archive-empty]').hidden = matchingClasses.length > 0;
+  };
+  const renderArchiveSummary = () => {
+    renderArchiveTable();
+    archiveDashboardRows.forEach((row) => {
+      const record = classes[row.dataset.classId];
+      row.hidden = record.semesterLabel !== activeSemester;
+      row.cells[0].querySelector('b').textContent = record.className;
+      row.cells[1].textContent = record.courseName;
+      row.cells[2].textContent = record.program;
+      const complete = ['dhk', 'dhun'].every((type) => archiveRecordsFor(row.dataset.classId, type).length > 0);
+      const badge = row.querySelector('td:last-child .status');
+      if (badge) {
+        badge.className = `status ${complete ? 'verified' : 'pending'}`;
+        badge.textContent = complete ? 'Sudah unggah' : 'Menunggu';
+      }
+    });
+    document.querySelectorAll('[data-class-archive-status]').forEach((badge) => {
+      const uploaded = archiveRecordsFor(currentClass.id, badge.dataset.classArchiveStatus).length > 0;
+      badge.className = uploaded ? 'status verified' : 'status pending';
+      badge.textContent = uploaded ? 'Sudah unggah' : 'Menunggu';
     });
   };
-  const refreshArchiveFilters = () => {
-    const query = (archiveSearch?.value || '').trim().toLocaleLowerCase('id');
-    const status = archiveStatusFilter?.value || 'semua';
-    const type = archiveTypeFilter?.value || 'semua';
-    archiveRows.forEach((row) => {
-      const statusCells = type === 'semua'
-        ? [row.querySelector('[data-archive-status="dhk"]'), row.querySelector('[data-archive-status="dhun"]')]
-        : [row.querySelector(`[data-archive-status="${type}"]`)];
-      const matchesStatus = status === 'semua' || statusCells.some((cell) => cell?.textContent.trim().toLocaleLowerCase('id') === status);
-      const matchesType = type === 'semua' || statusCells.some(Boolean);
-      const matchesSearch = !query || row.textContent.toLocaleLowerCase('id').includes(query);
-      row.hidden = !(matchesStatus && matchesType && matchesSearch);
+  const createArchiveRecord = (meta, type, file) => {
+    const record = {
+      ...meta,
+      classId:meta.classId || meta.id,
+      id:`archive-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,
+      type,
+      fileName:file.name,
+      fileSize:file.size,
+      fileType:file.type || '',
+      uploadedAt:new Date().toISOString()
+    };
+    archiveFileObjects.set(record.id, file);
+    return record;
+  };
+  const saveArchiveRecord = (record) => {
+    archiveHistory.push(record);
+    persistArchiveHistory();
+    renderArchiveSummary();
+    renderClassArchiveHistory();
+  };
+  const renderClassArchiveHistory = () => {
+    if (!classArchiveRows) return;
+    const typeFilter = classArchiveFilter?.value || 'semua';
+    const records = archiveRecordsFor(currentClass.id, typeFilter === 'semua' ? '' : typeFilter).sort(archiveRecordOrder);
+    classArchiveRows.replaceChildren();
+    records.forEach((record) => {
+      const row = document.createElement('tr');
+      row.dataset.historyId = record.id;
+      row.dataset.className = record.className;
+      row.dataset.documentType = record.type;
+      row.dataset.fileName = record.fileName;
+      row.innerHTML = `<td><span class="chip">${record.type.toUpperCase()}</span></td><td><b>${esc(record.fileName)}</b></td><td>${formatArchiveUpdateDate(record.uploadedAt)}</td><td>${formatArchiveSize(record.fileSize)}</td><td><span class="status verified">Sudah unggah</span></td><td><button class="btn btn-sm" type="button" data-preview-history="${esc(record.id)}">Pratinjau</button> <button class="btn btn-sm btn-danger" type="button" data-delete-history="${esc(record.id)}">Hapus</button></td>`;
+      classArchiveRows.append(row);
+    });
+    if (classArchiveEmpty) classArchiveEmpty.hidden = records.length > 0;
+    if (classArchiveCount) classArchiveCount.textContent = `${records.length} dokumen${typeFilter === 'semua' ? '' : ` ${typeFilter.toUpperCase()}`}`;
+  };
+  const setClassInfoDefaults = () => {
+    const form = document.querySelector('[data-class-info-form]');
+    if (!form || !currentClass) return;
+    const {className, courseId, courseName, courseCode, program, programFormValue, semesterLabel} = currentClass;
+    const year = form.elements.namedItem('angkatan');
+    year.value = year.defaultValue = classYear(currentClass);
+    form.elements.namedItem('namaKelas').value = className;
+    const course = form.elements.namedItem('course');
+    let courseOption = [...course.options].find((option) => option.value === courseId || option.dataset.course === courseName);
+    if (!courseOption) {
+      courseOption = new Option(courseName + ' · ' + courseCode, courseId);
+      courseOption.dataset.course = courseName;
+      courseOption.dataset.code = courseCode;
+      course.add(courseOption);
+    }
+    const semester = form.elements.namedItem('semester');
+    if (![...semester.options].some((option) => option.value === semesterLabel)) {
+      semester.add(new Option(semesterLabel, semesterLabel));
+    }
+    [[course, courseOption.value], [semester, semesterLabel], [form.elements.namedItem('prodi'), programFormValue || program]].forEach(([select, value]) => {
+      [...select.options].forEach((option) => { option.defaultSelected = option.value === value; });
+      select.value = value;
     });
   };
-  if (archiveSemester && archiveClass && archiveCourse) {
-    populateArchiveSelect(archiveSemester, archiveRows, 'semester', (row) => row.dataset.semesterLabel, 'Pilih semester');
-    archiveSemester.addEventListener('change', () => {
-      populateArchiveSelect(archiveClass, archiveSemester.value ? archiveRowsFor(archiveSemester.value, '') : [], 'classId', (row) => row.dataset.className, 'Pilih kelas');
-      populateArchiveSelect(archiveCourse, [], 'courseId', (row) => row.dataset.courseName, 'Pilih mata kuliah');
-    });
-    archiveClass.addEventListener('change', () => {
-      populateArchiveSelect(archiveCourse, archiveRowsFor(archiveSemester.value, archiveClass.value), 'courseId', (row) => row.dataset.courseName, 'Pilih mata kuliah');
-    });
-    document.querySelector('[data-open-modal="uploadModal"]')?.addEventListener('click', () => {
-      archiveSemester.value = '';
-      populateArchiveSelect(archiveClass, [], 'classId', (row) => row.dataset.className, 'Pilih kelas');
-      populateArchiveSelect(archiveCourse, [], 'courseId', (row) => row.dataset.courseName, 'Pilih mata kuliah');
-      if (archiveType) archiveType.value = '';
-      const fileInput = document.getElementById('archiveUploadFile');
-      if (fileInput) fileInput.value = '';
-      const fileLabel = document.querySelector('#uploadModal .file-name');
-      if (fileLabel) fileLabel.textContent = '';
+  setClassInfoDefaults();
+  classArchiveFilter?.addEventListener('change', renderClassArchiveHistory);
+  renderClassArchiveHistory();
+
+  if (archiveRows) {
+    const records = Object.values(classes);
+    setFilterOptions(archiveSemesterFilter, 'Semua semester', records.map((record) => record.semesterLabel));
+    setFilterOptions(archiveProgramFilter, 'Semua program studi', records.map((record) => record.program));
+    const requestedSemester = new URLSearchParams(location.search).get('semester');
+    if (records.some((record) => record.semesterLabel === requestedSemester)) {
+      archiveSemesterFilter.value = requestedSemester;
+    }
+    archiveSearch.addEventListener('input', renderArchiveTable);
+    [archiveSemesterFilter, archiveProgramFilter, archiveStatusFilter].forEach((control) => {
+      control.addEventListener('change', renderArchiveTable);
     });
   }
-  [archiveSearch, archiveStatusFilter, archiveTypeFilter].forEach((control) => {
-    control?.addEventListener(control === archiveSearch ? 'input' : 'change', refreshArchiveFilters);
-  });
-  const archiveFileKey = (doc) => doc === 'dhk' ? 'fileDhk' : 'fileDhun';
-  const formatArchiveUpdateDate = () => new Intl.DateTimeFormat('id-ID', {
-    day: '2-digit', month: 'short', year: 'numeric'
-  }).format(new Date());
-  const archiveStatus = (row, doc, status) => {
-    const cell = row?.querySelector(`[data-archive-status="${doc}"]`);
-    if (cell) cell.innerHTML = `<span class="status ${status === 'uploaded' ? 'verified' : 'pending'}">${status === 'uploaded' ? 'Sudah unggah' : 'Menunggu'}</span>`;
-    if (row) {
-      const statusCells = [...row.querySelectorAll('[data-archive-status]')];
-      row.dataset.filterValue = statusCells.some((statusCell) => statusCell.textContent.toLocaleLowerCase('id').includes('sudah unggah')) ? 'Sudah unggah' : 'Menunggu';
-      const updatedCell = row.querySelector('[data-archive-updated]');
-      if (updatedCell) updatedCell.textContent = formatArchiveUpdateDate();
-      refreshArchiveFilters();
-    }
-  };
-  const showArchiveFilePreview = (file) => {
+  renderArchiveSummary();
+
+  const showArchiveFilePreview = (file, record = null) => {
     const modal = document.getElementById('archivePreviewModal');
     if (!modal) return;
     const frame = modal.querySelector('#archivePreviewFrame');
@@ -632,110 +890,55 @@
     const title = modal.querySelector('#archivePreviewTitle');
     if (activeArchivePreviewUrl) URL.revokeObjectURL(activeArchivePreviewUrl);
     activeArchivePreviewUrl = file ? URL.createObjectURL(file) : '';
-    if (name) name.textContent = file?.name || document.querySelector('#editArchiveFileName')?.textContent || 'Scan berkas arsip';
-    if (title) title.textContent = `Pratinjau ${activeArchiveDoc.toUpperCase()} · ${activeArchiveRow?.querySelector('[data-archive-class-name]')?.textContent || 'Arsip kelas'}`;
+    const fileName = file?.name || record?.fileName || 'Scan berkas arsip';
+    const documentType = record?.type || 'dhk';
+    const className = record?.className || 'Arsip kelas';
+    if (name) name.textContent = `${fileName}${record?.uploadedAt ? ` · ${formatArchiveUpdateDate(record.uploadedAt)}` : ''}`;
+    if (title) title.textContent = `Pratinjau ${documentType.toUpperCase()} · ${className}`;
     if (frame) { frame.hidden = !file || !/\.pdf$/i.test(file.name); frame.src = frame.hidden ? 'about:blank' : activeArchivePreviewUrl; }
     if (image) { image.hidden = !file || !/\.(jpe?g|png)$/i.test(file.name); image.src = image.hidden ? '' : activeArchivePreviewUrl; }
     if (placeholder) placeholder.hidden = !!file;
-    openModal(modal, document.querySelector('[data-preview-archive]'));
+    openModal(modal, document.querySelector('[data-preview-history]'));
   };
   document.addEventListener('click', (event) => {
-    const editBtn = event.target.closest('[data-edit-archive]');
-    if (!editBtn) return;
-    activeArchiveRow = editBtn.closest('tr');
-    activeArchiveDoc = editBtn.dataset.editArchive || 'dhk';
-    const modal = document.getElementById('editArchiveModal');
-    if (!modal) return;
-    const className = activeArchiveRow.querySelector('[data-archive-class-name]')?.textContent || 'Kelas';
-    const docLabel = activeArchiveDoc.toUpperCase();
-    const title = modal.querySelector('#editArchiveTitle');
-    if (title) title.textContent = `Edit Arsip ${docLabel} — ${className}`;
-    activeArchiveFile = null;
-    const fileInput = modal.querySelector('#archiveReuploadFile');
-    if (fileInput) fileInput.value = '';
-    const saveButton = modal.querySelector('#btnSaveArchive');
-    if (saveButton) saveButton.disabled = true;
-    const filename = modal.querySelector('#editArchiveFileName');
-    const storedFilename = activeArchiveRow.dataset[archiveFileKey(activeArchiveDoc)] || `Belum ada berkas ${docLabel}`;
-    if (filename) filename.textContent = storedFilename;
-    const storedFileHeading = modal.querySelector('#archiveStoredFileName');
-    if (storedFileHeading) storedFileHeading.textContent = storedFilename;
-    const statusBadge = modal.querySelector('.card-head .status');
-    const statusText = activeArchiveRow.querySelector(`[data-archive-status="${activeArchiveDoc}"]`)?.textContent.trim() || 'Menunggu';
-    if (statusBadge) {
-      statusBadge.textContent = statusText;
-      statusBadge.className = `status ${statusText === 'Sudah unggah' ? 'verified' : 'pending'}`;
-    }
-    openModal(modal, editBtn);
-  });
-
-  const reuploadInput = document.getElementById('archiveReuploadFile');
-  reuploadInput?.addEventListener('change', () => {
-    activeArchiveFile = reuploadInput.files?.[0] || null;
-    const label = document.getElementById('editArchiveFileName');
-    if (activeArchiveFile && label) label.textContent = `${activeArchiveFile.name} · ${(activeArchiveFile.size / 1024 / 1024).toFixed(2)} MB`;
-    const saveButton = document.getElementById('btnSaveArchive');
-    if (saveButton) saveButton.disabled = !activeArchiveFile;
-  });
-
-  document.addEventListener('click', (event) => {
-    if (event.target.closest('[data-preview-archive]')) {
-      showArchiveFilePreview(activeArchiveFile);
+    const previewHistory = event.target.closest('[data-preview-history]');
+    if (previewHistory) {
+      const record = archiveHistory.find((item) => item.id === previewHistory.dataset.previewHistory);
+      if (!record) return;
+      showArchiveFilePreview(archiveFileObjects.get(record.id) || null, record);
       return;
     }
-    const uploadButton = event.target.closest('[data-upload-archive-submit]');
-    if (uploadButton) {
-      const classSelect = document.getElementById('archiveClass');
-      const semesterSelect = document.getElementById('archiveSemester');
-      const courseSelect = document.getElementById('archiveCourse');
-      const docSelect = document.getElementById('archiveType');
-      const fileInput = document.getElementById('archiveUploadFile');
-      const file = fileInput?.files?.[0];
-      if (!semesterSelect?.value || !classSelect?.value || !courseSelect?.value || !docSelect?.value || !file) {
-        notify('Pilih semester, kelas, mata kuliah, jenis arsip, dan berkas sebelum menyimpan.');
-        return;
-      }
-      const row = archiveRows.find((item) => item.dataset.semester === semesterSelect.value && item.dataset.classId === classSelect.value && item.dataset.courseId === courseSelect.value);
-      if (!row) { notify('Data kelas dan mata kuliah tidak ditemukan untuk semester tersebut.'); return; }
-      archiveStatus(row, docSelect.value, 'uploaded');
-      row.dataset[archiveFileKey(docSelect.value)] = file.name;
-      const uploadedDoc = docSelect.value.toUpperCase();
-      closeModal(document.getElementById('uploadModal'));
-      fileInput.value = '';
-      semesterSelect.value = '';
-      classSelect.value = '';
-      courseSelect.value = '';
-      docSelect.value = '';
-      const fileLabel = document.querySelector('#uploadModal .file-name');
-      if (fileLabel) fileLabel.textContent = '';
-      notify(`${uploadedDoc} berhasil diunggah. Status menjadi Sudah unggah.`);
-      return;
-    }
-  });
-
-  const btnDeleteArchive = document.getElementById('btnDeleteArchive');
-  if (btnDeleteArchive) {
-    btnDeleteArchive.addEventListener('click', () => {
-      const label = `${activeArchiveDoc.toUpperCase()} · ${activeArchiveRow?.querySelector('[data-archive-class-name]')?.textContent || 'kelas terpilih'}`;
-      showActionDialog({title:'Hapus dokumen arsip?', message:`Berkas ${label} akan dihapus dan statusnya kembali menjadi Menunggu.`, confirmLabel:'Hapus dokumen', tone:'danger', onConfirm:() => {
-        archiveStatus(activeArchiveRow, activeArchiveDoc, 'pending');
-        if (activeArchiveRow) delete activeArchiveRow.dataset[archiveFileKey(activeArchiveDoc)];
-        closeModal(document.getElementById('editArchiveModal'));
-        notify('Dokumen arsip dihapus. Status berubah menjadi Menunggu.');
+    const deleteHistory = event.target.closest('[data-delete-history]');
+    if (deleteHistory) {
+      const record = archiveHistory.find((item) => item.id === deleteHistory.dataset.deleteHistory);
+      if (!record) return;
+      showActionDialog({title:'Hapus dokumen dari riwayat?', message:`Berkas ${record.fileName} akan dihapus dari riwayat kelas.`, confirmLabel:'Hapus dokumen', tone:'danger', onConfirm:() => {
+        archiveFileObjects.delete(record.id);
+        archiveHistory = archiveHistory.filter((item) => item.id !== record.id);
+        persistArchiveHistory();
+        renderArchiveSummary();
+        renderClassArchiveHistory();
+        notify('Dokumen dihapus dari riwayat kelas.');
       }});
-    });
-  }
-
-  const btnSaveArchive = document.getElementById('btnSaveArchive');
-  if (btnSaveArchive) {
-    btnSaveArchive.addEventListener('click', () => {
-      if (!activeArchiveFile) { notify('Pilih berkas pengganti terlebih dahulu.'); return; }
-      archiveStatus(activeArchiveRow, activeArchiveDoc, 'uploaded');
-      if (activeArchiveRow) activeArchiveRow.dataset[archiveFileKey(activeArchiveDoc)] = activeArchiveFile.name;
-      closeModal(document.getElementById('editArchiveModal'));
-      notify('Dokumen arsip berhasil diunggah ulang. Status tetap Sudah unggah.');
-    });
-  }
+      return;
+    }
+    const uploadClassButton = event.target.closest('[data-upload-class-archive]');
+    if (uploadClassButton) {
+      const typeSelect = document.getElementById('classArchiveType');
+      const fileInput = document.getElementById('classArchiveUploadFile');
+      const file = fileInput?.files?.[0];
+      if (!typeSelect?.value || !file) { notify('Pilih jenis dokumen dan berkas sebelum menyimpan.'); return; }
+      saveArchiveRecord(createArchiveRecord(currentClass, typeSelect.value, file));
+      const uploadedDoc = typeSelect.value.toUpperCase();
+      closeModal(document.getElementById('classArchiveUploadModal'));
+      typeSelect.value = '';
+      fileInput.value = '';
+      const fileLabel = document.querySelector('#classArchiveUploadModal .file-name');
+      if (fileLabel) fileLabel.textContent = '';
+      notify(`${uploadedDoc} berhasil diunggah sebagai riwayat baru.`);
+      return;
+    }
+  });
 
   // Filter Mahasiswa Peserta Kelas Modal (Prodi & Angkatan)
   const filterMhsProdi = document.getElementById('modalFilterProdi');
@@ -946,7 +1149,7 @@
       } else {
         const link = document.createElement('a');
         link.href = 'data:application/vnd.ms-excel;charset=utf-8,Mock%20Excel%20Content';
-        link.download = `${docName.replace(/\s+/g, '_')}_Ganjil_2026.xlsx`;
+        link.download = `${docName.replace(/\s+/g, '_')}_${currentClass.semesterLabel.replace(/[\s/]+/g, '_')}.xlsx`;
         link.click();
         notify(`Mengunduh berkas ${docName} dalam format Excel (.xlsx)...`);
       }
@@ -974,7 +1177,10 @@
   }));
   document.querySelectorAll('[data-export-csv]').forEach((button) => button.addEventListener('click', () => {
     const table = document.querySelector(button.dataset.exportCsv); if (!table) return;
-    const content = [...table.querySelectorAll('tr')].map((row) => [...row.querySelectorAll('th,td')].map((cell) => `"${cell.innerText.replaceAll('"','""')}"`).join(',')).join('\r\n');
+    const content = [...table.rows].map((row) => [...row.cells]
+      .filter((cell) => !cell.hasAttribute('data-csv-skip'))
+      .map((cell) => `"${(cell.dataset.csvValue ?? cell.textContent.trim()).replaceAll('"', '""')}"`)
+      .join(',')).join('\r\n');
     const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob(['\ufeff'+content],{type:'text/csv;charset=utf-8'})); link.download = button.dataset.filename || 'rekap.csv'; link.click(); URL.revokeObjectURL(link.href);
   }));
   document.querySelectorAll('[data-save]').forEach((button) => button.addEventListener('click', () => {

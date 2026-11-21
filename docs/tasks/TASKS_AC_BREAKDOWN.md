@@ -261,7 +261,7 @@ Dokumen ini memecah tugas makro di [`TASKS_BACKEND_FRONTEND.md`](TASKS_BACKEND_F
 ### 21. US-AR-005: Rekapitulasi Kelengkapan Arsip
 | No | AC ID | Judul Kriteria | Modul | Ref BE/FE | Rincian Backend (BE) | Rincian Frontend (FE) | Ketergantungan |
 |---|---|---|---|---|---|---|---|
-| 85 | `AC-AR-005.01` | Menyaring rekapitulasi arsip | Arsip | BE-20, FE-22 | Query agregasi status arsip 2 dokumen (DHK & DHUN) dengan filter `tahun_ajaran_id` dan `prodi_id`. | Dropdown filter semester dan prodi pada halaman Rekapitulasi Arsip. | AC-MD-002.02 |
+| 85 | `AC-AR-005.01` | Menyaring rekapitulasi arsip | Arsip | BE-20, FE-22 | Query agregasi status arsip 2 dokumen (DHK & DHUN) dengan filter `tahun_ajaran_id` dan `prodi_id`. | Dropdown filter semester dan prodi pada halaman Arsip. | AC-MD-002.02 |
 | 86 | `AC-AR-005.02` | Menampilkan kelengkapan arsip (skala 2 dokumen) | Arsip | BE-20, FE-22 | Kueri kelengkapan: hitung berapa dari 2 dokumen (DHK dan DHUN) yang sudah unggah per kelas. | Visualisasi badge kelengkapan (misal "2/2 Selesai", "1/2 Lengkap") dan tabel rincian status. | AC-AR-005.01 |
 | 87 | `AC-AR-005.03` | Memperbarui rekapitulasi setelah perubahan | Arsip | BE-20, FE-22 | Invalidation cache / revalidasi server action setelah ada unggahan atau edit/delete arsip. | Data statistik dan tabel rekapitulasi ter-refresh seketika mencerminkan data terbaru. | AC-AR-005.02 |
 | 88 | `AC-AR-005.04` | Mengekspor rekapitulasi arsip ke Excel | Arsip | BE-20, FE-22 | Service ekspor XLSX rekapitulasi memuat semester, prodi, kelas, status DHK, status DHUN, & kelengkapan. | Tombol "Ekspor Rekapitulasi (.xlsx)", download otomatis file laporan. | AC-AR-005.02 |

@@ -64,8 +64,8 @@ Aplikasi NEXT terbagi menjadi 4 modul fungsional utama:
 - **Input & Formulir Nilai:** Pada tab Input Nilai di rincian kelas, admin memilih metode input angka (0–100) atau huruf (A/B+/B/C+/C/D/E). Input angka dikonversi otomatis ke huruf; input huruf disimpan langsung tanpa menebak nilai angka. Metode berlaku pada baris yang diubah, sedangkan nilai tersimpan lain tidak berubah. Pratinjau dan ekspor menampilkan nilai terbaru; kolom angka berisi tanda — untuk nilai yang diinput sebagai huruf.
 
 ### 🗄️ Modul 4: Repositori & Verifikasi Arsip Berkas
-- **Unggah Arsip Scan Basah:** Upload berkas fisik DHK, DHU, dan Nilai yang sudah ditandatangani basah (format PDF/JPG/JPEG/PNG, maks. 5 MB).
-- **State Machine Status Arsip:** Pelacakan status per berkas: `Menunggu` (*pending*) → `Diunggah` (*uploaded*) → `Terverifikasi` (*verified*) atau `Ditolak` (*rejected*).
+- **Unggah Arsip Scan Basah:** Menu Arsip global hanya menampilkan data. Unggah berkas DHK/DHUN bertanda tangan dari tab Arsip pada detail kelas (PDF/JPG/JPEG/PNG, maks. 5 MB); setiap unggahan disimpan sebagai riwayat baru.
+- **Riwayat dan Status Arsip:** Tab kelas menampilkan berkas kelas itu saja, termasuk beberapa unggahan per jenis. Ringkasan global menghitung status DHK/DHUN dari riwayat yang masih tersimpan.
 - **Alur Verifikasi Admin:** Pratinjau langsung dokumen unggahan, pemberian catatan/alasan revisi, dan validasi berkas.
 - **Dashboard Rekapitulasi Arsip:** Statistik persentase kelengkapan berkas semesteran per program studi.
 
@@ -82,7 +82,7 @@ Seluruh logika sistem, antarmuka, dan skema database mengacu pada aturan bisnis 
 | **BR-003** | **DHK 16 Pertemuan** | Daftar Hadir Kuliah (DHK) mencakup 16 kali pertemuan perkuliahan. |
 | **BR-004** | **Rentang Nilai Angka** | Nilai angka evaluasi harus berada pada rentang valid `0.00` hingga `100.00`. |
 | **BR-005** | **Standar Konversi Nilai Huruf & Bobot** | • **85.00 – 100.00** : `A` (Bobot 4.00)<br>• **75.00 – 84.99** : `B+` (Bobot 3.50)<br>• **65.00 – 74.99** : `B` (Bobot 3.00)<br>• **55.00 – 64.99** : `C+` (Bobot 2.50)<br>• **45.00 – 54.99** : `C` (Bobot 2.00)<br>• **35.00 – 44.99** : `D` (Bobot 1.00)<br>• **0.00 – 34.99** : `E` (Bobot 0.00)<br>Nilai huruf juga dapat diinput langsung; nilai angka tidak diturunkan dari huruf. |
-| **BR-006** | **Siklus Status Arsip Berkas** | Alur status dokumen kelas (`dhk`, `dhu`, `nilai`):<br>`pending` → `uploaded` → `verified` / `rejected`.<br>Unggahan baru atas berkas yang ditolak mengembalikan status ke `uploaded`. |
+| **BR-006** | **Riwayat dan Status Arsip** | Setiap unggahan DHK/DHUN menjadi record baru per kelas dan jenis dokumen. Ringkasan berstatus `Menunggu` jika tidak ada record tersimpan dan `Sudah Unggah` jika ada; unggahan versi baru tidak menghapus riwayat sebelumnya. |
 | **BR-007** | **Validasi Berkas Unggahan** | Ukuran file maksimal **5 MB** dengan format berkas yang diizinkan hanya **PDF, JPG, JPEG, PNG**. |
 | **BR-008** | **Standar Ukuran Cetak** | Seluruh dokumen cetak (DHK, DHU, Lembar Nilai) diformat siap cetak pada kertas standar **A4** (210×297 mm) atau **F4 / Folio** (215×330 mm) dengan margin standar 15 mm. |
 
@@ -337,8 +337,7 @@ bun x playwright test
 
 Repositori ini menyertakan prototipe antarmuka interaktif siap pakai di direktori [`dist/`](dist/). Prototipe mencakup seluruh alur layar sesuai spesifikasi UI/UX:
 
-Pada prototipe, DHK, DHUN, Input Nilai (termasuk pilihan metode angka/huruf, pratinjau dan ekspor Formulir Nilai), serta Arsip Digital tersedia sebagai tab pada rincian setiap kelas di menu **Manajemen Kelas**. Tab DHK, DHUN, dan Input Nilai memakai konteks kelas terbuka tanpa filter kelas, mata kuliah, atau semester. Semua fitur tersebut tidak tampil sebagai menu sidebar tersendiri.
-Grup **Data Master** ditempatkan paling bawah pada sidebar, setelah grup Pelaporan.
+Pada prototipe, DHK, DHUN, Input Nilai (termasuk pilihan metode angka/huruf, pratinjau dan ekspor Formulir Nilai), serta Arsip tersedia sebagai tab pada rincian kelas. Menu **Arsip**, setelah Workspace di sidebar, menampilkan ringkasan kelengkapan dan satu tabel status DHK/DHUN dengan filter, ekspor CSV, dan tautan riwayat per kelas. Unggah dan pengelolaan arsip dilakukan dari tab Arsip pada rincian kelas. Unggahan baru menjadi record historis; beberapa berkas DHK maupun DHUN dapat tersimpan pada kelas yang sama. Urutan sidebar diakhiri dengan Data Master lalu Pengaturan.
 
 | Layar Operasional | Tautan Berkas Prototipe | Deskripsi |
 |:---|:---|:---|
@@ -350,9 +349,9 @@ Grup **Data Master** ditempatkan paling bawah pada sidebar, setelah grup Pelapor
 | **Daftar Hadir Kuliah (DHK)** | [`dist/screens/presensi-dhk.html`](dist/screens/presensi-dhk.html) | Submenu rincian kelas; kelas/mata kuliah/semester terikat, hanya format ekspor yang dipilih |
 | **Daftar Hadir Ujian dan Nilai (DHUN)** | [`dist/screens/presensi-dhu.html`](dist/screens/presensi-dhu.html) | Submenu rincian kelas; kelas/mata kuliah/semester terikat, admin memilih jenis ujian dan format |
 | **Input Nilai** | [`dist/screens/nilai.html`](dist/screens/nilai.html) | Submenu rincian kelas dengan pilihan input angka/huruf per baris yang diubah; satu tombol Simpan nilai dan pratinjau langsung dengan tombol Print dan Unduh Dokumen |
-| **Arsip Digital** | [`dist/screens/arsip.html`](dist/screens/arsip.html) | Submenu rincian kelas untuk unggah dan pelacakan arsip scan |
+| **Arsip Digital** | [`dist/screens/arsip.html`](dist/screens/arsip.html) | Ringkasan kelengkapan, filter, ekspor rekap CSV, dan riwayat unggahan per kelas |
+| **Riwayat Arsip Kelas** | [`dist/screens/arsip-kelas.html`](dist/screens/arsip-kelas.html) | Tab rincian yang menampilkan semua dokumen DHK/DHUN yang pernah diunggah untuk kelas aktif; unggahan baru ditambahkan sebagai riwayat |
 | **Verifikasi Arsip** | [`dist/screens/verifikasi-arsip.html`](dist/screens/verifikasi-arsip.html) | Pratinjau berkas, input catatan revisi, dan keputusan verifikasi |
-| **Rekapitulasi Arsip** | [`dist/screens/rekap-arsip.html`](dist/screens/rekap-arsip.html) | Laporan agregat kelengkapan dokumen per prodi |
 | **Master Program Studi** | [`dist/screens/program-studi.html`](dist/screens/program-studi.html) | Kelola data prodi PPDGS, S2, dan S3 |
 | **Master Semester** | [`dist/screens/semester.html`](dist/screens/semester.html) | Kelola tahun ajaran & pengaktifan semester tunggal |
 | **Master Mata Kuliah** | [`dist/screens/mata-kuliah.html`](dist/screens/mata-kuliah.html) | Kelola kurikulum mata kuliah dan bobot SKS |

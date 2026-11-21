@@ -146,18 +146,18 @@ Nama kelas dan angkatan ditampilkan dengan format **jenjang - kode program studi
 ## US-AR-001: Pengarsipan Daftar Hadir Kuliah (DHK)
 
 **Sebagai** Administrator Akademik FKG,
-**Saya ingin** memilih semester, kelas, mata kuliah, dan jenis arsip pada popup Unggah Dokumen sebelum mengunggah hasil pindai Daftar Hadir Kuliah (DHK) yang sudah ditandatangani,<br>
-**Agar** bukti presensi perkuliahan tersimpan dan dapat ditelusuri secara digital.
+**Saya ingin** mengunggah hasil pindai Daftar Hadir Kuliah (DHK) melalui tab Arsip pada detail kelas,<br>
+**Agar** bukti presensi perkuliahan tersimpan sebagai riwayat dan beberapa unggahan DHK untuk satu kelas tetap dapat ditelusuri.
 
-> Rujukan: FR-AR-001, BR-006, BR-007. Prasyarat: US-KL-001.
+> Rujukan: FR-AR-001, FR-AR-002, BR-006, BR-007. Setiap unggahan menjadi record baru; tab kelas hanya menampilkan riwayat kelas yang sedang dibuka. Prasyarat: US-KL-001.
 
 ## US-AR-002: Pengarsipan Daftar Hadir Ujian dan Nilai (DHUN)
 
 **Sebagai** Administrator Akademik FKG,
-**Saya ingin** memilih semester, kelas, mata kuliah, dan jenis arsip pada popup Unggah Dokumen sebelum mengunggah hasil pindai Daftar Hadir Ujian dan Nilai (DHUN) yang sudah ditandatangani,<br>
-**Agar** bukti evaluasi akhir semester tersimpan untuk setiap kelas.
+**Saya ingin** mengunggah hasil pindai Daftar Hadir Ujian dan Nilai (DHUN) melalui tab Arsip pada detail kelas,<br>
+**Agar** bukti evaluasi tersimpan dalam riwayat kelas dan unggahan DHUN baru tidak menghapus unggahan sebelumnya.
 
-> Rujukan: FR-AR-002, BR-006, BR-007. Prasyarat: US-KL-001.
+> Rujukan: FR-AR-001, FR-AR-002, BR-006, BR-007. Prasyarat: US-KL-001.
 
 ## US-AR-003: Pelacakan Status Arsip
 
@@ -170,16 +170,16 @@ Nama kelas dan angkatan ditampilkan dengan format **jenjang - kode program studi
 ## US-AR-004: Pengelolaan dan Edit Arsip Digital
 
 **Sebagai** Administrator Akademik FKG,
-**Saya ingin** melakukan aksi Edit melalui pop-up untuk melihat pratinjau dokumen, mengunggah ulang dokumen baru, atau menghapus dokumen arsip,
-**Agar** berkas arsip dapat diperbarui atau dibatalkan dengan fleksibel.
+**Saya ingin** melihat pratinjau atau menghapus satu record arsip dan menambahkan unggahan baru sebagai versi historis dari tab Arsip pada detail kelas,
+**Agar** berkas yang dipilih dapat dikelola tanpa kehilangan riwayat unggahan sebelumnya.
 
-> Rujukan: FR-AR-004. Prasyarat: arsip berhasil diunggah melalui US-AR-001 atau US-AR-002.
+> Rujukan: FR-AR-003. Prasyarat: arsip berhasil diunggah melalui US-AR-001 atau US-AR-002.
 
 ## US-AR-005: Rekapitulasi Kelengkapan Arsip
 
 **Sebagai** Administrator Akademik FKG,
-**Saya ingin** melihat dan mengekspor rekapitulasi kelengkapan 2 dokumen arsip (DHK dan DHUN) menurut semester dan program studi,
+**Saya ingin** melihat dan mengekspor rekapitulasi kelengkapan 2 dokumen arsip (DHK dan DHUN) dari halaman Arsip, menurut semester dan program studi,
 **Agar** kekurangan dokumen dapat segera ditindaklanjuti dan dilaporkan kepada pimpinan fakultas/prodi.
 
-> Rujukan: FR-AR-005 dan matriks hak akses. Prasyarat: status arsip tercatat melalui US-AR-003 dan US-AR-004.
+> Rujukan: FR-AR-004 dan matriks hak akses. Prasyarat: status arsip tercatat melalui US-AR-003 dan US-AR-004.
 

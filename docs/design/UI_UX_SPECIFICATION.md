@@ -50,27 +50,12 @@
 ## 2. Layout Structure
 
 ### Sidebar Navigation (Collapsible)
-- **Workspace**
-  - Dashboard
-  - Manajemen Kelas
-    - Info kelas
-    - Mahasiswa
-    - Dosen
-    - Daftar Hadir Kuliah (DHK)
-    - Daftar Hadir Ujian dan Nilai (DHUN)
-    - Input Nilai
-    - Arsip Digital
-- **Pelaporan**
-  - Rekapitulasi Arsip
-  - Pengaturan
-- **Data Master** (grup navigasi paling bawah)
-  - Program Studi
-  - Tahun Ajaran
-  - Mata Kuliah
-  - Mahasiswa
-  - Dosen
+- **Workspace:** Dashboard dan Manajemen Kelas.
+- **Arsip:** Satu halaman untuk status dan kelengkapan DHK/DHUN, ditempatkan setelah Workspace.
+- **Data Master:** Program Studi, Tahun Ajaran, Mata Kuliah, Mahasiswa, dan Dosen.
+- **Pengaturan:** Pengaturan sistem, ditempatkan paling akhir sebelum area profil.
 
-DHK, DHUN, Input Nilai (termasuk ekspor Formulir Nilai), dan Arsip Digital merupakan tab pada rincian kelas, bukan menu sidebar.
+Halaman **Arsip** menampilkan ringkasan kelengkapan dan satu tabel status DHK/DHUN dengan tautan riwayat per kelas. Filter semester, program studi, dan status serta pencarian kelas atau mata kuliah menentukan cakupan ringkasan, tabel, dan ekspor. Unggah dan pengelolaan berkas dilakukan dari tab Arsip pada detail kelas.
 
 ### Header
 - User Info (Avatar, Nama, Role)
@@ -110,7 +95,7 @@ DHK, DHUN, Input Nilai (termasuk ekspor Formulir Nilai), dan Arsip Digital merup
   - **Tab Daftar Hadir Kuliah (DHK):** Generator dan pratinjau ekspor DHK 16 pertemuan.
   - **Tab Daftar Hadir Ujian dan Nilai (DHUN):** Generator dan pratinjau dokumen ujian yang memuat nilai akhir.
   - **Tab Input Nilai:** Tampilkan grid nilai sesuai kelas yang sedang dibuka tanpa filter kelas, mata kuliah, atau semester. Sediakan pemilih metode input angka atau huruf; angka dikonversi otomatis, sedangkan huruf dipilih langsung tanpa konversi balik. Pratinjau Formulir Nilai Terisi langsung tampil.
-  - **Tab Arsip Digital:** Unggah, pratinjau, dan pelacakan arsip DHK/DHUN untuk kelas.
+  - **Tab Arsip Digital:** Tampilkan riwayat dokumen DHK/DHUN yang sudah diunggah untuk kelas tersebut saja. Setiap unggahan menjadi baris riwayat baru, dapat difilter per jenis dokumen, dipratinjau, dan dihapus per berkas. Tombol **Unggah dokumen** menambahkan record baru tanpa mengganti riwayat lama.
 
 ### Tab Operasional pada Rincian Kelas
 - **Generator DHK:** Gunakan kelas, mata kuliah, dan semester yang terikat pada rincian kelas tanpa kontrol filter. Tampilkan pratinjau langsung di kartu **Dokumen kelas**; sejajarkan pilihan format PDF/Excel serta tombol **Print** dan **Unduh Dokumen** di header pratinjau.
@@ -118,10 +103,11 @@ DHK, DHUN, Input Nilai (termasuk ekspor Formulir Nilai), dan Arsip Digital merup
 - **Input Nilai dan Formulir Nilai:** Tampilkan nilai untuk kelas, mata kuliah, dan semester yang sedang dibuka tanpa filter data. Tampilkan konteks kelas sebagai informasi tetap. Sediakan pemilih **Jenis input nilai** dengan opsi **Nilai angka** dan **Nilai huruf**. Tabel mendukung input inline sesuai metode: nilai angka 0–100 dikonversi otomatis ke huruf; huruf A/B+/B/C+/C/D/E dipilih langsung dan tidak menghasilkan angka. Metode yang dipilih berlaku pada baris yang diedit saja, sehingga nilai lain yang tersimpan tetap dipertahankan. Sediakan satu tombol **Simpan nilai** di bagian atas tabel. Pratinjau formulir selalu tampil; letakkan pilihan format PDF/Excel serta tombol **Print** dan **Unduh Dokumen** di atas pratinjau. Gunakan nilai terbaru yang tersimpan; tampilkan — untuk nilai angka yang tidak tersedia karena input dilakukan langsung sebagai huruf. Jangan sediakan menu atau halaman formulir terpisah.
 
 ### Tab Arsip Digital pada Rincian Kelas
-- **Tabel Arsip Digital:** Kolom berurutan: Semester, Kelas, Mata Kuliah, DHK, DHUN, Pembaruan Terakhir, dan Aksi. Status DHK dan DHUN ditampilkan terpisah untuk setiap kelas.
-- **Popup Unggah Dokumen:** Menyediakan pilihan Semester, Kelas, Mata Kuliah, dan Jenis Arsip (DHK/DHUN). Pilihan kelas mengikuti semester yang dipilih dan mata kuliah mengikuti kelas yang dipilih. Berkas scan menerima PDF/JPG/JPEG/PNG hingga 5 MB.
-- **Pembaruan Arsip:** Tanggal Pembaruan Terakhir berubah setelah dokumen diunggah, diunggah ulang, atau dihapus.
-- **Preview:** Fasilitas untuk melihat langsung dokumen (PDF/Image) yang telah di-upload tanpa harus mengunduhnya.
+- **Riwayat per kelas:** Tabel hanya memuat berkas yang diunggah pada kelas aktif, dengan jenis dokumen, nama berkas, tanggal unggah, ukuran, status, dan aksi.
+- **Unggah dokumen:** Tombol tetap tersedia. Jenis dokumen DHK/DHUN dipilih pada kelas aktif; setiap berkas PDF/JPG/JPEG/PNG hingga 5 MB ditambahkan sebagai record baru.
+- **Riwayat unggah:** Beberapa berkas DHK dan beberapa berkas DHUN dapat tersimpan pada satu kelas. Riwayat terbaru ditampilkan lebih dulu; unggah baru tidak menghapus berkas terdahulu.
+- **Menu Arsip global:** Menampilkan status terbaru DHK dan DHUN, kelengkapan lintas kelas, dan tautan menuju riwayat tiap kelas.
+- **Pratinjau dan hapus:** Pratinjau menampilkan detail berkas yang dipilih. Hapus berlaku pada satu record, bukan seluruh riwayat jenis dokumen.
 
 ---
 
