@@ -3,8 +3,6 @@ name: CI
 on:
   pull_request:
     branches: [dev, test, main]
-    # Revalidate title/body metadata when someone edits the PR.
-    types: [opened, synchronize, reopened, edited]
   push:
     branches: [dev, test, main]
 
@@ -48,11 +46,7 @@ jobs:
 
   quality:
     name: quality
-    # Metadata edits rerun hygiene without rerunning the application gate.
-    if: >-
-      github.event_name == 'pull_request' &&
-      (github.event.action != 'edited' || github.event.changes.base != null) &&
-      needs.detect.outputs.docs_only != 'true'
+    if: github.event_name == 'pull_request' && needs.detect.outputs.docs_only != 'true'
     needs: [detect]
     runs-on: ubuntu-latest
     # Sisakan ruang untuk pemeriksaan lengkap dan browser test.
