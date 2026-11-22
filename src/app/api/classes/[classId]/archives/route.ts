@@ -3,8 +3,9 @@ import {
   createArchiveService,
   MemoryArchiveRepository,
 } from "@/modules/archive";
-import { scaffoldAdministrator } from "@/modules/identity";
 import { isScaffoldEnvironment } from "@/server/config";
+import { authorizeAdministrator, rejectCrossOriginMutation } from "@/server/identity";
+import type { Administrator } from "@/modules/identity";
 import { z } from "zod";
 
 const service = createArchiveService(new MemoryArchiveRepository());
@@ -80,11 +81,11 @@ async function hasValidSignature(file: File): Promise<boolean> {
   return bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
 }
 
-export async function POST(request: Request, context: RouteContext): Promise<Response> {
-  if (!isScaffoldEnvironment()) {
-    return new Response(null, { status: 404 });
-  }
-
+async function uploadAuthorized(
+  request: Request,
+  context: RouteContext,
+  administrator: Administrator,
+): Promise<Response> {
   const { classId } = await context.params;
 
   if (!uuidPattern.test(classId)) {
@@ -113,7 +114,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
     return errorResponse("UNSUPPORTED_FILE_TYPE", "Isi berkas tidak sesuai dengan formatnya.", 415);
   }
 
-  const result = await service.upload(scaffoldAdministrator, { classId, kind, requestId, file });
+  const result = await service.upload(administrator, { classId, kind, requestId, file });
 
   if (!result.ok) {
     return Response.json({ error: result.error }, { status: 503 });
@@ -123,4 +124,20 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
   const status = data.status === "completed" ? 201 : 202;
 
   return Response.json({ data }, { status, headers: { "Cache-Control": "no-store" } });
+}
+
+export async function POST(request: Request, context: RouteContext): Promise<Response> {
+  if (!isScaffoldEnvironment()) {
+    return new Response(null, { status: 404 });
+  }
+
+  const originRejection = rejectCrossOriginMutation(request);
+
+  if (originRejection) return originRejection;
+
+  const authorization = await authorizeAdministrator();
+
+  if (!authorization.ok) return authorization.response;
+
+  return uploadAuthorized(request, context, authorization.administrator);
 }

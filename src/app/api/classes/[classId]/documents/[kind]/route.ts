@@ -1,4 +1,3 @@
-import { scaffoldAdministrator } from "@/modules/identity";
 import {
   createOperationalDocumentsService,
   MemoryOperationalDocumentsRepository,
@@ -6,6 +5,7 @@ import {
 } from "@/modules/operational-documents";
 import { isScaffoldEnvironment } from "@/server/config";
 import { toArrayBuffer } from "@/modules/shared";
+import { authorizeAdministrator } from "@/server/identity";
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const service = createOperationalDocumentsService(new MemoryOperationalDocumentsRepository());
@@ -47,6 +47,10 @@ export async function GET(request: Request, context: RouteContext): Promise<Resp
     return new Response(null, { status: 404 });
   }
 
+  const authorization = await authorizeAdministrator();
+
+  if (!authorization.ok) return authorization.response;
+
   const { classId, kind } = await context.params;
 
   if (!uuidPattern.test(classId)) {
@@ -66,7 +70,11 @@ export async function GET(request: Request, context: RouteContext): Promise<Resp
     return validationError(parsedRequest.message);
   }
 
-  const result = await service.renderDownload(scaffoldAdministrator, parsedRequest.request, format);
+  const result = await service.renderDownload(
+    authorization.administrator,
+    parsedRequest.request,
+    format,
+  );
 
   if (!result.ok) {
     return Response.json({ error: result.error }, { status: 503 });

@@ -1,3 +1,5 @@
+import type { Result } from "@/modules/shared";
+
 export type Administrator = {
   id: string;
   fullName: string;
@@ -10,6 +12,9 @@ export type SignInCredentials = {
 };
 
 export type IdentityRepository = {
-  findAdministrator(email: string): Administrator | null;
-  clearSession(): null;
+  signInWithPassword(credentials: SignInCredentials): Promise<Result<{ id: string }>>;
+  getVerifiedAuthUser(): Promise<Result<{ id: string }>>;
+  findAdministratorByVerifiedAuthUserId(authUserId: string): Promise<Administrator | null>;
+  signOut(): Promise<Result<null>>;
+  clearSession(): Promise<void>;
 };

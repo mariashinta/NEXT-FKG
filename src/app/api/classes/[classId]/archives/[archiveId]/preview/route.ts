@@ -1,6 +1,6 @@
 import { createArchiveService, MemoryArchiveRepository } from "@/modules/archive";
-import { scaffoldAdministrator } from "@/modules/identity";
 import { isScaffoldEnvironment } from "@/server/config";
+import { authorizeAdministrator } from "@/server/identity";
 
 const service = createArchiveService(new MemoryArchiveRepository());
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -12,6 +12,10 @@ export async function GET(_request: Request, context: RouteContext): Promise<Res
     return new Response(null, { status: 404 });
   }
 
+  const authorization = await authorizeAdministrator();
+
+  if (!authorization.ok) return authorization.response;
+
   const { classId, archiveId } = await context.params;
 
   if (!uuidPattern.test(classId) || !uuidPattern.test(archiveId)) {
@@ -21,7 +25,7 @@ export async function GET(_request: Request, context: RouteContext): Promise<Res
     );
   }
 
-  const result = await service.openPreview(scaffoldAdministrator, classId, archiveId);
+  const result = await service.openPreview(authorization.administrator, classId, archiveId);
 
   if (!result.ok) {
     return Response.json({ error: result.error }, { status: 503 });

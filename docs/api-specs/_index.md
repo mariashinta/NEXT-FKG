@@ -16,9 +16,9 @@
 
 | Operasi | Status |
 | --- | --- |
-| [`signIn`](02-authentication.md#21-signin) | `SCAFFOLD` |
-| [`requireAdministrator`](02-authentication.md#22-requireadministrator) | `SCAFFOLD` |
-| [`signOut`](02-authentication.md#23-signout) | `SCAFFOLD` |
+| [`signIn`](02-authentication.md#21-signin) | `OK` |
+| [`requireAdministrator`](02-authentication.md#22-requireadministrator) | `OK` |
+| [`signOut`](02-authentication.md#23-signout) | `OK` |
 
 ### Data Master
 

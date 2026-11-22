@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { requireAdministrator } from "@/server/identity";
 
 const navigation = [
   { href: "/dashboard", label: "Dasbor" },
@@ -8,9 +10,15 @@ const navigation = [
   { href: "/arsip/verifikasi", label: "Arsip" },
 ];
 
-export default function DashboardLayout({
+export default async function DashboardLayout({
   children,
-}: Readonly<{ children: React.ReactNode }>): React.JSX.Element {
+}: Readonly<{ children: React.ReactNode }>): Promise<React.JSX.Element> {
+  const result = await requireAdministrator();
+
+  if (!result.ok) {
+    redirect("/login");
+  }
+
   return (
     <div className="min-h-screen">
       <header className="border-b border-slate-200 bg-white">
