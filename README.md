@@ -4,7 +4,7 @@ Sistem operasional akademik pascasarjana dan spesialis Fakultas Kedokteran Gigi 
 
 ## Status implementasi
 
-Repo telah memiliki scaffold aplikasi dan stack layanan lokal terisolasi untuk kerja serta pengujian. Health probe dapat menguji PostgreSQL, Supabase Auth, dan SeaweedFS sungguhan; tes stack membuktikan konektivitas dan batas akses object storage. Form login belum terhubung ke autentikasi, halaman internal masih placeholder, dan route bisnis memakai administrator scaffold. Data bisnis belum disimpan melalui repository PostgreSQL; keluaran dokumen masih contoh untuk pengembangan.
+Repo telah memiliki scaffold aplikasi dan stack layanan lokal terisolasi untuk kerja serta pengujian. Health probe dapat menguji PostgreSQL, Supabase Auth, dan SeaweedFS sungguhan; tes stack membuktikan konektivitas dan batas akses object storage. Profil Administrator memiliki migrasi Drizzle, role runtime/migrasi terpisah, konteks RLS, serta seed dev/QA. Form login belum terhubung ke autentikasi, halaman internal masih placeholder, dan route bisnis memakai administrator scaffold. Data master dan operasional lainnya belum disimpan melalui repository PostgreSQL; keluaran dokumen masih contoh untuk pengembangan.
 
 Prototipe interaktif di [dist/index.html](dist/index.html) merupakan referensi interaksi dan tampilan. Konfigurasi hosting statis di [.openai/hosting.json](.openai/hosting.json) menunjuk ke `dist/`; direktori ini dipertahankan.
 
@@ -46,7 +46,7 @@ Aplikasi memakai Next.js 16, React 19, TypeScript 6, dan Tailwind CSS 4. Runtime
 | --- | --- |
 | `src/app/` | Halaman scaffold, layout, handler HTTP |
 | `src/modules/` | Service, skema Zod, tipe, repository memori, dan unit test |
-| `src/server/` | Konfigurasi, handler reset uji, placeholder migrasi dan seed |
+| `src/server/` | Konfigurasi, akses database, migrasi, seed, dan handler reset uji |
 | `test/` | Fixture, tes unit/integrasi, dan smoke test Playwright |
 | `test/stack/` | Konfigurasi layanan Supabase test dan tes PostgreSQL/Auth/S3 |
 | `scripts/` | Build, Git hooks, generator indeks AC, dan SQL awal |
@@ -56,7 +56,7 @@ Aplikasi memakai Next.js 16, React 19, TypeScript 6, dan Tailwind CSS 4. Runtime
 | `dist/` | Referensi prototipe HTML/CSS/JS |
 | `docs/` | Kebutuhan, rancangan, tugas, panduan, dan arsip |
 
-Supabase CLI 3.2.0 dan SeaweedFS 4.54 dipin untuk layanan lokal. Stack test memakai project ID, port, volume, dan bucket sendiri; jalankan `bun run test:stack:run` setelah `bun run services:test:start`. Skrip SQL awal belum menjadi alur migrasi Drizzle yang terkelola, dan alur bisnis belum memakai database atau storage tersebut.
+Supabase CLI 3.2.0 dan SeaweedFS 4.54 dipin untuk layanan lokal. Stack test memakai project ID, port, volume, dan bucket sendiri; jalankan `bun run test:stack:run` setelah `bun run services:test:start` dan menyiapkan database QA. Profil Administrator memakai migrasi Drizzle dan RLS; repository domain lainnya masih memakai memori.
 
 ## Rujukan proyek
 

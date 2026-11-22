@@ -1,0 +1,69 @@
+import postgres from "postgres";
+import {
+  assertDatabaseRole,
+  assertLocalDatabaseEnvironment,
+  assertSameDatabaseTarget,
+  databaseUrl,
+  loadDatabaseEnvironment,
+} from "./environment.mjs";
+
+loadDatabaseEnvironment();
+
+assertLocalDatabaseEnvironment();
+
+const bootstrap = databaseUrl("DATABASE_BOOTSTRAP_URL");
+const runtime = databaseUrl("DATABASE_URL");
+const migration = databaseUrl("DATABASE_MIGRATION_URL");
+
+assertDatabaseRole(bootstrap, "postgres", "DATABASE_BOOTSTRAP_URL");
+
+assertDatabaseRole(runtime, "app_runtime", "DATABASE_URL");
+
+assertDatabaseRole(migration, "app_migrator", "DATABASE_MIGRATION_URL");
+
+assertSameDatabaseTarget([bootstrap, runtime, migration]);
+
+const client = postgres(bootstrap.value, { max: 1 });
+
+async function executeFormatted(format, firstValue, secondValue) {
+  const [result] =
+    await client`SELECT format(${format}, ${firstValue}, ${secondValue}) AS statement`;
+
+  await client.unsafe(result.statement);
+}
+
+try {
+  const [database] = await client`SELECT current_database() AS name`;
+
+  if (database.name !== bootstrap.database) {
+    throw new Error("DATABASE_BOOTSTRAP_URL database does not match its URL path");
+  }
+
+  for (const [role, password] of [
+    ["app_runtime", runtime.password],
+    ["app_migrator", migration.password],
+  ]) {
+    const [existing] =
+      await client`SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = ${role}) AS present`;
+
+    const verb = existing.present ? "ALTER ROLE" : "CREATE ROLE";
+    await executeFormatted(
+      `${verb} %I WITH LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS`,
+      role,
+      password,
+    );
+  }
+
+  await executeFormatted("GRANT CONNECT ON DATABASE %I TO %I", bootstrap.database, "app_runtime");
+  await executeFormatted(
+    "GRANT CONNECT, CREATE ON DATABASE %I TO %I",
+    bootstrap.database,
+    "app_migrator",
+  );
+  await client`GRANT USAGE ON SCHEMA auth TO app_migrator`;
+  await client`GRANT REFERENCES ON TABLE auth.users TO app_migrator`;
+
+  console.log("Provisioned app_runtime and app_migrator with separate credentials.");
+} finally {
+  await client.end({ timeout: 5 });
+}
