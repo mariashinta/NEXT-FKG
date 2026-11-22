@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 
+# Arsip historis. Pengganti: docs/task-breakdown/_index.md.
+printf "%s\n" "Skrip ini diarsipkan dan tidak boleh membuat issue dari tugas lama." >&2
+exit 1
+
 # ==============================================================================
 # Script Pembuat GitHub Milestones, Labels, dan Issues dari Arsip Tugas
 # Repository: mariashinta/NEXT-FKG

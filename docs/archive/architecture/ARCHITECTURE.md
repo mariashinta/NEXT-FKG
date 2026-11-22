@@ -1,3 +1,5 @@
+> **Arsip historis.** Rancangan aktif berada di [spesifikasi teknis](../../technical-specs/_index.md) dan [spesifikasi API](../../api-specs/_index.md). Isi berikut menggambarkan rancangan terdahulu.
+
 # Arsitektur Dokumen: NEXT
 
 Sistem NEXT menggunakan tumpukan teknologi modern untuk memastikan performa yang cepat, keamanan yang tinggi, type-safety menyeluruh, dan kemudahan pemeliharaan (*maintainability*).

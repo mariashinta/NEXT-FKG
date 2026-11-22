@@ -40,7 +40,7 @@ Versi database ditetapkan saat konfigurasi stack Supabase. [Referensi Supabase C
 
 ## 4.4 Penguncian versi
 
-Major inti ditetapkan di atas. Pada scaffold pertama, pilih versi patch yang saling kompatibel, kunci versi langsung dalam manifest, dan simpan `bun.lock`. Pin versi Bun, Node, dan Supabase CLI pada konfigurasi toolchain serta tag atau digest SeaweedFS pada Compose. Build dan pengujian memakai instalasi dari lockfile. Uji ulang build, auth, migrasi, endpoint S3, dan keluaran dokumen setelah upgrade. Repo saat ini berupa prototipe dan SQL awal, sehingga versi patch akan menjadi bagian dari scaffold.
+Major inti ditetapkan di atas. Pada scaffold pertama, pilih versi patch yang saling kompatibel, kunci versi langsung dalam manifest, dan simpan `bun.lock`. Pin versi Bun, Node, dan Supabase CLI pada konfigurasi toolchain serta tag atau digest SeaweedFS pada Compose. Build dan pengujian memakai instalasi dari lockfile. Uji ulang build, auth, migrasi, endpoint S3, dan keluaran dokumen setelah upgrade. Scaffold sudah mengunci versi paket pada `package.json` dan `bun.lock`, serta Node/Bun pada berkas versi di root. Versi Supabase CLI dan image layanan target masih perlu dipin.
 
 ## 4.5 Pilihan untuk fase berikutnya
 

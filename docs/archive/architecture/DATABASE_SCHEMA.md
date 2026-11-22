@@ -1,3 +1,5 @@
+> **Arsip historis.** Rancangan aktif berada di [spesifikasi teknis](../../technical-specs/_index.md) dan [spesifikasi API](../../api-specs/_index.md). Isi berikut menggambarkan rancangan terdahulu.
+
 # Desain Skema Database: Sistem Manajemen Operasional Akademik Pascasarjana & Spesialis Kedokteran Gigi (NEXT)
 
 Dokumen ini menjelaskan struktur database, kebijakan keamanan, fungsi, trigger, serta relasi entitas untuk aplikasi NEXT. Database ini dioptimalkan untuk berjalan di atas ekosistem **Supabase (PostgreSQL)**, memanfaatkan fitur bawaan seperti `auth.users`, Row Level Security (RLS), dan Supabase Storage.

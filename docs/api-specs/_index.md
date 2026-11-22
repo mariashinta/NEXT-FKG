@@ -1,12 +1,12 @@
 # Spesifikasi API NEXT-FKG
 
-**Version:** 1.0.0\
-**Date:** 2026-11-22\
-**Author:** Tim NEXT-FKG\
-**Status:** Rancangan implementasi\
-**Phase:** Pengembangan dan pengujian lokal\
+**Version:** 1.0.0  
+**Date:** 2026-11-22  
+**Author:** Tim NEXT-FKG  
+**Status:** Rancangan implementasi  
+**Phase:** Pengembangan dan pengujian lokal  
 
-**Base address** `APP_ORIGIN` untuk HTTP. Kontrak utama berupa antarmuka TypeScript antarmodul, Server Components untuk baca, dan Server Actions untuk mutasi. Handler HTTP melayani berkas dan operasi sistem. Repo saat ini berisi prototipe HTML dan SQL awal. [Arsitektur §2.2](../technical-specs/02-system-architecture.md#22-alur-permintaan) · [Konvensi](01-conventions.md)
+**Base address** `APP_ORIGIN` untuk HTTP. Kontrak utama berupa antarmuka TypeScript antarmodul, Server Components untuk baca, dan Server Actions untuk mutasi. Handler HTTP melayani berkas dan operasi sistem. Repo saat ini berisi scaffold Next.js dengan repository memori, handler contoh, prototipe HTML, dan SQL awal. [Arsitektur §2.2](../technical-specs/02-system-architecture.md#22-alur-permintaan) · [Konvensi](01-conventions.md)
 
 ## 1. Status operasi
 
@@ -128,4 +128,4 @@ Detail rancangan yang ditetapkan di paket ini meliputi path handler berkas, peme
 | [Spesifikasi teknis](../technical-specs/_index.md) | Modul, model data, otorisasi, integrasi dan konfigurasi |
 | [Cerita pengguna](../business/user-story.md) · [Indeks kriteria penerimaan](../business/acceptance-criteria.md) | Dasar perilaku dan skenario Gherkin |
 | [Templat Impor](../templates/IMPORT_TEMPLATES_SPECIFICATION.md) · [Templat Cetak](../templates/PRINT_TEMPLATES_SPECIFICATION.md) | Format berkas |
-| [Spesifikasi API terdahulu](../architecture/API_SPECIFICATION.md) | Referensi historis rancangan data layer |
+| [Spesifikasi API terdahulu](../archive/architecture/API_SPECIFICATION.md) | Referensi historis rancangan data layer |

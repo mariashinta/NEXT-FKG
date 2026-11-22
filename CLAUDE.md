@@ -3,8 +3,8 @@
 **Sistem Manajemen Operasional Akademik Pascasarjana & Spesialis Kedokteran Gigi (NEXT)**
 
 **Version:** 1.0.0  
-**Last Updated:** 2026-09-28  
-**Architecture:** Next.js 14+ (App Router) + Supabase (PostgreSQL, Auth, Storage)
+**Last Updated:** 2026-11-22  
+**Architecture:** Next.js 16 App Router, module services, Supabase PostgreSQL/Auth, S3 storage (target)
 
 ---
 
@@ -68,110 +68,70 @@ Aplikasi **NEXT** adalah sistem operasional akademik terpusat untuk Fakultas Ked
 
 ## 1. Project Documentation Reference
 
-Seluruh implementasi fitur **WAJIB** merujuk pada spesifikasi dokumen di direktori `docs/`:
+Seluruh implementasi fitur **WAJIB** merujuk pada spesifikasi aktif di direktori `docs/`. Perilaku fitur mengikuti dokumen bisnis; rancangan mengikuti spesifikasi teknis dan API. Kode, konfigurasi, dan hasil pengujian membuktikan status implementasi. Arsip menyimpan konteks historis.
+
+Repo saat ini adalah scaffold Sprint 0: halaman placeholder, repository memori, dan handler contoh. Login Supabase, guard sesi, CRUD persisten, dan penyimpanan arsip sungguhan belum terintegrasi. Compose masih menjalankan MinIO; SeaweedFS adalah target implementasi.
 
 | Dokumen | Lokasi | Kegunaan Utama |
 |---------|--------|----------------|
-| **Indeks Dokumentasi** | [docs/README.md](file:///Users/gaudentiusgiden/dev/explore-dev/NEXT-FKG/docs/README.md) | Indeks utama navigasi seluruh berkas dokumentasi |
-| **PRD** | [docs/requirements/PRD.md](file:///Users/gaudentiusgiden/dev/explore-dev/NEXT-FKG/docs/requirements/PRD.md) | Visi produk, persona, batasan modul, dan non-functional requirements |
+| **Indeks Dokumentasi** | [docs/README.md](docs/README.md) | Indeks utama navigasi seluruh berkas dokumentasi |
+| **PRD** | [docs/requirements/PRD.md](docs/requirements/PRD.md) | Visi produk, persona, batasan modul, dan non-functional requirements |
 | **Cerita Pengguna** | [docs/business/user-story.md](docs/business/user-story.md) | Cerita pengguna dari sudut pandang Administrator Akademik FKG |
 | **Kriteria Penerimaan** | [docs/business/acceptance-criteria.md](docs/business/acceptance-criteria.md) | Indeks skenario Gherkin per sprint |
 | **Pembagian Sprint** | [docs/business/sprint-breakdown.md](docs/business/sprint-breakdown.md) | Tujuan sprint dan cerita pengguna dalam cakupan |
-| **Arsitektur Sistem** | [docs/architecture/ARCHITECTURE.md](file:///Users/gaudentiusgiden/dev/explore-dev/NEXT-FKG/docs/architecture/ARCHITECTURE.md) | Diagram arsitektur, auth flow, upload flow, state management, direktori Next.js |
-| **Skema Database** | [docs/architecture/DATABASE_SCHEMA.md](file:///Users/gaudentiusgiden/dev/explore-dev/NEXT-FKG/docs/architecture/DATABASE_SCHEMA.md) | Skema relasi PostgreSQL, RLS policies, trigger rules, dan function database |
+| **Arsitektur Sistem** | [docs/technical-specs/_index.md](docs/technical-specs/_index.md) | Diagram arsitektur, auth flow, upload flow, state management, direktori Next.js |
+| **Skema Database** | [docs/technical-specs/06-data-model.md](docs/technical-specs/06-data-model.md) | Skema relasi PostgreSQL, RLS policies, trigger rules, dan function database |
+| **Task Breakdown** | [docs/task-breakdown/_index.md](docs/task-breakdown/_index.md) | Kartu aktif dan prasyarat implementasi |
+| **Deployment Plan** | [docs/deployment-plan/_index.md](docs/deployment-plan/_index.md) | Kondisi MinIO lokal dan gap operasi |
+| **Arsip** | [docs/archive/README.md](docs/archive/README.md) | Rancangan historis |
 | **Spesifikasi API** | [docs/api-specs/_index.md](docs/api-specs/_index.md) | Kontrak antarmuka modul, Server Actions, handler HTTP, dan status implementasi |
-| **UI/UX Spesifikasi** | [docs/design/UI_UX_SPECIFICATION.md](file:///Users/gaudentiusgiden/dev/explore-dev/NEXT-FKG/docs/design/UI_UX_SPECIFICATION.md) | Palet warna, tipografi, desain halaman, dan layout responsif |
-| **Spesifikasi Dokumen Cetak** | [docs/templates/PRINT_TEMPLATES_SPECIFICATION.md](file:///Users/gaudentiusgiden/dev/explore-dev/NEXT-FKG/docs/templates/PRINT_TEMPLATES_SPECIFICATION.md) | Layout cetak A4/F4 untuk DHK (16 sesi), DHU, dan Form Nilai |
-| **Spesifikasi Template Impor** | [docs/templates/IMPORT_TEMPLATES_SPECIFICATION.md](file:///Users/gaudentiusgiden/dev/explore-dev/NEXT-FKG/docs/templates/IMPORT_TEMPLATES_SPECIFICATION.md) | Kolom wajib, validasi baris, dan penanganan bulk error XLSX/CSV |
-| **Panduan Setup** | [docs/guides/SETUP_GUIDE.md](file:///Users/gaudentiusgiden/dev/explore-dev/NEXT-FKG/docs/guides/SETUP_GUIDE.md) | Instruksi setup awal, Bun CLI, env variables, migrasi & seed |
-| **Strategi Pengujian** | [docs/guides/TESTING_STRATEGY.md](file:///Users/gaudentiusgiden/dev/explore-dev/NEXT-FKG/docs/guides/TESTING_STRATEGY.md) | Strategi Unit Test (Vitest), Integration, dan E2E (Playwright) |
-| **SQL Migrasi & Seed** | [scripts/schema.sql](file:///Users/gaudentiusgiden/dev/explore-dev/NEXT-FKG/scripts/schema.sql), [scripts/seed.sql](file:///Users/gaudentiusgiden/dev/explore-dev/NEXT-FKG/scripts/seed.sql) | DDL tables, enum, trigger & data awal |
+| **UI/UX Spesifikasi** | [docs/design/UI_UX_SPECIFICATION.md](docs/design/UI_UX_SPECIFICATION.md) | Palet warna, tipografi, desain halaman, dan layout responsif |
+| **Spesifikasi Dokumen Cetak** | [docs/templates/PRINT_TEMPLATES_SPECIFICATION.md](docs/templates/PRINT_TEMPLATES_SPECIFICATION.md) | Layout cetak A4/F4 untuk DHK (16 sesi), DHU, dan Form Nilai |
+| **Spesifikasi Template Impor** | [docs/templates/IMPORT_TEMPLATES_SPECIFICATION.md](docs/templates/IMPORT_TEMPLATES_SPECIFICATION.md) | Kolom wajib, validasi baris, dan penanganan bulk error XLSX/CSV |
+| **Panduan Setup** | [docs/guides/SETUP_GUIDE.md](docs/guides/SETUP_GUIDE.md) | Menjalankan checkout, environment, layanan lokal, dan pemeriksaan |
+| **Strategi Pengujian** | [docs/guides/TESTING_STRATEGY.md](docs/guides/TESTING_STRATEGY.md) | Strategi Unit Test (Vitest), Integration, dan E2E (Playwright) |
+| **SQL Awal (Referensi)** | [scripts/schema.sql](scripts/schema.sql), [scripts/seed.sql](scripts/seed.sql) | Rancangan SQL awal; alur migrasi/seed terkelola belum tersedia |
 
 ---
 
 ## 2. Core Business Rules & Domain Logic
 
-Setiap kode yang dibuat harus patuh pada aturan bisnis (Business Rules) berikut:
+Aturan fitur dan ID AC mengikuti [dokumen bisnis](docs/business/user-story.md) dan [skenario per sprint](docs/business/acceptance-criteria.md). Model data target ada di [spesifikasi teknis](docs/technical-specs/06-data-model.md). Ringkasan untuk orientasi:
 
-| ID | Nama Aturan | Deskripsi & Validasi |
-|----|-------------|----------------------|
-| **BR-001** | **Multi-Semester Aktif** | Sistem mendukung **lebih dari 1** semester berstatus aktif (`is_active = true`) dalam satu waktu di tabel `tahun_ajaran` untuk memfasilitasi semester reguler dan semester antara/transisi. |
-| **BR-002** | **Batas 1 PJMK & Pengampu = Penguji** | Dalam satu kelas, peran `pjmk` maksimal hanya boleh dipegang oleh **1** orang dosen. Tim `pengampu` boleh lebih dari 1 orang dan **otomatis bertindak sebagai penguji** ujian akhir (tidak ada entitas penguji terpisah). |
-| **BR-003** | **DHK 16 Pertemuan** | Daftar Hadir Kuliah (DHK) mencakup 16 kali pertemuan. Setiap entitas presensi memiliki ruang tanda tangan mahasiswa dan dosen pengampu. |
-| **BR-004** | **Rentang Nilai Angka** | Komponen evaluasi nilai akhir harus berada pada rentang angka bulat/desimal valid `0.00` hingga `100.00`. |
-| **BR-005** | **Standar Konversi Nilai Huruf** | Nilai dapat diinput sebagai angka atau huruf. Input angka dikonversi ke huruf dan bobot indeks prestasi:<br>• **85.00 – 100.00** : `A` (Bobot 4.00)<br>• **75.00 – 84.99** : `B+` (Bobot 3.50)<br>• **65.00 – 74.99** : `B` (Bobot 3.00)<br>• **55.00 – 64.99** : `C+` (Bobot 2.50)<br>• **45.00 – 54.99** : `C` (Bobot 2.00)<br>• **35.00 – 44.99** : `D` (Bobot 1.00)<br>• **0.00 – 34.99** : `E` (Bobot 0.00)<br>Input huruf langsung menerima A/B+/B/C+/C/D/E dan tidak membuat nilai angka. |
-| **BR-006** | **Riwayat Arsip Berkas DHK & DHUN** | Arsip terdiri dari **DHK** dan **DHUN**. Setiap unggahan disimpan sebagai record baru sehingga satu kelas dapat memiliki beberapa berkas untuk tiap jenis. Tab arsip kelas hanya menampilkan record kelas itu; menu Arsip berada di grup Workspace dan menampilkan ringkasan kelengkapan, tabel status dengan tautan riwayat kelas, serta ekspor rekap. Data Master dan Pengaturan menyusul setelah Workspace. Unggah dan pengelolaan record dilakukan pada detail kelas. Ringkasan memakai status `menunggu` jika belum ada record dan `sudah_unggah` jika masih ada record. Unggah versi baru mempertahankan riwayat sebelumnya; hapus hanya menghapus record terpilih. |
-| **BR-007** | **Validasi Berkas Unggahan** | File unggahan arsip scan basah dibatasi maksimal **5 MB** dan format yang diizinkan adalah **PDF, JPG, JPEG, PNG**. |
-| **BR-008** | **Pilihan Ekspor PDF & Excel** | Seluruh dokumen cetak (DHK, DHUN, Formulir Nilai) diformat sesuai standar resmi admin FKG dan dapat diekspor dalam format **PDF** siap cetak atau **Excel (.xlsx)**. |
+- Beberapa semester dapat aktif bersamaan.
+- Mata kuliah tidak memiliki atribut SKS.
+- Maksimal satu PJMK per kelas; tim pengampu juga bertindak sebagai penguji.
+- DHK memuat 16 pertemuan. Nilai dapat diinput sebagai angka atau huruf tanpa konversi balik huruf ke angka.
+- Arsip DHK/DHUN menyimpan riwayat unggahan per kelas; ringkasan memakai status Menunggu dan Sudah Unggah.
+- Format, batas berkas, dan rincian ekspor mengikuti AC serta spesifikasi template terkait.
+
+Jangan mengambil penomoran BR atau perilaku dari arsip untuk menggantikan AC aktif.
 
 ---
 
 ## 3. Project Structure
 
-Aplikasi NEXT menggunakan struktur direktori Next.js 14+ App Router:
+Struktur aktual memakai Next.js 16 App Router dan modul domain:
 
 ```text
 NEXT-FKG/
-├── docs/                       # Dokumentasi spesifikasi lengkap (PRD, Arsitektur, dll)
-├── scripts/                    # Skrip database (schema.sql, seed.sql)
-├── dist/                       # Referensi prototype HTML/CSS interaktif
+├── docs/                       # Bisnis, spesifikasi, tugas, panduan, dan arsip
+├── scripts/                    # Build, hooks, indeks AC, dan SQL awal
+├── dist/                       # Referensi prototipe dan hosting statis
 ├── src/
-│   ├── app/                    # Next.js App Router
-│   │   ├── (auth)/             # Route group autentikasi
-│   │   │   └── login/page.tsx
-│   │   ├── (dashboard)/        # Route group area terproteksi
-│   │   │   ├── layout.tsx      # Sidebar, Header, Session Guard
-│   │   │   ├── dashboard/page.tsx
-│   │   │   ├── master-data/    # Kelola Prodi, Semester, Matkul, Mahasiswa, Dosen
-│   │   │   │   ├── program-studi/page.tsx
-│   │   │   │   ├── tahun-ajaran/page.tsx
-│   │   │   │   ├── mata-kuliah/page.tsx
-│   │   │   │   ├── mahasiswa/page.tsx
-│   │   │   │   └── dosen/page.tsx
-│   │   │   ├── kelas/          # Daftar kelas dan seluruh alur pada rincian kelas
-│   │   │   │   ├── page.tsx
-│   │   │   │   └── [kelasId]/
-│   │   │   │       ├── page.tsx          # Info kelas
-│   │   │   │       ├── mahasiswa/page.tsx
-│   │   │   │       ├── dosen/page.tsx
-│   │   │   │       ├── dhk/page.tsx
-│   │   │   │       ├── dhu/page.tsx
-│   │   │   │       ├── nilai/page.tsx
-│   │   │   │       └── arsip/page.tsx
-│   │   │   ├── operasional/
-│   │   │   │   └── formulir-nilai/page.tsx
-│   │   │   └── arsip/
-│   │   │       └── verifikasi/page.tsx  # Antrean pemeriksaan arsip
-│   │   └── api/                # Next.js Route Handlers (jika diperlukan)
-│   ├── components/
-│   │   ├── ui/                 # Primitif shadcn/ui (button, dialog, table, toast, dll)
-│   │   ├── forms/              # Komponen form terisolasi (React Hook Form)
-│   │   ├── tables/             # Komponen tabel interaktif (TanStack Table)
-│   │   └── layouts/            # Header, Sidebar, PageContainer, Breadcrumbs
-│   ├── lib/
-│   │   ├── db/                 # Drizzle ORM setup
-│   │   │   ├── index.ts        # Database connection pooler (postgres-js)
-│   │   │   └── schema.ts       # Definisi skema tabel, relasi, dan enum Drizzle
-│   │   ├── actions/            # Next.js Server Actions (CRUD & transactions)
-│   │   ├── supabase/           # Client SDK helpers (Auth & Storage)
-│   │   │   ├── client.ts       # Browser Client (createBrowserClient)
-│   │   │   ├── server.ts       # Server Client (createServerClient dengan cookies)
-│   │   │   └── middleware.ts   # Session refresh & route protection
-│   │   ├── utils/              # Fungsi utilitas (formatting, grade calculation, cn)
-│   │   ├── validators/         # Skema validasi Zod
-│   │   └── export/             # Generator Cetak (@media print / @react-pdf) & Excel (exceljs)
-│   ├── types/                  # Global TypeScript Interfaces
-│   ├── hooks/                  # Custom React Hooks
-│   └── middleware.ts           # Root Next.js middleware
-├── drizzle.config.ts           # Konfigurasi Drizzle Kit untuk PostgreSQL
-├── tests/                      # Suite pengujian Vitest & Playwright
-│   ├── unit/                   # Unit test utils, validators, hooks
-│   ├── integration/            # Test form flow & data queries
-│   └── e2e/                    # Playwright E2E browser tests
-├── .env.local                  # Environment variables lokal
+│   ├── app/                    # Halaman scaffold dan handler HTTP
+│   ├── modules/                # Service, types, schemas, repository, dan tes
+│   ├── components/             # ScaffoldPage dan placeholder UI
+│   └── server/                 # Konfigurasi, reset uji, placeholder migrasi/seed
+├── test/                       # Unit, integrasi, e2e, dan fixture
+├── tools/oxlint/               # Plugin lint proyek
+├── supabase/config.toml        # Konfigurasi PostgreSQL dan Auth lokal
+├── docker-compose.yml          # MinIO lokal yang tersedia saat ini
 ├── package.json
-└── tsconfig.json
+└── bun.lock
 ```
+
+Penempatan tanggung jawab target mengikuti [struktur repositori](docs/technical-specs/03-repository-structure.md). Contoh kode pada bagian standar berikut menggambarkan pola implementasi; nama helper atau direktori dalam contoh tidak membuktikan bahwa implementasinya sudah tersedia. API Next.js harus diperiksa pada panduan lokal sesuai AGENTS.md.
 
 ---
 
@@ -201,7 +161,7 @@ NEXT-FKG/
 
 ### 4.3 Database Naming (Supabase PostgreSQL)
 
-Sesuai dengan `docs/architecture/DATABASE_SCHEMA.md`:
+Sesuai dengan `docs/technical-specs/06-data-model.md`:
 
 | Elemen | Konvensi | Contoh |
 |--------|----------|--------|
@@ -445,7 +405,7 @@ Tabel master data, kelas, dan arsip menggunakan TanStack Table terintegrasi deng
 
 ### 8.1 Supabase PostgreSQL RLS Policies
 
-Sesuai `docs/architecture/DATABASE_SCHEMA.md`, seluruh tabel di database mengaktifkan RLS (*Row Level Security*). Administrator Akademik memiliki hak akses penuh:
+Sesuai `docs/technical-specs/06-data-model.md`, seluruh tabel di database mengaktifkan RLS (*Row Level Security*). Administrator Akademik memiliki hak akses penuh:
 
 ```sql
 -- Pastikan RLS aktif
@@ -458,21 +418,15 @@ CREATE POLICY "Admin full access" ON program_studi
   USING ((SELECT role FROM profiles WHERE id = auth.uid()) = 'admin');
 ```
 
-### 8.2 Database Triggers
+### 8.2 Database Constraints dan Migrasi
 
-Pahami trigger otomatis yang ada di `scripts/schema.sql`:
-1. **Trigger Semester Aktif Tunggal (BR-001):** Jika ada baris `tahun_ajaran` di-update menjadi `is_active = true`, semua baris lain di-update menjadi `false`.
-2. **Trigger 1 PJMK (BR-002):** Validasi sebelum insert/update ke `kelas_dosen` memastikan tidak ada lebih dari 1 dosen dengan `peran = 'pjmk'` pada satu `kelas_id`.
-3. **Trigger Sinkronisasi Nilai (BR-005):** Menghitung `nilai_huruf` otomatis untuk baris bermetode angka; baris bermetode huruf menyimpan pilihan huruf dan membiarkan `nilai_angka` kosong.
+Rancangan constraint, transaksi, serta aturan nilai mengikuti [model data aktif](docs/technical-specs/06-data-model.md). Semester dapat aktif bersamaan. `scripts/schema.sql` dan `scripts/seed.sql` adalah SQL awal untuk referensi; migrasi dan seed terkelola pada `src/server/db/` belum tersedia. Jangan menyatakan constraint database telah teruji hanya berdasarkan repository memori.
 
-### 8.3 Object Storage (MinIO / S3-Compatible & Supabase Storage)
+### 8.3 Object Storage
 
-- **Provider Utama:** MinIO Object Storage (Self-hosted via `docker-compose.yml`, 100% S3-Compatible) / Supabase Storage.
-- **Bucket nama:** `arsip-bucket` (Private).
-- **Struktur direktori penyimpanan di bucket:** `arsip/{tahun_ajaran}/{kelas_id}/{jenis_dokumen}_{timestamp}.{ext}`.
-- **Client SDK:** `@aws-sdk/client-s3` dan `@aws-sdk/s3-request-presigner` via helper `src/lib/storage.ts`.
-- **Validasi tipe file:** Sisi klien dan server membatasi MIME type `application/pdf`, `image/jpeg`, `image/png` dengan batas ukuran maksimal **5MB** (BR-007).
-- **Akses & Pratinjau:** Server Actions / Route Handler membuat Presigned URL berdurasi 3600 detik (1 jam) untuk pratinjau dan unduh berkas privat secara aman tanpa mengekspos bucket ke publik.
+Compose saat ini menyediakan MinIO lokal dengan bucket `arsip-bucket`. Target implementasi memakai SeaweedFS privat melalui S3 sesuai [spesifikasi arsip](docs/technical-specs/12-archive-storage.md). Environment server mengikuti [.env.example](.env.example) dan [validator konfigurasi](src/server/config/env.ts), dengan variabel `S3_*`.
+
+Repository bisnis masih memakai memori. Probe `/health` memeriksa bucket sungguhan, tetapi belum membuktikan alur unggah persisten. Detail menjalankan layanan dan perbedaan konfigurasi MinIO/SeaweedFS ada di [panduan setup](docs/guides/SETUP_GUIDE.md).
 
 ---
 
@@ -480,7 +434,7 @@ Pahami trigger otomatis yang ada di `scripts/schema.sql`:
 
 ### 9.1 Ekspor Dokumen Cetak (DHK, DHU, Lembar Nilai)
 
-Mengacu pada [docs/templates/PRINT_TEMPLATES_SPECIFICATION.md](file:///Users/gaudentiusgiden/dev/explore-dev/NEXT-FKG/docs/templates/PRINT_TEMPLATES_SPECIFICATION.md):
+Mengacu pada [docs/templates/PRINT_TEMPLATES_SPECIFICATION.md](docs/templates/PRINT_TEMPLATES_SPECIFICATION.md):
 - **Cetak Fisik & Print Preview (Utama):** Menggunakan halaman print layout berbasis web dengan utility Tailwind CSS (`@media print`) dan deklarasi `@page` CSS untuk dimensi presisi **A4** maupun **F4 (Folio 215x330mm)**. Teks dicetak sebagai vektor murni yang tajam pada printer fisik tanpa artefak canvas.
 - **Unduh Langsung (Direct PDF Download):** Menggunakan pustaka deklaratif `@react-pdf/renderer` untuk menghasilkan berkas `.pdf` murni secara instan saat Admin menekan tombol unduh.
 - Memuat Kop Surat Resmi FKG, Identitas Kelas (Semester, Prodi, Mata Kuliah, Dosen PJMK), dan tabel presensi/nilai.
@@ -489,7 +443,7 @@ Mengacu pada [docs/templates/PRINT_TEMPLATES_SPECIFICATION.md](file:///Users/gau
 
 ### 9.2 Impor & Ekspor Massal Data (Mahasiswa, Dosen, Rekap Arsip)
 
-Mengacu pada [docs/templates/IMPORT_TEMPLATES_SPECIFICATION.md](file:///Users/gaudentiusgiden/dev/explore-dev/NEXT-FKG/docs/templates/IMPORT_TEMPLATES_SPECIFICATION.md):
+Mengacu pada [docs/templates/IMPORT_TEMPLATES_SPECIFICATION.md](docs/templates/IMPORT_TEMPLATES_SPECIFICATION.md):
 - Menggunakan pustaka **`exceljs`** untuk pembuatan berkas template berformat resmi (dengan sel terkunci, header berwarna, border, dan instruksi pengisian) serta ekspor laporan rekapitulasi.
 - Menyediakan file template XLSX/CSV yang dapat diunduh oleh Admin.
 - Validasi per baris menggunakan Zod sebelum insert ke database via Drizzle.
@@ -524,7 +478,7 @@ Setiap fitur atau perbaikan bug **WAJIB** menerapkan siklus TDD:
 
 ### 10.2 Coverage Targets
 
-Sesuai [docs/guides/TESTING_STRATEGY.md](file:///Users/gaudentiusgiden/dev/explore-dev/NEXT-FKG/docs/guides/TESTING_STRATEGY.md):
+Sesuai [docs/guides/TESTING_STRATEGY.md](docs/guides/TESTING_STRATEGY.md):
 - **Minimal 80% coverage** untuk business logic (fungsi utils, validasi Zod, custom hooks, dan Supabase services).
 - Pengujian fokus pada behavior bisnis (BR-001 s/d BR-008) dan edge cases.
 
@@ -719,7 +673,7 @@ Dilarang keras menggunakan `--no-verify` untuk melewati pre-commit hook!
 Sebelum menulis baris kode apa pun, agen **WAJIB** membaca dan memahami konteks proyek dari:
 1. `docs/requirements/PRD.md` — Pahami ruang lingkup dan batasan modul.
 2. Gunakan `docs/business/sprint-breakdown.md` untuk mencari cerita terkait dan `docs/business/acceptance-criteria.md` untuk membuka skenario Gherkin tugas yang dikerjakan.
-3. `docs/architecture/DATABASE_SCHEMA.md` & `scripts/schema.sql` — Pahami struktur tabel dan kolom.
+3. `docs/technical-specs/06-data-model.md` dan kontrak API aktif: pahami model data target. SQL awal memberi konteks historis.
 4. `dist/screens/*.html` — Periksa referensi UI visual yang sudah disiapkan di prototipe.
 
 ### 16.2 Task Planning: Breaking Down Milestones (MANDATORY)
@@ -762,7 +716,7 @@ NEXT-FKG/.claude/
 - [ ] TDD Red-Green-Refactor telah dijalankan.
 - [ ] `bun run typecheck` lolos tanpa error.
 - [ ] `bun run lint` lolos tanpa error.
-- [ ] `bun test` lolos (semua unit test berhasil).
+- [ ] `bun run test` lolos (suite Vitest).
 - [ ] `bun run build` sukses.
 - [ ] Tidak ada hardcoded credentials/secrets.
 - [ ] Pesan commit mengikuti standar Conventional Commits.

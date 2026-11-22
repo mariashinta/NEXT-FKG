@@ -1,6 +1,7 @@
 -- ====================================================================
 -- SCHEMA NEXT: Sistem Manajemen Operasional Akademik Pascasarjana & Spesialis FKG
--- Sumber: docs/architecture/DATABASE_SCHEMA.md & docs/requirements/PRD.md
+-- Referensi SQL awal; model target: docs/technical-specs/06-data-model.md
+-- Sumber: docs/archive/architecture/DATABASE_SCHEMA.md & docs/requirements/PRD.md
 -- ====================================================================
 
 -- 1. ENUM TYPES

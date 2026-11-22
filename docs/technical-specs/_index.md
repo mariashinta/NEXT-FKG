@@ -28,11 +28,11 @@ Paket ini menerjemahkan [cerita pengguna dan AC](../business/acceptance-criteria
 
 | Dokumen | Peran |
 | --- | --- |
-| [Dokumen bisnis](../business/) | Cerita pengguna, AC, dan urutan sprint |
+| [Dokumen bisnis](../business) | Cerita pengguna, AC, dan urutan sprint |
 | [PRD](../requirements/PRD.md) | Tujuan produk dan persyaratan nonfungsional |
-| [Template cetak dan impor](../templates/) | Kontrak isi dokumen dan input berkas |
-| [Glosarium](../GLOSSARY.md) | Istilah proyek, direncanakan |
+| [Template cetak dan impor](../templates) | Kontrak isi dokumen dan input berkas |
+| Glosarium (direncanakan) | Sementara gunakan istilah pada dokumen bisnis |
 | [Spesifikasi API](../api-specs/_index.md) | Kontrak antarmuka modul, Server Actions, dan handler HTTP |
-| [Standar kode](../coding-standard/) | Aturan implementasi, direncanakan |
-| [Task breakdown](../task-breakdown/) | Kartu backend, frontend, dan integrasi, direncanakan |
-| [Deployment plan](../deployment-plan/) | Runbook kondisi lokal dan gap operasional saat ini |
+| [Standar kode](../../CLAUDE.md) | Aturan kontribusi saat ini; paket coding-standard belum tersedia |
+| [Task breakdown](../task-breakdown) | Kartu backend, frontend, dan integrasi |
+| [Deployment plan](../deployment-plan) | Runbook kondisi lokal dan gap operasional saat ini |

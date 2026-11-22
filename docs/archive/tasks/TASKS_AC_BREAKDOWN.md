@@ -1,9 +1,11 @@
+> **Arsip historis.** Gunakan [task breakdown aktif](../../task-breakdown/_index.md) untuk pekerjaan baru.
+
 # Rincian Tugas Berdasarkan Acceptance Criteria (AC)
 **Sistem NEXT — Operasional Akademik Pascasarjana dan Spesialis FKG**
 
 > Arsip pemecahan tugas. Lihat [indeks kriteria penerimaan aktif](../../business/acceptance-criteria.md).
 
-Dokumen ini memecah tugas makro di [`TASKS_BACKEND_FRONTEND.md`](TASKS_BACKEND_FRONTEND.md) dan [`ACCEPTANCE_CRITERIA.md`](../../requirements/ACCEPTANCE_CRITERIA.md) menjadi unit tugas atomik per nomor **Acceptance Criteria (AC)**. Format ini dirancang khusus untuk mempermudah pembuatan **GitHub Issues & GitHub Projects (Kanban/Roadmap)**.
+Dokumen ini memecah tugas makro di [`TASKS_BACKEND_FRONTEND.md`](TASKS_BACKEND_FRONTEND.md) dan [`ACCEPTANCE_CRITERIA.md`](../requirements/ACCEPTANCE_CRITERIA.md) menjadi unit tugas atomik per nomor **Acceptance Criteria (AC)**. Format ini dirancang khusus untuk mempermudah pembuatan **GitHub Issues & GitHub Projects (Kanban/Roadmap)**.
 
 ---
 

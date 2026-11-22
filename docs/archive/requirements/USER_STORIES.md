@@ -1,7 +1,9 @@
+> **Arsip historis.** Kebutuhan aktif berada di [dokumen bisnis](../../business/acceptance-criteria.md). Isi dipertahankan untuk penelusuran rencana sebelumnya.
+
 # Cerita Pengguna
 **Sistem Manajemen Operasional Akademik Pascasarjana & Spesialis Kedokteran Gigi (NEXT)**
 
-Dokumen pendamping [PRD](PRD.md). Setiap cerita memiliki kriteria penerimaan dengan ID yang sama pada [ACCEPTANCE_CRITERIA.md](ACCEPTANCE_CRITERIA.md). Rujukan menunjukkan persyaratan fungsional terkait; prasyarat menunjukkan cerita yang perlu tersedia lebih dahulu.
+Dokumen pendamping [PRD](../../requirements/PRD.md). Setiap cerita memiliki kriteria penerimaan dengan ID yang sama pada [ACCEPTANCE_CRITERIA.md](ACCEPTANCE_CRITERIA.md). Rujukan menunjukkan persyaratan fungsional terkait; prasyarat menunjukkan cerita yang perlu tersedia lebih dahulu.
 
 ---
 

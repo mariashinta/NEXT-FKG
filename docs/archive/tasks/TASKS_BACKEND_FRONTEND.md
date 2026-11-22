@@ -1,9 +1,11 @@
+> **Arsip historis.** Gunakan [task breakdown aktif](../../task-breakdown/_index.md) untuk pekerjaan baru.
+
 # Daftar Tugas Backend dan Frontend
 **Sistem NEXT — Operasional Akademik Pascasarjana dan Spesialis FKG**
 
 > Arsip rencana tugas. Lihat [pembagian sprint aktif](../../business/sprint-breakdown.md).
 
-Sumber kebutuhan: [Kriteria Penerimaan](../../requirements/ACCEPTANCE_CRITERIA.md). Cerita pengguna: [USER_STORIES.md](../../requirements/USER_STORIES.md). Rincian per nomor AC untuk GitHub Project: [Rincian Tugas AC](TASKS_AC_BREAKDOWN.md). Setiap tugas mencantumkan ID kriteria yang menjadi acuan penyelesaian.
+Sumber kebutuhan: [Kriteria Penerimaan](../requirements/ACCEPTANCE_CRITERIA.md). Cerita pengguna: [USER_STORIES.md](../requirements/USER_STORIES.md). Rincian per nomor AC untuk GitHub Project: [Rincian Tugas AC](TASKS_AC_BREAKDOWN.md). Setiap tugas mencantumkan ID kriteria yang menjadi acuan penyelesaian.
 
 ## Cara Membaca Daftar
 
