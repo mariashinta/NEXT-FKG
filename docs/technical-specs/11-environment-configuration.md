@@ -8,7 +8,7 @@
 | `test` | Tes integrasi, E2E, dan QA lokal | Proyek Supabase, port, volume dan bucket uji tersendiri | Tersedia pada build uji yang diaktifkan |
 | `production` | Profil build untuk verifikasi batas rute | Target infrastruktur diputuskan pada fase deployment | Absen |
 
-Pilih identitas proyek Supabase dan port yang berbeda pada stack kerja dan uji. Pin major PostgreSQL 17. Bind listener ke loopback atau jaringan container privat. Compose SeaweedFS memakai volume persisten dan inisialisasi bucket privat yang idempoten. [Konfigurasi Supabase CLI](https://supabase.com/docs/guides/local-development/cli/config)
+Stack kerja memakai project `next-fkg`, app port `3000`, API `54321`, PostgreSQL `54322`, dan S3 `8333`. Stack test memakai project `next-fkg-test`, app port `3100`, API `55321`, PostgreSQL `55322`, dan S3 `8334`. Konfigurasi test berada di `test/stack/supabase/`; Compose memakai project/profile dan volume terpisah. Pin major PostgreSQL 17. Bind listener host ke loopback atau jaringan container privat. SeaweedFS membuat bucket privat secara idempoten dan hanya pada respons `404`; error koneksi atau otorisasi bukan dianggap bucket hilang. [Konfigurasi Supabase CLI](https://supabase.com/docs/guides/local-development/cli/config)
 
 ## 11.2 Variabel konfigurasi target
 
@@ -29,6 +29,7 @@ Pilih identitas proyek Supabase dan port yang berbeda pada stack kerja dan uji. 
 | `S3_FORCE_PATH_STYLE` | Adapter S3 | `true` | `true` | Sesuai adapter |
 | `S3_BUCKET` | Server | Bucket arsip kerja | Bucket arsip uji | Bucket privat |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Server | Kredensial bucket kerja | Kredensial bucket uji | Secret runtime |
+| `S3_PROVISIONER_ACCESS_KEY_ID`, `S3_PROVISIONER_SECRET_ACCESS_KEY` | Skrip lokal provisioning | Admin SeaweedFS kerja untuk membuat bucket | Admin SeaweedFS test untuk membuat bucket | Tidak dipasang pada proses aplikasi |
 | `ENABLE_RESET_API` | Build dan runtime reset | `false` | `true` pada build uji khusus | `false` atau absen |
 | `RESET_API_TOKEN` | Rute reset | Absen | Token operator, server-only | Absen |
 | `RESET_STACK_ID` | Rute reset | Absen | Identitas unik stack uji | Absen |
@@ -37,7 +38,7 @@ Pilih identitas proyek Supabase dan port yang berbeda pada stack kerja dan uji. 
 | `DEV_SEED_ADMIN_EMAIL`, `DEV_SEED_ADMIN_PASSWORD` | Runner seed dev | Kredensial sintetis dari env | Tersedia saat seed dev dipilih | Absen |
 | `QA_SEED_ADMIN_EMAIL`, `QA_SEED_ADMIN_PASSWORD` | Runner seed QA | Absen | Kredensial sintetis dari env | Absen |
 
-Pemilihan seed pada reset berasal dari body. Pemanggilan CLI mengambil pilihan dari argumen `--profile`. Validasi build dan runtime memakai skema sesuai lingkungan. Origin, endpoint, bucket, dan kredensial divalidasi sebelum penggunaan. File contoh konfigurasi dapat berisi nama variabel dan nilai sintetis. Nilai rahasia tinggal di env yang diabaikan Git.
+Pemilihan seed pada reset berasal dari body. Pemanggilan CLI mengambil pilihan dari argumen `--profile`. Validasi build dan runtime memakai skema sesuai lingkungan. Konfigurasi stack memeriksa port, APP_ENV, URL loopback, nama bucket, dan kredensial sebelum layanan lokal dijalankan. File contoh dapat berisi nilai sintetis; kredensial lokal nyata tinggal di env yang diabaikan Git. Skrip renderer menulis konfigurasi IAM ke `.local/` dengan mode file privat. Kredensial provisioner hanya dipakai untuk provisioning bucket.
 
 ## 11.3 Registrasi dan isolasi reset
 

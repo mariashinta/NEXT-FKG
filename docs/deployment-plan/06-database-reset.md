@@ -4,8 +4,8 @@
 
 | Lingkungan | Reset database | Seed | Keadaan saat ini |
 | --- | --- | --- | --- |
-| Lokal development | Belum tersedia | Tidak ada runner seed dev | Compose hanya menyediakan MinIO |
-| Test atau QA | Tidak tersedia | Tidak ada runner seed QA | Stack tidak dikonfigurasi |
+| Lokal development | Belum tersedia untuk skema aplikasi | Tidak ada runner seed dev | PostgreSQL/Auth dan bucket kerja lokal tersedia |
+| Test atau QA | Belum tersedia untuk skema aplikasi | Tidak ada runner seed QA | Stack terisolasi tersedia; tes menghapus objek fixture-nya sendiri |
 | SIT atau UAT | Tidak tersedia | Tidak ada | Stack tidak dikonfigurasi |
 | Produksi | **Dilarang** | Tidak ada | Belum ada deployment produksi |
 
@@ -13,37 +13,36 @@ Rancangan reset API hanya ada di spesifikasi. Aplikasi dan route `POST /admin/re
 
 ## Definisi keadaan awal
 
-Keadaan awal database seharusnya berarti skema pada migrasi terbaru dan dataset dev atau QA yang dipilih. Repo belum memiliki database runtime, migrasi versioned, runner, atau dataset seed dev dan QA yang dapat dijalankan melalui command stabil. Reset ke keadaan awal database belum dapat dilakukan.
+Keadaan awal database seharusnya berarti skema pada migrasi terbaru dan dataset dev atau QA yang dipilih. PostgreSQL lokal tersedia, tetapi repo belum memiliki migrasi aplikasi versioned, runner, atau dataset seed dev dan QA yang dapat dijalankan melalui command stabil. Reset skema aplikasi ke keadaan awal belum dapat dilakukan.
 
-## Reset data MinIO lokal
+## Menghapus data stack lokal
 
-Langkah ini hanya menghapus data object storage lokal. Langkah ini tidak me-reset atau menyiapkan database.
+Stack test boleh dibuang setelah memastikan tidak ada data yang perlu dipertahankan. Perintah `stop --no-backup` menghapus volume database Supabase; `down -v` menghapus volume SeaweedFS. Jangan jalankan perintah tersebut pada stack kerja untuk reset rutin.
 
-1. Hentikan proses aplikasi yang memakai storage. Saat ini tidak ada aplikasi pada Compose.
-2. Sebelum menghapus volume, salin seluruh objek `arsip-bucket` ke storage di luar volume Docker dan verifikasi hasil salin. Repo belum menentukan tujuan atau prosedur backup yang dapat dijalankan, sehingga jangan lanjutkan reset untuk data yang perlu dipertahankan.
-3. Perintah berikut menghapus volume Compose, termasuk seluruh objek pada `minio_data`:
-
-   ```bash
-   docker compose down -v
-   ```
-
-4. Jalankan kembali MinIO dan inisialisasi bucket kosong:
+1. Hentikan aplikasi atau tes yang sedang memakai stack test.
+2. Pastikan data test boleh dihapus. Tidak ada prosedur backup/restore terverifikasi di repo.
+3. Hentikan Supabase dan hapus volume database test:
 
    ```bash
-   docker compose up -d
+   bunx supabase --workdir test/stack stop --no-backup
    ```
 
-5. Periksa status layanan dan log inisialisasi:
+4. Hapus volume SeaweedFS test yang berisi objek:
 
    ```bash
-   docker compose ps
-   docker compose logs --tail=100 minio minio-init
+   docker compose --env-file .env.test.local -p next-fkg-test --profile test down -v
    ```
 
-Langkah migrasi dan seed tidak tersedia. Jangan menandai reset database selesai berdasarkan bucket MinIO yang kosong. Tidak ada cache aplikasi atau connection pool untuk dibersihkan karena aplikasi belum ada.
+5. Jalankan stack kembali; provisioning akan membuat bucket privat kosong:
+
+   ```bash
+   bun run services:test:start
+   ```
+
+Langkah ini menghapus seluruh data PostgreSQL/Auth dan objek pada stack test; itu bukan migrasi atau seed skema aplikasi. Migrasi Drizzle dan dataset reset terkelola belum tersedia. Jangan gunakan pada stack kerja atau target produksi.
 
 ## Pemilihan seed dan jalur API
 
 Seed `dev` dan `qa` yang deterministik, idempoten, serta terpisah belum tersedia sebagai runner. File SQL awal yang dikomit belum membuktikan bahwa dataset lengkap idempoten. Tidak ada command seed yang dapat dicantumkan.
 
-Reset API tidak tersedia, jadi tidak ada pemanggilan `curl` yang berlaku. Reset database manual juga belum dapat dilakukan dengan aman karena database runtime, runner migrasi, dan prosedur backup belum ada. Produksi tetap dilarang untuk reset.
+Reset API tidak tersedia, jadi tidak ada pemanggilan `curl` yang berlaku. Reset skema aplikasi belum tersedia karena runner migrasi dan prosedur backup belum ada. Produksi tetap dilarang untuk reset.

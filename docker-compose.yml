@@ -1,29 +1,38 @@
 services:
-  minio:
-    image: minio/minio:latest
-    container_name: minio-fkg
+  seaweedfs-work:
+    profiles: ["work"]
+    image: chrislusf/seaweedfs:4.54
     restart: unless-stopped
     ports:
-      - "9000:9000"   # S3 API Endpoint
-      - "9001:9001"   # Web Console UI
-    environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: miniopassword
+      - "127.0.0.1:8333:8333"
+    command:
+      - server
+      - -dir=/data
+      - -s3
+      - -s3.port=8333
+      - -s3.config=/etc/seaweedfs/s3.json
+      - -master.volumeSizeLimitMB=64
     volumes:
-      - minio_data:/data
-    command: server /data --console-address ":9001"
+      - seaweedfs_work_data:/data
+      - ./.local/seaweedfs/work/s3.json:/etc/seaweedfs/s3.json:ro
 
-  minio-init:
-    image: minio/mc:latest
-    depends_on:
-      - minio
-    entrypoint: >
-      /bin/sh -c "
-      sleep 2;
-      /usr/bin/mc alias set local http://minio:9000 minioadmin miniopassword;
-      /usr/bin/mc mb --ignore-existing local/arsip-bucket;
-      exit 0;
-      "
+  seaweedfs-test:
+    profiles: ["test"]
+    image: chrislusf/seaweedfs:4.54
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8334:8333"
+    command:
+      - server
+      - -dir=/data
+      - -s3
+      - -s3.port=8333
+      - -s3.config=/etc/seaweedfs/s3.json
+      - -master.volumeSizeLimitMB=64
+    volumes:
+      - seaweedfs_test_data:/data
+      - ./.local/seaweedfs/test/s3.json:/etc/seaweedfs/s3.json:ro
 
 volumes:
-  minio_data:
+  seaweedfs_work_data:
+  seaweedfs_test_data:

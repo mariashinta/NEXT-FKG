@@ -1,32 +1,41 @@
 # 02. Infrastruktur
 
-## Topologi saat ini
+## Topologi lokal saat ini
 
 ```text
 Operator lokal
     |
-    +-- Docker Compose
-          |
-          +-- minio, container minio-fkg
-          |     +-- S3 API host port 9000
-          |     +-- Console host port 9001
-          |     +-- volume persisten minio_data
-          |
-          +-- minio-init, tugas inisialisasi bucket
-                +-- membuat arsip-bucket melalui jaringan Compose
+    +-- Stack kerja
+    |     +-- Supabase CLI project next-fkg
+    |     |     +-- network next-fkg-work-loopback
+    |     |     +-- API 54321, PostgreSQL 54322
+    |     +-- Docker Compose profile work
+    |           +-- SeaweedFS S3 127.0.0.1:8333
+    |           +-- volume seaweedfs_work_data
+    |           +-- bucket privat arsip-fkg
+    |
+    +-- Stack test
+          +-- Supabase CLI workdir test/stack, project next-fkg-test
+          |     +-- network next-fkg-test-loopback
+          |     +-- API 55321, PostgreSQL 55322
+          +-- Docker Compose profile test
+                +-- SeaweedFS S3 127.0.0.1:8334
+                +-- volume seaweedfs_test_data
+                +-- bucket privat arsip-fkg-test
 ```
 
-Tidak ada server aplikasi, PostgreSQL, Supabase Auth, proxy, atau jaringan antar VM pada konfigurasi saat ini. MinIO dan operator berjalan pada mesin yang menjalankan Docker Compose. Binding host port tidak dibatasi ke loopback dalam file Compose; firewall host menentukan akses jaringan di luar mesin.
+Server aplikasi dijalankan terpisah oleh pengembang. PostgreSQL dan Auth berjalan pada proyek Supabase lokal. Docker network khusus mengikat published ports Supabase ke `127.0.0.1`; tidak ada proxy, TLS, atau jaringan lintas VM.
 
-## Komponen Compose
+## Komponen layanan
 
-| Layanan | Image | Fungsi | Persistensi dan port |
+| Layanan | Versi | Fungsi | Persistensi dan port |
 | --- | --- | --- | --- |
-| `minio` | `minio/minio:latest` | S3-compatible object storage | `minio_data`, port host `9000` dan `9001` |
-| `minio-init` | `minio/mc:latest` | Membuat bucket `arsip-bucket` bila belum ada | Tugas inisialisasi, tanpa volume data |
+| Supabase CLI | `3.2.0` | PostgreSQL 17, Auth, API, dan alat lokal | Project ID serta port terpisah; konfigurasi test di `test/stack/supabase/` |
+| `seaweedfs-work` | `chrislusf/seaweedfs:4.54` | S3 privat untuk kerja | Compose volume `seaweedfs_work_data`, host `127.0.0.1:8333` |
+| `seaweedfs-test` | `chrislusf/seaweedfs:4.54` | S3 privat untuk pengujian | Compose volume `seaweedfs_test_data`, host `127.0.0.1:8334` |
 
-Tag `latest` tidak mengunci versi. Image aktual dapat berubah ketika image baru ditarik. Compose menggunakan kredensial root `minioadmin` dan `miniopassword` yang tertulis langsung di berkas.
+Profile Compose dan nama project berbeda agar volume stack kerja dan test tidak berbagi data. Network Supabase juga berbeda per stack dan diverifikasi memiliki opsi host binding `127.0.0.1`. Konfigurasi IAM SeaweedFS dibuat di `.local/seaweedfs/`; aplikasi memakai izin terbatas ke bucket, sedangkan kredensial provisioner dipisah. Port host hanya terikat ke loopback.
 
-## Rancangan yang belum diterapkan
+## Di luar cakupan
 
-Dokumen teknis mengarah ke Next.js, Supabase lokal, PostgreSQL, Drizzle, dan SeaweedFS. Compose saat ini memakai MinIO dan tidak memuat komponen aplikasi atau database tersebut. Karena itu, belum ada batas jaringan lintas host, konfigurasi database, health endpoint aplikasi, registry image, reverse proxy, atau terminasi TLS untuk didokumentasikan sebagai kondisi aktual.
+Belum ada database aplikasi/migrasi Drizzle, registry image, reverse proxy, terminasi TLS, backup, atau pemulihan data teruji. PostgreSQL/Auth dan SeaweedFS lokal tersedia untuk memvalidasi koneksi dan adapter; stack lokal ini bukan lingkungan deployment atau backup data operasional.

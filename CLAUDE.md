@@ -4,7 +4,7 @@
 
 **Version:** 1.1.0  
 **Last Updated:** 2026-11-22  
-**Architecture:** Next.js 16 App Router, module services, Supabase PostgreSQL/Auth, S3 storage (target)
+**Architecture:** Next.js 16 App Router, module services, Supabase PostgreSQL/Auth, SeaweedFS S3 for local stacks
 
 ---
 
@@ -26,8 +26,8 @@ Aplikasi **NEXT** adalah sistem operasional akademik terpusat untuk Fakultas Ked
 | **Fullstack Framework** | `Next.js 16` | App Router, Server Components & Server Actions |
 | **UI Library & Components** | `React 19`, `shadcn/ui`, `Radix UI` | Accessible modern component primitives |
 | **Styling** | `Tailwind CSS`, `Lucide React` | Utility-first styling & consistent icons |
-| **BaaS & Cloud Database** | `Supabase CLI`, `PostgreSQL 17` | Database lokal dan Supabase Auth |
-| **Object Storage** | `SeaweedFS` melalui antarmuka S3 | Penyimpanan privat untuk berkas arsip |
+| **BaaS & Cloud Database** | `Supabase CLI 3.2.0`, `PostgreSQL 17` | Database lokal dan Supabase Auth |
+| **Object Storage** | `SeaweedFS 4.54` melalui antarmuka S3 | Penyimpanan privat untuk berkas arsip |
 | **ORM & Data Layer** | `Drizzle ORM` (`drizzle-orm`, `postgres`, `drizzle-kit`) | Type-safe queries, relational API, ACID transactions |
 | **Storage & BaaS Client Libraries** | `@aws-sdk/client-s3`, `@supabase/ssr`, `@supabase/supabase-js` | S3 client & cookie-based Supabase Auth session |
 | **Forms & Validation** | `React Hook Form`, `Zod`, `@hookform/resolvers` | Strict client & server-side schema validation |
@@ -70,7 +70,7 @@ Aplikasi **NEXT** adalah sistem operasional akademik terpusat untuk Fakultas Ked
 
 Seluruh implementasi fitur **WAJIB** merujuk pada spesifikasi aktif di direktori `docs/`. Perilaku fitur mengikuti dokumen bisnis; rancangan mengikuti spesifikasi teknis dan API. Kode, konfigurasi, dan hasil pengujian membuktikan status implementasi. Arsip menyimpan konteks historis.
 
-Repo saat ini adalah scaffold Sprint 0: halaman placeholder, repository memori, dan handler contoh. Login Supabase, guard sesi, CRUD persisten, dan penyimpanan arsip sungguhan belum terintegrasi. Compose masih menjalankan MinIO; SeaweedFS adalah target implementasi.
+Repo memiliki scaffold halaman dan repository memori serta stack kerja/test lokal. Health dapat menjangkau PostgreSQL, Auth, dan SeaweedFS; tes stack menguji akses privat dan checksum objek. Login Supabase, guard sesi, CRUD persisten, migrasi Drizzle, dan alur bisnis Arsip belum terintegrasi.
 
 | Dokumen | Lokasi | Kegunaan Utama |
 |---------|--------|----------------|
@@ -84,7 +84,7 @@ Repo saat ini adalah scaffold Sprint 0: halaman placeholder, repository memori, 
 | **Standar Coding** | [docs/coding-standard/_index.md](docs/coding-standard/_index.md) | Aturan coding bernomor dan batas enforcement |
 | **Checklist Review** | [docs/code-review-checklist/_index.md](docs/code-review-checklist/_index.md) | Pemeriksaan PR dengan rujukan setiap aturan |
 | **Task Breakdown** | [docs/task-breakdown/_index.md](docs/task-breakdown/_index.md) | Kartu aktif dan prasyarat implementasi |
-| **Deployment Plan** | [docs/deployment-plan/_index.md](docs/deployment-plan/_index.md) | Kondisi MinIO lokal dan gap operasi |
+| **Deployment Plan** | [docs/deployment-plan/_index.md](docs/deployment-plan/_index.md) | Stack layanan lokal dan gap operasi |
 | **Arsip** | [docs/archive/README.md](docs/archive/README.md) | Rancangan historis |
 | **Spesifikasi API** | [docs/api-specs/_index.md](docs/api-specs/_index.md) | Kontrak antarmuka modul, Server Actions, handler HTTP, dan status implementasi |
 | **UI/UX Spesifikasi** | [docs/design/UI_UX_SPECIFICATION.md](docs/design/UI_UX_SPECIFICATION.md) | Palet warna, tipografi, desain halaman, dan layout responsif |
@@ -126,9 +126,10 @@ NEXT-FKG/
 │   ├── components/             # ScaffoldPage dan placeholder UI
 │   └── server/                 # Konfigurasi, reset uji, placeholder migrasi/seed
 ├── test/                       # Unit, integrasi, e2e, dan fixture
+│   └── stack/                  # Konfigurasi Supabase uji dan tes layanan nyata
 ├── tools/oxlint/               # Plugin lint proyek
 ├── supabase/config.toml        # Konfigurasi PostgreSQL dan Auth lokal
-├── docker-compose.yml          # MinIO lokal yang tersedia saat ini
+├── docker-compose.yml          # SeaweedFS profile work/test dengan volume terpisah
 ├── package.json
 └── bun.lock
 ```
@@ -173,7 +174,7 @@ Form memakai React Hook Form dan Zod, dengan validasi otoritatif tetap di server
 
 Ikuti [model data aktif](docs/technical-specs/06-data-model.md), [SEC-04](docs/coding-standard/09-security-and-secrets.md#94-sec-04-akses-postgresql), dan [SEC-07](docs/coding-standard/09-security-and-secrets.md#97-sec-07-objek-privat). Role runtime minimum bukan pemilik tabel dan tidak memiliki BYPASSRLS; identitas transaksi berasal dari sesi terverifikasi. Gunakan query berparameter, constraint, serta transaksi sesuai operasi.
 
-Semester dapat aktif bersamaan. `scripts/schema.sql` dan `scripts/seed.sql` adalah referensi awal; migrasi dan seed terkelola belum tersedia. Compose masih memakai MinIO. SeaweedFS privat merupakan target. Probe health dan repository memori tidak membuktikan persistensi atau RLS. Arsip mengikuti [jurnal, idempotensi, dan pemulihan](docs/technical-specs/12-archive-storage.md).
+Semester dapat aktif bersamaan. `scripts/schema.sql` dan `scripts/seed.sql` adalah referensi awal; migrasi dan seed terkelola belum tersedia. Supabase PostgreSQL/Auth serta SeaweedFS privat berjalan pada stack lokal dengan port, project, volume, bucket, dan identitas terpisah. Health dan tes storage lokal membuktikan keterjangkauan serta akses object dasar; keduanya tidak membuktikan repository persisten atau RLS aplikasi. Arsip mengikuti [jurnal, idempotensi, dan pemulihan](docs/technical-specs/12-archive-storage.md).
 
 ---
 
