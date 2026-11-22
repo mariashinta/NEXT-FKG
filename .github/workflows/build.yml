@@ -1,0 +1,66 @@
+name: Build Gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Lingkungan validasi saja. Workflow ini belum melakukan deploy.
+        type: choice
+        required: true
+        default: test
+        options: [dev, test]
+  release:
+    types: [published]
+
+# Setiap validasi build selesai sampai gate; jangan batalkan proses yang sedang berjalan.
+concurrency:
+  group: build-${{ github.run_id }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build-gate:
+    name: build-gate
+    runs-on: ubuntu-latest
+    # Gate memeriksa commit yang sama dengan workflow dispatch atau release.
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      # Cache dependensi dan build Next.js berdasarkan lockfile.
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.bun/install/cache
+            .next/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+      - name: Complete project check and build
+        run: bun run complete-check
+      - name: Install Playwright browsers and system dependencies
+        run: bunx playwright install --with-deps
+      - name: Run full Playwright suite
+        run: bun run test:e2e:full
+      # Simpan trace kegagalan selama tujuh hari untuk diagnosis.
+      - name: Upload Playwright failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: playwright-build-failure-${{ github.run_id }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7

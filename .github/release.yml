@@ -1,0 +1,19 @@
+changelog:
+  exclude:
+    labels:
+      - ignore-for-release
+  categories:
+    - title: Fitur
+      labels:
+        - type:feature
+    - title: Perbaikan
+      labels:
+        - type:bug
+    - title: Pemeliharaan dan dokumentasi
+      labels:
+        - type:chore
+        - type:refactor
+        - type:docs
+    - title: Perubahan lain
+      labels:
+        - "*"

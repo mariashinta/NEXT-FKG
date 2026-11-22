@@ -45,3 +45,11 @@ Tidak ada database runtime atau runner migrasi. Command target seperti `bun run 
    ```
 
 Compose tidak menetapkan versi image terdahulu. Jika image `latest` yang baru bermasalah, tidak ada rollback versi yang dapat dijamin. Catat digest image dan pin versi sebelum menggunakan storage ini untuk data bersama.
+
+## Validasi perubahan melalui GitHub
+
+Target alur GitHub adalah `dev` sebagai branch default dan target PR, `test` sebagai branch promosi, serta `main` sebagai branch rilis. Setelah pengaturan branch diterapkan, promosi branch menjadi alur perubahan kode, bukan bukti bahwa lingkungan dev, test, atau produksi sudah tersedia.
+
+Workflow CI menjalankan `bun run complete-check` dan `bun run test:e2e` pada PR. Push ke `dev`, `test`, atau `main` menjalankan `bun run check:fast`. Workflow build manual dengan pilihan lingkungan validasi dan rilis GitHub menjalankan `bun run complete-check` serta `bun run test:e2e:full` pada commit yang dipilih.
+
+Workflow build hanya memvalidasi. Repo belum menetapkan host aplikasi, secret deploy, artefak runtime, atau lingkungan produksi. Tidak ada merge atau penerbitan rilis yang otomatis melakukan deployment.
