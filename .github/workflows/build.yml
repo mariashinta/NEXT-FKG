@@ -39,7 +39,7 @@ jobs:
         with:
           bun-version-file: .bun-version
       # Cache dependensi dan build Next.js berdasarkan lockfile.
-      - uses: actions/cache@v5
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.bun/install/cache
