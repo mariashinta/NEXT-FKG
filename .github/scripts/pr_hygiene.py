@@ -10,6 +10,7 @@ from pathlib import Path
 
 
 POLICY_PATH = Path("docs/coding-standard/10-comments-commits-and-docs.md")
+DEPENDABOT_AUTHORS = {"app/dependabot", "dependabot[bot]"}
 
 
 def load_rules() -> dict[str, list[str]]:
@@ -39,6 +40,13 @@ def matching_branch(branch: str, rules: dict[str, list[str]]) -> re.Match[str] |
     return None
 
 
+def matching_dependabot_branch(branch: str, rules: dict[str, list[str]]) -> bool:
+    return any(
+        re.fullmatch(pattern, branch) is not None
+        for pattern in rules.get("dependabot-branch", [])
+    )
+
+
 def check_commit(path: Path, rules: dict[str, list[str]]) -> None:
     message = path.read_text(encoding="utf-8")
     subject = message.splitlines()[0] if message.splitlines() else ""
@@ -62,6 +70,13 @@ def check_pr(args: argparse.Namespace, rules: dict[str, list[str]]) -> None:
     Path(args.diff).read_text(encoding="utf-8")
 
     require(bool(title), "Judul PR tidak boleh kosong.")
+    if args.author in DEPENDABOT_AUTHORS:
+        require(
+            matching_dependabot_branch(args.branch, rules),
+            f"Nama branch Dependabot tidak valid: {args.branch}",
+        )
+        return
+
     require(
         matching_branch(args.branch, rules) is not None,
         f"Nama branch tidak memenuhi aturan pr-hygiene: {args.branch}",
@@ -133,6 +148,7 @@ def main() -> int:
     pr_parser.add_argument("--title", required=True)
     pr_parser.add_argument("--body", required=True)
     pr_parser.add_argument("--branch", required=True)
+    pr_parser.add_argument("--author", default="")
     pr_parser.add_argument("--changed", required=True)
     pr_parser.add_argument("--diff", required=True)
     args = parser.parse_args()

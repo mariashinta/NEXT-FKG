@@ -48,7 +48,7 @@ Alasan: riwayat perubahan dan klaim verifikasi dapat ditinjau ulang.
 - Catat perintah dan hasil verifikasi, keterbatasan lingkungan, serta penundaan yang memiliki kartu/issue. Tidak ada tes `only`, `skip`, atau pekerjaan belum selesai tanpa penundaan yang dinyatakan.
 - Review manual mengikuti checklist dan syarat skor minimal 9,5/10 pada [CLAUDE.md](../../CLAUDE.md#164-review-requirements-score-based-approval). Skor tidak menggantikan penyelesaian temuan atau bukti tes.
 
-**(enforced)** Hook aktif memeriksa regex branch saat pre-push, regex subjek commit, ASCII pesan commit, dan teks terlarang saat commit-msg. Bahasa Inggris, ID pada pesan, struktur/isi PR, perubahan tes, dan hubungan AC diperiksa manual. Blok di bawah memuat seluruh kunci kebijakan; parser lokal saat ini membaca `branch`, `commit-subject`, dan `forbidden`. Belum ada CI atau validator PR yang menegakkan kunci lainnya.
+**(enforced)** Hook aktif memeriksa regex branch saat pre-push, regex subjek commit, ASCII pesan commit, dan teks terlarang saat commit-msg. CI memeriksa branch PR, subjek commit, teks terlarang, struktur PR, perubahan tes untuk branch fitur/bug, dan format AC. Untuk PR oleh `app/dependabot` atau `dependabot[bot]`, CI memeriksa judul dan namespace branch; metadata template dan tes aplikasi tidak diperlukan.
 
 ```diff
 - git checkout -b feature/issue-12-program-studi
@@ -60,6 +60,7 @@ Alasan: riwayat perubahan dan klaim verifikasi dapat ditinjau ulang.
 ```pr-hygiene
 branch: ^(feat|fix|chore|docs|refactor|test)/(?P<kind>BE|FE|TL|DB)-S\d+-\d+-[a-z0-9-]+$
 branch: ^(?P<kind>feat|fix|chore|docs|refactor|test)/\d+-[a-z0-9-]+$
+dependabot-branch: ^dependabot/[a-z0-9_-]+/[A-Za-z0-9._/-]+$
 commit-subject: ^(feat|fix|chore|docs|refactor|test|perf)(\([a-z0-9-]+\))?: \S.{0,70}$
 forbidden: Co-Authored-By
 forbidden: Generated with
