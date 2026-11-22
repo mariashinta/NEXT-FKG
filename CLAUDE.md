@@ -2,7 +2,7 @@
 
 **Sistem Manajemen Operasional Akademik Pascasarjana & Spesialis Kedokteran Gigi (NEXT)**
 
-**Version:** 1.0.0  
+**Version:** 1.1.0  
 **Last Updated:** 2026-11-22  
 **Architecture:** Next.js 16 App Router, module services, Supabase PostgreSQL/Auth, S3 storage (target)
 
@@ -81,6 +81,8 @@ Repo saat ini adalah scaffold Sprint 0: halaman placeholder, repository memori, 
 | **Pembagian Sprint** | [docs/business/sprint-breakdown.md](docs/business/sprint-breakdown.md) | Tujuan sprint dan cerita pengguna dalam cakupan |
 | **Arsitektur Sistem** | [docs/technical-specs/_index.md](docs/technical-specs/_index.md) | Diagram arsitektur, auth flow, upload flow, state management, direktori Next.js |
 | **Skema Database** | [docs/technical-specs/06-data-model.md](docs/technical-specs/06-data-model.md) | Skema relasi PostgreSQL, RLS policies, trigger rules, dan function database |
+| **Standar Coding** | [docs/coding-standard/_index.md](docs/coding-standard/_index.md) | Aturan coding bernomor dan batas enforcement |
+| **Checklist Review** | [docs/code-review-checklist/_index.md](docs/code-review-checklist/_index.md) | Pemeriksaan PR dengan rujukan setiap aturan |
 | **Task Breakdown** | [docs/task-breakdown/_index.md](docs/task-breakdown/_index.md) | Kartu aktif dan prasyarat implementasi |
 | **Deployment Plan** | [docs/deployment-plan/_index.md](docs/deployment-plan/_index.md) | Kondisi MinIO lokal dan gap operasi |
 | **Arsip** | [docs/archive/README.md](docs/archive/README.md) | Rancangan historis |
@@ -137,445 +139,91 @@ Penempatan tanggung jawab target mengikuti [struktur repositori](docs/technical-
 
 ## 4. Naming Conventions
 
-### 4.1 Files and Directories
-
-| Tipe | Konvensi | Contoh |
-|------|----------|--------|
-| General utilities & modules | `kebab-case.ts` | `calculate-grade.ts`, `supabase-client.ts` |
-| React Components | `PascalCase.tsx` | `GradeFormModal.tsx`, `StudentTable.tsx` |
-| App Router Pages & Layouts | `page.tsx`, `layout.tsx` | `src/app/(dashboard)/kelas/page.tsx` |
-| Zod Schemas | `kebab-case.schema.ts` | `student.schema.ts`, `class-assignment.schema.ts` |
-| Tests | `*.test.ts`, `*.test.tsx` | `grades.test.ts`, `login.test.tsx` |
-| Directories | `kebab-case` | `master-data/`, `program-studi/`, `components/` |
-
-### 4.2 Variables, Functions & Types (TypeScript)
-
-| Elemen | Konvensi | Contoh |
-|--------|----------|--------|
-| Variables & properties | `camelCase` | `studentId`, `academicYear` |
-| Constants | `SCREAMING_SNAKE` | `MAX_FILE_SIZE_BYTES`, `ACTIVE_SEMESTER_LIMIT` |
-| Functions & methods | `camelCase` | `calculateGradeLetter()`, `fetchClassesBySemester()` |
-| React Components & Hooks | `PascalCase` / `useCamelCase` | `StudentTable`, `useClassParticipants` |
-| Types & Interfaces | `PascalCase` | `ProgramStudi`, `GradeInput`, `ArchiveStatus` |
-| Zod Schemas | `camelCaseSchema` | `createClassSchema`, `importStudentSchema` |
-
-### 4.3 Database Naming (Supabase PostgreSQL)
-
-Sesuai dengan `docs/technical-specs/06-data-model.md`:
-
-| Elemen | Konvensi | Contoh |
-|--------|----------|--------|
-| Tables | `snake_case` (lowercase) | `profiles`, `program_studi`, `tahun_ajaran`, `mata_kuliah`, `mahasiswa`, `dosen`, `kelas`, `kelas_peserta`, `kelas_dosen`, `nilai`, `arsip_dokumen` |
-| Columns | `snake_case` | `id`, `created_at`, `program_studi_id`, `is_active`, `nilai_angka`, `nilai_huruf`, `metode_input` |
-| Primary keys | `id` (UUID) | `id` |
-| Foreign keys | `{referenced_table_singular}_id` | `program_studi_id`, `mata_kuliah_id`, `kelas_id` |
-| Enums | `snake_case` | `user_role`, `jenjang_prodi`, `status_dokumen`, `peran_dosen_kelas` |
-| Storage Bucket | `snake_case` | `arsip_bucket` |
+Gunakan [standar penamaan](docs/coding-standard/02-naming.md) sebagai acuan. Berkas komponen dan berkas biasa memakai kebab-case, seperti `scaffold-page.tsx`; simbol komponen memakai PascalCase, seperti `ScaffoldPage`. Modul mempertahankan `service.ts`, `types.ts`, `schemas.ts`, `repository.ts`, dan `index.ts`. Nama khusus App Router mengikuti framework. Tabel dan kolom PostgreSQL mengikuti model data aktif, bukan contoh SQL historis.
 
 ---
 
 ## 5. TypeScript Standards & Type Safety
 
-### 5.1 Strictness Requirements
+Ikuti [bahasa dan tipe](docs/coding-standard/01-language-and-types.md). Pertahankan `strict: true`; larang `any` dan non-null assertion. Validasi data yang belum dipercaya sebelum digunakan. Turunkan tipe input dari skema Zod dan nyatakan hasil fungsi publik melalui anotasi atau kontrak service. Gunakan literal union dan discriminated union sesuai domain.
 
-Konfigurasi `tsconfig.json` **WAJIB** menerapkan `strict: true`:
-
-```json
-{
-  "compilerOptions": {
-    "target": "ESNext",
-    "lib": ["dom", "dom.iterable", "esnext"],
-    "allowJs": true,
-    "skipLibCheck": true,
-    "strict": true,
-    "noEmit": true,
-    "esModuleInterop": true,
-    "module": "esnext",
-    "moduleResolution": "bundler",
-    "resolveJsonModule": true,
-    "isolatedModules": true,
-    "jsx": "preserve",
-    "incremental": true,
-    "plugins": [{ "name": "next" }],
-    "paths": {
-      "@/*": ["./src/*"]
-    }
-  }
-}
-```
-
-### 5.2 Type Safety Rules (STRICT)
-
-| Tipe | Aturan | Keterangan |
-|------|--------|------------|
-| `any` | **DILARANG KERAS (BANNED)** | Dilarang menggunakan `any` di seluruh codebase, termasuk file unit test. |
-| `unknown` | Diizinkan terbatas | Wajib dipadukan dengan Type Guard atau skema validasi Zod sebelum digunakan. |
-| Explicit Types | **DIHARUSKAN (PREFERRED)** | Gunakan interface/type eksplisit dari database types atau Zod inference. |
-
-```typescript
-// ❌ DILARANG:
-function processStudent(data: any) { ... }
-const result = (response as any).data;
-
-// ✅ BENAR:
-import { z } from "zod";
-import { studentSchema, type StudentInput } from "@/lib/validators/student.schema";
-
-export function processStudent(data: StudentInput): Student {
-  const validated = studentSchema.parse(data);
-  return validated;
-}
-```
+Utamakan narrowing. Cast selain `as const` hanya diizinkan pada batas pustaka dengan invariant terverifikasi dan komentar `SAFETY:`. Cast berantai dilarang. Lint memeriksa bentuk tertentu, bukan membuktikan isi komentar aman.
 
 ---
 
 ## 6. Backend & Data Access Patterns
 
-Aplikasi NEXT berkomunikasi dengan Supabase melalui Server Components, Server Actions / Route Handlers, atau Client SDK terotorisasi.
+Ikuti [struktur dan batas modul](docs/coding-standard/03-structure-and-layering.md). Arah dependensi: app ke antarmuka publik modul, service, lalu repository/adapter. Server Components membaca melalui modul; Server Actions menangani mutasi form; Route Handlers melayani berkas dan operasi sistem. Tidak ada query akademik langsung dari UI atau handler. Impor lintas modul melalui entry point publik, bukan implementasi internal.
 
-### 6.1 Supabase Clients Setup
+Target akses data memakai Drizzle dalam repository modul. Supabase Auth diakses melalui Identitas & Akses. Arsip menggunakan adapter S3 privat milik modul Arsip. Gunakan [transaksi dan konkurensi](docs/coding-standard/06-concurrency-and-transactions.md) untuk mutasi atomik, transisi status, dan jurnal operasi objek. Segarkan UI setelah commit berhasil.
 
-Gunakan `@supabase/ssr` untuk mengelola sesi cookie secara aman:
-
-**Browser Client (`src/lib/supabase/client.ts`):**
-```typescript
-import { createBrowserClient } from "@supabase/ssr";
-import type { Database } from "@/types/database.types";
-
-export function createClient() {
-  return createBrowserClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
-}
-```
-
-**Server Client (`src/lib/supabase/server.ts`):**
-```typescript
-import { createServerClient, type CookieOptions } from "@supabase/ssr";
-import { cookies } from "next/headers";
-import type { Database } from "@/types/database.types";
-
-export function createClient() {
-  const cookieStore = cookies();
-
-  return createServerClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        get(name: string) {
-          return cookieStore.get(name)?.value;
-        },
-        set(name: string, value: string, options: CookieOptions) {
-          try {
-            cookieStore.set({ name, value, ...options });
-          } catch {
-            // Handled when called from Server Components
-          }
-        },
-        remove(name: string, options: CookieOptions) {
-          try {
-            cookieStore.set({ name, value: "", ...options });
-          } catch {
-            // Handled when called from Server Components
-          }
-        },
-      },
-    }
-  );
-}
-```
-
-### 6.2 Data Query & Mutation Pattern (Drizzle ORM & Server Actions)
-
-Setiap query ke database menggunakan **Drizzle ORM** yang 100% *type-safe*, baik untuk fetching langsung di Server Components maupun mutasi transaksional di Server Actions:
-
-```typescript
-// src/lib/actions/program-studi.ts
-"use server";
-
-import { db } from "@/lib/db";
-import { programStudi } from "@/lib/db/schema";
-import { asc, eq } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
-
-export async function getProgramStudiAll() {
-  return await db.query.programStudi.findMany({
-    orderBy: [asc(programStudi.nama)],
-  });
-}
-
-// Contoh Transaksi ACID (Pembuatan kelas + plotting dosen & mahasiswa)
-export async function createKelasWithAssignments(payload: CreateKelasPayload) {
-  return await db.transaction(async (tx) => {
-    const [newKelas] = await tx
-      .insert(kelas)
-      .values(payload.kelasData)
-      .returning();
-
-    if (payload.dosenAssignments.length > 0) {
-      await tx.insert(kelasDosen).values(
-        payload.dosenAssignments.map((d) => ({
-          kelasId: newKelas.id,
-          dosenId: d.dosenId,
-          peran: d.peran,
-        }))
-      );
-    }
-
-    if (payload.mahasiswaIds.length > 0) {
-      await tx.insert(kelasMahasiswa).values(
-        payload.mahasiswaIds.map((mId) => ({
-          kelasId: newKelas.id,
-          mahasiswaId: mId,
-        }))
-      );
-    }
-
-    revalidatePath("/kelas");
-    return newKelas;
-  });
-}
-```
+Contoh `cookies()`, parameter route, dan API Next.js lainnya harus mengikuti panduan lokal pada `node_modules/next/dist/docs/`. `cookies()` dan parameter route dinamis bersifat async pada versi terpasang. Contoh lama berbasis API sinkron bukan acuan implementasi.
 
 ---
 
 ## 7. Frontend & Component Patterns
 
-### 7.1 Server vs Client Components
+Server Components menjadi pilihan awal. Gunakan Client Components ketika membutuhkan state, event browser, atau pustaka klien. Komponen klien tidak menarik repository, kredensial, atau implementasi server melalui entry point modul.
 
-- **Server Components (Default):** Gunakan untuk fetching data awal, rendering layout statis, dan komponen yang tidak memerlukan event listener browser.
-- **Client Components (`'use client'`):** Gunakan hanya jika membutuhkan browser hooks (`useState`, `useEffect`, `useForm`), interaksi user (klik modal, unggah file, drag-and-drop), atau library sisi klien (TanStack Table, Canvas).
-
-### 7.2 Form Handling (React Hook Form + Zod)
-
-Seluruh form input harus divalidasi menggunakan Zod schema resolver:
-
-```typescript
-"use client";
-
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-
-const programStudiSchema = z.object({
-  kode: z.string().min(2, "Kode minimal 2 karakter").max(50),
-  nama: z.string().min(3, "Nama minimal 3 karakter"),
-  jenjang: z.enum(["PPDGS", "S2", "S3"], { required_error: "Pilih jenjang" }),
-  kapasitas_default: z.coerce.number().int().min(1, "Minimal kapasitas 1"),
-});
-
-type ProgramStudiFormValues = z.infer<typeof programStudiSchema>;
-
-export function ProgramStudiForm({ onSuccess }: { onSuccess: () => void }) {
-  const form = useForm<ProgramStudiFormValues>({
-    resolver: zodResolver(programStudiSchema),
-    defaultValues: {
-      kode: "",
-      nama: "",
-      jenjang: "PPDGS",
-      kapasitas_default: 30,
-    },
-  });
-
-  const onSubmit = async (values: ProgramStudiFormValues) => {
-    // Call server action / API route
-  };
-
-  return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-      {/* Form fields */}
-    </form>
-  );
-}
-```
-
-### 7.3 Data Table Pattern (TanStack Table v8)
-
-Tabel master data, kelas, dan arsip menggunakan TanStack Table terintegrasi dengan gaya shadcn/ui:
-- Dukung pagination, search filter, dan multi-select (untuk plotting mahasiswa ke kelas).
-- Tangani state kosong (*empty state*), loading skeleton, dan error fallback.
+Form memakai React Hook Form dan Zod, dengan validasi otoritatif tetap di server. Tabel memakai TanStack Table dan state URL sesuai kontrak. Tampilkan keadaan memuat, kosong, dan gagal; pertahankan draft ketika mutasi ditolak. Ikuti [kontrak hasil](docs/coding-standard/05-error-handling.md#52-pemetaan-kontrak-dan-umpan-balik) serta [ketahanan layout](docs/coding-standard/11-formatting.md#112-layout-yang-tahan-variasi-konten).
 
 ---
 
 ## 8. Database & Storage Patterns
 
-### 8.1 Supabase PostgreSQL RLS Policies
+Ikuti [model data aktif](docs/technical-specs/06-data-model.md), [SEC-04](docs/coding-standard/09-security-and-secrets.md#94-sec-04-akses-postgresql), dan [SEC-07](docs/coding-standard/09-security-and-secrets.md#97-sec-07-objek-privat). Role runtime minimum bukan pemilik tabel dan tidak memiliki BYPASSRLS; identitas transaksi berasal dari sesi terverifikasi. Gunakan query berparameter, constraint, serta transaksi sesuai operasi.
 
-Sesuai `docs/technical-specs/06-data-model.md`, seluruh tabel di database mengaktifkan RLS (*Row Level Security*). Administrator Akademik memiliki hak akses penuh:
-
-```sql
--- Pastikan RLS aktif
-ALTER TABLE program_studi ENABLE ROW LEVEL SECURITY;
-
--- Policy Administrator
-CREATE POLICY "Admin full access" ON program_studi
-  FOR ALL
-  TO authenticated
-  USING ((SELECT role FROM profiles WHERE id = auth.uid()) = 'admin');
-```
-
-### 8.2 Database Constraints dan Migrasi
-
-Rancangan constraint, transaksi, serta aturan nilai mengikuti [model data aktif](docs/technical-specs/06-data-model.md). Semester dapat aktif bersamaan. `scripts/schema.sql` dan `scripts/seed.sql` adalah SQL awal untuk referensi; migrasi dan seed terkelola pada `src/server/db/` belum tersedia. Jangan menyatakan constraint database telah teruji hanya berdasarkan repository memori.
-
-### 8.3 Object Storage
-
-Compose saat ini menyediakan MinIO lokal dengan bucket `arsip-bucket`. Target implementasi memakai SeaweedFS privat melalui S3 sesuai [spesifikasi arsip](docs/technical-specs/12-archive-storage.md). Environment server mengikuti [.env.example](.env.example) dan [validator konfigurasi](src/server/config/env.ts), dengan variabel `S3_*`.
-
-Repository bisnis masih memakai memori. Probe `/health` memeriksa bucket sungguhan, tetapi belum membuktikan alur unggah persisten. Detail menjalankan layanan dan perbedaan konfigurasi MinIO/SeaweedFS ada di [panduan setup](docs/guides/SETUP_GUIDE.md).
+Semester dapat aktif bersamaan. `scripts/schema.sql` dan `scripts/seed.sql` adalah referensi awal; migrasi dan seed terkelola belum tersedia. Compose masih memakai MinIO. SeaweedFS privat merupakan target. Probe health dan repository memori tidak membuktikan persistensi atau RLS. Arsip mengikuti [jurnal, idempotensi, dan pemulihan](docs/technical-specs/12-archive-storage.md).
 
 ---
 
 ## 9. Document Generation & Import Standards
 
-### 9.1 Ekspor Dokumen Cetak (DHK, DHU, Lembar Nilai)
+Dokumen mengikuti [spesifikasi Dokumen Operasional](docs/technical-specs/13-operational-documents.md), [kontrak API](docs/api-specs/06-operational-documents.md), serta templat cetak dan impor yang dirujuk operasi terkait. Gunakan CSS print untuk cetak HTML A4/F4, `@react-pdf/renderer` untuk PDF, dan ExcelJS untuk XLSX. Aturan nilai dan penugasan berasal dari modul pemilik, tidak disalin ke renderer.
 
-Mengacu pada [docs/templates/PRINT_TEMPLATES_SPECIFICATION.md](docs/templates/PRINT_TEMPLATES_SPECIFICATION.md):
-- **Cetak Fisik & Print Preview (Utama):** Menggunakan halaman print layout berbasis web dengan utility Tailwind CSS (`@media print`) dan deklarasi `@page` CSS untuk dimensi presisi **A4** maupun **F4 (Folio 215x330mm)**. Teks dicetak sebagai vektor murni yang tajam pada printer fisik tanpa artefak canvas.
-- **Unduh Langsung (Direct PDF Download):** Menggunakan pustaka deklaratif `@react-pdf/renderer` untuk menghasilkan berkas `.pdf` murni secara instan saat Admin menekan tombol unduh.
-- Memuat Kop Surat Resmi FKG, Identitas Kelas (Semester, Prodi, Mata Kuliah, Dosen PJMK), dan tabel presensi/nilai.
-- DHK: Tabel 16 pertemuan lengkap dengan kolom tanda tangan mahasiswa dan pengampu.
-- Form Nilai: Memuat daftar mahasiswa, nilai angka per komponen, nilai akhir, konversi huruf (BR-005), dan ruang tanda tangan dosen penilai.
-
-### 9.2 Impor & Ekspor Massal Data (Mahasiswa, Dosen, Rekap Arsip)
-
-Mengacu pada [docs/templates/IMPORT_TEMPLATES_SPECIFICATION.md](docs/templates/IMPORT_TEMPLATES_SPECIFICATION.md):
-- Menggunakan pustaka **`exceljs`** untuk pembuatan berkas template berformat resmi (dengan sel terkunci, header berwarna, border, dan instruksi pengisian) serta ekspor laporan rekapitulasi.
-- Menyediakan file template XLSX/CSV yang dapat diunduh oleh Admin.
-- Validasi per baris menggunakan Zod sebelum insert ke database via Drizzle.
-- Menolak baris dengan duplikasi NIM / NIDN (baik duplikat di file maupun yang sudah ada di database).
-- Menyediakan laporan ringkasan: jumlah berhasil, jumlah gagal, dan daftar nomor baris yang gagal beserta alasannya.
+Impor divalidasi di server sebelum penyimpanan. NIM dan NIP, header, duplikasi, baris valid/gagal, serta transaksi mengikuti kontrak Data Master aktif. Validasi browser membantu pengguna dan tidak menggantikan validasi server. Terapkan [SEC-06](docs/coding-standard/09-security-and-secrets.md#96-sec-06-impor-dan-unggah) dan [SEC-12](docs/coding-standard/09-security-and-secrets.md#912-sec-12-formula-spreadsheet).
 
 ---
 
 ## 10. Testing Standards (MANDATORY TDD)
 
-### 10.1 Test-Driven Development (TDD) Cycle
+Ikuti [standar pengujian](docs/coding-standard/08-tests.md) dan [strategi pengujian](docs/guides/TESTING_STRATEGY.md). Perubahan perilaku memakai TDD: buktikan gagal karena perilaku belum tersedia, buat lulus, lalu refactor. Buktikan setiap tes baru gagal ketika perilaku dirusak dan pulihkan implementasi sebelum handoff. Dokumentasi saja diverifikasi melalui konsistensi isi, perintah, dan tautan.
 
-Setiap fitur atau perbaikan bug **WAJIB** menerapkan siklus TDD:
+Gunakan AAA, fixture deterministik, dan tes pada batas perilaku terkuat. Repository memori boleh untuk unit test; mock hanya pada batas eksternal. Tolak pola tes tanpa daya deteksi pada standar 8.3. Wiring memerlukan tes browser realistis beserta jalur gagal, kosong, atau akses sesuai kartu. Nama tes pembukti AC mencantumkan ID nyata dari dokumen bisnis.
 
-```
-┌─────────────────────────────────────────────┐
-│                 TDD CYCLE                   │
-│    ┌─────────┐                              │
-│    │   RED   │  Tulis test gagal dahulu     │
-│    └────┬────┘                              │
-│         ▼                                   │
-│    ┌─────────┐                              │
-│    │  GREEN  │  Tulis kode minimum lolos    │
-│    └────┬────┘                              │
-│         ▼                                   │
-│    ┌─────────┐                              │
-│    │REFACTOR │  Tingkatkan kualitas kode    │
-│    └────┬────┘                              │
-│         └──────────► Ulangi                 │
-└─────────────────────────────────────────────┘
-```
-
-### 10.2 Coverage Targets
-
-Sesuai [docs/guides/TESTING_STRATEGY.md](docs/guides/TESTING_STRATEGY.md):
-- **Minimal 80% coverage** untuk business logic (fungsi utils, validasi Zod, custom hooks, dan Supabase services).
-- Pengujian fokus pada behavior bisnis (BR-001 s/d BR-008) dan edge cases.
-
-### 10.3 Contoh Unit Test (Vitest)
-
-Contoh pengujian logika konversi nilai (BR-005):
-
-```typescript
-// tests/unit/grades.test.ts
-import { describe, it, expect } from "vitest";
-import { calculateGradeLetter } from "@/lib/utils/grades";
-
-describe("calculateGradeLetter (BR-005)", () => {
-  it("harus mengembalikan A jika nilai >= 85", () => {
-    expect(calculateGradeLetter(85)).toBe("A");
-    expect(calculateGradeLetter(92.5)).toBe("A");
-    expect(calculateGradeLetter(100)).toBe("A");
-  });
-
-  it("harus mengembalikan B+ jika 75 <= nilai < 85", () => {
-    expect(calculateGradeLetter(75)).toBe("B+");
-    expect(calculateGradeLetter(84.99)).toBe("B+");
-  });
-
-  it("harus mengembalikan B jika 65 <= nilai < 75", () => {
-    expect(calculateGradeLetter(65)).toBe("B");
-    expect(calculateGradeLetter(74.99)).toBe("B");
-  });
-
-  it("harus mengembalikan C+ jika 55 <= nilai < 65", () => {
-    expect(calculateGradeLetter(55)).toBe("C+");
-    expect(calculateGradeLetter(64.99)).toBe("C+");
-  });
-
-  it("harus mengembalikan C jika 45 <= nilai < 55", () => {
-    expect(calculateGradeLetter(45)).toBe("C");
-    expect(calculateGradeLetter(54.99)).toBe("C");
-  });
-
-  it("harus mengembalikan D jika 35 <= nilai < 45", () => {
-    expect(calculateGradeLetter(35)).toBe("D");
-    expect(calculateGradeLetter(44.99)).toBe("D");
-  });
-
-  it("harus mengembalikan E jika nilai < 35", () => {
-    expect(calculateGradeLetter(34.99)).toBe("E");
-    expect(calculateGradeLetter(0)).toBe("E");
-  });
-
-  it("harus menangani nilai batas / invalid secara aman", () => {
-    expect(calculateGradeLetter(-10)).toBe("E");
-    expect(calculateGradeLetter(110)).toBe("A");
-  });
-});
-```
+Target coverage logika bisnis minimal 80% belum memiliki pengukuran atau enforcement pada konfigurasi Vitest. Jangan menyatakan target tercapai hanya karena suite lulus. Tes scaffold belum membuktikan transaksi DB, RLS, Auth, maupun objek S3 sungguhan.
 
 ---
 
 ## 11. SOLID Principles
 
-- **SRP (Single Responsibility):** Setiap komponen/modul hanya memiliki satu tanggung jawab (misal: pisahkan pembuat PDF dari komponen UI form).
-- **OCP (Open/Closed):** Desain kode terbuka untuk ekstensi (misal jenis arsip baru) tanpa merusak kode inti yang ada.
-- **LSP (Liskov Substitution):** Interface dan tipe turunan harus selalu kompatibel dengan tipe dasarnya.
-- **ISP (Interface Segregation):** Pisahkan skema Zod dan tipe TypeScript sesuai konteks penggunaan (hindari satu tipe raksasa yang dipakai untuk semua form).
-- **DIP (Dependency Inversion):** Bergantung pada abstraksi klien Supabase melalui helper layer, bukan inisialisasi ad-hoc di dalam komponen.
+Terapkan prinsip ini melalui [kepemilikan modul](docs/coding-standard/03-structure-and-layering.md): satu tanggung jawab per unit, dependensi pada port bertipe, kontrak adapter yang dapat saling menggantikan, dan pemisahan antarmuka berdasarkan kebutuhan pemanggil. Jangan menambah abstraksi, wrapper, atau opsi tanpa pemakai saat ini.
+
+Berkas sumber dan tes maksimal 300 baris, mulai dipecah sekitar 250 baris menurut tanggung jawab di dalam modul yang sama. Vendor, hasil generator, lockfile, dan dokumentasi dikecualikan. Kompleksitas fungsi maksimal 10, tanpa menonaktifkan aturan. Rincian ada di [ukuran dan kompleksitas](docs/coding-standard/04-file-and-function-size.md).
 
 ---
 
 ## 12. Security Best Practices
 
-1. **Autentikasi & Otorisasi:** Proteksi rute internal melalui Next.js Middleware (`middleware.ts`). Pastikan pengguna terautentikasi dan memiliki peran `admin`.
-2. **Row Level Security (RLS):** Jangan pernah menonaktifkan RLS di pangkalan data Supabase.
-3. **Validasi Input Ketat:** Seluruh input form dan mutasi data server wajib melewati validasi Zod.
-4. **Keamanan File Upload:** Validasi MIME type, ekstensi berkas, dan batasan ukuran 5MB di sisi klien dan server. Gunakan private bucket Supabase Storage dengan access token/signed URL.
-5. **Environment Variables:**
-   - Klien: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
-   - Rahasia server: `SUPABASE_SERVICE_ROLE_KEY` (TIDAK BOLEH berawalan `NEXT_PUBLIC_` dan dilarang terekspos ke klien).
+Setiap kontrol [SEC-01 sampai SEC-12](docs/coding-standard/09-security-and-secrets.md) memiliki satu item pada [checklist keamanan](docs/code-review-checklist/04-security.md). Verifikasi sesi/profil di setiap entry point server internal; Proxy atau layout tidak menggantikan otorisasi operasi. Mutasi cookie memeriksa origin. Validasi input, akses kelas, RLS, unggahan, bucket privat, respons, health, reset uji, rahasia, dan formula spreadsheet mengikuti kontrol tersebut.
+
+Baca konfigurasi aplikasi melalui `readEnvironment()`; `process.env` langsung hanya pada validator, launcher/build, dan konfigurasi runner tes. Rahasia tetap server-only dan tidak masuk Git, browser, respons, atau log. Variabel target mengikuti spesifikasi lingkungan; perluas validator ketika integrasi diimplementasikan.
 
 ---
 
 ## 13. Error Handling Guidelines
 
-1. **PostgREST Errors:** Tangani error code Supabase secara spesifik:
-   - `PGRST116`: Data tidak ditemukan (*not found*).
-   - `23505`: Unique constraint violation (misal kode matkul/NIM duplikat).
-   - `23503`: Foreign key violation (misal menghapus prodi yang masih memiliki mahasiswa/kelas).
-2. **UI Feedback:** Tampilkan pesan error yang ramah dan jelas dalam Bahasa Indonesia menggunakan toast notification (`sonner` / shadcn `useToast`).
-3. **Empty States & Loading:** Sediakan komponen UI representatif untuk keadaan memuat (*loading skeleton*) dan keadaan data kosong (*empty state*).
+Gunakan [hasil domain terstruktur](docs/coding-standard/05-error-handling.md). Fungsi modul mengembalikan `Result<T>`; HTTP JSON memakai `{ data }` atau `{ error }`, kecuali kontrak khusus health/reset. Petakan kode dan status sesuai operasi, dengan pesan aman berbahasa Indonesia. Tangani error adapter pada pemilik operasi; jangan mengubah kegagalan menjadi hasil kosong atau angka nol.
+
+Jangan membocorkan SQL, kredensial, key objek, atau detail internal. Kode error historis PostgREST tidak menggantikan kontrak API aktif untuk data layer Drizzle.
 
 ---
 
 ## 14. Performance Guidelines
 
-1. **Server-Side Fetching:** Gunakan Server Components untuk data fetching awal untuk menghindari *client waterfall*.
-2. **Query Filtering & Pagination:** Ambil hanya kolom yang dibutuhkan (`.select('id, nama, kode')`), hindari `select('*')` pada tabel relasi besar. Gunakan paging untuk daftar mahasiswa/kelas.
-3. **Client Optimization:** Gunakan `useMemo` dan `useCallback` untuk kalkulasi berat pada tabel atau rekap nilai.
-4. **Client-side Excel Parsing:** Proses parsing file template impor di sisi browser sebelum dikirim ke database untuk menghemat sumber daya server.
+Ikuti [akses data sesuai kebutuhan](docs/coding-standard/03-structure-and-layering.md#33-akses-data-sesuai-kebutuhan). Pilih kolom yang dipakai, filter/paginasi pada database, dan gunakan urutan stabil. Ekspor serta roster tetap membaca seluruh cakupan yang diwajibkan kontrak. Hindari pengulangan aturan domain antara UI dan ekspor.
+
+Gunakan pembacaan awal melalui Server Components. Batasi pemrosesan impor di server sebelum parsing penuh. Paralelkan hanya pekerjaan independen dan lepaskan resource yang dibuka. Optimasi mengikuti bukti pengukuran dan NFR aktif.
 
 ---
 
@@ -583,43 +231,24 @@ describe("calculateGradeLetter (BR-005)", () => {
 
 ### 15.1 Branching Strategy
 
-```bash
-git checkout develop && git pull
-git checkout -b feature/issue-{number}-{description}
-# Lakukan implementasi...
-git commit -m "feat(scope): description"
-git push origin feature/issue-{number}-{description}
-gh pr create --base develop
-```
-
-- `main`: Branch produksi stabil.
-- `develop`: Branch integrasi pengembangan.
-- `feature/*`: Branch fitur spesifik (dibuat dari `develop`).
-- `fix/*` / `hotfix/*`: Branch perbaikan bug.
+Ikuti [kebijakan Git/PR](docs/coding-standard/10-comments-commits-and-docs.md#103-branch-commit-dan-penyelesaian-pr). Branch kartu memakai `<type>/<card-id>-<slug>`, misalnya `feat/BE-S1-02-program-management`; issue tanpa kartu memakai `<type>/<issue-number>-<slug>`. Pilih base integrasi sesuai repo/kartu. Contoh lama `feature/issue-*` tidak berlaku untuk pekerjaan baru.
 
 ### 15.2 Conventional Commits
 
-Format commit: `<type>(<scope>): <subject>`
-Contoh:
-- `feat(kelas): implementasi plotting mahasiswa multi-select`
-- `fix(grades): perbaiki batas atas ambang nilai B+ pada BR-005`
-- `test(auth): tambah unit test middleware proteksi rute`
-- `docs(claude): sesuaikan coding standard dengan dokumen NEXT-FKG`
+Gunakan Conventional Commits, kalimat perintah bahasa Inggris, karakter ASCII, dan identitas kartu/issue pada subjek atau body. Contoh: `feat(master-data): implement program management [BE-S1-02]`. Pesan commit dan teks PR tidak memuat atribusi atau baris generator. Isi PR memakai heading Summary, Card, Tests, dan Checklist, dengan bukti AC serta keterbatasan yang dinyatakan.
 
 ### 15.3 Quality Gates (MANDATORY Before Commit)
 
-Semua pemeriksaan kualitas berikut **WAJIB LOLOS** sebelum melakukan commit atau merge PR:
+Untuk perubahan kode, jalankan dari root repo:
 
 ```bash
-bun run typecheck   # TypeScript check (tsc --noEmit)
-bun run lint           # oxlint dengan aturan anti-slop dan kompleksitas 10
-bun run format:check   # oxfmt
-bun run test           # Unit & integration tests (Vitest)
-bun run test:e2e       # Smoke test browser (Playwright)
-bun run build          # Verifikasi build produksi Next.js
+bun run complete-check
+bun run test:e2e
 ```
 
-Dilarang keras menggunakan `--no-verify` untuk melewati pre-commit hook!
+`complete-check` mencakup typecheck, lint, format, seluruh Vitest, dan build. `check:fast` untuk pemeriksaan antara. Dokumentasi saja memakai pemeriksaan isi, perintah, tautan, dan kebijakan hook. Jangan menggunakan `--no-verify` untuk melewati gate.
+
+[Perkakas dan enforcement](docs/coding-standard/07-dependencies-and-tooling.md) menjelaskan batas hook lokal. Workflow CI dan pengukuran coverage belum tersedia. [Checklist review](docs/code-review-checklist/_index.md) menjadi pemeriksaan manual bersama syarat review pada bagian 16.4.
 
 ---
 
@@ -639,23 +268,10 @@ Dilarang keras menggunakan `--no-verify` untuk melewati pre-commit hook!
 
 ### 16.0 TDD-First Principle (ABSOLUTE REQUIREMENT)
 
-**TEST-DRIVEN DEVELOPMENT ADALAH KEWAJIBAN MUTLAK. TANPA PENGECUALIAN.**
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│  ⚠️  KRITIS: TDD WAJIB UNTUK SELURUH PEKERJAAN              │
-│                                                             │
-│  Aturan ini berlaku untuk:                                  │
-│  • Setiap implementasi fitur baru                           │
-│  • Setiap perbaikan bug                                     │
-│  • Setiap refactoring kode                                  │
-│  • Setiap perubahan logika sekecil apa pun                  │
-│                                                             │
-│  DILARANG MENULIS KODE SEBELUM ADA TEST YANG GAGAL (RED)    │
-└─────────────────────────────────────────────────────────────┘
-```
+TDD wajib untuk implementasi fitur, perbaikan bug, dan perubahan perilaku. Refactoring mempertahankan tes perilaku yang relevan dan membuktikan tes baru bila ditambahkan. Dokumentasi saja diperiksa melalui isi, perintah, serta tautan sesuai standar pengujian. Tidak perlu menambah tes aplikasi yang hanya mencerminkan teks dokumentasi.
 
 #### Siklus TDD:
+
 1. **RED:** Tulis test yang mendeskripsikan perilaku yang diharapkan. Jalankan test dan pastikan gagal dengan alasan yang tepat.
 2. **GREEN:** Tulis kode seminimal mungkin untuk membuat test tersebut lulus.
 3. **REFACTOR:** Rapikan struktur kode dengan tetap memastikan seluruh test tetap lulus (hijau).
@@ -671,7 +287,8 @@ Dilarang keras menggunakan `--no-verify` untuk melewati pre-commit hook!
 ### 16.1 Pre-Implementation Codebase Exploration (MANDATORY)
 
 Sebelum menulis baris kode apa pun, agen **WAJIB** membaca dan memahami konteks proyek dari:
-1. `docs/requirements/PRD.md` — Pahami ruang lingkup dan batasan modul.
+
+1. `docs/requirements/PRD.md`: Pahami ruang lingkup dan batasan modul.
 2. Gunakan `docs/business/sprint-breakdown.md` untuk mencari cerita terkait dan `docs/business/acceptance-criteria.md` untuk membuka skenario Gherkin tugas yang dikerjakan.
 3. `docs/technical-specs/06-data-model.md` dan kontrak API aktif: pahami model data target. SQL awal memberi konteks historis.
 4. `dist/screens/*.html` — Periksa referensi UI visual yang sudah disiapkan di prototipe.
@@ -689,7 +306,7 @@ Setiap PR harus melalui peninjauan mendalam dengan skor rata-rata minimal **9.5 
 | Aspek Peninjauan | Fokus Evaluasi |
 |------------------|----------------|
 | **Kualitas Kode & Arsitektur** | Kepatuhan pada Next.js App Router, SOLID, DRY, dan type safety TypeScript. |
-| **Kepatuhan TDD & Coverage** | Kelengkapan unit test, coverage >= 80%, edge cases tertangani. |
+| **Kepatuhan TDD & Coverage** | Bukti tes perilaku dan edge case; target coverage bisnis 80% belum memiliki pengukuran otomatis. |
 | **Kesesuaian UI/UX** | Sesuai desain prototype di `dist/` dan spesifikasi di `docs/design/UI_UX_SPECIFICATION.md`. |
 | **Keamanan & Validasi** | Validasi Zod lengkap, RLS policy terpenuhi, penanganan file aman. |
 
@@ -713,7 +330,10 @@ NEXT-FKG/.claude/
 ## Summary Checklist
 
 ### Sebelum Melakukan Commit:
-- [ ] TDD Red-Green-Refactor telah dijalankan.
+
+Untuk kode, gunakan gate berikut. Dokumentasi saja mengikuti pemeriksaan pada bagian 15.3.
+
+- [ ] TDD Red-Green-Refactor dijalankan untuk perubahan perilaku; dokumentasi diperiksa isi dan tautannya.
 - [ ] `bun run typecheck` lolos tanpa error.
 - [ ] `bun run lint` lolos tanpa error.
 - [ ] `bun run test` lolos (suite Vitest).

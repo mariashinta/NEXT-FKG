@@ -13,7 +13,8 @@ Dokumentasi membedakan kebutuhan produk, rancangan implementasi, dan kondisi yan
 | Urutan implementasi dan dependensi | [Task breakdown](task-breakdown/_index.md), [tim dan proses](task-breakdown/team-and-process.md) |
 | Cara menjalankan repo dan verifikasinya | [Setup](guides/SETUP_GUIDE.md), [pengujian](guides/TESTING_STRATEGY.md), [package.json](../package.json) |
 | Layanan lokal yang sudah tersedia dan gap operasi | [Deployment plan](deployment-plan/_index.md), [Docker Compose](../docker-compose.yml) |
-| Aturan kontribusi | [CLAUDE.md](../CLAUDE.md), [AGENTS.md](../AGENTS.md) |
+| Standar coding dan pemeriksaan PR | [Standar coding](coding-standard/_index.md), [checklist review](code-review-checklist/_index.md) |
+| Aturan kontribusi dan agen | [CLAUDE.md](../CLAUDE.md), [AGENTS.md](../AGENTS.md) |
 
 Dokumen bisnis menentukan perilaku fitur. Spesifikasi teknis dan API menjelaskan target implementasi; keberadaan rancangan bukan bukti fitur sudah berjalan. Kode, konfigurasi, serta hasil pengujian membuktikan kondisi aktual. Catat perbedaan sebagai gap implementasi pada kartu terkait.
 

@@ -58,5 +58,6 @@ Mulai dari [indeks dokumentasi](docs/README.md). Perilaku fitur mengikuti [dokum
 - [Spesifikasi API](docs/api-specs/_index.md): kontrak antarmuka dan status operasi.
 - [Task breakdown](docs/task-breakdown/_index.md): kartu kerja dan prasyaratnya.
 - [Deployment plan](docs/deployment-plan/_index.md): kondisi operasional MinIO lokal dan gap deployment.
+- [Standar coding](docs/coding-standard/_index.md) dan [checklist review](docs/code-review-checklist/_index.md): aturan kontribusi dan pemeriksaan PR.
 - [CLAUDE.md](CLAUDE.md) dan [AGENTS.md](AGENTS.md): aturan kontribusi dan agen.
 - [Arsip dokumentasi](docs/archive/README.md): rancangan dan rencana terdahulu.
