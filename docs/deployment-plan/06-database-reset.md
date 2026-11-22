@@ -48,7 +48,9 @@ Stack test boleh dibuang setelah memastikan tidak ada data yang perlu dipertahan
    bun --env-file=.env.test.local run db:seed -- --profile qa
    ```
 
-Provisioning roles over the local `postgres` connection may report that the Auth grants were not applied. Apply them through the local database administrator before running migrations; these grants are limited to the isolated test stack.
+Penyediaan role melalui koneksi lokal `postgres` dapat memberi peringatan bahwa grant Auth belum
+diterapkan. Terapkan kedua grant melalui administrator database lokal sebelum migrasi. Grant ini
+hanya berlaku pada stack test yang terisolasi.
 
 Langkah ini menghapus seluruh data PostgreSQL/Auth dan objek pada stack test. Perintah ini hanya untuk stack lokal test; jangan gunakan pada stack kerja atau target produksi.
 
