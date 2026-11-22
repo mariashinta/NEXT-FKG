@@ -40,9 +40,15 @@ Stack test boleh dibuang setelah memastikan tidak ada data yang perlu dipertahan
    ```bash
    bun run services:test:start
    bun --env-file=.env.test.local run db:provision
+   docker exec supabase_db_next-fkg-test psql -U supabase_admin -d postgres \
+     -v ON_ERROR_STOP=1 \
+     -c 'GRANT USAGE ON SCHEMA auth TO app_migrator' \
+     -c 'GRANT REFERENCES ON TABLE auth.users TO app_migrator'
    bun --env-file=.env.test.local run db:migrate
    bun --env-file=.env.test.local run db:seed -- --profile qa
    ```
+
+Provisioning roles over the local `postgres` connection may report that the Auth grants were not applied. Apply them through the local database administrator before running migrations; these grants are limited to the isolated test stack.
 
 Langkah ini menghapus seluruh data PostgreSQL/Auth dan objek pada stack test. Perintah ini hanya untuk stack lokal test; jangan gunakan pada stack kerja atau target produksi.
 
