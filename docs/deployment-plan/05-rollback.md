@@ -4,7 +4,7 @@
 
 Rollback rilis aplikasi belum tersedia karena belum ada image rilis, registry, atau mekanisme deployment. Tag Supabase CLI dan SeaweedFS lokal dipin, tetapi kompatibilitas data ketika menurunkan versi belum diuji. Tidak ada backup terverifikasi.
 
-PostgreSQL lokal berjalan, tetapi skema aplikasi dan migrasi Drizzle belum tersedia. Tidak ada down-migration atau prosedur pemulihan database aplikasi yang dapat dijalankan.
+Migrasi Drizzle lokal mencakup profil, master data, kelas, peserta, dan penugasan. Tidak ada down-migration atau prosedur pemulihan database aplikasi yang dapat dijalankan; backup belum dikonfigurasi.
 
 ## Tindakan operator untuk layanan lokal
 

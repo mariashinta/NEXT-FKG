@@ -2,7 +2,7 @@
 
 ## Status rilis
 
-Belum ada deployment aplikasi atau alur rilis produksi. Aplikasi belum memiliki image rilis, registry, migrasi database terkelola, atau proses promosi antar lingkungan. Bagian ini hanya mencatat cara memperbarui checkout dan layanan lokal.
+Belum ada deployment aplikasi atau alur rilis produksi. Aplikasi belum memiliki image rilis, registry, migrasi database produksi, atau proses promosi antar lingkungan. Migrasi versioned tersedia untuk stack lokal. Bagian ini hanya mencatat cara memperbarui checkout dan layanan lokal.
 
 ## Memperbarui checkout lokal
 
@@ -29,4 +29,4 @@ Versi Supabase CLI berada di `package.json`/`bun.lock`; tag SeaweedFS berada di 
 
 ## Memperbarui layanan lokal
 
-Jalankan `bun run services:work:start` atau `bun run services:test:start` setelah perubahan versi atau konfigurasi. Skrip tidak menghapus volume. Perubahan skema aplikasi belum dapat diterapkan sebagai migrasi karena alur migrasi terkelola belum ada. Jangan gunakan `down -v` sebagai bagian dari pembaruan rutin.
+Jalankan `bun run services:work:start` atau `bun run services:test:start` setelah perubahan versi atau konfigurasi. Skrip tidak menghapus volume. Terapkan perubahan skema lokal melalui `bun run db:migrate` dengan environment stack yang sesuai. Tidak ada prosedur migrasi produksi atau down-migration. Jangan gunakan `down -v` sebagai bagian dari pembaruan rutin.

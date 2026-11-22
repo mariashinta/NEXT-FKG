@@ -2,7 +2,7 @@
 
 ## Batas cakupan
 
-Stack lokal menjalankan PostgreSQL/Auth Supabase dan SeaweedFS. Repository aplikasi, skema bisnis, migrasi Drizzle, dump/restore, dan deployment tetap belum tersedia. Gunakan hanya konfigurasi loopback lokal; jangan mengarahkan perintah ke proyek remote.
+Stack lokal menjalankan PostgreSQL/Auth Supabase dan SeaweedFS. Migrasi Drizzle menyediakan profil, master data, kelas, peserta, dan penugasan; repository CRUD aplikasi, dump/restore, dan deployment belum tersedia. Gunakan hanya konfigurasi loopback lokal; jangan mengarahkan perintah ke proyek remote.
 
 ## Pemeriksaan Supabase lokal
 
@@ -40,7 +40,7 @@ Periksa status Supabase test dengan `bunx supabase --workdir test/stack status`.
 
 ## Backup, restore, dan ukuran database
 
-Backup serta restore PostgreSQL dan SeaweedFS belum dikonfigurasi. Tidak ada tujuan backup, jadwal, retensi, atau bukti uji pemulihan. Migrasi aplikasi dan ledger belum tersedia.
+Backup serta restore PostgreSQL dan SeaweedFS belum dikonfigurasi. Tidak ada tujuan backup, jadwal, retensi, atau bukti uji pemulihan. Ledger Drizzle lokal tersedia, tetapi tidak ada ledger deployment produksi.
 
 Sebelum data nyata atau bersama disimpan, tetapkan tujuan backup di luar host, kredensial terpisah, retensi, dan uji pemulihan untuk database serta objek. Prosedur penghapusan volume hanya dijelaskan di [reset database dan data lokal](06-database-reset.md).
 

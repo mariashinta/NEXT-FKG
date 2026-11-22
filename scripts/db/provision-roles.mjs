@@ -27,9 +27,28 @@ const client = postgres(bootstrap.value, { max: 1 });
 
 async function executeFormatted(format, firstValue, secondValue) {
   const [result] =
-    await client`SELECT format(${format}, ${firstValue}, ${secondValue}) AS statement`;
+    await client`SELECT format(${format}::text, ${firstValue}::text, ${secondValue}::text) AS statement`;
 
   await client.unsafe(result.statement);
+}
+
+async function assertLeastPrivilege(role) {
+  const [security] = await client`
+    SELECT rolsuper, rolcreatedb, rolcreaterole, rolinherit, rolreplication, rolbypassrls
+    FROM pg_roles
+    WHERE rolname = ${role}
+  `;
+
+  if (
+    security.rolsuper ||
+    security.rolcreatedb ||
+    security.rolcreaterole ||
+    security.rolinherit ||
+    security.rolreplication ||
+    security.rolbypassrls
+  ) {
+    throw new Error(`${role} has elevated privileges; provision it with a privileged local role`);
+  }
 }
 
 try {
@@ -46,12 +65,18 @@ try {
     const [existing] =
       await client`SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = ${role}) AS present`;
 
-    const verb = existing.present ? "ALTER ROLE" : "CREATE ROLE";
-    await executeFormatted(
-      `${verb} %I WITH LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS`,
-      role,
-      password,
-    );
+    if (existing.present) {
+      await assertLeastPrivilege(role);
+      await executeFormatted("ALTER ROLE %I WITH LOGIN PASSWORD %L", role, password);
+    } else {
+      await executeFormatted(
+        "CREATE ROLE %I WITH LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS",
+        role,
+        password,
+      );
+    }
+
+    await assertLeastPrivilege(role);
   }
 
   await executeFormatted("GRANT CONNECT ON DATABASE %I TO %I", bootstrap.database, "app_runtime");

@@ -38,4 +38,4 @@ Profile Compose dan nama project berbeda agar volume stack kerja dan test tidak 
 
 ## Di luar cakupan
 
-Belum ada database aplikasi/migrasi Drizzle, registry image, reverse proxy, terminasi TLS, backup, atau pemulihan data teruji. PostgreSQL/Auth dan SeaweedFS lokal tersedia untuk memvalidasi koneksi dan adapter; stack lokal ini bukan lingkungan deployment atau backup data operasional.
+CRUD aplikasi belum terhubung ke PostgreSQL. Migrasi Drizzle lokal mengatur profil, master data, kelas, peserta, penugasan, dan RLS. Registry image, reverse proxy, terminasi TLS, backup, serta pemulihan data teruji belum tersedia. Stack lokal bukan lingkungan deployment atau backup data operasional.

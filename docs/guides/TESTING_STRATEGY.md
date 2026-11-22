@@ -6,9 +6,9 @@ Uji perilaku yang dapat diamati dan kegagalan yang berdampak pada pengguna. Guna
 
 ## Kondisi saat ini
 
-[Konfigurasi Vitest](../../vitest.config.ts) memilih `src/**/*.test.{ts,tsx}` serta `test/unit/` dan `test/integration/`. Unit test menguji service dengan repository memori; tes integrasi saat ini mencakup handler health dan reset. Fixture ada di `test/fixtures/`. Tes tersebut belum membuktikan transaksi database, RLS, sesi Supabase, atau penyimpanan objek sungguhan.
+[Konfigurasi Vitest](../../vitest.config.ts) memilih `src/**/*.test.{ts,tsx}` serta `test/unit/` dan `test/integration/`. Unit test menguji service dengan repository memori; tes integrasi mencakup handler health dan reset. Fixture bersama ada di `test/fixtures/` dan tes stack menggunakan Auth nyata untuk konteks RLS.
 
-[Tes stack nyata](../../test/stack/services.test.ts) berjalan terpisah dari suite default. Tes ini memvalidasi konfigurasi dan health PostgreSQL/Auth/SeaweedFS, menolak akses anonim ke bucket, menguji round-trip checksum, membedakan objek 404 dari outage koneksi, dan membersihkan objek fixture.
+[Tes stack nyata](../../test/stack/services.test.ts) berjalan terpisah dari suite default. Tes ini memvalidasi konfigurasi dan health PostgreSQL/Auth/SeaweedFS, menolak akses anonim ke bucket, menguji round-trip checksum, membedakan objek 404 dari outage koneksi, dan membersihkan objek fixture. [Tes identitas](../../test/stack/identity-rls.test.ts) membuktikan akses profil memakai Auth yang diverifikasi. Tes [penghapusan master](../../test/stack/master-data-deletion.test.ts) dan [integritas master](../../test/stack/master-data-integrity.test.ts) menguji FK `RESTRICT`, unique constraint, retensi riwayat, serta RLS delapan tabel master/kelas.
 
 [Smoke test Playwright](../../test/e2e/login-and-template.spec.ts) memeriksa halaman login dan unduhan templat CSV. Runner memakai Chromium lokal dan tiga engine pada CI, dengan trace/video saat gagal. Workflow CI menjalankan smoke suite pada PR; build gate menjalankan suite penuh yang juga menyertakan skenario `@heavy`.
 
@@ -39,6 +39,6 @@ bun run check:full
 
 Tambahkan pengujian perilaku mengikuti [AC per sprint](../business/acceptance-criteria.md), [task breakdown](../task-breakdown/_index.md), dan [aturan kontribusi](../../CLAUDE.md). Cakup validasi, akses Administrator, kegagalan layanan, input nilai angka/huruf, ekspor, serta riwayat arsip ketika implementasinya tersedia.
 
-Stack test PostgreSQL, Auth, dan SeaweedFS tersedia melalui `bun run services:test:start`. Stack ini memiliki project ID, Docker network loopback, port, volume, dan bucket sendiri; hentikan dengan `bunx supabase --workdir test/stack stop` dan `docker compose --env-file .env.test.local -p next-fkg-test --profile test down`. Tes integrasi membuktikan konektivitas dan operasi storage dasar, bukan repository aplikasi, migrasi, RLS, login pengguna, atau alur bisnis Arsip.
+Stack test PostgreSQL, Auth, dan SeaweedFS tersedia melalui `bun run services:test:start`. Stack ini memiliki project ID, Docker network loopback, port, volume, dan bucket sendiri; hentikan dengan `bunx supabase --workdir test/stack stop` dan `docker compose --env-file .env.test.local -p next-fkg-test --profile test down`. Tes membuktikan migrasi, RLS profil/master, constraint relasional, serta operasi storage dasar. Repository CRUD aplikasi, login UI, dan alur bisnis Arsip belum diuji karena belum terintegrasi.
 
 Target coverage business logic adalah minimal 80% menurut standar proyek. Konfigurasi Vitest saat ini belum mengaktifkan pengukuran atau enforcement coverage, sehingga kelulusan tes belum membuktikan target tersebut.

@@ -4,7 +4,7 @@ Sistem operasional akademik pascasarjana dan spesialis Fakultas Kedokteran Gigi 
 
 ## Status implementasi
 
-Repo telah memiliki scaffold aplikasi dan stack layanan lokal terisolasi untuk kerja serta pengujian. Health probe dapat menguji PostgreSQL, Supabase Auth, dan SeaweedFS sungguhan; tes stack membuktikan konektivitas dan batas akses object storage. Profil Administrator memiliki migrasi Drizzle, role runtime/migrasi terpisah, konteks RLS, serta seed dev/QA. Form login belum terhubung ke autentikasi, halaman internal masih placeholder, dan route bisnis memakai administrator scaffold. Data master dan operasional lainnya belum disimpan melalui repository PostgreSQL; keluaran dokumen masih contoh untuk pengembangan.
+Repo telah memiliki scaffold aplikasi dan stack layanan lokal terisolasi untuk kerja serta pengujian. Migrasi Drizzle menyediakan profil Administrator dan skema Data Master, Kelas, peserta, serta penugasan dengan unique constraint, FK pembatas, dan RLS. Tes stack membuktikan konteks administrator, penolakan hapus yang menjaga riwayat, dan batas akses object storage. Form login belum terhubung ke autentikasi, halaman internal masih placeholder, dan route bisnis memakai administrator scaffold. Data belum disimpan melalui repository PostgreSQL; keluaran dokumen masih contoh untuk pengembangan.
 
 Prototipe interaktif di [dist/index.html](dist/index.html) merupakan referensi interaksi dan tampilan. Konfigurasi hosting statis di [.openai/hosting.json](.openai/hosting.json) menunjuk ke `dist/`; direktori ini dipertahankan.
 
@@ -56,7 +56,7 @@ Aplikasi memakai Next.js 16, React 19, TypeScript 6, dan Tailwind CSS 4. Runtime
 | `dist/` | Referensi prototipe HTML/CSS/JS |
 | `docs/` | Kebutuhan, rancangan, tugas, panduan, dan arsip |
 
-Supabase CLI 3.2.0 dan SeaweedFS 4.54 dipin untuk layanan lokal. Stack test memakai project ID, port, volume, dan bucket sendiri; jalankan `bun run test:stack:run` setelah `bun run services:test:start` dan menyiapkan database QA. Profil Administrator memakai migrasi Drizzle dan RLS; repository domain lainnya masih memakai memori.
+Supabase CLI 3.2.0 dan SeaweedFS 4.54 dipin untuk layanan lokal. Stack test memakai project ID, port, volume, dan bucket sendiri; siapkan schema dan profil QA dengan panduan [setup lokal](docs/guides/SETUP_GUIDE.md), lalu jalankan `bun run test:stack:run`. Repository domain masih memakai memori.
 
 ## Rujukan proyek
 
