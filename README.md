@@ -16,9 +16,13 @@ Gunakan Node.js **24.22.3** dan Bun **1.4.5**, sesuai [.node-version](.node-vers
 bun install --frozen-lockfile
 test -f .env.local || cp .env.example .env.local
 test -f .env.test.local || cp .env.test.example .env.test.local
+test -f .env.provisioner.local || cp .env.provisioner.example .env.provisioner.local
+test -f .env.test.provisioner.local || cp .env.test.provisioner.example .env.test.provisioner.local
 bun run services:work:start
 bun run dev
 ```
+
+File `.env.local` dan `.env.test.local` berisi konfigurasi aplikasi. File provisioner terpisah hanya dimuat oleh perintah provisioning lokal; keempat file diabaikan Git.
 
 Buka `http://localhost:3000/login`. Scaffold dan pengujian unit dapat dijalankan tanpa layanan eksternal. Endpoint `/health` memeriksa layanan sungguhan dan dapat mengembalikan `503` ketika dependensi belum tersedia.
 

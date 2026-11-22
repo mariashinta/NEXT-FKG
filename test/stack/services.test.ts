@@ -11,7 +11,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createHealthHandler } from "@/modules/system-operations";
 import { createLiveHealthProbes } from "@/modules/system-operations/live-probes";
 import { readEnvironment, readStackConfiguration } from "@/server/config";
-import { ensureArchiveBucket, getStorageHttpStatus } from "@/server/storage/buckets";
+import { getStorageHttpStatus } from "@/server/storage/buckets";
 
 const configuration = readStackConfiguration("test");
 
@@ -67,7 +67,6 @@ describe("isolated test services", () => {
     }
 
     readEnvironment();
-    await ensureArchiveBucket(configuration);
   });
 
   afterAll(() => {

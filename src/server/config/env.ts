@@ -15,8 +15,6 @@ const environmentSchema = z
     S3_BUCKET: z.string().optional(),
     S3_ACCESS_KEY_ID: z.string().optional(),
     S3_SECRET_ACCESS_KEY: z.string().optional(),
-    S3_PROVISIONER_ACCESS_KEY_ID: z.string().optional(),
-    S3_PROVISIONER_SECRET_ACCESS_KEY: z.string().optional(),
     ENABLE_RESET_API: z.enum(["true", "false"]).default("false"),
     RESET_API_TOKEN: z.string().optional(),
   })
@@ -44,8 +42,6 @@ const stackConfigurationSchema = z.object({
   s3Bucket: z.string().regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/),
   s3AccessKeyId: z.string().min(5),
   s3SecretAccessKey: z.string().min(8),
-  s3ProvisionerAccessKeyId: z.string().min(5),
-  s3ProvisionerSecretAccessKey: z.string().min(8),
 });
 
 export type ApplicationEnvironment = z.infer<typeof environmentSchema>;
@@ -110,13 +106,6 @@ function validateStackConfiguration(stack: StackName, configuration: StackConfig
   if (configuration.s3Bucket !== expectedPorts.bucket) {
     throw new Error(`The ${stack} stack must use its assigned local ports and archive bucket.`);
   }
-
-  if (
-    configuration.s3AccessKeyId === configuration.s3ProvisionerAccessKeyId ||
-    configuration.s3SecretAccessKey === configuration.s3ProvisionerSecretAccessKey
-  ) {
-    throw new Error("Runtime and bucket-provisioner S3 credentials must be separate.");
-  }
 }
 
 export function readEnvironment(): ApplicationEnvironment {
@@ -143,8 +132,6 @@ export function readStackConfiguration(stack: StackName): StackConfiguration {
     s3Bucket: environment.S3_BUCKET,
     s3AccessKeyId: environment.S3_ACCESS_KEY_ID,
     s3SecretAccessKey: environment.S3_SECRET_ACCESS_KEY,
-    s3ProvisionerAccessKeyId: environment.S3_PROVISIONER_ACCESS_KEY_ID,
-    s3ProvisionerSecretAccessKey: environment.S3_PROVISIONER_SECRET_ACCESS_KEY,
   });
 
   validateStackConfiguration(stack, configuration);

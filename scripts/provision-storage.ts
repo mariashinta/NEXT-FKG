@@ -8,6 +8,7 @@ import {
 import { ensureArchiveBucket, getStorageHttpStatus } from "../src/server/storage/buckets";
 import { readStackConfiguration } from "../src/server/config/env";
 import type { StackName } from "../src/server/config/env";
+import { readProvisionerCredentials } from "./provisioner-credentials";
 
 function stackName(value: string | undefined): StackName {
   if (value === "work" || value === "test") {
@@ -19,6 +20,7 @@ function stackName(value: string | undefined): StackName {
 
 const name = stackName(process.argv[2]);
 const configuration = readStackConfiguration(name);
+const provisionerCredentials = readProvisionerCredentials(configuration);
 const attempts = 30;
 
 async function verifyRuntimeObjectAccess(): Promise<void> {
@@ -80,7 +82,7 @@ async function verifyRuntimeObjectAccess(): Promise<void> {
 
 for (let attempt = 1; attempt <= attempts; attempt += 1) {
   try {
-    await ensureArchiveBucket(configuration);
+    await ensureArchiveBucket(configuration, provisionerCredentials);
     await verifyRuntimeObjectAccess();
     console.info(`Private archive bucket is ready for the ${name} stack.`);
     process.exitCode = 0;

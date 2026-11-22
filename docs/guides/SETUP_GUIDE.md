@@ -14,14 +14,16 @@ bun --version
 bun install --frozen-lockfile
 test -f .env.local || cp .env.example .env.local
 test -f .env.test.local || cp .env.test.example .env.test.local
+test -f .env.provisioner.local || cp .env.provisioner.example .env.provisioner.local
+test -f .env.test.provisioner.local || cp .env.test.provisioner.example .env.test.provisioner.local
 bun run setup:hooks
 ```
 
-Perintah salin hanya membuat file yang belum ada agar konfigurasi pribadi tidak tertimpa. File `.env.local` dan `.env.test.local` diabaikan Git.
+Perintah salin hanya membuat file yang belum ada agar konfigurasi pribadi tidak tertimpa. Keempat file lokal diabaikan Git. Dua file `.env*.local` berisi konfigurasi aplikasi; file `.env*.provisioner.local` hanya dimuat oleh perintah provisioning bucket.
 
 ## 2. Konfigurasi stack
 
-`.env.example` mengatur aplikasi, Supabase, dan SeaweedFS untuk kerja di port aplikasi `3000`, API Supabase `54321`, PostgreSQL `54322`, dan S3 `8333`. `.env.test.example` memakai port aplikasi `3100`, API Supabase `55321`, PostgreSQL `55322`, dan S3 `8334`. Tiap stack memiliki project ID, loopback network Docker, volume, dan bucket sendiri.
+`.env.example` mengatur aplikasi, Supabase, dan SeaweedFS untuk kerja di port aplikasi `3000`, API Supabase `54321`, PostgreSQL `54322`, dan S3 `8333`. `.env.test.example` memakai port aplikasi `3100`, API Supabase `55321`, PostgreSQL `55322`, dan S3 `8334`. File `.env.provisioner.example` serta `.env.test.provisioner.example` menyimpan kredensial admin SeaweedFS bagi provisioning bucket. Tiap stack memiliki project ID, loopback network Docker, volume, dan bucket sendiri.
 
 Periksa file konfigurasi tanpa menampilkan nilainya:
 
@@ -30,7 +32,7 @@ bun run stack:check work
 bun --env-file=.env.test.local run stack:check test
 ```
 
-Nilai kunci `nextfkg-*` pada file contoh adalah kredensial sintetis untuk loopback. SeaweedFS memberi aplikasi izin terbatas ke bucket yang dituju; kredensial provisioner dipakai hanya oleh skrip pembuatan bucket. Jangan gunakan nilai contoh pada lingkungan bersama atau produksi.
+Nilai kunci `nextfkg-*` pada file contoh adalah kredensial sintetis untuk loopback. SeaweedFS memberi aplikasi izin terbatas ke bucket yang dituju; kredensial provisioner hanya dimuat saat merender konfigurasi SeaweedFS dan membuat bucket. `bun run dev` dan `bun --env-file=.env.test.local run dev:test` tidak membaca file provisioner. Jangan gunakan nilai contoh pada lingkungan bersama atau produksi.
 
 ## 3. Menjalankan layanan
 

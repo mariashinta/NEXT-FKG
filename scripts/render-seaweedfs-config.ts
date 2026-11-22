@@ -2,6 +2,7 @@ import { chmod, mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { readStackConfiguration } from "../src/server/config/env";
 import type { StackName } from "../src/server/config/env";
+import { readProvisionerCredentials } from "./provisioner-credentials";
 
 function stackName(value: string | undefined): StackName {
   if (value === "work" || value === "test") {
@@ -13,6 +14,7 @@ function stackName(value: string | undefined): StackName {
 
 const name = stackName(process.argv[2]);
 const configuration = readStackConfiguration(name);
+const provisionerCredentials = readProvisionerCredentials(configuration);
 
 const identities = [
   {
@@ -34,8 +36,8 @@ const identities = [
     name: `${name}-bucket-provisioner`,
     credentials: [
       {
-        accessKey: configuration.s3ProvisionerAccessKeyId,
-        secretKey: configuration.s3ProvisionerSecretAccessKey,
+        accessKey: provisionerCredentials.accessKeyId,
+        secretKey: provisionerCredentials.secretAccessKey,
       },
     ],
     actions: ["Admin"],

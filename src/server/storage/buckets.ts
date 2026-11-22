@@ -6,6 +6,11 @@ import {
 } from "@aws-sdk/client-s3";
 import type { StackConfiguration } from "@/server/config/env";
 
+export type StorageProvisionerCredentials = {
+  accessKeyId: string;
+  secretAccessKey: string;
+};
+
 export function getStorageHttpStatus(error: Error): number | undefined {
   if (!S3ServiceException.isInstance(error)) {
     return undefined;
@@ -14,15 +19,18 @@ export function getStorageHttpStatus(error: Error): number | undefined {
   return error.$metadata.httpStatusCode;
 }
 
-export async function ensureArchiveBucket(configuration: StackConfiguration): Promise<void> {
+export async function ensureArchiveBucket(
+  configuration: StackConfiguration,
+  provisionerCredentials: StorageProvisionerCredentials,
+): Promise<void> {
   const client = new S3Client({
     endpoint: configuration.s3Endpoint,
     region: configuration.s3Region,
     forcePathStyle: configuration.s3ForcePathStyle,
     maxAttempts: 1,
     credentials: {
-      accessKeyId: configuration.s3ProvisionerAccessKeyId,
-      secretAccessKey: configuration.s3ProvisionerSecretAccessKey,
+      accessKeyId: provisionerCredentials.accessKeyId,
+      secretAccessKey: provisionerCredentials.secretAccessKey,
     },
   });
 

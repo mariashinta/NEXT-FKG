@@ -16,6 +16,8 @@
    ```bash
    test -f .env.local || cp .env.example .env.local
    test -f .env.test.local || cp .env.test.example .env.test.local
+   test -f .env.provisioner.local || cp .env.provisioner.example .env.provisioner.local
+   test -f .env.test.provisioner.local || cp .env.test.provisioner.example .env.test.provisioner.local
    bun run services:work:start
    bun run services:test:start
    ```
@@ -29,6 +31,6 @@
    docker compose -p next-fkg-test --profile test ps
    ```
 
-Stack test memiliki konfigurasi Supabase pada `test/stack/supabase/`, project ID sendiri, port berbeda, dan project Compose tersendiri. Jangan memakai file environment atau volume kerja sebagai konfigurasi stack test. Prototipe UI statis di `dist/` bukan layanan yang diterbitkan atau dioperasikan.
+Stack test memiliki konfigurasi Supabase pada `test/stack/supabase/`, project ID sendiri, port berbeda, dan project Compose tersendiri. File `.env.local` dan `.env.test.local` berisi konfigurasi aplikasi; file `.env.provisioner.local` dan `.env.test.provisioner.local` berisi kredensial admin yang hanya dimuat oleh perintah provisioning dan diabaikan Git. Jangan memakai file environment atau volume kerja sebagai konfigurasi stack test. Prototipe UI statis di `dist/` bukan layanan yang diterbitkan atau dioperasikan.
 
 Produksi secara eksplisit belum ditetapkan. Tidak ada URL, host, jadwal rilis, atau operator produksi yang dapat dicantumkan sampai infrastruktur tersebut benar-benar tersedia.

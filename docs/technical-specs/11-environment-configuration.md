@@ -29,7 +29,7 @@ Stack kerja memakai project `next-fkg`, app port `3000`, API `54321`, PostgreSQL
 | `S3_FORCE_PATH_STYLE` | Adapter S3 | `true` | `true` | Sesuai adapter |
 | `S3_BUCKET` | Server | Bucket arsip kerja | Bucket arsip uji | Bucket privat |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Server | Kredensial bucket kerja | Kredensial bucket uji | Secret runtime |
-| `S3_PROVISIONER_ACCESS_KEY_ID`, `S3_PROVISIONER_SECRET_ACCESS_KEY` | Skrip lokal provisioning | Admin SeaweedFS kerja untuk membuat bucket | Admin SeaweedFS test untuk membuat bucket | Tidak dipasang pada proses aplikasi |
+| `S3_PROVISIONER_ACCESS_KEY_ID`, `S3_PROVISIONER_SECRET_ACCESS_KEY` | Skrip lokal provisioning, dari `.env.provisioner.local` atau `.env.test.provisioner.local` | Admin SeaweedFS kerja untuk membuat bucket | Admin SeaweedFS test untuk membuat bucket | Tidak dipasang pada proses aplikasi |
 | `ENABLE_RESET_API` | Build dan runtime reset | `false` | `true` pada build uji khusus | `false` atau absen |
 | `RESET_API_TOKEN` | Rute reset | Absen | Token operator, server-only | Absen |
 | `RESET_STACK_ID` | Rute reset | Absen | Identitas unik stack uji | Absen |
@@ -38,7 +38,7 @@ Stack kerja memakai project `next-fkg`, app port `3000`, API `54321`, PostgreSQL
 | `DEV_SEED_ADMIN_EMAIL`, `DEV_SEED_ADMIN_PASSWORD` | Runner seed dev | Kredensial sintetis dari env | Tersedia saat seed dev dipilih | Absen |
 | `QA_SEED_ADMIN_EMAIL`, `QA_SEED_ADMIN_PASSWORD` | Runner seed QA | Absen | Kredensial sintetis dari env | Absen |
 
-Pemilihan seed pada reset berasal dari body. Pemanggilan CLI mengambil pilihan dari argumen `--profile`. Validasi build dan runtime memakai skema sesuai lingkungan. Konfigurasi stack memeriksa port, APP_ENV, URL loopback, nama bucket, dan kredensial sebelum layanan lokal dijalankan. File contoh dapat berisi nilai sintetis; kredensial lokal nyata tinggal di env yang diabaikan Git. Skrip renderer menulis konfigurasi IAM ke `.local/` dengan mode file privat. Kredensial provisioner hanya dipakai untuk provisioning bucket.
+Pemilihan seed pada reset berasal dari body. Pemanggilan CLI mengambil pilihan dari argumen `--profile`. Validasi build dan runtime memakai skema sesuai lingkungan. Konfigurasi stack memeriksa port, APP_ENV, URL loopback, nama bucket, dan kredensial sebelum layanan lokal dijalankan. File contoh dapat berisi nilai sintetis; kredensial lokal nyata tinggal di env yang diabaikan Git. Skrip renderer menulis konfigurasi IAM ke `.local/` dengan mode file privat. Kredensial provisioner disimpan pada file environment terpisah yang hanya dimuat skrip renderer dan pembuat bucket; proses aplikasi tidak membacanya.
 
 ## 11.3 Registrasi dan isolasi reset
 

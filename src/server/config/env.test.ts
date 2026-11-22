@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+import { readEnvironment, readStackConfiguration } from "./env";
+
+const testStackEnvironment = {
+  APP_ENV: "test",
+  APP_ORIGIN: "http://127.0.0.1:3100",
+  APP_PORT: "3100",
+  DATABASE_URL: "postgresql://postgres:postgres@127.0.0.1:55322/postgres",
+  SUPABASE_URL: "http://127.0.0.1:55321",
+  SUPABASE_PUBLISHABLE_KEY: "local-placeholder",
+  S3_ENDPOINT: "http://127.0.0.1:8334",
+  S3_REGION: "us-east-1",
+  S3_FORCE_PATH_STYLE: "true",
+  S3_BUCKET: "arsip-fkg-test",
+  S3_ACCESS_KEY_ID: "nextfkg-test",
+  S3_SECRET_ACCESS_KEY: "local-only-test-secret",
+  S3_PROVISIONER_ACCESS_KEY_ID: "nextfkg-test-admin",
+  S3_PROVISIONER_SECRET_ACCESS_KEY: "local-only-test-admin-secret",
+};
+
+function withEnvironment(environment: Record<string, string>, run: () => void): void {
+  const previousValues = new Map<string, string | undefined>();
+
+  for (const [name, value] of Object.entries(environment)) {
+    previousValues.set(name, process.env[name]);
+    process.env[name] = value;
+  }
+
+  try {
+    run();
+  } finally {
+    for (const [name, value] of previousValues) {
+      if (value === undefined) {
+        delete process.env[name];
+      } else {
+        process.env[name] = value;
+      }
+    }
+  }
+}
+
+describe("application environment", () => {
+  it("does not expose provisioner credentials through application config", () => {
+    withEnvironment(testStackEnvironment, () => {
+      expect(readEnvironment()).not.toHaveProperty("S3_PROVISIONER_SECRET_ACCESS_KEY");
+
+      const stackConfiguration = readStackConfiguration("test");
+
+      expect(stackConfiguration).not.toHaveProperty("s3ProvisionerAccessKeyId");
+      expect(stackConfiguration).not.toHaveProperty("s3ProvisionerSecretAccessKey");
+    });
+  });
+});
