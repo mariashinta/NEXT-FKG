@@ -106,6 +106,10 @@ function validateStackConfiguration(stack: StackName, configuration: StackConfig
   if (configuration.s3Bucket !== expectedPorts.bucket) {
     throw new Error(`The ${stack} stack must use its assigned local ports and archive bucket.`);
   }
+
+  if (!configuration.s3ForcePathStyle) {
+    throw new Error("S3_FORCE_PATH_STYLE must be true for local stacks.");
+  }
 }
 
 export function readEnvironment(): ApplicationEnvironment {
