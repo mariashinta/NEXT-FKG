@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+
+branch=$(git symbolic-ref --quiet --short HEAD || true)
+if [ -n "$branch" ]; then
+  node scripts/pr-hygiene-hook.mjs branch "$branch"
+fi

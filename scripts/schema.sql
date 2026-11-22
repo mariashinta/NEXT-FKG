@@ -1,6 +1,7 @@
 -- ====================================================================
 -- SCHEMA NEXT: Sistem Manajemen Operasional Akademik Pascasarjana & Spesialis FKG
--- Sumber: docs/architecture/DATABASE_SCHEMA.md & docs/requirements/PRD.md
+-- Referensi SQL awal; model target: docs/technical-specs/06-data-model.md
+-- Sumber: docs/archive/architecture/DATABASE_SCHEMA.md & docs/requirements/PRD.md
 -- ====================================================================
 
 -- 1. ENUM TYPES
@@ -145,7 +146,7 @@ ALTER TABLE nilai ADD CONSTRAINT chk_nilai_metode_input CHECK (metode_input IN (
 ALTER TABLE nilai DROP CONSTRAINT IF EXISTS chk_nilai_huruf;
 ALTER TABLE nilai ADD CONSTRAINT chk_nilai_huruf CHECK (nilai_huruf IS NULL OR nilai_huruf IN ('A', 'B+', 'B', 'C+', 'C', 'D', 'E'));
 
--- 2.11. arsip_dokumen (DHK dan DHUN, status: menunggu, sudah_unggah)
+-- 2.11. arsip_dokumen (riwayat setiap unggahan DHK dan DHUN)
 CREATE TABLE IF NOT EXISTS arsip_dokumen (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     kelas_id UUID REFERENCES kelas(id) ON DELETE CASCADE NOT NULL,
@@ -158,9 +159,11 @@ CREATE TABLE IF NOT EXISTS arsip_dokumen (
     uploaded_by UUID REFERENCES profiles(id) ON DELETE SET NULL,
     catatan TEXT,
     created_at TIMESTAMPTZ DEFAULT NOW(),
-    updated_at TIMESTAMPTZ DEFAULT NOW(),
-    UNIQUE(kelas_id, jenis_dokumen)
+    updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- Setiap unggahan menjadi record historis baru per kelas dan jenis dokumen.
+ALTER TABLE arsip_dokumen DROP CONSTRAINT IF EXISTS arsip_dokumen_kelas_id_jenis_dokumen_key;
 
 -- 3. INDEXES
 CREATE INDEX IF NOT EXISTS idx_mahasiswa_nim ON mahasiswa(nim);
@@ -170,6 +173,7 @@ CREATE INDEX IF NOT EXISTS idx_kelas_ta_mk ON kelas(tahun_ajaran_id, mata_kuliah
 CREATE INDEX IF NOT EXISTS idx_kelas_dosen_kelas_id ON kelas_dosen(kelas_id);
 CREATE INDEX IF NOT EXISTS idx_kelas_mahasiswa_kelas_id ON kelas_mahasiswa(kelas_id);
 CREATE INDEX IF NOT EXISTS idx_nilai_kelas_mahasiswa ON nilai(kelas_id, mahasiswa_id);
+CREATE INDEX IF NOT EXISTS idx_arsip_kelas_jenis_created ON arsip_dokumen(kelas_id, jenis_dokumen, created_at DESC);
 
 -- Enforce maksimal 1 PJMK per kelas
 CREATE UNIQUE INDEX IF NOT EXISTS trg_enforce_one_pjmk ON kelas_dosen (kelas_id) WHERE peran = 'pjmk';

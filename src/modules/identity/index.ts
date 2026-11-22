@@ -1,0 +1,7 @@
+export { createIdentityService } from "./service";
+
+export type { IdentityService } from "./service";
+
+export { MemoryIdentityRepository, scaffoldAdministrator } from "./memory-repository";
+
+export type { Administrator, IdentityRepository, SignInCredentials } from "./types";

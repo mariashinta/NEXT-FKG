@@ -75,16 +75,16 @@ Aplikasi **NEXT** bertujuan untuk mendigitalisasi dan mengotomatisasi proses ope
 |---|---|---|
 | **FR-OP-001** | Export Daftar Hadir Kuliah (DHK) | Kelas, mata kuliah, dan semester mengikuti rincian kelas yang sedang dibuka; filter untuk data tersebut tidak ditampilkan. Admin memilih format PDF atau Excel (.xlsx) pada header pratinjau yang langsung tampil, lalu dapat mencetak melalui tombol **Print** atau mengunduh melalui **Unduh Dokumen** yang sejajar. Halaman tidak menampilkan ringkasan berkas ekspor atau pilihan ukuran kertas. Dokumen memuat tabel pertemuan 1 hingga 16 dengan kolom tanda tangan mahasiswa dan dosen pengampu. |
 | **FR-OP-002** | Export Daftar Hadir Ujian dan Nilai (DHUN) | Kelas, mata kuliah, dan semester mengikuti rincian kelas yang sedang dibuka tanpa kontrol filter. Admin memilih jenis ujian dan format PDF atau Excel (.xlsx) pada header pratinjau yang langsung tampil, lalu dapat mencetak melalui tombol **Print** atau mengunduh melalui **Unduh Dokumen** yang sejajar. Halaman tidak menampilkan Ringkasan Berkas Ekspor atau pilihan ukuran kertas. Dokumen memadukan presensi ujian dengan nilai akhir angka dan huruf. |
-| **FR-OP-003** | Input Nilai Angka atau Huruf | Pada tab Input Nilai, Admin memilih metode input **Nilai angka** (0–100) atau **Nilai huruf** (A/B+/B/C+/C/D/E). Nilai angka dikonversi otomatis ke huruf sesuai BR-005; nilai huruf dapat dipilih langsung dan tidak dikonversi balik ke angka. Metode berlaku pada baris yang diubah saja, sehingga nilai tersimpan lain tidak berubah. Perubahan disimpan melalui satu tombol **Simpan nilai** di bagian atas tabel. |
+| **FR-OP-003** | Input Nilai Angka atau Huruf | Pada tab Input Nilai, Admin memilih metode input **Nilai angka** (0–100) atau **Nilai huruf** (A/B+/B/C+/C/D/E). Nilai angka dikonversi otomatis ke huruf sesuai BR-005; nilai huruf dapat dipilih langsung dan tidak dikonversi balik ke angka. Metode berlaku pada baris yang diubah saja, sehingga nilai tersimpan lain tidak berubah. Perubahan disimpan melalui satu tombol **Simpan nilai** di bawah tabel input nilai. |
 | **FR-OP-004** | Ekspor Formulir Nilai dari Input Nilai | Pratinjau formulir terisi langsung tampil pada tab Input Nilai dan memakai kelas, mata kuliah, serta semester dari detail kelas tanpa filter tambahan. Admin dapat mencetak atau mengunduh PDF/Excel (.xlsx) melalui tombol Print dan Unduh Dokumen yang sejajar di atas pratinjau. Ekspor memuat nilai terbaru; nilai angka ditampilkan sebagai — bila nilai tersebut diinput langsung sebagai huruf. Tidak ada menu atau halaman formulir terpisah, pilihan ukuran kertas, formulir kosong, atau dokumen gabungan. |
 
 ### Modul 4: Pelaporan & Digitalisasi Berkas
 | ID | Fitur | Deskripsi |
 |---|---|---|
-| **FR-AR-001** | Pengelolaan Arsip DHK & DHUN | Popup unggah menyediakan pilihan Semester, Kelas, Mata Kuliah, dan Jenis Arsip (DHK atau DHUN); pilihan kelas mengikuti semester dan mata kuliah mengikuti kelas. Format berkas PDF/JPG/JPEG/PNG, maksimal 5 MB. |
-| **FR-AR-002** | Status Unggah 2-State | Status unggah dokumen disederhanakan hanya menjadi 2 status: **"Sudah unggah"** dan **"Menunggu"**. |
-| **FR-AR-003** | Modal Edit Arsip | Tombol aksi pada tabel arsip berupa tombol **Edit** yang membuka dialog pop-up dengan 3 kemampuan: Pratinjau Dokumen, Unggah Ulang Dokumen, dan Hapus Dokumen. Tabel arsip menampilkan Semester, Kelas, Mata Kuliah, status DHK, status DHUN, Pembaruan Terakhir, dan Aksi. |
-| **FR-AR-004** | Dashboard & Rekapitulasi Kelengkapan Arsip | Menampilkan statistik grafis/tabel kelengkapan dokumen arsip (DHK & DHUN) per program studi dan semester secara keseluruhan. |
+| **FR-AR-001** | Pengelolaan Arsip DHK & DHUN | Halaman Arsip menampilkan ringkasan kelengkapan dan tabel status per kelas dengan tautan ke riwayat. Unggah DHK/DHUN dilakukan dari tab Arsip pada detail kelas yang sedang dibuka. Format PDF/JPG/JPEG/PNG, maksimal 5 MB per berkas. |
+| **FR-AR-002** | Riwayat Unggahan per Kelas | Setiap unggahan DHK atau DHUN menjadi record baru. Tab Arsip Digital pada detail kelas hanya menampilkan dokumen kelas tersebut, diurutkan dari unggahan terbaru, termasuk beberapa dokumen untuk jenis yang sama. Unggah ulang menambah versi baru dan mempertahankan unggahan terdahulu. |
+| **FR-AR-003** | Status dan Pengelolaan Arsip | Status **Sudah unggah** atau **Menunggu** dihitung per jenis dokumen dari ada/tidaknya riwayat unggahan. Menu Arsip global bersifat hanya lihat; pratinjau, unggah, dan hapus per record tersedia melalui riwayat pada detail kelas. Rekap memakai status dokumen yang masih tersimpan. |
+| **FR-AR-004** | Dashboard & Rekapitulasi Kelengkapan Arsip | Halaman Arsip menampilkan kelengkapan DHK dan DHUN dengan filter program studi dan semester serta ekspor rekap. Menu Arsip berada di grup Workspace. |
 
 ---
 
@@ -128,24 +128,24 @@ Sistem ini didesain dengan arsitektur **Single Primary Role / Admin-Centric**, d
 | **BR-003** | Hanya diperbolehkan ada 1 (satu) semester yang berstatus "Aktif" pada satu waktu tertentu. |
 | **BR-004** | Dalam 1 kelas yang sama, hanya diperbolehkan terdapat 1 (satu) Dosen PJMK. |
 | **BR-005** | Konversi nilai angka ke huruf mengikuti standar berikut:<br>- **A** ≥ 85<br>- **B+** ≥ 75 dan < 85<br>- **B** ≥ 65 dan < 75<br>- **C+** ≥ 55 dan < 65<br>- **C** ≥ 45 dan < 55<br>- **D** ≥ 35 dan < 45<br>- **E** < 35<br>Nilai huruf juga dapat dipilih langsung dengan skala A/B+/B/C+/C/D/E. Input langsung huruf tidak menghasilkan nilai angka; kolom angka pada rekap ditampilkan sebagai —. Metode hanya berubah untuk baris yang diubah.
-| **BR-006** | Ukuran maksimum setiap file arsip (DHK/DHU/Nilai) yang diunggah adalah 5MB. |
-| **BR-007** | Ekstensi file arsip digital yang diizinkan hanya: `.pdf`, `.jpg`, `.jpeg`, `.png`. |
+| **BR-006** | Setiap unggahan DHK atau DHUN menjadi record historis baru. Satu kelas dapat memiliki beberapa record untuk jenis yang sama; mengunggah versi baru mempertahankan record sebelumnya, dan menghapus satu record tidak menghapus record lainnya. |
+| **BR-007** | File arsip DHK/DHUN dibatasi maksimal 5 MB dan hanya menerima format `.pdf`, `.jpg`, `.jpeg`, atau `.png`. |
 
 ---
 
 ## 7. User Stories
 
-Daftar cerita pengguna ada di [USER_STORIES.md](USER_STORIES.md). Kriteria penerimaan dipisahkan ke [ACCEPTANCE_CRITERIA.md](ACCEPTANCE_CRITERIA.md).
+Lihat [cerita pengguna](../business/user-story.md), [kriteria penerimaan](../business/acceptance-criteria.md), dan [pembagian sprint](../business/sprint-breakdown.md).
 
 ---
 ## 8. Wireframe Description / UI Flow
 
 **Navigasi Utama (Sidebar), dari atas ke bawah:**
-- **Workspace:** Dashboard dan Manajemen Kelas.
-- **Pelaporan:** Rekapitulasi Arsip dan Pengaturan.
-- **Data Master:** Program Studi, Tahun Ajaran & Semester, Mata Kuliah, Mahasiswa, dan Dosen (grup navigasi paling bawah).
+- **Workspace:** Dashboard, Manajemen Kelas, dan Arsip.
+- **Data Master:** Program Studi, Tahun Ajaran & Semester, Mata Kuliah, Mahasiswa, dan Dosen.
+- **Pengaturan:** Pengaturan sistem, ditempatkan paling akhir sebelum area profil.
 
-DHK, DHUN, Input Nilai beserta pratinjau/ekspor Formulir Nilai, dan Arsip Digital tersedia dari tab rincian kelas, bukan sebagai menu sidebar.
+DHK, DHUN, Input Nilai, dan Arsip tersedia sebagai tab rincian kelas. Menu Arsip global menampilkan status dokumen dan ringkasan kelengkapan pada satu halaman. Tab Arsip di detail kelas menampilkan serta mengelola riwayat kelas yang sedang dibuka.
 
 **Layout Halaman Kunci:**
 - **Dashboard Admin:** Menampilkan *Summary Cards* (Jumlah Prodi, Total Kelas Aktif, Mahasiswa Aktif). Di bawahnya terdapat Grafik *Pie Chart* Status Kelengkapan Arsip (Verified, Uploaded, Rejected, Pending) per Semester Aktif.

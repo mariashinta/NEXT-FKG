@@ -1,0 +1,40 @@
+import { z } from "zod";
+import { classContextSchema } from "@/modules/classes";
+
+const uuid = z.string().uuid();
+
+export const archiveMutationSchema = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("completed"), archiveId: uuid }),
+  z.object({ status: z.literal("pending"), requestId: uuid }),
+  z.object({ status: z.literal("failed"), code: z.string().min(1), message: z.string().min(1) }),
+]);
+
+export const archiveEntrySchema = z.object({
+  id: uuid,
+  classId: uuid,
+  kind: z.enum(["dhk", "dhun"]),
+  fileName: z.string().min(1),
+  fileSize: z.number().int().nonnegative(),
+  fileType: z.enum(["application/pdf", "image/jpeg", "image/png"]),
+  uploadedBy: uuid.nullable(),
+  createdAt: z.string().datetime({ offset: true }),
+});
+
+export const archiveCompletenessSchema = z.object({
+  classCount: z.number().int().nonnegative(),
+  dhkUploaded: z.number().int().nonnegative(),
+  dhunUploaded: z.number().int().nonnegative(),
+  completeClassCount: z.number().int().nonnegative(),
+});
+
+export const archiveSummarySchema = z.object({
+  classId: uuid,
+  className: z.string().min(1),
+  semester: classContextSchema.shape.semester,
+  program: classContextSchema.shape.program,
+  course: classContextSchema.shape.course,
+  dhk: z.enum(["menunggu", "sudah_unggah"]),
+  dhun: z.enum(["menunggu", "sudah_unggah"]),
+  completedKinds: z.union([z.literal(0), z.literal(1), z.literal(2)]),
+  lastChangedAt: z.string().datetime({ offset: true }).nullable(),
+});

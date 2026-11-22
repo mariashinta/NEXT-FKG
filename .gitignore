@@ -13,7 +13,10 @@
 
 # Next.js build output
 .next/
+.next-test/
 out/
+next-env.d.ts
+src/app/admin/reset-state/route.ts
 
 # Production build artifacts
 build/
@@ -31,6 +34,7 @@ yarn-error.log*
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+*.tsbuildinfo
 
 # OS and Editor metadata
 .DS_Store

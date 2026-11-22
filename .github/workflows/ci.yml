@@ -1,0 +1,160 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, test, main]
+  push:
+    branches: [dev, test, main]
+
+# Batalkan CI lama pada ref yang sama agar commit terbaru mendapat runner.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  detect:
+    name: detect-docs-only
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    # Batasi waktu deteksi agar runner yang macet tidak menahan antrian.
+    timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.changes.outputs.docs_only }}
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: changes
+        name: Detect documentation-only changes
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          changed_paths="$(git diff --name-only "origin/${BASE_REF}...HEAD")"
+          if [[ -n "$changed_paths" ]] && ! grep -Eqv '^(docs/|.*\.md$)' <<<"$changed_paths"; then
+            echo "docs_only=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  quality:
+    name: quality
+    if: github.event_name == 'pull_request' && needs.detect.outputs.docs_only != 'true'
+    needs: [detect]
+    runs-on: ubuntu-latest
+    # Sisakan ruang untuk pemeriksaan lengkap dan browser test.
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      # Cache dependensi dan build Next.js agar workflow berikutnya lebih cepat.
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.bun/install/cache
+            .next/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+      - name: Complete project check
+        run: bun run complete-check
+      - name: Install Playwright browsers and system dependencies
+        run: bunx playwright install --with-deps
+      - name: Run Playwright suite
+        run: bun run test:e2e
+      # Simpan trace kegagalan selama tujuh hari agar dapat ditinjau setelah run selesai.
+      - name: Upload Playwright failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: playwright-failure-${{ github.run_id }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  branch-check:
+    name: branch-check
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    # Pemeriksaan cepat memberi umpan balik untuk hasil merge branch.
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+      # Gunakan cache lockfile yang sama dengan gate PR.
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.bun/install/cache
+            .next/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+      - name: Run fast checks
+        run: bun run check:fast
+
+  pr-hygiene:
+    name: pr-hygiene
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    # Validasi metadata PR dan pesan commit hanya memerlukan waktu singkat.
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Prepare PR metadata and diff
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          TITLE_FILE: ${{ runner.temp }}/pr-title.txt
+          BODY_FILE: ${{ runner.temp }}/pr-body.txt
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+          Path(os.environ["TITLE_FILE"]).write_text(event["pull_request"]["title"])
+          Path(os.environ["BODY_FILE"]).write_text(event["pull_request"]["body"] or "")
+          PY
+          git diff --name-only "origin/${BASE_REF}...HEAD" > "$RUNNER_TEMP/changed-paths.txt"
+          git diff "origin/${BASE_REF}...HEAD" > "$RUNNER_TEMP/pr.diff"
+          python3 .github/scripts/pr_hygiene.py pr \
+            --title "$TITLE_FILE" \
+            --body "$BODY_FILE" \
+            --branch "$GITHUB_HEAD_REF" \
+            --changed "$RUNNER_TEMP/changed-paths.txt" \
+            --diff "$RUNNER_TEMP/pr.diff"
+      - name: Validate every commit subject
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          while IFS= read -r commit; do
+            git show -s --format=%B "$commit" > "$RUNNER_TEMP/commit-message.txt"
+            python3 .github/scripts/pr_hygiene.py commit-msg "$RUNNER_TEMP/commit-message.txt"
+          done < <(git rev-list "origin/${BASE_REF}..${HEAD_SHA}")
