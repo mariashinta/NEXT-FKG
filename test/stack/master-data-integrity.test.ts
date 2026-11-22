@@ -1,8 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { closeDatabase, getDatabase } from "@/server/db/database";
-import { withIdentityRlsContext } from "@/server/db/identity-context";
+import { closeDatabase } from "@/server/db/database";
 import {
   createQaAdministratorId,
   domainCountsQuery,
@@ -61,10 +60,14 @@ describe("master data database integrity", () => {
           VALUES (${ids.kelasId}, ${ids.mahasiswaId})
         `);
       });
+      await transaction.execute(sql`
+        INSERT INTO academic.kelas_dosen (kelas_id, dosen_id, peran)
+        VALUES (${ids.kelasId}, ${ids.dosenId}, 'pengampu')
+      `);
       await expectPostgresError(transaction, "23505", async (savepoint) => {
         await savepoint.execute(sql`
           INSERT INTO academic.kelas_dosen (kelas_id, dosen_id, peran)
-          VALUES (${ids.kelasId}, ${ids.dosenId}, 'pjmk')
+          VALUES (${ids.kelasId}, ${ids.dosenId}, 'pengampu')
         `);
       });
 
@@ -107,22 +110,23 @@ describe("master data database integrity", () => {
 
       expect(runtimeRole).toEqual({ role: "app_runtime", bypass_rls: false, owns_table: false });
 
-      const [withoutContext] = await getDatabase().execute<DomainCounts>(domainCountsQuery);
+      try {
+        await administrator.execute(sql`SELECT set_config('app.user_id', '', true)`);
+        const [withoutContext] = await administrator.execute<DomainCounts>(domainCountsQuery);
 
-      expect(withoutContext).toEqual({
-        program_studi: 0,
-        tahun_ajaran: 0,
-        mata_kuliah: 0,
-        mahasiswa: 0,
-        dosen: 0,
-        kelas: 0,
-        kelas_mahasiswa: 0,
-        kelas_dosen: 0,
-      });
+        expect(withoutContext).toEqual({
+          program_studi: 0,
+          tahun_ajaran: 0,
+          mata_kuliah: 0,
+          mahasiswa: 0,
+          dosen: 0,
+          kelas: 0,
+          kelas_mahasiswa: 0,
+          kelas_dosen: 0,
+        });
 
-      await withIdentityRlsContext(randomUUID(), async (nonAdministrator) => {
-        const [withoutAdministrator] =
-          await nonAdministrator.execute<DomainCounts>(domainCountsQuery);
+        await administrator.execute(sql`SELECT set_config('app.user_id', ${randomUUID()}, true)`);
+        const [withoutAdministrator] = await administrator.execute<DomainCounts>(domainCountsQuery);
 
         expect(withoutAdministrator).toEqual({
           program_studi: 0,
@@ -134,13 +138,17 @@ describe("master data database integrity", () => {
           kelas_mahasiswa: 0,
           kelas_dosen: 0,
         });
-        await expectPostgresError(nonAdministrator, "42501", async (savepoint) => {
+        await expectPostgresError(administrator, "42501", async (savepoint) => {
           await savepoint.execute(sql`
             INSERT INTO academic.program_studi (kode, nama, jenjang, kapasitas_default)
             VALUES ('RLS-DENIED', 'Tidak Diizinkan', 'S2', 30)
           `);
         });
-      });
+      } finally {
+        await administrator.execute(
+          sql`SELECT set_config('app.user_id', ${administratorId}, true)`,
+        );
+      }
 
       await expectFixtureRetained(administrator, ids);
     });
