@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "next-env.d.ts",
+    ".next-test/types/**/*.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next-test/dev/types/**/*.ts"
+  ],
+  "exclude": ["node_modules", "dist", "tools/oxlint"]
+}

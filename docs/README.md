@@ -17,10 +17,12 @@ docs/
 │   ├── sprint-breakdown.md                # Tujuan dan cakupan tiap sprint
 │   ├── acceptance-criteria.md             # Indeks skenario
 │   └── acceptance-criteria-breakdown/    # Skenario Gherkin per sprint
-├── architecture/                          # Arsitektur Sistem, Database, & API
+├── technical-specs/                       # Rancangan teknis implementasi
+├── api-specs/                             # Kontrak antarmuka dan status operasi
+├── architecture/                          # Dokumen arsitektur terdahulu
 │   ├── ARCHITECTURE.md                    # Arsitektur sistem, auth & data flow
 │   ├── DATABASE_SCHEMA.md                 # Skema DDL PostgreSQL, RLS, & Trigger
-│   └── API_SPECIFICATION.md               # Kontrak Data Access Layer & Server Actions
+│   └── API_SPECIFICATION.md               # Referensi historis API
 ├── archive/tasks/                         # Arsip pemecahan tugas BE dan FE
 ├── design/                                # Panduan Desain Sistem & UI/UX
 │   └── UI_UX_SPECIFICATION.md             # Design token, warna, tipografi, & komponen
@@ -39,11 +41,16 @@ docs/
 ### 1. [Kebutuhan Produk (`requirements/`)](requirements/)
 [PRD](requirements/PRD.md) menjelaskan visi produk, profil pengguna, modul fungsional, dan persyaratan nonfungsional.
 
-### 2. [Arsitektur & Teknis (`architecture/`)](architecture/)
-Dokumen fondasi teknis, model relasional basis data, dan antarmuka integrasi:
+### 2. Arsitektur dan spesifikasi teknis
+
+- [Spesifikasi teknis](technical-specs/_index.md) memuat rancangan modul, model data, keamanan, dan konfigurasi.
+- [Spesifikasi API](api-specs/_index.md) memuat kontrak antarmuka modul, Server Actions, handler HTTP, dan status implementasi.
+
+Referensi historis tersedia di [`architecture/`](architecture/).
+
 - [**ARCHITECTURE.md**](architecture/ARCHITECTURE.md) — Arsitektur Server-Centric/BFF Next.js App Router, Drizzle ORM, Supabase Auth/Storage, dan alur data.
 - [**DATABASE_SCHEMA.md**](architecture/DATABASE_SCHEMA.md) — Desain skema basis data PostgreSQL, relasi ERD, aturan RLS, fungsi SQL, dan pemicu (*triggers*).
-- [**API_SPECIFICATION.md**](architecture/API_SPECIFICATION.md) — Spesifikasi antarmuka fungsi data layer, mutasi Server Actions, dan tipe kembalian.
+- [**API_SPECIFICATION.md**](architecture/API_SPECIFICATION.md) mendokumentasikan rancangan data layer dan Server Actions terdahulu.
 
 ### 3. [Cerita Pengguna dan Kriteria Penerimaan](business/)
 

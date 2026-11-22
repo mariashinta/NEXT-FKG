@@ -1,0 +1,131 @@
+# Spesifikasi API NEXT-FKG
+
+**Version:** 1.0.0\
+**Date:** 2026-11-22\
+**Author:** Tim NEXT-FKG\
+**Status:** Rancangan implementasi\
+**Phase:** Pengembangan dan pengujian lokal\
+
+**Base address** `APP_ORIGIN` untuk HTTP. Kontrak utama berupa antarmuka TypeScript antarmodul, Server Components untuk baca, dan Server Actions untuk mutasi. Handler HTTP melayani berkas dan operasi sistem. Repo saat ini berisi prototipe HTML dan SQL awal. [Arsitektur §2.2](../technical-specs/02-system-architecture.md#22-alur-permintaan) · [Konvensi](01-conventions.md)
+
+## 1. Status operasi
+
+`OK` berarti terimplementasi dan diuji. `WIP` berarti implementasi berjalan. `SCAFFOLD` berarti implementasi server belum dimulai. `SCAFFOLD` berarti stub mengembalikan respons mock. Saat scaffold dibuat, tandai operasi yang memiliki stub sebagai `SCAFFOLD`. PR implementasi memperbarui status menjadi `OK` setelah verifikasi. Untuk Data Master, satu baris CRUD mencakup lima varian entitas pada §3.1.
+
+### Identitas & Akses
+
+| Operasi | Status |
+| --- | --- |
+| [`signIn`](02-authentication.md#21-signin) | `SCAFFOLD` |
+| [`requireAdministrator`](02-authentication.md#22-requireadministrator) | `SCAFFOLD` |
+| [`signOut`](02-authentication.md#23-signout) | `SCAFFOLD` |
+
+### Data Master
+
+| Operasi | Status |
+| --- | --- |
+| [`list`](03-master-data.md#32-list) | `SCAFFOLD` |
+| [`get`](03-master-data.md#33-get) | `SCAFFOLD` |
+| [`create`](03-master-data.md#34-create) | `SCAFFOLD` |
+| [`update`](03-master-data.md#35-update) | `SCAFFOLD` |
+| [`remove`](03-master-data.md#36-remove) | `SCAFFOLD` |
+| [`setSemesterActive`](03-master-data.md#37-setsemesteractive) | `SCAFFOLD` |
+| [`activeSemesters`](03-master-data.md#38-activesemesters) | `SCAFFOLD` |
+| [`classCreationOptions`](03-master-data.md#39-classcreationoptions) | `SCAFFOLD` |
+| [`eligibleStudents`](03-master-data.md#310-eligiblestudents) | `SCAFFOLD` |
+| [`eligibleLecturers`](03-master-data.md#311-eligiblelecturers) | `SCAFFOLD` |
+| [`dashboardCounts`](03-master-data.md#312-dashboardcounts) | `SCAFFOLD` |
+| [`getImportTemplate`](03-master-data.md#313-getimporttemplate) | `SCAFFOLD` |
+| [`importMasterRows`](03-master-data.md#314-importmasterrows) | `SCAFFOLD` |
+
+### Kelas
+
+| Operasi | Status |
+| --- | --- |
+| [`createClass`](04-classes.md#42-createclass) | `SCAFFOLD` |
+| [`updateClassInfo`](04-classes.md#43-updateclassinfo) | `SCAFFOLD` |
+| [`listClasses`](04-classes.md#44-listclasses) | `SCAFFOLD` |
+| [`getClassContext`](04-classes.md#45-getclasscontext) | `SCAFFOLD` |
+| [`listActiveRoster`](04-classes.md#46-listactiveroster) | `SCAFFOLD` |
+| [`lockRosterForGradeWrite`](04-classes.md#47-lockrosterforgradewrite) | `SCAFFOLD` |
+| [`addStudents`](04-classes.md#48-addstudents) | `SCAFFOLD` |
+| [`removeStudent`](04-classes.md#49-removestudent) | `SCAFFOLD` |
+| [`setPjmk`](04-classes.md#410-setpjmk) | `SCAFFOLD` |
+| [`addLecturers`](04-classes.md#411-addlecturers) | `SCAFFOLD` |
+| [`removeAssignment`](04-classes.md#412-removeassignment) | `SCAFFOLD` |
+| [`countClassesInActiveSemesters`](04-classes.md#413-countclassesinactivesemesters) | `SCAFFOLD` |
+
+### Nilai
+
+| Operasi | Status |
+| --- | --- |
+| [`getGradeSheet`](05-grades.md#51-getgradesheet) | `SCAFFOLD` |
+| [`saveGradeEdits`](05-grades.md#52-savegradeedits) | `SCAFFOLD` |
+
+### Dokumen Operasional
+
+| Operasi | Status |
+| --- | --- |
+| [`getDocumentModel`](06-operational-documents.md#62-getdocumentmodel) | `SCAFFOLD` |
+| [`renderDownload`](06-operational-documents.md#63-renderdownload) | `SCAFFOLD` |
+
+### Arsip
+
+| Operasi | Status |
+| --- | --- |
+| [`upload`](07-archive.md#72-upload) | `SCAFFOLD` |
+| [`remove`](07-archive.md#73-remove) | `SCAFFOLD` |
+| [`getOperation`](07-archive.md#74-getoperation) | `SCAFFOLD` |
+| [`listHistory`](07-archive.md#75-listhistory) | `SCAFFOLD` |
+| [`openPreview`](07-archive.md#76-openpreview) | `SCAFFOLD` |
+| [`listArchiveSummary`](07-archive.md#77-listarchivesummary) | `SCAFFOLD` |
+| [`getCompleteness`](07-archive.md#78-getcompleteness) | `SCAFFOLD` |
+| [`exportArchiveSummary`](07-archive.md#79-exportarchivesummary) | `SCAFFOLD` |
+
+### Dasbor
+
+| Operasi | Status |
+| --- | --- |
+| [`getOperationalSummary`](08-dashboard.md#81-getoperationalsummary) | `SCAFFOLD` |
+
+### Operasi Sistem
+
+| Operasi | Status |
+| --- | --- |
+| [`GET /health`](09-system.md#91-get-health) | `WIP` |
+| [`POST /admin/reset-state`](09-system.md#92-post-adminreset-state) | `SCAFFOLD` |
+
+## 2. Berkas spesifikasi
+
+| Berkas | Cakupan |
+| --- | --- |
+| [Konvensi](01-conventions.md) | Transport, tipe, error, paginasi dan akses |
+| [Identitas & Akses](02-authentication.md) | Masuk, verifikasi sesi dan Keluar |
+| [Data Master](03-master-data.md) | CRUD lima entitas, pilihan, agregat dan impor |
+| [Kelas](04-classes.md) | Informasi kelas, roster, penugasan dan penguncian |
+| [Nilai](05-grades.md) | Lembar nilai dan batch edit berversi |
+| [Dokumen Operasional](06-operational-documents.md) | Pratinjau, Print dan unduhan |
+| [Arsip](07-archive.md) | Riwayat, mutasi idempoten, rekonsiliasi, pratinjau dan rekap |
+| [Dasbor](08-dashboard.md) | Agregat dari satu snapshot |
+| [Operasi Sistem](09-system.md) | Health per dependensi dan reset stack uji |
+
+## 3. Keputusan kontrak dan rujukan lama
+
+Detail rancangan yang ditetapkan di paket ini meliputi path handler berkas, pemetaan kode ke status HTTP, bentuk DTO, filter dan urutan daftar, serta default paginasi 25 dan maksimum 100. Perubahan informasi kelas mencakup prodi, Mata Kuliah dan Tahun Angkatan. Pemindahan Semester belum tercakup oleh alur edit pada AC-KL-001.04. Aksi hapus penugasan di UI berlaku untuk Pengampu, sesuai AC-KL-003.03. [Konvensi](01-conventions.md) · [Kelas §4.3](04-classes.md#43-updateclassinfo) · [Kelas §4.12](04-classes.md#412-removeassignment)
+
+| Perbedaan pada rancangan terdahulu | Kontrak untuk implementasi |
+| --- | --- |
+| Dokumen lama memuat contoh akses Supabase langsung dan impor dengan insert array | Gunakan port server, skema privat melalui Drizzle, dan satu transaksi untuk baris impor yang lolos validasi. [Konvensi §1.1](01-conventions.md#11-transport-dan-batas-kontrak) · [Impor §3.14](03-master-data.md#314-importmasterrows) |
+| Input kelas lama memuat kapasitas dan catatan, serta mengharuskan tepat satu PJMK | DTO kelas mengikuti skema §6.4.1. Kapasitas default ada di Program Studi. PJMK bersifat opsional dengan batas satu. [Kelas §4.1–2](04-classes.md#41-dto) |
+| Dokumen lama memakai upsert nilai angka per mahasiswa | Simpan edit angka atau huruf dalam satu batch dengan versi roster dan revisi per baris. [Nilai §5.2](05-grades.md#52-savegradeedits) |
+| Templat cetak menyebut beberapa orientasi DHUN | Tetapkan A4 portrait untuk DHUN pada fase ini, sesuai rancangan teknis dokumen. [Teknis §13.2](../technical-specs/13-operational-documents.md#132-keputusan) |
+| Alur Arsip lama menulis metadata setelah unggah langsung | Jurnal dicatat sebelum I/O ke bucket SeaweedFS privat. Riwayat dan waktu perubahan dipublikasikan setelah hasil objek terkonfirmasi. [Arsip §7.2–4](07-archive.md#72-upload) |
+
+## 4. Dokumen pendamping
+
+| Berkas | Peran |
+| --- | --- |
+| [Spesifikasi teknis](../technical-specs/_index.md) | Modul, model data, otorisasi, integrasi dan konfigurasi |
+| [Cerita pengguna](../business/user-story.md) · [Indeks kriteria penerimaan](../business/acceptance-criteria.md) | Dasar perilaku dan skenario Gherkin |
+| [Templat Impor](../templates/IMPORT_TEMPLATES_SPECIFICATION.md) · [Templat Cetak](../templates/PRINT_TEMPLATES_SPECIFICATION.md) | Format berkas |
+| [Spesifikasi API terdahulu](../architecture/API_SPECIFICATION.md) | Referensi historis rancangan data layer |

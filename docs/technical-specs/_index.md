@@ -32,7 +32,7 @@ Paket ini menerjemahkan [cerita pengguna dan AC](../business/acceptance-criteria
 | [PRD](../requirements/PRD.md) | Tujuan produk dan persyaratan nonfungsional |
 | [Template cetak dan impor](../templates/) | Kontrak isi dokumen dan input berkas |
 | [Glosarium](../GLOSSARY.md) | Istilah proyek, direncanakan |
-| [Spesifikasi API](../api-specs/) | Kontrak transport, direncanakan |
+| [Spesifikasi API](../api-specs/_index.md) | Kontrak antarmuka modul, Server Actions, dan handler HTTP |
 | [Standar kode](../coding-standard/) | Aturan implementasi, direncanakan |
 | [Task breakdown](../task-breakdown/) | Kartu backend, frontend, dan integrasi, direncanakan |
-| [Deployment plan](../deployment-plan/) | Runbook lingkungan dan operasi, direncanakan |
+| [Deployment plan](../deployment-plan/) | Runbook kondisi lokal dan gap operasional saat ini |

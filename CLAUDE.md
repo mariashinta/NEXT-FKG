@@ -21,21 +21,21 @@ Aplikasi **NEXT** adalah sistem operasional akademik terpusat untuk Fakultas Ked
 
 | Setting | Value | Description |
 |---------|-------|-------------|
-| **Language** | `TypeScript 5+` | Strict mode end-to-end type safety |
-| **Runtime & Package Manager** | `bun` | Runtime cepat dan package manager utama |
-| **Fullstack Framework** | `Next.js 14+` | App Router, Server Components & Server Actions |
-| **UI Library & Components** | `React 18+`, `shadcn/ui`, `Radix UI` | Accessible modern component primitives |
+| **Language** | `TypeScript 6.x` | Strict mode end-to-end type safety |
+| **Runtime & Package Manager** | `Node.js 24.x`, `Bun 1.4.x` | Node untuk runtime aplikasi; Bun untuk package manager dan skrip |
+| **Fullstack Framework** | `Next.js 16` | App Router, Server Components & Server Actions |
+| **UI Library & Components** | `React 19`, `shadcn/ui`, `Radix UI` | Accessible modern component primitives |
 | **Styling** | `Tailwind CSS`, `Lucide React` | Utility-first styling & consistent icons |
-| **BaaS & Cloud Database** | `Supabase (PostgreSQL 15+)` | PostgreSQL host & Auth session |
-| **Object Storage** | `MinIO (S3-Compatible)` / `Supabase Storage` | Penyimpanan berkas arsip scan (DHK & DHUN) |
+| **BaaS & Cloud Database** | `Supabase CLI`, `PostgreSQL 17` | Database lokal dan Supabase Auth |
+| **Object Storage** | `SeaweedFS` melalui antarmuka S3 | Penyimpanan privat untuk berkas arsip |
 | **ORM & Data Layer** | `Drizzle ORM` (`drizzle-orm`, `postgres`, `drizzle-kit`) | Type-safe queries, relational API, ACID transactions |
-| **Storage & BaaS Client Libraries** | `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`, `@supabase/ssr` | S3 client & cookie-based Supabase Auth session |
+| **Storage & BaaS Client Libraries** | `@aws-sdk/client-s3`, `@supabase/ssr`, `@supabase/supabase-js` | S3 client & cookie-based Supabase Auth session |
 | **Forms & Validation** | `React Hook Form`, `Zod`, `@hookform/resolvers` | Strict client & server-side schema validation |
 | **Data Tables & URL State** | `TanStack Table v8`, `nuqs` | Headless data table & URL search params synchronization |
 | **PDF & Print Processing** | Native CSS Print (`@media print`), `@react-pdf/renderer` | Layout cetak A4/F4 vektor & programmatic PDF download |
 | **Excel Processing** | `exceljs` | Bulk import & styled export (kop surat, border, auto-width) |
 | **Testing Suite** | `Vitest`, `@testing-library/react`, `Playwright` | Unit, integration & end-to-end testing |
-| **Linting & Formatting** | `ESLint (Next.js config)`, `Prettier` | Code consistency and quality gates |
+| **Linting & Formatting** | `oxlint` dengan plugin anti-slop, `oxfmt` | Kompleksitas siklomatik maksimum 10 dan konsistensi format |
 
 ---
 
@@ -79,7 +79,7 @@ Seluruh implementasi fitur **WAJIB** merujuk pada spesifikasi dokumen di direkto
 | **Pembagian Sprint** | [docs/business/sprint-breakdown.md](docs/business/sprint-breakdown.md) | Tujuan sprint dan cerita pengguna dalam cakupan |
 | **Arsitektur Sistem** | [docs/architecture/ARCHITECTURE.md](file:///Users/gaudentiusgiden/dev/explore-dev/NEXT-FKG/docs/architecture/ARCHITECTURE.md) | Diagram arsitektur, auth flow, upload flow, state management, direktori Next.js |
 | **Skema Database** | [docs/architecture/DATABASE_SCHEMA.md](file:///Users/gaudentiusgiden/dev/explore-dev/NEXT-FKG/docs/architecture/DATABASE_SCHEMA.md) | Skema relasi PostgreSQL, RLS policies, trigger rules, dan function database |
-| **Spesifikasi API** | [docs/architecture/API_SPECIFICATION.md](file:///Users/gaudentiusgiden/dev/explore-dev/NEXT-FKG/docs/architecture/API_SPECIFICATION.md) | Kontrak fungsi data layer Supabase PostgREST & Next.js Server Actions |
+| **Spesifikasi API** | [docs/api-specs/_index.md](docs/api-specs/_index.md) | Kontrak antarmuka modul, Server Actions, handler HTTP, dan status implementasi |
 | **UI/UX Spesifikasi** | [docs/design/UI_UX_SPECIFICATION.md](file:///Users/gaudentiusgiden/dev/explore-dev/NEXT-FKG/docs/design/UI_UX_SPECIFICATION.md) | Palet warna, tipografi, desain halaman, dan layout responsif |
 | **Spesifikasi Dokumen Cetak** | [docs/templates/PRINT_TEMPLATES_SPECIFICATION.md](file:///Users/gaudentiusgiden/dev/explore-dev/NEXT-FKG/docs/templates/PRINT_TEMPLATES_SPECIFICATION.md) | Layout cetak A4/F4 untuk DHK (16 sesi), DHU, dan Form Nilai |
 | **Spesifikasi Template Impor** | [docs/templates/IMPORT_TEMPLATES_SPECIFICATION.md](file:///Users/gaudentiusgiden/dev/explore-dev/NEXT-FKG/docs/templates/IMPORT_TEMPLATES_SPECIFICATION.md) | Kolom wajib, validasi baris, dan penanganan bulk error XLSX/CSV |
@@ -658,9 +658,11 @@ Semua pemeriksaan kualitas berikut **WAJIB LOLOS** sebelum melakukan commit atau
 
 ```bash
 bun run typecheck   # TypeScript check (tsc --noEmit)
-bun run lint        # Linting (ESLint)
-bun test            # Unit & Integration Tests (Vitest)
-bun run build       # Next.js production build verification
+bun run lint           # oxlint dengan aturan anti-slop dan kompleksitas 10
+bun run format:check   # oxfmt
+bun run test           # Unit & integration tests (Vitest)
+bun run test:e2e       # Smoke test browser (Playwright)
+bun run build          # Verifikasi build produksi Next.js
 ```
 
 Dilarang keras menggunakan `--no-verify` untuk melewati pre-commit hook!

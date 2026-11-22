@@ -1,0 +1,89 @@
+import type { Administrator } from "@/modules/identity";
+import type { ClassContext } from "@/modules/classes";
+import type { Download, Result } from "@/modules/shared";
+import type { UUID } from "@/modules/master-data";
+
+export type { UUID } from "@/modules/master-data";
+
+export type ArchiveKind = "dhk" | "dhun";
+
+export type ArchiveScope = { semesterId?: UUID; programId?: UUID };
+
+export type ArchiveEntry = {
+  id: UUID;
+  classId: UUID;
+  kind: ArchiveKind;
+  fileName: string;
+  fileSize: number;
+  fileType: "application/pdf" | "image/jpeg" | "image/png";
+  uploadedBy: UUID | null;
+  createdAt: string;
+};
+
+export type ArchiveMutation =
+  | { status: "completed"; archiveId: UUID }
+  | { status: "pending"; requestId: UUID }
+  | { status: "failed"; code: string; message: string };
+
+export type ArchiveStatus = "menunggu" | "sudah_unggah";
+
+export type ArchiveSummaryRow = {
+  classId: UUID;
+  className: string;
+  semester: ClassContext["semester"];
+  program: ClassContext["program"];
+  course: ClassContext["course"];
+  dhk: ArchiveStatus;
+  dhun: ArchiveStatus;
+  completedKinds: 0 | 1 | 2;
+  lastChangedAt: string | null;
+};
+
+export type ArchiveCompleteness = {
+  classCount: number;
+  dhkUploaded: number;
+  dhunUploaded: number;
+  completeClassCount: number;
+};
+
+export type PrivateFile = {
+  stream: ReadableStream<Uint8Array>;
+  size: number;
+  contentType: ArchiveEntry["fileType"];
+  fileName: string;
+};
+
+export type ArchiveRepository = {
+  upload(input: { classId: UUID; kind: ArchiveKind; requestId: UUID; file: File }): ArchiveMutation;
+  remove(input: { classId: UUID; archiveId: UUID; requestId: UUID }): ArchiveMutation;
+  getOperation(classId: UUID, requestId: UUID): ArchiveMutation;
+  listHistory(classId: UUID): ArchiveEntry[];
+  openPreview(classId: UUID, archiveId: UUID): PrivateFile;
+  listArchiveSummary(scope: ArchiveScope): ArchiveSummaryRow[];
+  getCompleteness(scope: ArchiveScope): ArchiveCompleteness;
+  exportArchiveSummary(scope: ArchiveScope): Download;
+};
+
+export type ArchiveService = {
+  upload(
+    actor: Administrator,
+    input: { classId: UUID; kind: ArchiveKind; requestId: UUID; file: File },
+  ): Promise<Result<ArchiveMutation>>;
+  remove(
+    actor: Administrator,
+    input: { classId: UUID; archiveId: UUID; requestId: UUID },
+  ): Promise<Result<ArchiveMutation>>;
+  getOperation(
+    actor: Administrator,
+    classId: UUID,
+    requestId: UUID,
+  ): Promise<Result<ArchiveMutation>>;
+  listHistory(actor: Administrator, classId: UUID): Promise<Result<ArchiveEntry[]>>;
+  openPreview(actor: Administrator, classId: UUID, archiveId: UUID): Promise<Result<PrivateFile>>;
+  listArchiveSummary(
+    actor: Administrator,
+    scope: ArchiveScope,
+  ): Promise<Result<ArchiveSummaryRow[]>>;
+  getCompleteness(actor: Administrator, scope: ArchiveScope): Promise<Result<ArchiveCompleteness>>;
+  exportArchiveSummary(actor: Administrator, scope: ArchiveScope): Promise<Result<Download>>;
+};

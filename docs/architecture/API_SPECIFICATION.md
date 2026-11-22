@@ -1,5 +1,7 @@
 # Spesifikasi Data Access Layer & Server Actions: NEXT
 
+> Referensi historis. Kontrak untuk implementasi berikutnya tersedia di [Spesifikasi API NEXT-FKG](../api-specs/_index.md).
+
 Aplikasi ini menggunakan **Next.js 14+ (App Router)** dengan **Drizzle ORM** dan **Supabase**. Seluruh operasi mutasi dan pengambilan data dilakukan melalui **Next.js Server Actions** dan **Server Components** menggunakan Drizzle ORM yang terhubung langsung ke Supabase PostgreSQL, sementara autentikasi sesi dan penyimpanan berkas arsip dikelola via pustaka `@supabase/ssr`.
 
 Berikut adalah spesifikasi fungsi-fungsi data access layer, yang dikelompokkan berdasarkan modul.

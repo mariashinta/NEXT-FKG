@@ -221,7 +221,9 @@ NEXT-FKG/
 │   │   ├── sprint-breakdown.md
 │   │   ├── acceptance-criteria.md
 │   │   └── acceptance-criteria-breakdown/
-│   ├── architecture/              # Arsitektur sistem, database DDL, & API
+│   ├── technical-specs/           # Rancangan teknis implementasi
+│   ├── api-specs/                 # Kontrak antarmuka dan status operasi
+│   ├── architecture/              # Dokumen arsitektur terdahulu
 │   │   ├── ARCHITECTURE.md
 │   │   ├── DATABASE_SCHEMA.md
 │   │   └── API_SPECIFICATION.md
@@ -375,7 +377,7 @@ Untuk rincian teknis, fungsional, dan arsitektural yang lebih mendalam, silakan 
 | **PRD** | [`docs/requirements/PRD.md`](docs/requirements/PRD.md) | Product Requirements Document: visi produk, persona, cakupan sistem, dan NFR |
 | **Arsitektur Sistem** | [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) | Arsitektur fullstack, auth flow, upload flow, state management, dan deployment |
 | **Skema Database** | [`docs/architecture/DATABASE_SCHEMA.md`](docs/architecture/DATABASE_SCHEMA.md) | DDL tables, enum, trigger rules, functions, index, dan kebijakan RLS Supabase |
-| **Spesifikasi API** | [`docs/architecture/API_SPECIFICATION.md`](docs/architecture/API_SPECIFICATION.md) | Kontrak endpoint, PostgREST SDK client, dan Next.js Server Actions |
+| **Spesifikasi API** | [`docs/api-specs/_index.md`](docs/api-specs/_index.md) | Kontrak antarmuka modul, Server Actions, handler HTTP, dan status implementasi |
 | **Cerita Pengguna** | [`docs/business/user-story.md`](docs/business/user-story.md) | Cerita pengguna dari sudut pandang Administrator Akademik FKG |
 | **Kriteria Penerimaan** | [`docs/business/acceptance-criteria.md`](docs/business/acceptance-criteria.md) | Indeks skenario Gherkin untuk setiap sprint |
 | **Pembagian Sprint** | [`docs/business/sprint-breakdown.md`](docs/business/sprint-breakdown.md) | Tujuan sprint dan cerita pengguna dalam cakupan |

@@ -1,0 +1,106 @@
+import type { Administrator } from "@/modules/identity";
+import { success } from "@/modules/shared";
+import type { Download, Result } from "@/modules/shared";
+import type {
+  ClassCreationOptions,
+  CreateInput,
+  DashboardCounts,
+  DownloadFormat,
+  EligibleStudentFilters,
+  ImportKind,
+  ImportReport,
+  LecturerDto,
+  MasterDataRepository,
+  MasterDto,
+  MasterEntity,
+  MasterFilters,
+  Page,
+  RemovedMasterDto,
+  SemesterDto,
+  StudentDto,
+  UUID,
+  UpdateInput,
+  MasterDataService,
+} from "./types";
+
+export function createMasterDataService(repository: MasterDataRepository): MasterDataService {
+  return {
+    async list(
+      _actor: Administrator,
+      entity: MasterEntity,
+      filters?: MasterFilters,
+    ): Promise<Result<Page<MasterDto>>> {
+      return success(repository.list(entity, filters));
+    },
+    async get(_actor: Administrator, entity: MasterEntity, id: UUID): Promise<Result<MasterDto>> {
+      return success(repository.get(entity, id));
+    },
+    async create(
+      _actor: Administrator,
+      entity: MasterEntity,
+      input: CreateInput,
+    ): Promise<Result<MasterDto>> {
+      return success(repository.create(entity, input));
+    },
+    async update(
+      _actor: Administrator,
+      entity: MasterEntity,
+      id: UUID,
+      changes: UpdateInput,
+    ): Promise<Result<MasterDto>> {
+      return success(repository.update(entity, id, changes));
+    },
+    async remove(
+      _actor: Administrator,
+      entity: MasterEntity,
+      id: UUID,
+    ): Promise<Result<RemovedMasterDto>> {
+      return success(repository.remove(entity, id));
+    },
+    async setSemesterActive(
+      _actor: Administrator,
+      id: UUID,
+      active: boolean,
+    ): Promise<Result<SemesterDto>> {
+      return success(repository.setSemesterActive(id, active));
+    },
+    async activeSemesters(_actor: Administrator): Promise<Result<SemesterDto[]>> {
+      return success(repository.activeSemesters());
+    },
+    async classCreationOptions(
+      _actor: Administrator,
+      programId?: UUID,
+    ): Promise<Result<ClassCreationOptions>> {
+      return success(repository.classCreationOptions(programId));
+    },
+    async eligibleStudents(
+      _actor: Administrator,
+      filters: EligibleStudentFilters,
+    ): Promise<Result<Page<StudentDto>>> {
+      return success(repository.eligibleStudents(filters));
+    },
+    async eligibleLecturers(
+      _actor: Administrator,
+      filters?: MasterFilters,
+    ): Promise<Result<Page<LecturerDto>>> {
+      return success(repository.eligibleLecturers(filters));
+    },
+    async dashboardCounts(_actor: Administrator): Promise<Result<DashboardCounts>> {
+      return success(repository.dashboardCounts());
+    },
+    async getImportTemplate(
+      _actor: Administrator,
+      kind: ImportKind,
+      format: DownloadFormat,
+    ): Promise<Result<Download>> {
+      return success(await repository.getImportTemplate(kind, format));
+    },
+    async importMasterRows(
+      _actor: Administrator,
+      kind: ImportKind,
+      file: Uint8Array,
+    ): Promise<Result<ImportReport>> {
+      return success(repository.importMasterRows(kind, file));
+    },
+  };
+}

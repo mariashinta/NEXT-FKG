@@ -35,8 +35,8 @@ Versi database ditetapkan saat konfigurasi stack Supabase. [Referensi Supabase C
 | Unit dan integrasi | Vitest | Aturan domain, data, dan pemulihan |
 | Interaksi UI | Testing Library | Validasi, keadaan kosong, dan draft |
 | Uji browser | Playwright | Alur Administrator, akses, ekspor, dan pengujian stack |
-| Pemeriksaan kode | TypeScript, ESLint konfigurasi Next.js, Prettier | Type check, lint, dan format |
-| Build | Next.js dan skrip Bun | Verifikasi build lokal dan uji paket yang mengecualikan rute reset |
+| Pemeriksaan kode | TypeScript, oxlint dengan plugin anti-slop, oxfmt | Type check, lint dengan kompleksitas siklomatik maksimum 10, dan format |
+| Build | Next.js dengan Webpack dan skrip Bun | Build produksi dan pendaftaran rute reset hanya pada build uji |
 
 ## 4.4 Penguncian versi
 
