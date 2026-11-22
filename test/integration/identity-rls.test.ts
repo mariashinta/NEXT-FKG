@@ -1,37 +1,34 @@
 import { createClient } from "@supabase/supabase-js";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
-import { findAdministratorByVerifiedAuthUserId } from "@/modules/identity/postgres-repository";
+import { z } from "zod";
+import { findAdministratorByVerifiedAuthUserId } from "@/modules/identity";
 import { closeDatabase, getDatabase } from "@/server/db/database";
 import { withIdentityRlsContext } from "@/server/db/identity-context";
 import { profiles } from "@/server/db/schema";
 
-const canRunIdentityIntegration =
-  process.env.APP_ENV === "test" &&
-  Boolean(
-    process.env.DATABASE_URL &&
-    process.env.DATABASE_MIGRATION_URL &&
-    process.env.SUPABASE_URL &&
-    process.env.SUPABASE_PUBLISHABLE_KEY &&
-    process.env.QA_SEED_ADMIN_EMAIL &&
-    process.env.QA_SEED_ADMIN_PASSWORD,
-  );
+const integrationEnvironment = z
+  .object({
+    SUPABASE_URL: z.string().url(),
+    SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
+    QA_SEED_ADMIN_EMAIL: z.email(),
+    QA_SEED_ADMIN_PASSWORD: z.string().min(12),
+  })
+  .parse(process.env);
 
-const integration = canRunIdentityIntegration ? describe : describe.skip;
-
-integration("administrator profile RLS", () => {
+describe("administrator profile RLS", () => {
   afterAll(async () => closeDatabase());
 
   it("reads the own profile for a verified Auth identity and blocks access without RLS context", async () => {
     const supabase = createClient(
-      process.env.SUPABASE_URL!,
-      process.env.SUPABASE_PUBLISHABLE_KEY!,
+      integrationEnvironment.SUPABASE_URL,
+      integrationEnvironment.SUPABASE_PUBLISHABLE_KEY,
       { auth: { autoRefreshToken: false, persistSession: false } },
     );
 
     const signIn = await supabase.auth.signInWithPassword({
-      email: process.env.QA_SEED_ADMIN_EMAIL!,
-      password: process.env.QA_SEED_ADMIN_PASSWORD!,
+      email: integrationEnvironment.QA_SEED_ADMIN_EMAIL,
+      password: integrationEnvironment.QA_SEED_ADMIN_PASSWORD,
     });
 
     expect(signIn.error).toBeNull();
@@ -74,6 +71,18 @@ integration("administrator profile RLS", () => {
     );
 
     expect(adminCheck[0]?.is_admin).toBe(true);
+
+    const nonAdminId = "00000000-0000-4000-8000-000000000099";
+
+    await expect(findAdministratorByVerifiedAuthUserId(nonAdminId)).resolves.toBeNull();
+
+    const nonAdminCheck = await withIdentityRlsContext(nonAdminId, (transaction) =>
+      transaction.execute<{ is_admin: boolean }>(
+        sql`SELECT academic.is_current_administrator() AS is_admin`,
+      ),
+    );
+
+    expect(nonAdminCheck[0]?.is_admin).toBe(false);
 
     const afterContext = await getDatabase()
       .select({ id: profiles.id })
