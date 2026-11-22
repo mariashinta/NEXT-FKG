@@ -79,7 +79,7 @@ Alasan: keberhasilan unit test tidak membuktikan alur pengguna atau integrasi la
 
 Nama tes yang membuktikan AC mencantumkan ID nyata, misalnya `AC-MD-001.01`. Target coverage logika bisnis minimal 80% adalah target manual sampai pengukuran tersedia, bukan klaim hasil suite saat ini. Wiring fitur kompleks mencakup beberapa langkah, bentuk data realistis, dan jalur gagal, kosong, atau penolakan akses yang diminta kartu. Tes stub tidak membuktikan Auth, RLS, transaksi, pemulihan Arsip, atau penyimpanan objek sungguhan.
 
-**(enforced)** Konfigurasi Playwright membatasi worker 1 sampai 2, Chromium headless lokal, mengecualikan `@heavy` secara default, serta menyimpan trace/video saat gagal. Runner menggunakan kembali server yang tersedia dan menghentikan proses yang dimulainya. Konfigurasi tiga browser untuk CI tersedia, tetapi workflow CI belum dibuat. Jalankan spesifikasi terdampak saat iterasi dan gate browser sebelum handoff; jangan meninggalkan `only`, `skip`, atau tes belum selesai dalam diff pekerjaan selesai.
+**(enforced)** Konfigurasi Playwright membatasi worker 1 sampai 2, Chromium headless lokal, mengecualikan `@heavy` secara default, serta menyimpan trace/video saat gagal. Runner menggunakan kembali server yang tersedia dan menghentikan proses yang dimulainya. CI menjalankan suite browser pada PR dengan konfigurasi tiga browser; build gate juga menjalankan suite penuh yang menyertakan `@heavy`. Jalankan spesifikasi terdampak saat iterasi dan gate browser sebelum handoff; jangan meninggalkan `only`, `skip`, atau tes belum selesai dalam diff pekerjaan selesai.
 
 ```diff
 - test.skip("AC-AUTH-001.04 logout", async () => {});
