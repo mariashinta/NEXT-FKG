@@ -20,10 +20,11 @@ Stack kerja memakai project `next-fkg`, app port `3000`, API `54321`, PostgreSQL
 | `APP_PORT` | Launcher | Port kerja | Port lain untuk uji | Dari target runtime |
 | `DATABASE_URL` | Server | URL role runtime lokal | URL role runtime uji | Secret runtime |
 | `DATABASE_MIGRATION_URL` | Runner migrasi/seed | URL role migrasi lokal | URL role migrasi uji | Secret runner |
+| `DATABASE_BOOTSTRAP_URL` | Runner provisioning role lokal | URL bootstrap berhak membuat role | URL bootstrap pada stack uji terisolasi | Absen |
 | `ARCHIVE_RECONCILER_DATABASE_URL` | Pemulihan Arsip | URL role terbatas lokal | URL role terbatas uji | Secret worker |
 | `SUPABASE_URL` | Server dan runner | Endpoint Auth kerja | Endpoint Auth uji | Endpoint Auth terkonfigurasi |
 | `SUPABASE_PUBLISHABLE_KEY` | Server | Kunci proyek kerja | Kunci proyek uji | Kunci proyek terkonfigurasi |
-| `SUPABASE_AUTH_ADMIN_KEY` | Provisioning dan reset | Secret untuk runner seed | Secret untuk runner seed/reset | Absen dari proses aplikasi |
+| `SUPABASE_AUTH_ADMIN_KEY` | Runner seed akun Auth | Secret server lokal | Secret server uji | Absen |
 | `S3_ENDPOINT` | Server | Gateway SeaweedFS kerja | Gateway SeaweedFS uji | Endpoint penyimpanan terkonfigurasi |
 | `S3_REGION` | Adapter S3 | Region konfigurasi gateway | Region konfigurasi gateway uji | Region terkonfigurasi |
 | `S3_FORCE_PATH_STYLE` | Adapter S3 | `true` | `true` | Sesuai adapter |
@@ -35,7 +36,7 @@ Stack kerja memakai project `next-fkg`, app port `3000`, API `54321`, PostgreSQL
 | `RESET_STACK_ID` | Rute reset | Absen | Identitas unik stack uji | Absen |
 | `RESET_CONTROL_DATABASE_URL` | Operasi Sistem uji | Absen | URL role kontrol reset | Absen |
 | `RESET_S3_ACCESS_KEY_ID`, `RESET_S3_SECRET_ACCESS_KEY` | Adapter reset | Absen | Kredensial pengosongan bucket uji | Absen |
-| `DEV_SEED_ADMIN_EMAIL`, `DEV_SEED_ADMIN_PASSWORD` | Runner seed dev | Kredensial sintetis dari env | Tersedia saat seed dev dipilih | Absen |
+| `DEV_SEED_ADMIN_EMAIL`, `DEV_SEED_ADMIN_PASSWORD` | Runner seed dev | Kredensial sintetis dari env | Absen | Absen |
 | `QA_SEED_ADMIN_EMAIL`, `QA_SEED_ADMIN_PASSWORD` | Runner seed QA | Absen | Kredensial sintetis dari env | Absen |
 
 Pemilihan seed pada reset berasal dari body. Pemanggilan CLI mengambil pilihan dari argumen `--profile`. Validasi build dan runtime memakai skema sesuai lingkungan. Konfigurasi stack memeriksa port, APP_ENV, URL loopback, nama bucket, dan kredensial sebelum layanan lokal dijalankan. File contoh dapat berisi nilai sintetis; kredensial lokal nyata tinggal di env yang diabaikan Git. Skrip renderer menulis konfigurasi IAM ke `.local/` dengan mode file privat. Kredensial provisioner disimpan pada file environment terpisah yang hanya dimuat skrip renderer dan pembuat bucket; proses aplikasi tidak membacanya.

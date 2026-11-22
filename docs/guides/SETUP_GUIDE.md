@@ -25,6 +25,19 @@ Perintah salin hanya membuat file yang belum ada agar konfigurasi pribadi tidak 
 
 `.env.example` mengatur aplikasi, Supabase, dan SeaweedFS untuk kerja di port aplikasi `3000`, API Supabase `54321`, PostgreSQL `54322`, dan S3 `8333`. `.env.test.example` memakai port aplikasi `3100`, API Supabase `55321`, PostgreSQL `55322`, dan S3 `8334`. File `.env.provisioner.example` serta `.env.test.provisioner.example` menyimpan kredensial admin SeaweedFS bagi provisioning bucket. Tiap stack memiliki project ID, loopback network Docker, volume, dan bucket sendiri.
 
+Untuk migrasi dan seed profil Administrator, `.env.local` dan `.env.test.local` juga memakai variabel berikut:
+
+| Variabel | Kegunaan |
+| --- | --- |
+| `DATABASE_URL` | Koneksi aplikasi sebagai `app_runtime` |
+| `DATABASE_MIGRATION_URL` | Koneksi migrasi dan seed sebagai `app_migrator` |
+| `DATABASE_BOOTSTRAP_URL` | Koneksi lokal untuk membuat role aplikasi |
+| `SUPABASE_AUTH_ADMIN_KEY` | Kunci server lokal untuk membuat pengguna seed |
+| `DEV_SEED_ADMIN_EMAIL`, `DEV_SEED_ADMIN_PASSWORD` | Kredensial Administrator sintetis pada stack kerja |
+| `QA_SEED_ADMIN_EMAIL`, `QA_SEED_ADMIN_PASSWORD` | Kredensial Administrator sintetis pada stack uji |
+
+Gunakan kredensial terpisah untuk role runtime dan migrasi. Jangan commit URL atau kredensial dari file env lokal.
+
 Periksa file konfigurasi tanpa menampilkan nilainya:
 
 ```bash
@@ -52,6 +65,19 @@ bun run test:stack:run
 
 Supabase dan SeaweedFS mengikat published ports ke loopback. Konfigurasi S3 yang memuat kredensial dibuat ke `.local/seaweedfs/` dengan izin file privat dan tidak masuk Git. Skrip provisioner membuat bucket hanya ketika S3 mengonfirmasi `404`, lalu memverifikasi kredensial runtime dapat menulis, membaca ulang checksum, dan menghapus objek probe. Kegagalan koneksi atau izin diteruskan sebagai error.
 
+## 4. PostgreSQL, Auth, dan profil Administrator
+
+Konfigurasikan `DATABASE_BOOTSTRAP_URL`, `DATABASE_URL`, `DATABASE_MIGRATION_URL`, `SUPABASE_AUTH_ADMIN_KEY`, dan kredensial seed pada file env stack yang sesuai. Untuk stack uji, siapkan skema dan akun QA setelah layanan hidup:
+
+```bash
+bun --env-file=.env.test.local run db:provision
+bun --env-file=.env.test.local run db:migrate
+bun --env-file=.env.test.local run db:seed -- --profile qa
+bun run test:stack:run
+```
+
+Migrasi dan seed memakai role `app_migrator`; aplikasi memakai `app_runtime`. Simpan seluruh kunci dan kata sandi hanya di file env lokal yang diabaikan Git.
+
 Untuk menjalankan aplikasi pada port loopback uji `3100`, gunakan:
 
 ```bash
@@ -69,7 +95,7 @@ docker compose --env-file .env.test.local -p next-fkg-test --profile test down
 
 Perintah `down` mempertahankan volume. Jangan tambahkan `-v` kecuali memang ingin menghapus database atau objek pada stack itu.
 
-## 4. Health dan konfigurasi Auth
+## 5. Health dan konfigurasi Auth
 
 Setelah stack kerja hidup dan environment lokal terisi, jalankan aplikasi lalu periksa health:
 
@@ -88,7 +114,7 @@ bunx supabase --workdir test/stack status
 
 Pakai URL/key dari stack yang sesuai jika mengubah `.env.local` atau `.env.test.local`. Konfigurasi app key di file contoh adalah placeholder untuk pemeriksaan health lokal, bukan kredensial akun Administrator.
 
-## 5. Verifikasi
+## 6. Verifikasi
 
 ```bash
 bun run check:fast
@@ -103,6 +129,6 @@ bunx playwright install chromium
 bun run test:e2e
 ```
 
-## 6. Batas scaffold
+## 7. Batas scaffold
 
 Tombol Masuk belum memanggil Supabase Auth. Halaman internal belum dilindungi sesi, dan repository bisnis masih menggunakan memori. Database lokal belum memiliki migrasi Drizzle yang terkelola. Lihat [strategi pengujian](TESTING_STRATEGY.md) untuk cakupan integrasi saat ini dan [task breakdown](../task-breakdown/sprint-1.md) untuk pekerjaan fitur berikutnya.

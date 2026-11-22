@@ -8,6 +8,7 @@ export default defineConfig({
     alias: {
       "@": path.resolve(process.cwd(), "src"),
       "@tests": path.resolve(process.cwd(), "test"),
+      "server-only": path.resolve(process.cwd(), "node_modules/server-only/empty.js"),
     },
   },
   test: {

@@ -223,7 +223,7 @@ Indeks daftar mencakup semester dan prodi kelas, prodi dan angkatan mahasiswa, d
 
 ## 6.8 Migrasi dan seed
 
-`bun run db:migrate` menjalankan runner Drizzle pada Node dan memakai `DATABASE_MIGRATION_URL`. Migrasi versioned dikomit bersama ledger. Lokasi migrasi diselesaikan relatif pada modul runner. `bun run db:seed -- --profile dev` dan `bun run db:seed -- --profile qa` memakai skrip seed terpisah, deterministik, dan idempoten. Akun dibuat melalui Auth Admin API pada proyek yang dipilih. Dataset QA berisi data sintetis untuk semester, kelas, roster, penugasan, dan nilai. Bucket seed mulai kosong. Reset memakai runner yang sama. SQL starter adalah referensi pemetaan awal untuk migrasi versioned.
+`bun run db:provision` menyiapkan role `app_runtime` dan `app_migrator` pada stack lokal/uji dari `DATABASE_BOOTSTRAP_URL`. `bun run db:migrate` menjalankan runner Drizzle pada Node dan memakai `DATABASE_MIGRATION_URL`; role migrasi memiliki kepemilikan DDL dan tidak dipakai oleh aplikasi saat melayani request. Migrasi versioned dikomit bersama ledger. Lokasi migrasi diselesaikan relatif pada modul runner. `bun run db:seed -- --profile dev` dan `bun run db:seed -- --profile qa` memakai skrip seed terpisah, deterministik, dan idempoten. Akun Administrator sintetis dibuat melalui Auth Admin API pada proyek yang dipilih, lalu profil disimpan di skema privat `academic`. Dataset QA lainnya ditambahkan oleh kartu data terkait. Bucket seed mulai kosong. Reset memakai runner yang sama. SQL starter adalah referensi pemetaan awal untuk migrasi versioned.
 
 ```ts
 import { fileURLToPath } from "node:url";
