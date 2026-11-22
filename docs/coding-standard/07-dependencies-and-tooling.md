@@ -22,7 +22,7 @@ Alasan: perubahan dapat direview dengan bukti yang sesuai cakupannya.
 
 Untuk perubahan kode, jalankan `bun run complete-check` dan `bun run test:e2e` sebelum commit/merge sesuai aturan kontribusi. `check:fast` hanya pemeriksaan antara. Untuk dokumentasi saja, periksa konsistensi isi, perintah, tautan, dan kebijakan yang dibaca hook; tidak perlu menambah tes perilaku aplikasi.
 
-**(enforced)** Setelah `bun run setup:hooks`, pre-commit memeriksa format/lint berkas staged pada cakupan `scripts/check-staged.mjs`, lalu typecheck proyek. Commit-msg memeriksa pesan dan pre-push memeriksa nama branch memakai blok `pr-hygiene`. Hook tidak menjalankan seluruh tes atau build. Workflow CI belum ada; jangan menandai aturan sebagai diperiksa CI. `--no-verify` dilarang untuk melewati gate.
+**(enforced)** Setelah `bun run setup:hooks`, pre-commit memeriksa format/lint berkas staged pada cakupan `scripts/check-staged.mjs`, lalu typecheck proyek. Commit-msg memeriksa pesan dan pre-push memeriksa nama branch memakai blok `pr-hygiene`. Hook tidak menjalankan seluruh tes atau build. CI PR menjalankan `complete-check`, Playwright, dan validasi hygiene; push ke `dev`, `test`, atau `main` menjalankan `check:fast`. `--no-verify` dilarang untuk melewati gate.
 
 ```diff
 - git commit --no-verify -m "fix: skip failing checks"
