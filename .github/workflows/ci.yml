@@ -131,6 +131,7 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
           TITLE_FILE: ${{ runner.temp }}/pr-title.txt
           BODY_FILE: ${{ runner.temp }}/pr-body.txt
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
           python3 - <<'PY'
           import json
@@ -147,6 +148,7 @@ jobs:
             --title "$TITLE_FILE" \
             --body "$BODY_FILE" \
             --branch "$GITHUB_HEAD_REF" \
+            --author "$PR_AUTHOR" \
             --changed "$RUNNER_TEMP/changed-paths.txt" \
             --diff "$RUNNER_TEMP/pr.diff"
       - name: Validate every commit subject
