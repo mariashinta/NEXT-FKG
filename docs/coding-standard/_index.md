@@ -24,7 +24,7 @@ Jalankan dari root repositori. [package.json](../../package.json) menjadi sumber
 | `bun run check:full` | Complete check dan Playwright |
 | `bun run setup:hooks` | Memasang `.githooks` melalui `core.hooksPath` |
 
-Workflow CI belum tersedia. Target coverage bisnis 80% belum diukur atau ditegakkan oleh konfigurasi Vitest. Status implementasi dan keterbatasan tes dijelaskan dalam [strategi pengujian](../guides/TESTING_STRATEGY.md).
+CI PR menjalankan `complete-check` dan Playwright; push ke branch utama pengembangan menjalankan `check:fast`. Target coverage bisnis 80% belum diukur atau ditegakkan oleh konfigurasi Vitest. Status implementasi dan keterbatasan tes dijelaskan dalam [strategi pengujian](../guides/TESTING_STRATEGY.md).
 
 ## Daftar isi
 
