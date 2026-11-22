@@ -70,7 +70,7 @@ Aplikasi **NEXT** adalah sistem operasional akademik terpusat untuk Fakultas Ked
 
 Seluruh implementasi fitur **WAJIB** merujuk pada spesifikasi aktif di direktori `docs/`. Perilaku fitur mengikuti dokumen bisnis; rancangan mengikuti spesifikasi teknis dan API. Kode, konfigurasi, dan hasil pengujian membuktikan status implementasi. Arsip menyimpan konteks historis.
 
-Repo memiliki scaffold halaman dan repository memori serta stack kerja/test lokal. Health dapat menjangkau PostgreSQL, Auth, dan SeaweedFS; tes stack menguji akses privat dan checksum objek. Login Supabase, guard sesi, CRUD persisten, migrasi Drizzle, dan alur bisnis Arsip belum terintegrasi.
+Repo memiliki scaffold halaman dan repository memori serta stack kerja/test lokal. Migrasi Drizzle mengatur profil Administrator, master data, kelas, peserta, dan penugasan. Tes stack menguji RLS, constraint relasional, health, serta akses privat dan checksum objek. Login Supabase, guard sesi, repository CRUD persisten, dan alur bisnis Arsip belum terintegrasi.
 
 | Dokumen | Lokasi | Kegunaan Utama |
 |---------|--------|----------------|
@@ -92,7 +92,7 @@ Repo memiliki scaffold halaman dan repository memori serta stack kerja/test loka
 | **Spesifikasi Template Impor** | [docs/templates/IMPORT_TEMPLATES_SPECIFICATION.md](docs/templates/IMPORT_TEMPLATES_SPECIFICATION.md) | Kolom wajib, validasi baris, dan penanganan bulk error XLSX/CSV |
 | **Panduan Setup** | [docs/guides/SETUP_GUIDE.md](docs/guides/SETUP_GUIDE.md) | Menjalankan checkout, environment, layanan lokal, dan pemeriksaan |
 | **Strategi Pengujian** | [docs/guides/TESTING_STRATEGY.md](docs/guides/TESTING_STRATEGY.md) | Strategi Unit Test (Vitest), Integration, dan E2E (Playwright) |
-| **SQL Awal (Referensi)** | [scripts/schema.sql](scripts/schema.sql), [scripts/seed.sql](scripts/seed.sql) | Rancangan SQL awal; alur migrasi/seed terkelola belum tersedia |
+| **SQL Awal (Referensi)** | [scripts/schema.sql](scripts/schema.sql), [scripts/seed.sql](scripts/seed.sql) | Rancangan pemetaan awal; migrasi aktif ada di `src/server/db/migrations/` |
 
 ---
 
@@ -124,7 +124,7 @@ NEXT-FKG/
 │   ├── app/                    # Halaman scaffold dan handler HTTP
 │   ├── modules/                # Service, types, schemas, repository, dan tes
 │   ├── components/             # ScaffoldPage dan placeholder UI
-│   └── server/                 # Konfigurasi, reset uji, placeholder migrasi/seed
+│   └── server/                 # Konfigurasi, database, migrasi, seed, dan reset uji
 ├── test/                       # Unit, integrasi, e2e, dan fixture
 │   └── stack/                  # Konfigurasi Supabase uji dan tes layanan nyata
 ├── tools/oxlint/               # Plugin lint proyek
@@ -174,7 +174,7 @@ Form memakai React Hook Form dan Zod, dengan validasi otoritatif tetap di server
 
 Ikuti [model data aktif](docs/technical-specs/06-data-model.md), [SEC-04](docs/coding-standard/09-security-and-secrets.md#94-sec-04-akses-postgresql), dan [SEC-07](docs/coding-standard/09-security-and-secrets.md#97-sec-07-objek-privat). Role runtime minimum bukan pemilik tabel dan tidak memiliki BYPASSRLS; identitas transaksi berasal dari sesi terverifikasi. Gunakan query berparameter, constraint, serta transaksi sesuai operasi.
 
-Semester dapat aktif bersamaan. `scripts/schema.sql` dan `scripts/seed.sql` adalah referensi awal; migrasi dan seed terkelola belum tersedia. Supabase PostgreSQL/Auth serta SeaweedFS privat berjalan pada stack lokal dengan port, project, volume, bucket, dan identitas terpisah. Health dan tes storage lokal membuktikan keterjangkauan serta akses object dasar; keduanya tidak membuktikan repository persisten atau RLS aplikasi. Arsip mengikuti [jurnal, idempotensi, dan pemulihan](docs/technical-specs/12-archive-storage.md).
+Semester dapat aktif bersamaan. Migrasi versioned mengatur profil, lima tabel master, kelas, peserta, penugasan, constraint, dan RLS. Seed dev/QA menyediakan profil Administrator sintetis; fixture lain dibuat oleh tes stack. `scripts/schema.sql` dan `scripts/seed.sql` tetap menjadi referensi pemetaan awal. Stack lokal memakai port, project, volume, bucket, dan identitas terpisah. Tes membuktikan RLS serta integritas skema ini, tetapi repository CRUD belum terhubung. Arsip mengikuti [jurnal, idempotensi, dan pemulihan](docs/technical-specs/12-archive-storage.md).
 
 ---
 
@@ -192,7 +192,7 @@ Ikuti [standar pengujian](docs/coding-standard/08-tests.md) dan [strategi penguj
 
 Gunakan AAA, fixture deterministik, dan tes pada batas perilaku terkuat. Repository memori boleh untuk unit test; mock hanya pada batas eksternal. Tolak pola tes tanpa daya deteksi pada standar 8.3. Wiring memerlukan tes browser realistis beserta jalur gagal, kosong, atau akses sesuai kartu. Nama tes pembukti AC mencantumkan ID nyata dari dokumen bisnis.
 
-Target coverage logika bisnis minimal 80% belum memiliki pengukuran atau enforcement pada konfigurasi Vitest. Jangan menyatakan target tercapai hanya karena suite lulus. Tes scaffold belum membuktikan transaksi DB, RLS, Auth, maupun objek S3 sungguhan.
+Target coverage logika bisnis minimal 80% belum memiliki pengukuran atau enforcement pada konfigurasi Vitest. Jangan menyatakan target tercapai hanya karena suite lulus. Tes stack membuktikan migrasi, constraint, RLS profil/master, autentikasi QA via Auth API, dan operasi objek dasar; tes itu belum membuktikan repository CRUD, login UI, atau alur bisnis Arsip.
 
 ---
 

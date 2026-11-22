@@ -4,23 +4,25 @@
 
 | Lingkungan | Reset database | Seed | Keadaan saat ini |
 | --- | --- | --- | --- |
-| Lokal development | Belum tersedia untuk skema aplikasi | Tidak ada runner seed dev | PostgreSQL/Auth dan bucket kerja lokal tersedia |
-| Test atau QA | Belum tersedia untuk skema aplikasi | Tidak ada runner seed QA | Stack terisolasi tersedia; tes menghapus objek fixture-nya sendiri |
+| Lokal development | Tidak tersedia sebagai perintah reset | Profil Administrator sintetis `dev` | Migrasi lokal mencakup profil, master data, kelas, peserta, dan penugasan |
+| Test atau QA | Reset API tidak tersedia; stack dapat dibuang secara manual | Profil Administrator sintetis `qa` dan fixture tes | Stack terisolasi; tes membersihkan fixture sendiri |
 | SIT atau UAT | Tidak tersedia | Tidak ada | Stack tidak dikonfigurasi |
 | Produksi | **Dilarang** | Tidak ada | Belum ada deployment produksi |
 
-Rancangan reset API hanya ada di spesifikasi. Aplikasi dan route `POST /admin/reset-state` belum tersedia. Tidak ada role operator, token reset, marker stack, atau database kontrol reset pada runtime saat ini.
+Rancangan reset API hanya ada di spesifikasi. Route `POST /admin/reset-state`, role operator, token reset, marker stack, dan database kontrol reset belum tersedia.
 
 ## Definisi keadaan awal
 
-Keadaan awal database seharusnya berarti skema pada migrasi terbaru dan dataset dev atau QA yang dipilih. PostgreSQL lokal tersedia, tetapi repo belum memiliki migrasi aplikasi versioned, runner, atau dataset seed dev dan QA yang dapat dijalankan melalui command stabil. Reset skema aplikasi ke keadaan awal belum dapat dilakukan.
+Keadaan awal berarti skema pada migrasi Drizzle terbaru beserta profil Administrator sintetis `dev` atau `qa`. `bun run db:migrate` menerapkan migrasi versioned; `bun run db:seed -- --profile dev` atau `bun run db:seed -- --profile qa` membuat atau memperbarui profil melalui Auth Admin API. Seed tidak menghapus data lain dan bukan perintah reset.
+
+Migrasi mencakup profil, tabel master, kelas, peserta, dan penugasan. Fixture akademik tes dibuat dan dibersihkan oleh tes stack. Belum ada prosedur untuk mengosongkan database tanpa membuang volume stack test.
 
 ## Menghapus data stack lokal
 
-Stack test boleh dibuang setelah memastikan tidak ada data yang perlu dipertahankan. Perintah `stop --no-backup` menghapus volume database Supabase; `down -v` menghapus volume SeaweedFS. Jangan jalankan perintah tersebut pada stack kerja untuk reset rutin.
+Stack test boleh dibuang setelah memastikan tidak ada data yang perlu dipertahankan. Perintah `stop --no-backup` menghapus volume database Supabase; `down -v` menghapus volume SeaweedFS. Jangan jalankan langkah ini pada stack kerja untuk reset rutin.
 
 1. Hentikan aplikasi atau tes yang sedang memakai stack test.
-2. Pastikan data test boleh dihapus. Tidak ada prosedur backup/restore terverifikasi di repo.
+2. Pastikan data test boleh dihapus. Backup dan restore belum dikonfigurasi atau diverifikasi.
 3. Hentikan Supabase dan hapus volume database test:
 
    ```bash
@@ -33,16 +35,32 @@ Stack test boleh dibuang setelah memastikan tidak ada data yang perlu dipertahan
    docker compose --env-file .env.test.local -p next-fkg-test --profile test down -v
    ```
 
-5. Jalankan stack kembali; provisioning akan membuat bucket privat kosong:
+5. Jalankan stack kembali, lalu buat ulang role, skema, dan profil QA:
 
    ```bash
    bun run services:test:start
+   bun --env-file=.env.test.local run db:provision
+   docker exec supabase_db_next-fkg-test psql -U supabase_admin -d postgres \
+     -v ON_ERROR_STOP=1 \
+     -c 'GRANT USAGE ON SCHEMA auth TO app_migrator' \
+     -c 'GRANT REFERENCES ON TABLE auth.users TO app_migrator'
+   bun --env-file=.env.test.local run db:migrate
+   bun --env-file=.env.test.local run db:seed -- --profile qa
    ```
 
-Langkah ini menghapus seluruh data PostgreSQL/Auth dan objek pada stack test; itu bukan migrasi atau seed skema aplikasi. Migrasi Drizzle dan dataset reset terkelola belum tersedia. Jangan gunakan pada stack kerja atau target produksi.
+Penyediaan role melalui koneksi lokal `postgres` dapat memberi peringatan bahwa grant Auth belum
+diterapkan. Terapkan kedua grant melalui administrator database lokal sebelum migrasi. Grant ini
+hanya berlaku pada stack test yang terisolasi.
+
+Langkah ini menghapus seluruh data PostgreSQL/Auth dan objek pada stack test. Perintah ini hanya untuk stack lokal test; jangan gunakan pada stack kerja atau target produksi.
 
 ## Pemilihan seed dan jalur API
 
-Seed `dev` dan `qa` yang deterministik, idempoten, serta terpisah belum tersedia sebagai runner. File SQL awal yang dikomit belum membuktikan bahwa dataset lengkap idempoten. Tidak ada command seed yang dapat dicantumkan.
+Seed Administrator sintetis dev dan QA tersedia serta idempoten:
 
-Reset API tidak tersedia, jadi tidak ada pemanggilan `curl` yang berlaku. Reset skema aplikasi belum tersedia karena runner migrasi dan prosedur backup belum ada. Produksi tetap dilarang untuk reset.
+```bash
+bun --env-file=.env.local run db:seed -- --profile dev
+bun --env-file=.env.test.local run db:seed -- --profile qa
+```
+
+Seed hanya membuat atau memperbarui akun dan profil Administrator. Dataset akademik untuk tes disediakan sebagai fixture relasional dalam transaksi tes. Reset API tidak tersedia, jadi tidak ada pemanggilan `curl` yang berlaku. Produksi tetap dilarang untuk reset.

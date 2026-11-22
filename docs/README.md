@@ -32,4 +32,4 @@ python3 scripts/build_ac_index.py --write
 
 ## Arsip
 
-[Rancangan, kebutuhan, tugas, dan skrip terdahulu](archive/README.md) disimpan untuk penelusuran sejarah. Gunakan rujukan utama di atas untuk pekerjaan baru. SQL di `scripts/schema.sql` dan `scripts/seed.sql` tetap disimpan sebagai referensi awal sampai migrasi dan seed pengganti tersedia.
+[Rancangan, kebutuhan, tugas, dan skrip terdahulu](archive/README.md) disimpan untuk penelusuran sejarah. Gunakan rujukan utama di atas untuk pekerjaan baru. SQL di `scripts/schema.sql` dan `scripts/seed.sql` tetap menjadi referensi pemetaan; migrasi Drizzle aktif mengatur profil, master data, kelas, peserta, dan penugasan.

@@ -131,4 +131,4 @@ bun run test:e2e
 
 ## 7. Batas scaffold
 
-Tombol Masuk belum memanggil Supabase Auth. Halaman internal belum dilindungi sesi, dan repository bisnis masih menggunakan memori. Database lokal belum memiliki migrasi Drizzle yang terkelola. Lihat [strategi pengujian](TESTING_STRATEGY.md) untuk cakupan integrasi saat ini dan [task breakdown](../task-breakdown/sprint-1.md) untuk pekerjaan fitur berikutnya.
+Tombol Masuk belum memanggil Supabase Auth. Halaman internal belum dilindungi sesi, dan repository bisnis masih menggunakan memori. Migrasi Drizzle mengatur profil Administrator, tabel master, kelas, peserta, penugasan, dan kebijakan RLS; ini belum menghubungkan CRUD aplikasi ke PostgreSQL. Lihat [strategi pengujian](TESTING_STRATEGY.md) untuk cakupan integrasi saat ini dan [task breakdown](../task-breakdown/sprint-1.md) untuk pekerjaan fitur berikutnya.

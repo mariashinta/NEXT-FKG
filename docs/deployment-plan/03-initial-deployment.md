@@ -61,4 +61,4 @@ docker compose --env-file .env.test.local -p next-fkg-test --profile test down
 
 ## Batas deployment aplikasi
 
-Perintah di atas menyiapkan dependensi lokal; belum ada image aplikasi, deployment, domain, reverse proxy, atau sertifikat TLS. Login, guard sesi, repository PostgreSQL, dan alur bisnis S3 belum terintegrasi. SQL awal di `scripts/` belum menjadi migrasi Drizzle terkelola.
+Perintah di atas menyiapkan dependensi lokal; belum ada image aplikasi, deployment, domain, reverse proxy, atau sertifikat TLS. Login, guard sesi, repository PostgreSQL, dan alur bisnis S3 belum terintegrasi. Migrasi Drizzle lokal mengatur identitas, master data, kelas, peserta, dan penugasan; SQL di `scripts/` tetap menjadi referensi awal.
