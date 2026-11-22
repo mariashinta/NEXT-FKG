@@ -98,7 +98,7 @@ Arsip menerima PDF/JPEG/PNG sampai 5.242.880 byte sesuai [kontrak Arsip](../tech
 
 Alasan: nama berkas pengguna tidak boleh menentukan sasaran penulisan atau akses publik.
 
-Pratinjau melalui handler aplikasi berotorisasi. Adapter S3 milik modul Arsip mengisolasi SeaweedFS target dari kode domain. MinIO Compose saat ini tidak membuktikan target SeaweedFS sudah teruji.
+Stack lokal menjalankan SeaweedFS 4.54 pada layanan kerja dan uji terpisah. Tes stack memverifikasi bucket privat, izin runtime yang dibatasi ke bucket, operasi objek, checksum, dan pembedaan objek hilang dari gangguan layanan. Alur aplikasi untuk unggah dan pratinjau berotorisasi belum terhubung ke storage.
 
 ```diff
 - const key = file.name;

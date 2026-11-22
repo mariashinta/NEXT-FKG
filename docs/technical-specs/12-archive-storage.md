@@ -107,4 +107,4 @@ Gunakan `no-store`, MIME hasil validasi, `X-Content-Type-Options: nosniff`, dan 
 
 ### 12.5.1 Validasi saat scaffold
 
-Validasi perilaku adapter untuk pemeriksaan bucket, unggah, pembacaan, penghapusan, checksum, dan error 404 pada versi SeaweedFS yang dipin. Ukur durasi timeout dan backoff pada stack uji sebelum menetapkan nilai operasional. Evaluasi provisioning dan backup bersama DB apabila stack mulai menampung data operasional.
+Stack uji lokal memverifikasi SeaweedFS 4.54 dengan bucket privat, izin runtime terbatas ke bucket, operasi PUT/GET/penghapusan, checksum, dan pembedaan HTTP 404 objek hilang dari gangguan koneksi. Provisioning membuat bucket hanya saat pemeriksaan S3 mengonfirmasi 404, lalu memeriksa tulis/baca/hapus objek probe menggunakan kredensial runtime. Bukti ini mencakup perilaku layanan dasar; adapter aplikasi Arsip, timeout/backoff operasional, jurnal/pemulihan, dan backup belum diuji. Evaluasi provisioning serta backup bersama DB sebelum stack menampung data operasional.

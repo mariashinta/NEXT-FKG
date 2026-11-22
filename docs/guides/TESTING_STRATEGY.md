@@ -8,6 +8,8 @@ Uji perilaku yang dapat diamati dan kegagalan yang berdampak pada pengguna. Guna
 
 [Konfigurasi Vitest](../../vitest.config.ts) memilih `src/**/*.test.{ts,tsx}` serta `test/unit/` dan `test/integration/`. Unit test menguji service dengan repository memori; tes integrasi saat ini mencakup handler health dan reset. Fixture ada di `test/fixtures/`. Tes tersebut belum membuktikan transaksi database, RLS, sesi Supabase, atau penyimpanan objek sungguhan.
 
+[Tes stack nyata](../../test/stack/services.test.ts) berjalan terpisah dari suite default. Tes ini memvalidasi konfigurasi dan health PostgreSQL/Auth/SeaweedFS, menolak akses anonim ke bucket, menguji round-trip checksum, membedakan objek 404 dari outage koneksi, dan membersihkan objek fixture.
+
 [Smoke test Playwright](../../test/e2e/login-and-template.spec.ts) memeriksa halaman login dan unduhan templat CSV. Runner memakai Chromium lokal dan tiga engine pada CI, dengan trace/video saat gagal. Workflow CI menjalankan smoke suite pada PR; build gate menjalankan suite penuh yang juga menyertakan skenario `@heavy`.
 
 ## Perintah yang tersedia
@@ -17,6 +19,8 @@ Jalankan dari root repo:
 ```bash
 bun run test:unit
 bun run test:integration
+bun run services:test:start
+bun run test:stack:run
 bun run test
 bun run test:e2e
 ```
@@ -35,6 +39,6 @@ bun run check:full
 
 Tambahkan pengujian perilaku mengikuti [AC per sprint](../business/acceptance-criteria.md), [task breakdown](../task-breakdown/_index.md), dan [aturan kontribusi](../../CLAUDE.md). Cakup validasi, akses Administrator, kegagalan layanan, input nilai angka/huruf, ekspor, serta riwayat arsip ketika implementasinya tersedia.
 
-Integrasi PostgreSQL, Auth, dan SeaweedFS memerlukan stack uji terisolasi. Stack tersebut masih pekerjaan [Sprint 1](../task-breakdown/sprint-1.md); Compose saat ini hanya menyediakan MinIO lokal. Jangan menganggap pengujian repository memori sebagai bukti integrasi layanan tersebut.
+Stack test PostgreSQL, Auth, dan SeaweedFS tersedia melalui `bun run services:test:start`. Stack ini memiliki project ID, Docker network loopback, port, volume, dan bucket sendiri; hentikan dengan `bunx supabase --workdir test/stack stop` dan `docker compose --env-file .env.test.local -p next-fkg-test --profile test down`. Tes integrasi membuktikan konektivitas dan operasi storage dasar, bukan repository aplikasi, migrasi, RLS, login pengguna, atau alur bisnis Arsip.
 
 Target coverage business logic adalah minimal 80% menurut standar proyek. Konfigurasi Vitest saat ini belum mengaktifkan pengukuran atau enforcement coverage, sehingga kelulusan tes belum membuktikan target tersebut.

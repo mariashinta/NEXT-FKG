@@ -1,50 +1,64 @@
-# 03. Deployment awal
+# 03. Menyiapkan stack lokal
 
 ## Prasyarat
 
-1. Sediakan Git, Docker Engine, dan Docker Compose plugin pada mesin lokal.
-2. Checkout repo dan masuk ke direktori root `NEXT-FKG`.
-3. Pastikan port lokal `9000` dan `9001` tersedia.
+1. Sediakan Git, Node.js 24.22.3, Bun 1.4.5, dan Docker dengan Compose plugin atau runtime kompatibel.
+2. Checkout repo dan masuk ke root `NEXT-FKG`.
+3. Pastikan port stack kerja dan test yang tercantum pada [lingkungan](01-environments.md) tersedia.
 
-Instruksi ini hanya membawa object storage lokal. Repo juga berisi prototipe UI statis di `dist/`, tetapi instruksi ini tidak memasang atau menerbitkan prototipe maupun aplikasi NEXT yang operasional.
+## Menyiapkan environment
 
-## Konfigurasi yang benar-benar dipakai
+Buat file lokal jika belum ada:
 
-Compose mendefinisikan variabel berikut:
+```bash
+test -f .env.local || cp .env.example .env.local
+test -f .env.test.local || cp .env.test.example .env.test.local
+test -f .env.provisioner.local || cp .env.provisioner.example .env.provisioner.local
+test -f .env.test.provisioner.local || cp .env.test.provisioner.example .env.test.provisioner.local
+bun install --frozen-lockfile
+```
 
-| Variabel | Nilai saat ini | Pemakaian |
-| --- | --- | --- |
-| `MINIO_ROOT_USER` | `minioadmin` | Akun root MinIO lokal |
-| `MINIO_ROOT_PASSWORD` | `miniopassword` | Kata sandi root MinIO lokal |
+Kredensial pada file contoh bersifat sintetis dan hanya ditujukan untuk loopback. File environment lokal diabaikan Git. Kredensial provisioner dipisah dari environment aplikasi dan hanya dimuat untuk merender konfigurasi SeaweedFS atau membuat bucket. Supabase CLI 3.2.0 terpasang dari dependency yang dikunci pada `package.json` dan `bun.lock`.
 
-Nilai berada langsung di Compose, bukan di secret store. Gunakan hanya untuk mesin lokal yang tidak dibagikan. Jangan membuka port MinIO ke jaringan bersama dengan kredensial ini.
+## Memulai layanan kerja
 
-README merujuk `.env.example`, tetapi template itu tidak ada di repo. Tidak ada himpunan environment variable runtime aplikasi yang bisa dipasang. Variabel target seperti `DATABASE_URL`, `SUPABASE_URL`, dan `S3_ENDPOINT` belum digunakan oleh aplikasi yang berjalan.
+```bash
+bun run services:work:start
+bun run dev
+```
 
-## Menjalankan storage lokal
+Skrip memvalidasi environment, membuat konfigurasi SeaweedFS privat ke `.local/`, memastikan Docker network `next-fkg-work-loopback` mengikat published ports ke `127.0.0.1`, menjalankan Compose profile `work`, membuat bucket `arsip-fkg` jika storage mengonfirmasi `404`, memverifikasi put/get/checksum/delete dengan kredensial runtime, lalu memulai layanan DB/Auth Supabase kerja. Endpoint S3 adalah `http://127.0.0.1:8333`.
 
-1. Dari root repo, buat layanan MinIO dan bucket:
+## Memulai stack pengujian
 
-   ```bash
-   docker compose up -d
-   ```
+```bash
+bun run services:test:start
+bun run test:stack:run
+```
 
-2. Periksa status layanan:
+Stack uji memakai konfigurasi Supabase `test/stack/supabase/config.toml`, network `next-fkg-test-loopback`, API port `55321`, PostgreSQL port `55322`, project ID `next-fkg-test`, Compose project `next-fkg-test`, bucket `arsip-fkg-test`, dan endpoint S3 `http://127.0.0.1:8334`.
 
-   ```bash
-   docker compose ps
-   ```
+Untuk membuka aplikasi dengan environment uji:
 
-3. Lihat log bila inisialisasi bucket belum selesai:
+```bash
+bun --env-file=.env.test.local run dev:test
+```
 
-   ```bash
-   docker compose logs --tail=100 minio minio-init
-   ```
+Health aplikasi tersedia di `/health` dan memeriksa PostgreSQL, Auth, dan SeaweedFS dari konfigurasi environment yang dipakai proses tersebut.
 
-4. Buka konsol MinIO di `http://localhost:9001` dan masuk memakai kredensial lokal pada tabel di atas. Endpoint S3 lokal adalah `http://localhost:9000`; bucket yang dibuat Compose bernama `arsip-bucket`.
+## Menghentikan stack
 
-## Aplikasi, database, proxy, dan TLS
+Hentikan layanan tanpa menghapus volumenya:
 
-Belum ada image atau server aplikasi operasional untuk dijalankan. Tidak ada database runtime, kredensial bootstrap admin, command migrasi, command seed, health endpoint, reverse proxy, domain, maupun sertifikat TLS. Proses deploy aplikasi dan provisioning admin belum dapat dilakukan dari repo saat ini.
+```bash
+bunx supabase stop
+docker compose --env-file .env.local -p next-fkg-work --profile work down
+bunx supabase --workdir test/stack stop
+docker compose --env-file .env.test.local -p next-fkg-test --profile test down
+```
 
-Starter SQL untuk skema dan data ada di repo, tetapi belum ada runner migrasi dan seed yang menemukan file serta kredensialnya sendiri. Karena itu, runbook ini tidak memberi instruksi menjalankan SQL secara manual. Setup database ditahan sampai runner stabil tersedia.
+`docker compose down` tanpa `-v` mempertahankan volume. Penghapusan volume menghapus data lokal dan tidak menjadi langkah pembaruan rutin.
+
+## Batas deployment aplikasi
+
+Perintah di atas menyiapkan dependensi lokal; belum ada image aplikasi, deployment, domain, reverse proxy, atau sertifikat TLS. Login, guard sesi, repository PostgreSQL, dan alur bisnis S3 belum terintegrasi. SQL awal di `scripts/` belum menjadi migrasi Drizzle terkelola.

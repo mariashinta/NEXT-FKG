@@ -1,0 +1,47 @@
+project_id = "next-fkg-test"
+
+[api]
+enabled = true
+port = 55321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 55322
+shadow_port = 55320
+major_version = 17
+
+[studio]
+enabled = true
+port = 55323
+
+[db.pooler]
+enabled = false
+port = 55329
+
+[local_smtp]
+enabled = true
+port = 55324
+smtp_port = 55325
+pop3_port = 55326
+
+[edge_runtime]
+enabled = true
+inspector_port = 18083
+deno_version = 2
+
+[analytics]
+enabled = true
+port = 55327
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:3100"
+additional_redirect_urls = ["http://localhost:3100"]
+enable_signup = false
+
+[auth.email]
+enabled = true
+double_confirm_changes = true
+enable_confirmations = false

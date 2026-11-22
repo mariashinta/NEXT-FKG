@@ -2,26 +2,26 @@
 
 ## Batas cakupan
 
-Tidak ada PostgreSQL, Supabase, aplikasi backend, atau migration ledger yang dijalankan oleh repo. Repo memuat prototipe UI statis, bukan layanan aplikasi yang tersambung ke database. Query interaktif, pemeriksaan skema, dump, restore, pemeriksaan health aplikasi, dan diagnosis koneksi database belum dapat dilakukan. Jangan mengarahkan query ke proyek Supabase atau database lain tanpa konfigurasi lingkungan yang disahkan.
+Stack lokal menjalankan PostgreSQL/Auth Supabase dan SeaweedFS. Repository aplikasi, skema bisnis, migrasi Drizzle, dump/restore, dan deployment tetap belum tersedia. Gunakan hanya konfigurasi loopback lokal; jangan mengarahkan perintah ke proyek remote.
 
-## Pemeriksaan MinIO lokal
+## Pemeriksaan Supabase lokal
 
 1. Daftar layanan yang diketahui Compose:
 
    ```bash
-   docker compose config --services
+   docker compose --env-file .env.test.local -p next-fkg-test --profile test config --services
    ```
 
 2. Periksa status container:
 
    ```bash
-   docker compose ps
+   docker compose --env-file .env.test.local -p next-fkg-test --profile test ps
    ```
 
-3. Baca log MinIO dan inisialisasi bucket:
+3. Baca log SeaweedFS:
 
    ```bash
-   docker compose logs --tail=200 minio minio-init
+   docker compose --env-file .env.test.local -p next-fkg-test --profile test logs --tail=200 seaweedfs-test
    ```
 
 4. Lihat pemakaian image dan volume Docker pada host:
@@ -33,22 +33,22 @@ Tidak ada PostgreSQL, Supabase, aplikasi backend, atau migration ledger yang dij
 5. Jika proses container perlu dimulai ulang, pertahankan volume dengan menjalankan:
 
    ```bash
-   docker compose restart minio
+   docker compose --env-file .env.test.local -p next-fkg-test --profile test restart seaweedfs-test
    ```
 
-Konsol lokal berada di `http://localhost:9001`. Endpoint S3 lokal berada di `http://localhost:9000`. Gunakan kredensial yang tertulis di bagian [deployment awal](03-initial-deployment.md).
+Periksa status Supabase test dengan `bunx supabase --workdir test/stack status`. Output status memuat key lokal; jangan menyalinnya ke issue atau log publik. Endpoint S3 test berada di `http://127.0.0.1:8334`. Jalankan `bun run test:stack:run` untuk memeriksa koneksi DB/Auth dan operasi object storage.
 
 ## Backup, restore, dan ukuran database
 
-Backup serta restore MinIO belum dikonfigurasi. Tidak ada tujuan backup, jadwal, retensi, atau bukti uji pemulihan. Database tidak tersedia, sehingga dump, restore, ukuran tabel, dan inspeksi ledger migrasi tidak berlaku.
+Backup serta restore PostgreSQL dan SeaweedFS belum dikonfigurasi. Tidak ada tujuan backup, jadwal, retensi, atau bukti uji pemulihan. Migrasi aplikasi dan ledger belum tersedia.
 
 Sebelum data nyata atau bersama disimpan, tetapkan tujuan backup di luar host, kredensial terpisah, retensi, dan uji pemulihan untuk database serta objek. Prosedur penghapusan volume hanya dijelaskan di [reset database dan data lokal](06-database-reset.md).
 
 ## Pemulihan umum
 
-Jika MinIO gagal:
+Jika SeaweedFS gagal:
 
-1. Periksa log dengan `docker compose logs --tail=200 minio minio-init`.
-2. Periksa status dengan `docker compose ps`.
-3. Jalankan kembali layanan menggunakan `docker compose up -d` tanpa menghapus volume.
+1. Periksa log dengan `docker compose --env-file .env.test.local -p next-fkg-test --profile test logs --tail=200 seaweedfs-test`.
+2. Periksa status dengan `docker compose --env-file .env.test.local -p next-fkg-test --profile test ps`.
+3. Jalankan kembali layanan menggunakan `bun run services:test:start` tanpa menghapus volume.
 4. Jika kegagalan berlanjut, simpan log dan eskalasi kepada pemilik layanan yang ditetapkan. Pemilik operasional belum dicatat.

@@ -2,24 +2,24 @@
 
 ## Status rollback saat ini
 
-Rollback rilis aplikasi tidak tersedia karena aplikasi, image rilis, registry, dan mekanisme deployment belum ada. Compose memakai `latest` untuk MinIO serta `minio/mc`; tidak ada tag atau digest versi sebelumnya yang dicatat. Menarik ulang image tidak menjamin pemulihan ke versi yang diketahui.
+Rollback rilis aplikasi belum tersedia karena belum ada image rilis, registry, atau mekanisme deployment. Tag Supabase CLI dan SeaweedFS lokal dipin, tetapi kompatibilitas data ketika menurunkan versi belum diuji. Tidak ada backup terverifikasi.
 
-Database juga belum berjalan pada repo ini. Tidak ada migrasi destruktif yang dapat dibalik, down-migration, atau prosedur pemulihan database untuk didokumentasikan. Spesifikasi teknis mengusulkan runner Drizzle, tetapi runner tersebut belum tersedia.
+PostgreSQL lokal berjalan, tetapi skema aplikasi dan migrasi Drizzle belum tersedia. Tidak ada down-migration atau prosedur pemulihan database aplikasi yang dapat dijalankan.
 
-## Tindakan operator untuk storage lokal
+## Tindakan operator untuk layanan lokal
 
-1. Jika MinIO lokal tidak sehat, periksa log sebelum menyentuh volume:
+1. Jika SeaweedFS test tidak sehat, periksa log sebelum menyentuh volume:
 
    ```bash
-   docker compose logs --tail=200 minio minio-init
+   docker compose --env-file .env.test.local -p next-fkg-test --profile test logs --tail=200 seaweedfs-test
    ```
 
 2. Coba jalankan ulang layanan tanpa menghapus volume:
 
    ```bash
-   docker compose up -d
+   bun run services:test:start
    ```
 
-3. Jangan menghapus volume sebagai langkah rollback. Volume `minio_data` menyimpan objek lokal dan tidak ada prosedur backup terverifikasi di repo.
+3. Jangan menghapus volume sebagai langkah rollback. Volume `seaweedfs_test_data` dan volume yang dikelola Supabase menyimpan data lokal; tidak ada prosedur backup/restore yang sudah diverifikasi.
 
 Kontak eskalasi operasional belum ditetapkan. Tentukan pemilik storage, backup, dan pemulihan sebelum layanan ini dipakai bersama atau untuk data nyata.

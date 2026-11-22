@@ -1,3 +1,3 @@
-export { isScaffoldEnvironment, readEnvironment } from "./env";
+export { isScaffoldEnvironment, readEnvironment, readStackConfiguration } from "./env";
 
-export type { ApplicationEnvironment } from "./env";
+export type { ApplicationEnvironment, StackConfiguration, StackName } from "./env";

@@ -1,10 +1,10 @@
 # Setup lokal NEXT-FKG
 
-Panduan ini menjalankan repo yang sudah tersedia. Status fitur dan batas scaffold ada di [README](../../README.md#status-implementasi).
+Panduan ini menjalankan scaffold dan layanan lokal untuk stack kerja serta pengujian. Status fitur aplikasi ada di [README](../../README.md#status-implementasi).
 
 ## 1. Prasyarat dan instalasi
 
-Gunakan Node.js 24.22.3 dan Bun 1.4.5 dari [.node-version](../../.node-version) dan [.bun-version](../../.bun-version). Docker dengan Compose diperlukan jika menjalankan layanan lokal. Supabase CLI diperlukan hanya untuk PostgreSQL dan Auth lokal; versi CLI belum dipin oleh repo.
+Gunakan Node.js 24.22.3 dan Bun 1.4.5 dari [.node-version](../../.node-version) dan [.bun-version](../../.bun-version). Pasang Docker dengan Compose plugin atau runtime yang kompatibel dengan Docker API. Supabase CLI 3.2.0 sudah dipin sebagai dependency proyek.
 
 Dari root checkout:
 
@@ -12,120 +12,97 @@ Dari root checkout:
 node --version
 bun --version
 bun install --frozen-lockfile
-cp .env.example .env.local
+test -f .env.local || cp .env.example .env.local
+test -f .env.test.local || cp .env.test.example .env.test.local
+test -f .env.provisioner.local || cp .env.provisioner.example .env.provisioner.local
+test -f .env.test.provisioner.local || cp .env.test.provisioner.example .env.test.provisioner.local
 bun run setup:hooks
 ```
 
-Jalankan penyalinan environment hanya saat `.env.local` belum ada agar konfigurasi pribadi tidak tertimpa. Git hooks menjalankan pemeriksaan staged files dan typecheck saat commit.
+Perintah salin hanya membuat file yang belum ada agar konfigurasi pribadi tidak tertimpa. Keempat file lokal diabaikan Git. Dua file `.env*.local` berisi konfigurasi aplikasi; file `.env*.provisioner.local` hanya dimuat oleh perintah provisioning bucket.
 
-## 2. Environment
+## 2. Konfigurasi stack
 
-[.env.example](../../.env.example) memuat nama variabel yang dikenali [validator konfigurasi](../../src/server/config/env.ts). Nilainya adalah contoh pengembangan; ganti placeholder ketika menghubungkan layanan sungguhan.
+`.env.example` mengatur aplikasi, Supabase, dan SeaweedFS untuk kerja di port aplikasi `3000`, API Supabase `54321`, PostgreSQL `54322`, dan S3 `8333`. `.env.test.example` memakai port aplikasi `3100`, API Supabase `55321`, PostgreSQL `55322`, dan S3 `8334`. File `.env.provisioner.example` serta `.env.test.provisioner.example` menyimpan kredensial admin SeaweedFS bagi provisioning bucket. Tiap stack memiliki project ID, loopback network Docker, volume, dan bucket sendiri.
 
-| Variabel | Kegunaan |
-| --- | --- |
-| `APP_ENV` | `local`, `test`, atau `production` |
-| `APP_ORIGIN`, `APP_PORT` | Origin untuk probe/uji dan port yang digunakan runner uji |
-| `APP_TIME_ZONE` | Zona waktu aplikasi, default `Asia/Jakarta` |
-| `DATABASE_URL` | Koneksi PostgreSQL lokal, contoh port `54322` |
-| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | URL Auth lokal dan kunci publik yang benar dari stack lokal |
-| `S3_ENDPOINT`, `S3_REGION`, `S3_FORCE_PATH_STYLE` | Konfigurasi endpoint S3 |
-| `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Bucket privat dan kredensial server |
-| `ENABLE_RESET_API` | Default `false`; route reset dibuat hanya untuk build uji khusus |
-
-Next.js membaca `.env.local`. Skrip shell dan Supabase CLI tidak otomatis mengimpor file ini. Nilai environment yang diekspor oleh shell dapat menimpa nilai dalam file tersebut.
-
-## 3. Menjalankan scaffold
+Periksa file konfigurasi tanpa menampilkan nilainya:
 
 ```bash
+bun run stack:check work
+bun --env-file=.env.test.local run stack:check test
+```
+
+Nilai kunci `nextfkg-*` pada file contoh adalah kredensial sintetis untuk loopback. SeaweedFS memberi aplikasi izin terbatas ke bucket yang dituju; kredensial provisioner hanya dimuat saat merender konfigurasi SeaweedFS dan membuat bucket. `bun run dev` dan `bun --env-file=.env.test.local run dev:test` tidak membaca file provisioner. Jangan gunakan nilai contoh pada lingkungan bersama atau produksi.
+
+## 3. Menjalankan layanan
+
+Mulai stack kerja:
+
+```bash
+bun run services:work:start
 bun run dev
 ```
 
-Buka `http://localhost:3000/login`. Tombol login belum terhubung ke service autentikasi. Halaman dashboard dan kelas masih scaffold; handler bisnis memakai data memori dan administrator scaffold. Penyimpanan data ke PostgreSQL/S3 serta guard sesi belum terintegrasi.
-
-Untuk port lain, berikan opsi Next.js secara eksplisit:
+Mulai stack uji secara terpisah:
 
 ```bash
-bun run dev --port 3001
+bun run services:test:start
+bun run test:stack:run
 ```
 
-Selaraskan `APP_ORIGIN` dan `APP_PORT` ketika menjalankan pengujian pada port tersebut. Scaffold dan tes unit tidak memerlukan Docker.
+Supabase dan SeaweedFS mengikat published ports ke loopback. Konfigurasi S3 yang memuat kredensial dibuat ke `.local/seaweedfs/` dengan izin file privat dan tidak masuk Git. Skrip provisioner membuat bucket hanya ketika S3 mengonfirmasi `404`, lalu memverifikasi kredensial runtime dapat menulis, membaca ulang checksum, dan menghapus objek probe. Kegagalan koneksi atau izin diteruskan sebagai error.
 
-## 4. Layanan eksternal opsional
-
-### MinIO yang tersedia saat ini
-
-[Docker Compose](../../docker-compose.yml) menyediakan MinIO port `9000`, console port `9001`, serta container pembuat bucket `arsip-bucket`.
+Untuk menjalankan aplikasi pada port loopback uji `3100`, gunakan:
 
 ```bash
-docker compose up -d
-docker compose ps
-docker compose logs minio-init
+bun --env-file=.env.test.local run dev:test
 ```
 
-Periksa log pembuat bucket karena skrip inisialisasi belum memiliki readiness check yang kuat. Sesuaikan `.env.local` dengan Compose:
-
-```dotenv
-S3_ENDPOINT=http://127.0.0.1:9000
-S3_REGION=us-east-1
-S3_FORCE_PATH_STYLE=true
-S3_BUCKET=arsip-bucket
-S3_ACCESS_KEY_ID=minioadmin
-S3_SECRET_ACCESS_KEY=miniopassword
-```
-
-Kredensial tersebut berasal dari Compose lokal. Rincian pembatasan dan operasi ada di [runbook](../deployment-plan/_index.md). Contoh environment bawaan memakai endpoint `8333` dan bucket `arsip-fkg` untuk target SeaweedFS; Compose SeaweedFS dan stack uji terisolasi belum tersedia. Mengganti environment belum menghubungkan repository bisnis memori ke penyimpanan sungguhan.
-
-### PostgreSQL dan Auth lokal
-
-Repo sudah memiliki [konfigurasi Supabase](../../supabase/config.toml). Dengan Docker dan Supabase CLI yang terpasang:
+Hentikan stack setelah digunakan:
 
 ```bash
-supabase start
-supabase status
+bunx supabase stop
+docker compose --env-file .env.local -p next-fkg-work --profile work down
+bunx supabase --workdir test/stack stop
+docker compose --env-file .env.test.local -p next-fkg-test --profile test down
 ```
 
-Gunakan URL dan kunci publik lokal dari output CLI untuk mengisi `DATABASE_URL`, `SUPABASE_URL`, dan `SUPABASE_PUBLISHABLE_KEY`. Port yang dikonfigurasi adalah `54322` untuk PostgreSQL, `54321` untuk API, dan `54323` untuk Studio. Kunci `local-placeholder` bukan kredensial Auth yang berfungsi.
+Perintah `down` mempertahankan volume. Jangan tambahkan `-v` kecuali memang ingin menghapus database atau objek pada stack itu.
 
-Migrasi dan seed terkelola belum tersedia. [schema.sql](../../scripts/schema.sql) dan [seed.sql](../../scripts/seed.sql) adalah referensi SQL awal; jangan memperlakukannya sebagai migrasi resmi. Implementasi berikutnya mengikuti [model data](../technical-specs/06-data-model.md) serta kartu [Sprint 1](../task-breakdown/sprint-1.md).
+## 4. Health dan konfigurasi Auth
 
-### Pemeriksaan dependensi
-
-Ketika server berjalan:
+Setelah stack kerja hidup dan environment lokal terisi, jalankan aplikasi lalu periksa health:
 
 ```bash
-curl -i http://localhost:3000/health
+curl -i http://127.0.0.1:3000/health
 ```
 
-Handler menguji PostgreSQL, Auth, dan bucket S3 sungguhan. Respons `503` menunjukkan dependensi belum sehat atau belum dikonfigurasi. Respons sehat hanya membuktikan konektivitas probe; integrasi alur bisnis masih perlu dibangun.
+Handler menguji PostgreSQL, Supabase Auth, dan bucket SeaweedFS. Respons sehat berarti koneksi layanan dapat dijangkau; hal itu belum membuktikan login, skema database aplikasi, atau alur bisnis Arsip sudah terintegrasi.
 
-## 5. Verifikasi dan build
+Supabase lokal mencetak URL dan key melalui:
+
+```bash
+bunx supabase status
+bunx supabase --workdir test/stack status
+```
+
+Pakai URL/key dari stack yang sesuai jika mengubah `.env.local` atau `.env.test.local`. Konfigurasi app key di file contoh adalah placeholder untuk pemeriksaan health lokal, bukan kredensial akun Administrator.
+
+## 5. Verifikasi
 
 ```bash
 bun run check:fast
 bun run complete-check
-```
-
-`check:fast` menjalankan typecheck, lint, dan unit test. `complete-check` menambahkan format check, seluruh tes Vitest, dan build. Gunakan `bun run test`, karena skrip proyek memilih Vitest.
-
-```bash
-bun run build
-bun run start
-```
-
-Build default disimpan di `.next/`. Build uji khusus menggunakan `.next-test/` dan menambahkan route reset sementara; kontraknya ada di [konfigurasi lingkungan](../technical-specs/11-environment-configuration.md). Skrip build membaca environment proses untuk memilih build uji.
-
-## 6. Smoke test browser
-
-Pasang browser Playwright sekali jika belum tersedia:
-
-```bash
-bun x playwright install chromium
 bun run test:e2e
 ```
 
-Runner lokal memakai Chromium. Global setup memulai server pengembangan jika origin loopback belum merespons, dan teardown menghentikan server yang dibuatnya. Smoke test saat ini membuka halaman login dan mengunduh templat CSV; belum membuktikan login Supabase atau CRUD persisten. CI GitHub Actions menjalankan suite pada Chromium, Firefox, dan WebKit untuk setiap PR.
+`complete-check` menjalankan typecheck, lint, format, Vitest scaffold, dan build. Tes integrasi layanan nyata berjalan terpisah setelah stack uji dimulai dengan `bun run test:stack:run`. Playwright lokal menggunakan Chromium; pasang sekali bila belum tersedia:
 
-## 7. Sebelum mengerjakan kartu
+```bash
+bunx playwright install chromium
+bun run test:e2e
+```
 
-Baca [indeks dokumentasi](../README.md), kartu di [task breakdown](../task-breakdown/_index.md), AC yang dirujuk, serta [CLAUDE.md](../../CLAUDE.md). Gunakan [dist/](../../dist/) untuk referensi UI. Dokumen di [archive/](../archive/README.md) menjelaskan rancangan lama.
+## 6. Batas scaffold
+
+Tombol Masuk belum memanggil Supabase Auth. Halaman internal belum dilindungi sesi, dan repository bisnis masih menggunakan memori. Database lokal belum memiliki migrasi Drizzle yang terkelola. Lihat [strategi pengujian](TESTING_STRATEGY.md) untuk cakupan integrasi saat ini dan [task breakdown](../task-breakdown/sprint-1.md) untuk pekerjaan fitur berikutnya.
