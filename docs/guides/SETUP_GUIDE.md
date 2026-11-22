@@ -124,7 +124,7 @@ bun x playwright install chromium
 bun run test:e2e
 ```
 
-Runner lokal memakai Chromium. Global setup memulai server pengembangan jika origin loopback belum merespons, dan teardown menghentikan server yang dibuatnya. Smoke test saat ini membuka halaman login dan mengunduh templat CSV; belum membuktikan login Supabase atau CRUD persisten. CI dikonfigurasi untuk Chromium, Firefox, dan WebKit, tetapi workflow GitHub Actions belum tersedia.
+Runner lokal memakai Chromium. Global setup memulai server pengembangan jika origin loopback belum merespons, dan teardown menghentikan server yang dibuatnya. Smoke test saat ini membuka halaman login dan mengunduh templat CSV; belum membuktikan login Supabase atau CRUD persisten. CI GitHub Actions menjalankan suite pada Chromium, Firefox, dan WebKit untuk setiap PR.
 
 ## 7. Sebelum mengerjakan kartu
 

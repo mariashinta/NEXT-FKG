@@ -8,7 +8,7 @@ Uji perilaku yang dapat diamati dan kegagalan yang berdampak pada pengguna. Guna
 
 [Konfigurasi Vitest](../../vitest.config.ts) memilih `src/**/*.test.{ts,tsx}` serta `test/unit/` dan `test/integration/`. Unit test menguji service dengan repository memori; tes integrasi saat ini mencakup handler health dan reset. Fixture ada di `test/fixtures/`. Tes tersebut belum membuktikan transaksi database, RLS, sesi Supabase, atau penyimpanan objek sungguhan.
 
-[Smoke test Playwright](../../test/e2e/login-and-template.spec.ts) memeriksa halaman login dan unduhan templat CSV. Runner memakai Chromium lokal dan tiga engine pada CI, dengan trace/video saat gagal. Konfigurasi CI browser tersedia di [playwright.config.ts](../../playwright.config.ts), tetapi workflow GitHub Actions belum dibuat.
+[Smoke test Playwright](../../test/e2e/login-and-template.spec.ts) memeriksa halaman login dan unduhan templat CSV. Runner memakai Chromium lokal dan tiga engine pada CI, dengan trace/video saat gagal. Workflow CI menjalankan smoke suite pada PR; build gate menjalankan suite penuh yang juga menyertakan skenario `@heavy`.
 
 ## Perintah yang tersedia
 
