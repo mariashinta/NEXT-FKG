@@ -152,8 +152,9 @@ jobs:
       - name: Validate every commit subject
         env:
           BASE_REF: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           while IFS= read -r commit; do
             git show -s --format=%B "$commit" > "$RUNNER_TEMP/commit-message.txt"
             python3 .github/scripts/pr_hygiene.py commit-msg "$RUNNER_TEMP/commit-message.txt"
-          done < <(git rev-list "origin/${BASE_REF}..HEAD")
+          done < <(git rev-list "origin/${BASE_REF}..${HEAD_SHA}")
