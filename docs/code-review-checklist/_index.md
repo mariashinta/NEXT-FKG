@@ -10,7 +10,7 @@ Gunakan checklist ini bersama [standar coding](../coding-standard/_index.md) unt
 | Kompleksitas dan aturan anti-slop | `bun run lint` | Tidak membuktikan aturan bisnis atau ketepatan komentar SAFETY |
 | Format kode | `bun run format:check` | Tidak memeriksa Markdown |
 | Tes dan build | `bun run complete-check`, `bun run test:e2e` | Hanya kontrak yang benar-benar dieksekusi |
-| Branch, commit, dan metadata PR | `.githooks`, `pr-hygiene`, CI | Hook lokal perlu dipasang. CI memeriksa metadata PR, branch, serta subjek setiap commit; format template berlaku untuk PR manusia. |
+| Branch, commit, dan metadata PR | `.githooks`, `pr-hygiene`, CI | Hook lokal perlu dipasang. CI memeriksa metadata PR, branch, serta subjek commit non-merge; format template berlaku untuk PR manusia. |
 
 Tag **(alat)** berarti pemeriksaan tersedia pada gate lokal. Tag **(hook)** berarti Git hook dapat menegakkannya. CI menjalankan typecheck, lint, format, tes, build, E2E, dan hygiene PR sesuai workflow. Reviewer memeriksa hasil perintah, lalu memusatkan review manual pada semantik dan bukti yang belum dicakup alat. Target coverage bisnis 80% belum memiliki pengukuran otomatis.
 
