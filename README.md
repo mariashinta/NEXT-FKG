@@ -4,7 +4,7 @@ Sistem operasional akademik pascasarjana dan spesialis Fakultas Kedokteran Gigi 
 
 ## Status implementasi
 
-Repo memiliki scaffold aplikasi dan stack layanan lokal terisolasi untuk kerja serta pengujian. Migrasi Drizzle menyediakan profil Administrator dan skema Data Master, Kelas, peserta, serta penugasan dengan unique constraint, FK pembatas, dan RLS. Tes stack membuktikan konteks Administrator, integritas data, serta batas akses object storage. Backend Supabase Auth dan guard sesi pada halaman serta handler internal sudah tersedia; wiring UI Masuk dan Keluar tercatat di FE-S1-02. Program Studi kini memakai repository PostgreSQL dengan RLS; entitas master lain dan data operasional belum terhubung ke repository persisten. Keluaran dokumen masih contoh untuk pengembangan.
+Repo memiliki scaffold aplikasi dan stack layanan lokal terisolasi untuk kerja serta pengujian. Migrasi Drizzle menyediakan profil Administrator dan skema Data Master, Kelas, peserta, serta penugasan dengan unique constraint, FK pembatas, dan RLS. Tes stack membuktikan konteks Administrator, integritas data master, serta batas akses object storage. Backend Supabase Auth dan guard sesi pada halaman serta handler internal sudah tersedia; wiring UI Masuk dan Keluar tercatat di FE-S1-02. CRUD Program Studi, Semester, dan Dosen memakai repository PostgreSQL dengan RLS; entitas master lainnya dan data operasional belum terhubung ke repository persisten. Keluaran dokumen masih contoh untuk pengembangan.
 
 Prototipe interaktif di [dist/index.html](dist/index.html) merupakan referensi interaksi dan tampilan. Konfigurasi hosting statis di [.openai/hosting.json](.openai/hosting.json) menunjuk ke `dist/`; direktori ini dipertahankan.
 
@@ -45,7 +45,7 @@ Aplikasi memakai Next.js 16, React 19, TypeScript 6, dan Tailwind CSS 4. Runtime
 | Lokasi | Isi saat ini |
 | --- | --- |
 | `src/app/` | Halaman scaffold, layout, handler HTTP |
-| `src/modules/` | Service, skema Zod, tipe, repository memori, dan unit test |
+| `src/modules/` | Service, skema Zod, tipe, repository memori/PostgreSQL, dan unit test |
 | `src/server/` | Konfigurasi, akses database, migrasi, seed, dan handler reset uji |
 | `test/` | Fixture, tes unit/integrasi, dan smoke test Playwright |
 | `test/stack/` | Konfigurasi layanan Supabase test dan tes PostgreSQL/Auth/S3 |

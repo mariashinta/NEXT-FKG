@@ -4,15 +4,21 @@ export { createProgramService } from "./program-service";
 
 export { createSemesterService } from "./semester-service";
 
+export { createLecturerService } from "./lecturer-service";
+
 export type { MasterDataService } from "./types";
 
 export type { ProgramService } from "./program-service";
 
 export type { SemesterService } from "./semester-service";
 
+export type { LecturerService } from "./lecturer-service";
+
 export type { ProgramRepository } from "./program-repository";
 
 export type { SemesterRepository } from "./semester-repository";
+
+export type { LecturerRepository } from "./lecturer-repository";
 
 export type { ProgramChanges, ProgramFilters, ProgramInput } from "./schemas";
 
@@ -23,7 +29,21 @@ export type {
   SemesterListFilters,
 } from "./schemas";
 
+export type {
+  EligibleLecturerFilters,
+  LecturerChanges,
+  LecturerFilters,
+  LecturerInput,
+} from "./schemas";
+
 export { semesterChangesSchema, semesterFiltersSchema, semesterInputSchema } from "./schemas";
+
+export {
+  eligibleLecturerFiltersSchema,
+  lecturerChangesSchema,
+  lecturerFiltersSchema,
+  lecturerInputSchema,
+} from "./schemas";
 
 export { MemoryMasterDataRepository } from "./memory-repository";
 
@@ -39,6 +59,7 @@ export type {
   DashboardCounts,
   ImportKind,
   ImportReport,
+  LecturerDto,
   MasterDataRepository,
   MasterDto,
   MasterEntity,
