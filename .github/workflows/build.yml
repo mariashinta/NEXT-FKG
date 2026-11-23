@@ -58,7 +58,13 @@ jobs:
           cp .env.test.example .env.test.local
           cp .env.test.provisioner.example .env.test.provisioner.local
           chmod 600 .env.test.local
-          bun run services:test:start
+          if ! bun run services:test:start; then
+            echo "[DEBUG-F9-S3] Test Compose status"
+            docker compose --env-file .env.test.local -p next-fkg-test --profile test ps
+            echo "[DEBUG-F9-S3] SeaweedFS startup logs"
+            docker compose --env-file .env.test.local -p next-fkg-test --profile test logs --tail=100 seaweedfs-test
+            exit 1
+          fi
           bun --env-file=.env.test.local run db:provision
           bun --env-file=.env.test.local run db:migrate
           bun run db:test-auth-hook
