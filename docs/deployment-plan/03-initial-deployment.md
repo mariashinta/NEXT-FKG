@@ -31,9 +31,10 @@ Skrip memvalidasi environment, membuat konfigurasi SeaweedFS privat ke `.local/`
 
 ## Memulai stack pengujian
 
+Setelah stack hidup, ikuti [provisioning PostgreSQL dan Auth](../guides/SETUP_GUIDE.md#4-postgresql-auth-dan-profil-administrator) sebelum menjalankan tes stack.
+
 ```bash
 bun run services:test:start
-bun run test:stack:run
 ```
 
 Stack uji memakai konfigurasi Supabase `test/stack/supabase/config.toml`, network `next-fkg-test-loopback`, API port `55321`, PostgreSQL port `55322`, project ID `next-fkg-test`, Compose project `next-fkg-test`, bucket `arsip-fkg-test`, dan endpoint S3 `http://127.0.0.1:8334`.

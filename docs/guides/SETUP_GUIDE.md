@@ -60,8 +60,9 @@ Mulai stack uji secara terpisah:
 
 ```bash
 bun run services:test:start
-bun run test:stack:run
 ```
+
+Setelah stack hidup, ikuti [bagian 4](#4-postgresql-auth-dan-profil-administrator) untuk memasang hook Auth dan menjalankan tes stack.
 
 Supabase dan SeaweedFS mengikat published ports ke loopback. Konfigurasi S3 yang memuat kredensial dibuat ke `.local/seaweedfs/` dengan izin file privat dan tidak masuk Git. Skrip provisioner membuat bucket hanya ketika S3 mengonfirmasi `404`, lalu memverifikasi kredensial runtime dapat menulis, membaca ulang checksum, dan menghapus objek probe. Kegagalan koneksi atau izin diteruskan sebagai error.
 
