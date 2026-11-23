@@ -35,6 +35,9 @@ Penyaring `search` mencocokkan substring tanpa membedakan kapitalisasi. Filter l
 <a id="program-studi-list-signature"></a>
 **Signature Program Studi** `programDataService.list(actor: Administrator, filters?: ProgramFilters): Promise<Result<Page<ProgramDto>>>`. Service persisten mengikat `entity` ke `"program"`.
 
+<a id="semester-list-signature"></a>
+**Signature Semester** `semesterDataService.list(actor: Administrator, filters?: SemesterFilters): Promise<Result<Page<SemesterDto>>>`. Filter `active` dan paginasi mengikuti §3.1 dan §1.3.
+
 | Field | Tipe | Wajib | Aturan |
 | --- | --- | --- | --- |
 | `entity` | `MasterEntity` | Ya | Pilih baris §3.1 |
@@ -49,12 +52,18 @@ Validasi filter, baca baris dan total pada cakupan yang sama, urutkan, lalu ambi
 <a id="program-studi-get-signature"></a>
 **Signature Program Studi** `programDataService.get(actor: Administrator, id: UUID): Promise<Result<ProgramDto>>`. Service persisten mengikat `entity` ke `"program"`.
 
+<a id="semester-get-signature"></a>
+**Signature Semester** `semesterDataService.get(actor: Administrator, id: UUID): Promise<Result<SemesterDto>>`.
+
 ## 3.4 create
 
 **Signature** `create(actor, entity, input) → EntityDto`. Menyimpan data master baru dari form tambah.
 
 <a id="program-studi-create-signature"></a>
 **Signature Program Studi** `programDataService.create(actor: Administrator, input: ProgramInput): Promise<Result<ProgramDto>>`. Service persisten mengikat `entity` ke `"program"`.
+
+<a id="semester-create-signature"></a>
+**Signature Semester** `semesterDataService.create(actor: Administrator, input: SemesterInput): Promise<Result<SemesterDto>>`. Status awal mengikuti input dan default tidak aktif.
 
 | Field | Tipe | Wajib | Aturan |
 | --- | --- | --- | --- |
@@ -76,6 +85,9 @@ Validasi nilai dan relasi, lalu insert dalam transaksi dengan constraint unik da
 
 <a id="program-studi-update-signature"></a>
 **Signature Program Studi** `programDataService.update(actor: Administrator, id: UUID, changes: ProgramChanges): Promise<Result<ProgramDto>>`. Service persisten mengikat `entity` ke `"program"`.
+
+<a id="semester-update-signature"></a>
+**Signature Semester** `semesterDataService.update(actor: Administrator, id: UUID, changes: SemesterChanges): Promise<Result<SemesterDto>>`. Perubahan status memakai §3.7.
 
 | Field | Tipe | Wajib | Aturan |
 | --- | --- | --- | --- |
@@ -102,6 +114,9 @@ Baca data yang akan diubah, gabungkan patch, validasi hasil dan relasi, lalu sim
 <a id="program-studi-remove-signature"></a>
 **Signature Program Studi** `programDataService.remove(actor: Administrator, id: UUID): Promise<Result<{ id: UUID }>>`. Service persisten mengikat `entity` ke `"program"`.
 
+<a id="semester-remove-signature"></a>
+**Signature Semester** `semesterDataService.remove(actor: Administrator, id: UUID): Promise<Result<{ id: UUID }>>`.
+
 | Kode | Kondisi |
 | --- | --- |
 | `NOT_FOUND` | ID tidak ada pada entitas |
@@ -113,9 +128,15 @@ Baca data yang akan diubah, gabungkan patch, validasi hasil dan relasi, lalu sim
 
 **Signature** `setSemesterActive(actor, id, active) → SemesterDto`. Ubah status satu Semester dari pengelolaan Semester. `id: UUID` dan `active: boolean` wajib. Tetapkan status yang diminta dalam transaksi. Menetapkan ulang status yang sama boleh menjadi no-op. Kelas yang sudah terkait tetap dapat dibaca setelah penonaktifan. Contoh data sukses `{ id: "dd776cbf-e06d-40e7-ac8c-a2a68fde92b0", startYear: 2026, endYear: 2027, term: "Ganjil", active: true, createdAt: "2026-11-22T02:00:00Z", updatedAt: "2026-11-22T02:10:00Z" }`. Kembalikan `NOT_FOUND` untuk Semester yang tidak ada. [AC-MD-002.02–03](../business/acceptance-criteria.md#us-md-002-pengelolaan-tahun-ajaran-dan-semester-administrator-akademik-fkg) · [Model status](../technical-specs/06-data-model.md#67-status-transisi-dan-indeks)
 
+<a id="semester-set-active-signature"></a>
+**Signature Semester** `semesterDataService.setSemesterActive(actor: Administrator, id: UUID, active: boolean): Promise<Result<SemesterDto>>`.
+
 ## 3.8 activeSemesters
 
 **Signature** `activeSemesters(actor) → SemesterDto[]`. Menyediakan seluruh semester aktif untuk pemilihan kelas baru atau agregasi internal. Input tambahan kosong. Baca semua semester aktif dengan urutan Semester §3.1. Contoh data `[]` jika belum ada Semester aktif. Kegagalan mengikuti [kode bersama](01-conventions.md#14-status-http-dan-kode-bersama). [AC-MD-002.03](../business/acceptance-criteria.md#us-md-002-pengelolaan-tahun-ajaran-dan-semester-administrator-akademik-fkg) · [AC-KL-001.01–02](../business/acceptance-criteria.md#us-kl-001-pembuatan-kelas-administrator-akademik-fkg)
+
+<a id="semester-active-list-signature"></a>
+**Signature Semester** `semesterDataService.activeSemesters(actor: Administrator): Promise<Result<SemesterDto[]>>`.
 
 ## 3.9 classCreationOptions
 

@@ -31,4 +31,88 @@ describe("master-data service scaffold", () => {
 
     expect(result).toMatchObject({ ok: true, data: { code: "S2-MIKG", level: "S2" } });
   });
+
+  it("AC-MD-002.01 creates a semester with the selected initial status", async () => {
+    if (!actorResult.ok) {
+      throw new Error("Scaffold identity fixture must be available.");
+    }
+
+    const result = await masterData.create(actorResult.data, "semester", {
+      startYear: 2031,
+      endYear: 2032,
+      term: "Genap",
+      active: false,
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      data: { startYear: 2031, endYear: 2032, term: "Genap", active: false },
+    });
+  });
+
+  it("AC-MD-002.02 activates the selected semester", async () => {
+    if (!actorResult.ok) {
+      throw new Error("Scaffold identity fixture must be available.");
+    }
+
+    const repository = new MemoryMasterDataRepository();
+    const service = createMasterDataService(repository);
+
+    const created = await service.create(actorResult.data, "semester", {
+      startYear: 2031,
+      endYear: 2032,
+      term: "Genap",
+      active: false,
+    });
+
+    expect(created.ok).toBe(true);
+
+    if (!created.ok) return;
+
+    const activated = await service.setSemesterActive(actorResult.data, created.data.id, true);
+
+    expect(activated).toMatchObject({
+      ok: true,
+      data: { id: created.data.id, active: true },
+    });
+  });
+
+  it("AC-MD-002.03 keeps both semesters active and returns them in contract order", async () => {
+    if (!actorResult.ok) {
+      throw new Error("Scaffold identity fixture must be available.");
+    }
+
+    const service = createMasterDataService(new MemoryMasterDataRepository());
+
+    const first = await service.create(actorResult.data, "semester", {
+      startYear: 2030,
+      endYear: 2031,
+      term: "Ganjil",
+      active: true,
+    });
+
+    const second = await service.create(actorResult.data, "semester", {
+      startYear: 2031,
+      endYear: 2032,
+      term: "Genap",
+      active: false,
+    });
+
+    expect(first.ok).toBe(true);
+    expect(second.ok).toBe(true);
+
+    if (!first.ok || !second.ok) return;
+
+    const activated = await service.setSemesterActive(actorResult.data, second.data.id, true);
+    const activeSemesters = await service.activeSemesters(actorResult.data);
+
+    expect(activated).toMatchObject({ ok: true, data: { id: second.data.id, active: true } });
+    expect(activeSemesters).toMatchObject({
+      ok: true,
+      data: [
+        { id: second.data.id, startYear: 2031, active: true },
+        { id: first.data.id, startYear: 2030, active: true },
+      ],
+    });
+  });
 });

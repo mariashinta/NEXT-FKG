@@ -63,6 +63,54 @@ export type ProgramChanges = z.infer<typeof programChangesSchema>;
 
 export type ProgramFilters = z.infer<typeof programFiltersSchema>;
 
+const semesterYearSchema = z.number().int().min(1).max(2_147_483_647);
+
+export const semesterInputSchema = z
+  .object({
+    startYear: semesterYearSchema.max(2_147_483_646),
+    endYear: semesterYearSchema,
+    term: z.enum(["Ganjil", "Genap"]),
+    active: z.boolean().default(false),
+  })
+  .strict()
+  .refine((input) => input.endYear === input.startYear + 1, {
+    path: ["endYear"],
+    message: "Tahun selesai harus satu tahun setelah tahun mulai.",
+  });
+
+export const semesterChangesSchema = z
+  .object({
+    startYear: semesterYearSchema.max(2_147_483_646).optional(),
+    endYear: semesterYearSchema.optional(),
+    term: z.enum(["Ganjil", "Genap"]).optional(),
+  })
+  .strict()
+  .refine((changes) => Object.values(changes).some((value) => value !== undefined), {
+    path: ["changes"],
+    message: "Ubah setidaknya satu data semester.",
+  });
+
+export const semesterFiltersSchema = z
+  .object({
+    page: z.number().int().min(1, "Halaman harus dimulai dari 1.").default(1),
+    limit: z
+      .number()
+      .int()
+      .min(1, "Batas halaman minimal 1.")
+      .max(100, "Batas halaman maksimal 100.")
+      .default(25),
+    active: z.boolean().optional(),
+  })
+  .strict();
+
+export type SemesterInput = z.input<typeof semesterInputSchema>;
+
+export type SemesterChanges = z.input<typeof semesterChangesSchema>;
+
+export type SemesterFilters = z.input<typeof semesterFiltersSchema>;
+
+export type SemesterListFilters = z.infer<typeof semesterFiltersSchema>;
+
 export const semesterDtoSchema = z.object({
   ...auditFieldsSchema,
   startYear: z.number().int(),
