@@ -26,29 +26,29 @@
 | --- | --- |
 | [`list` · Program Studi](03-master-data.md#program-studi-list-signature) | `OK` |
 | [`list` · Semester](03-master-data.md#semester-list-signature) | `OK` |
-| `list` · Dosen | `OK` |
+| [`list` · Dosen](03-master-data.md#lecturer-list-signature) | `OK` |
 | `list` · Mata Kuliah, Mahasiswa | `SCAFFOLD` |
 | [`get` · Program Studi](03-master-data.md#program-studi-get-signature) | `OK` |
 | [`get` · Semester](03-master-data.md#semester-get-signature) | `OK` |
-| `get` · Dosen | `OK` |
+| [`get` · Dosen](03-master-data.md#lecturer-get-signature) | `OK` |
 | `get` · Mata Kuliah, Mahasiswa | `SCAFFOLD` |
 | [`create` · Program Studi](03-master-data.md#program-studi-create-signature) | `OK` |
 | [`create` · Semester](03-master-data.md#semester-create-signature) | `OK` |
-| `create` · Dosen | `OK` |
+| [`create` · Dosen](03-master-data.md#lecturer-create-signature) | `OK` |
 | `create` · Mata Kuliah, Mahasiswa | `SCAFFOLD` |
 | [`update` · Program Studi](03-master-data.md#program-studi-update-signature) | `OK` |
 | [`update` · Semester](03-master-data.md#semester-update-signature) | `OK` |
-| `update` · Dosen | `OK` |
+| [`update` · Dosen](03-master-data.md#lecturer-update-signature) | `OK` |
 | `update` · Mata Kuliah, Mahasiswa | `SCAFFOLD` |
 | [`remove` · Program Studi](03-master-data.md#program-studi-remove-signature) | `OK` |
 | [`remove` · Semester](03-master-data.md#semester-remove-signature) | `OK` |
-| `remove` · Dosen | `OK` |
+| [`remove` · Dosen](03-master-data.md#lecturer-remove-signature) | `OK` |
 | `remove` · Mata Kuliah, Mahasiswa | `SCAFFOLD` |
 | [`setSemesterActive`](03-master-data.md#semester-set-active-signature) | `OK` |
 | [`activeSemesters`](03-master-data.md#semester-active-list-signature) | `OK` |
 | [`classCreationOptions`](03-master-data.md#39-classcreationoptions) | `SCAFFOLD` |
 | [`eligibleStudents`](03-master-data.md#310-eligiblestudents) | `SCAFFOLD` |
-| [`eligibleLecturers`](03-master-data.md#311-eligiblelecturers) | `OK` |
+| [`eligibleLecturers`](03-master-data.md#lecturer-eligible-signature) | `OK` |
 | [`dashboardCounts`](03-master-data.md#312-dashboardcounts) | `SCAFFOLD` |
 | [`getImportTemplate`](03-master-data.md#313-getimporttemplate) | `SCAFFOLD` |
 | [`importMasterRows`](03-master-data.md#314-importmasterrows) | `SCAFFOLD` |
