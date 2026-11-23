@@ -59,6 +59,37 @@ describe("Program Studi validation", () => {
     },
   );
 
+  it.each([
+    {
+      operation: "create",
+      result: (failingService: ReturnType<typeof createFailingService>) =>
+        failingService.create(scaffoldAdministrator, {
+          code: "PU",
+          name: "Program Uji",
+          level: "S2",
+          defaultCapacity: 2_147_483_648,
+        }),
+    },
+    {
+      operation: "update",
+      result: (failingService: ReturnType<typeof createFailingService>) =>
+        failingService.update(scaffoldAdministrator, "68cc047d-0864-4207-a41b-1674139a1fac", {
+          defaultCapacity: 2_147_483_648,
+        }),
+    },
+  ])("AC-MD-001.03 rejects oversized capacity on $operation", async ({ result }) => {
+    const failingService = createFailingService(new Error("repository should not be called"));
+    const response = await result(failingService);
+
+    expect(response).toMatchObject({
+      ok: false,
+      error: {
+        code: "VALIDATION_ERROR",
+        issues: expect.arrayContaining([expect.objectContaining({ field: "defaultCapacity" })]),
+      },
+    });
+  });
+
   it("AC-MD-001.03 identifies an unsupported level", () => {
     const result = programInputSchema.safeParse({
       code: "PU",

@@ -30,14 +30,15 @@ export const programInputSchema = z
     defaultCapacity: z
       .number({ error: "Kapasitas wajib berupa angka." })
       .int("Kapasitas harus berupa bilangan bulat.")
-      .positive("Kapasitas harus lebih besar dari nol."),
+      .positive("Kapasitas harus lebih besar dari nol.")
+      .max(2_147_483_647, "Kapasitas maksimal 2147483647."),
   })
   .strict();
 
 export const programChangesSchema = programInputSchema
   .partial()
   .strict()
-  .refine((changes) => Object.keys(changes).length > 0, {
+  .refine((changes) => Object.values(changes).some((value) => value !== undefined), {
     path: ["changes"],
     message: "Ubah setidaknya satu data program studi.",
   });

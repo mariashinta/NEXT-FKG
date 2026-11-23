@@ -129,6 +129,42 @@ describe("Program Studi service", () => {
     }
   });
 
+  it("rejects an update containing only undefined fields and preserves the timestamp", async () => {
+    if (!administrator) throw new Error("The QA user must have an Administrator profile.");
+
+    const code = `TDD-${randomUUID().slice(0, 8)}`;
+
+    const created = await service.create(administrator, {
+      code,
+      name: "Program Studi Sebelum Ubah",
+      level: "S2",
+      defaultCapacity: 12,
+    });
+
+    expect(created.ok).toBe(true);
+
+    if (!created.ok) return;
+
+    try {
+      const updated = await service.update(administrator, created.data.id, { name: undefined });
+      const detail = await service.get(administrator, created.data.id);
+
+      expect(updated).toMatchObject({
+        ok: false,
+        error: {
+          code: "VALIDATION_ERROR",
+          issues: expect.arrayContaining([expect.objectContaining({ field: "changes" })]),
+        },
+      });
+      expect(detail).toMatchObject({
+        ok: true,
+        data: { name: "Program Studi Sebelum Ubah", updatedAt: created.data.updatedAt },
+      });
+    } finally {
+      await cleanupProgram(created.data.id);
+    }
+  });
+
   it("AC-MD-001.03 reports duplicate program codes as conflicts", async () => {
     if (!administrator) throw new Error("The QA user must have an Administrator profile.");
 
