@@ -226,6 +226,33 @@ describe("Program Studi service", () => {
     expect(remove).toMatchObject({ ok: false, error: { code: "NOT_FOUND" } });
   });
 
+  it("removes an unreferenced program and returns its ID", async () => {
+    if (!administrator) throw new Error("The QA user must have an Administrator profile.");
+
+    const code = `TDD-${randomUUID().slice(0, 8)}`;
+
+    const created = await service.create(administrator, {
+      code,
+      name: "Program Studi Dihapus",
+      level: "S2",
+      defaultCapacity: 12,
+    });
+
+    expect(created.ok).toBe(true);
+
+    if (!created.ok) return;
+
+    try {
+      const removed = await service.remove(administrator, created.data.id);
+      const detail = await service.get(administrator, created.data.id);
+
+      expect(removed).toEqual({ ok: true, data: { id: created.data.id } });
+      expect(detail).toMatchObject({ ok: false, error: { code: "NOT_FOUND" } });
+    } finally {
+      await cleanupProgram(created.data.id);
+    }
+  });
+
   it("AC-MD-001.04 rejects deleting an in-use program and retains its reference", async () => {
     if (!administrator) throw new Error("The QA user must have an Administrator profile.");
 
