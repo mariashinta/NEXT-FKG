@@ -38,6 +38,24 @@ describe("Dosen input", () => {
     });
   });
 
+  it("AC-MD-006.01 rejects lecturer names shorter than two trimmed characters", async () => {
+    const service = createFailingService(new Error("repository should not be called"));
+
+    const result = await service.create(scaffoldAdministrator, {
+      nip: "197406121999031001",
+      name: " A ",
+      department: "Konservasi Gigi",
+    });
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: {
+        code: "VALIDATION_ERROR",
+        issues: expect.arrayContaining([expect.objectContaining({ field: "name" })]),
+      },
+    });
+  });
+
   it("AC-MD-006.02 rejects an invalid NIP before calling the repository", async () => {
     const service = createFailingService(new Error("repository should not be called"));
 
