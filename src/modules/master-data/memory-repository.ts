@@ -1,11 +1,12 @@
-import { csvDownload, emptyPage } from "@/modules/shared";
+import { csvDownload, emptyPage, failure } from "@/modules/shared";
 import { randomUUID } from "node:crypto";
 import ExcelJS from "exceljs";
-import { downloadSchema, importReportSchema, masterDtoSchema, semesterDtoSchema } from "./schemas";
-import { masterDataMocks, mockDashboardCounts } from "./mocks";
+import { lecturerImportHeaders, studentImportHeaders } from "./import-reader";
+import { downloadSchema, masterDtoSchema, semesterDtoSchema } from "./schemas";
+import { masterDataMocks, mockClassCreationOptions, mockDashboardCounts } from "./mocks";
 import { MemoryCourseStore } from "./memory-course-store";
 import type { ClassCreationOptionsFilters } from "./course-schemas";
-import type { Download } from "@/modules/shared";
+import type { Download, Result } from "@/modules/shared";
 import type {
   ClassCreationOptions,
   CreateInput,
@@ -20,6 +21,7 @@ import type {
   MasterEntity,
   MasterFilters,
   Page,
+  ParsedMasterImport,
   RemovedMasterDto,
   SemesterDto,
   StudentDto,
@@ -176,24 +178,14 @@ export class MemoryMasterDataRepository implements MasterDataRepository {
   }
 
   async getImportTemplate(kind: ImportKind, format: DownloadFormat): Promise<Download> {
-    const studentHeaders = [
-      "nim",
-      "nama",
-      "kode_prodi",
-      "angkatan",
-      "status",
-      "email",
-      "no_telepon",
-    ];
-
-    const lecturerHeaders = ["nip", "nama", "departemen"];
-
     if (format === "csv") {
       const fileName =
         kind === "student" ? "template-import-mahasiswa.csv" : "template-import-dosen.csv";
 
       const headers =
-        kind === "student" ? `${studentHeaders.join(",")}\n` : `${lecturerHeaders.join(",")}\n`;
+        kind === "student"
+          ? `${studentImportHeaders.join(",")}\n`
+          : `${lecturerImportHeaders.join(",")}\n`;
 
       return downloadSchema.parse(csvDownload(fileName, headers));
     }
@@ -201,7 +193,8 @@ export class MemoryMasterDataRepository implements MasterDataRepository {
     const label = kind === "student" ? "mahasiswa" : "dosen";
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet("Templat Impor");
-    worksheet.addRow(kind === "student" ? studentHeaders : lecturerHeaders);
+    worksheet.addRow(kind === "student" ? studentImportHeaders : lecturerImportHeaders);
+    worksheet.getColumn(1).numFmt = "@";
     const buffer = await workbook.xlsx.writeBuffer();
 
     return downloadSchema.parse({
@@ -211,7 +204,7 @@ export class MemoryMasterDataRepository implements MasterDataRepository {
     });
   }
 
-  importMasterRows(_kind: ImportKind, _file: Uint8Array): ImportReport {
-    return importReportSchema.parse({ inserted: 0, failed: 0, issues: [] });
+  importMasterRows(_importData: ParsedMasterImport): Result<ImportReport> {
+    return failure("DEPENDENCY_UNAVAILABLE", "Penyimpanan impor belum tersedia.");
   }
 }

@@ -227,6 +227,10 @@ Pilih header, isi contoh, nama dan format sesuai [Templat Impor](../templates/IM
 | Path | `kind` | enum | Ya | `student` atau `lecturer` |
 | Multipart | `file` | File | Ya | Satu XLSX atau CSV UTF-8, 1–5.242.880 byte |
 
+CSV dan lembar pertama XLSX dibatasi hingga 10.000 baris data dan 64 kolom. Request multipart dibatasi hingga 5.308.416 byte, termasuk overhead 65.536 byte. Isi XLSX setelah dekompresi dibatasi hingga 25.000.000 byte dan 256 entri ZIP. Periksa batas, format, struktur, dan header sebelum validasi bisnis atau transaksi.
+
+Implementasi saat ini memvalidasi dan membaca berkas. Sampai penyimpanan pada BE-S1-08 dan BE-S1-09 tersedia, unggahan dengan struktur valid mengembalikan `503 DEPENDENCY_UNAVAILABLE`.
+
 Periksa berkas, header, dan struktur sebelum membuka transaksi. Validasi baris mengikuti [Templat Impor](../templates/IMPORT_TEMPLATES_SPECIFICATION.md). Petakan `kode_prodi` ke ID. Proses baris valid menurut urutan sumber. Untuk NIM/NIP berulang, baris valid pertama yang dapat disimpan mendapat prioritas. Constraint unik menangani duplikasi yang masuk bersamaan. Laporkan baris invalid dan duplikat sebagai gagal. Satu transaksi menyimpan semua baris yang lolos dan rollback bila penyimpanan gagal. Form membaca data terbaru setelah berhasil. Unggahan ulang berkas dapat melaporkan baris sebelumnya sebagai duplikat.
 
 HTTP `200` mengembalikan rekap setelah berkas diproses, termasuk ketika semua baris gagal validasi atau duplikat. `ImportReport` berisi `inserted: integer`, `failed: integer`, dan `issues: Issue[]`. Kedua hitungan nonnegatif. `failed` menghitung baris sumber yang gagal, dan satu baris dapat memiliki beberapa pesan.

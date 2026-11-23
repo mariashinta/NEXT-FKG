@@ -2,6 +2,8 @@
 
 Dokumen ini mendefinisikan struktur kolom, aturan validasi, serta contoh data untuk fitur impor massal Mahasiswa (BE-06/FE-07) dan Dosen (BE-08/FE-09).
 
+CSV menggunakan UTF-8. XLSX membaca lembar pertama. Berkas dibatasi hingga 5 MB, 10.000 baris data, dan 64 kolom; isi XLSX setelah dekompresi maksimal 25.000.000 byte dan 256 entri ZIP. Templat XLSX memformat kolom NIM/NIP sebagai teks agar nol awal tetap tersimpan.
+
 ---
 
 ## 1. Templat Impor Mahasiswa

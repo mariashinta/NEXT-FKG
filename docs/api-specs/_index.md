@@ -55,8 +55,8 @@
 | [`eligibleStudents`](03-master-data.md#310-eligiblestudents) | `SCAFFOLD` |
 | [`eligibleLecturers`](03-master-data.md#lecturer-eligible-signature) | `OK` |
 | [`dashboardCounts`](03-master-data.md#312-dashboardcounts) | `SCAFFOLD` |
-| [`getImportTemplate`](03-master-data.md#313-getimporttemplate) | `SCAFFOLD` |
-| [`importMasterRows`](03-master-data.md#314-importmasterrows) | `SCAFFOLD` |
+| [`getImportTemplate`](03-master-data.md#313-getimporttemplate) | `OK` |
+| [`importMasterRows`](03-master-data.md#314-importmasterrows) | `WIP` |
 
 ### Kelas
 

@@ -16,6 +16,28 @@ export type ImportKind = "student" | "lecturer";
 
 export type DownloadFormat = "csv" | "xlsx";
 
+export type ParsedStudentImportRow = {
+  row: number;
+  nim: string;
+  name: string;
+  programCode: string;
+  cohortYear: string;
+  status: string;
+  email: string;
+  phone: string;
+};
+
+export type ParsedLecturerImportRow = {
+  row: number;
+  nip: string;
+  name: string;
+  department: string;
+};
+
+export type ParsedMasterImport =
+  | { kind: "student"; rows: ParsedStudentImportRow[] }
+  | { kind: "lecturer"; rows: ParsedLecturerImportRow[] };
+
 type AuditFields = {
   id: UUID;
   createdAt: DateTime;
@@ -121,7 +143,7 @@ export type MasterDataRepository = {
   eligibleLecturers(filters?: MasterFilters): Page<LecturerDto>;
   dashboardCounts(): DashboardCounts;
   getImportTemplate(kind: ImportKind, format: DownloadFormat): Promise<Download>;
-  importMasterRows(kind: ImportKind, file: Uint8Array): ImportReport;
+  importMasterRows(importData: ParsedMasterImport): Result<ImportReport>;
 };
 
 export type MasterDataService = {
@@ -166,6 +188,6 @@ export type MasterDataService = {
   importMasterRows(
     actor: Administrator,
     kind: ImportKind,
-    file: Uint8Array,
+    file: File,
   ): Promise<Result<ImportReport>>;
 };
