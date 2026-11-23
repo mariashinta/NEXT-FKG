@@ -29,6 +29,10 @@ const temporaryUserIds: string[] = [];
 
 type StoredCookie = { name: string; value: string; options: CookieOptions };
 
+const storedAuthSessionSchema = z
+  .object({ expires_at: z.number(), refresh_token: z.string() })
+  .passthrough();
+
 class TestCookieStore {
   private readonly cookies = new Map<string, StoredCookie>();
 
@@ -55,6 +59,59 @@ class TestCookieStore {
         this.cookies.delete(name);
       }
     }
+  }
+
+  expireSessionWithRejectedRefresh(): number {
+    const sessionCookies = [...this.cookies.values()]
+      .filter(({ name }) => name === AUTH_COOKIE_NAME || name.startsWith(`${AUTH_COOKIE_NAME}.`))
+      .sort((left, right) => {
+        const leftChunk = Number(left.name.split(".").at(-1));
+        const rightChunk = Number(right.name.split(".").at(-1));
+
+        return leftChunk - rightChunk;
+      });
+
+    const firstCookie = sessionCookies[0];
+
+    const encodedSession = sessionCookies.map(({ value }) => value).join("");
+
+    if (!firstCookie || !encodedSession.startsWith("base64-")) {
+      throw new Error("Auth session cookie was not written in the expected format.");
+    }
+
+    const session = storedAuthSessionSchema.parse(
+      JSON.parse(Buffer.from(encodedSession.slice("base64-".length), "base64url").toString("utf8")),
+    );
+
+    const expiresAt = Math.floor(Date.now() / 1000) - 1;
+
+    const expiredSession = {
+      ...session,
+      expires_at: expiresAt,
+      refresh_token: Buffer.from(`rejected-${randomUUID()}`).toString("base64url"),
+    };
+
+    const replacement = `base64-${Buffer.from(JSON.stringify(expiredSession)).toString("base64url")}`;
+    const encodedReplacement = encodeURIComponent(replacement);
+
+    for (const { name } of sessionCookies) {
+      this.cookies.delete(name);
+    }
+
+    for (
+      let offset = 0, index = 0;
+      offset < encodedReplacement.length;
+      offset += 3180, index += 1
+    ) {
+      const name =
+        encodedReplacement.length <= 3180 ? AUTH_COOKIE_NAME : `${AUTH_COOKIE_NAME}.${index}`;
+
+      const value = decodeURIComponent(encodedReplacement.slice(offset, offset + 3180));
+
+      this.cookies.set(name, { ...firstCookie, name, value });
+    }
+
+    return expiresAt;
   }
 }
 
@@ -158,7 +215,7 @@ describe("Supabase Administrator authentication", () => {
     expect(noProfileCookies.getAll()).toEqual([]);
   }, 30_000);
 
-  it("AC-AUTH-001.03 rejects and clears a session after its Auth user is removed", async () => {
+  it("AC-AUTH-001.03 rejects and clears an expired session when refresh is unavailable", async () => {
     const temporaryUser = await createTemporaryUser();
     const cookieStore = new TestCookieStore();
 
@@ -170,8 +227,8 @@ describe("Supabase Administrator authentication", () => {
     expect(signIn.error).toBeNull();
     expect(cookieStore.getAll().length).toBeGreaterThan(0);
 
-    const { error } = await adminClient.auth.admin.deleteUser(temporaryUser.id);
-    expect(error).toBeNull();
+    const expiredAt = cookieStore.expireSessionWithRejectedRefresh();
+    expect(expiredAt).toBeLessThanOrEqual(Math.floor(Date.now() / 1000));
 
     const result = await createService(cookieStore).requireAdministrator();
 
@@ -198,4 +255,31 @@ describe("Supabase Administrator authentication", () => {
     expect(nextRequest).toMatchObject({ ok: false, error: { code: "UNAUTHENTICATED" } });
     expect(cookieStore.getAll()).toEqual([]);
   }, 30_000);
+
+  it("AC-AUTH-001.02 maps provider password throttling to the generic login error", async () => {
+    const user = await createTemporaryUser();
+    const service = createService(new TestCookieStore());
+
+    const failedSignIn = () =>
+      service.signIn({ email: user.email, password: "wrong-password-value" });
+
+    const firstFailure = await failedSignIn();
+    const secondFailure = await failedSignIn();
+    const throttledFailure = await failedSignIn();
+
+    expect(firstFailure).toMatchObject({
+      ok: false,
+      error: { code: "UNAUTHENTICATED", message: loginErrorMessage },
+    });
+
+    expect(secondFailure).toMatchObject({
+      ok: false,
+      error: { code: "UNAUTHENTICATED", message: loginErrorMessage },
+    });
+
+    expect(throttledFailure).toMatchObject({
+      ok: false,
+      error: { code: "RATE_LIMITED", message: loginErrorMessage },
+    });
+  }, 60_000);
 });

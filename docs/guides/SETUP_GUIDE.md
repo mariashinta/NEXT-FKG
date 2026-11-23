@@ -72,6 +72,7 @@ Konfigurasikan `DATABASE_BOOTSTRAP_URL`, `DATABASE_URL`, `DATABASE_MIGRATION_URL
 ```bash
 bun --env-file=.env.test.local run db:provision
 bun --env-file=.env.test.local run db:migrate
+bun run db:test-auth-hook
 bun --env-file=.env.test.local run db:seed -- --profile qa
 bun run test:stack:run
 ```

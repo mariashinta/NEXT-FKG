@@ -41,6 +41,10 @@ site_url = "http://127.0.0.1:3100"
 additional_redirect_urls = ["http://localhost:3100"]
 enable_signup = false
 
+[auth.hook.password_verification_attempt]
+enabled = true
+uri = "pg-functions://postgres/public/test_password_verification_attempt"
+
 [auth.email]
 enabled = true
 double_confirm_changes = true
