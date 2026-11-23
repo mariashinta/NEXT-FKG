@@ -1,6 +1,14 @@
+import { redirect } from "next/navigation";
+import { requireAdministrator } from "@/server/identity";
 import { ScaffoldPage } from "@/components/scaffold-page";
 
-export default function DosenPage(): React.JSX.Element {
+export default async function DosenPage(): Promise<React.JSX.Element> {
+  const identity = await requireAdministrator();
+
+  if (!identity.ok) {
+    redirect("/login");
+  }
+
   return (
     <ScaffoldPage
       description="Daftar Dosen dan impor akan tersedia di sini."

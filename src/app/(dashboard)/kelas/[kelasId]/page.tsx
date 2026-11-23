@@ -1,6 +1,14 @@
+import { redirect } from "next/navigation";
+import { requireAdministrator } from "@/server/identity";
 import { ScaffoldPage } from "@/components/scaffold-page";
 
-export default function ClassDetailPage(): React.JSX.Element {
+export default async function ClassDetailPage(): Promise<React.JSX.Element> {
+  const identity = await requireAdministrator();
+
+  if (!identity.ok) {
+    redirect("/login");
+  }
+
   return (
     <ScaffoldPage
       description="Informasi kelas, semester, Mata Kuliah, dan jumlah peserta akan ditampilkan di sini."

@@ -1,6 +1,14 @@
+import { redirect } from "next/navigation";
+import { requireAdministrator } from "@/server/identity";
 import { ScaffoldPage } from "@/components/scaffold-page";
 
-export default function DhkPage(): React.JSX.Element {
+export default async function DhkPage(): Promise<React.JSX.Element> {
+  const identity = await requireAdministrator();
+
+  if (!identity.ok) {
+    redirect("/login");
+  }
+
   return (
     <ScaffoldPage
       description="Pratinjau dan unduhan Daftar Hadir Kuliah akan ditampilkan di sini."

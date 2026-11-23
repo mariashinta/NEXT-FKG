@@ -1,6 +1,14 @@
+import { redirect } from "next/navigation";
+import { requireAdministrator } from "@/server/identity";
 import { ScaffoldPage } from "@/components/scaffold-page";
 
-export default function GradePage(): React.JSX.Element {
+export default async function GradePage(): Promise<React.JSX.Element> {
+  const identity = await requireAdministrator();
+
+  if (!identity.ok) {
+    redirect("/login");
+  }
+
   return (
     <ScaffoldPage
       description="Lembar nilai dan penyimpanan batch akan ditampilkan di sini."
