@@ -145,6 +145,62 @@ export const lecturerDtoSchema = z.object({
   active: z.boolean(),
 });
 
+const lecturerFieldsSchema = {
+  nip: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9]{8,30}$/, "NIP harus terdiri dari 8 sampai 30 karakter alfanumerik."),
+  name: z.string().trim().min(1, "Nama dosen wajib diisi.").max(255),
+  department: z.string().trim().min(1, "Departemen wajib diisi.").max(255),
+};
+
+export const lecturerInputSchema = z
+  .object({ ...lecturerFieldsSchema, active: z.boolean().default(true) })
+  .strict();
+
+export const lecturerChangesSchema = z
+  .object({ ...lecturerFieldsSchema, active: z.boolean() })
+  .partial()
+  .strict()
+  .refine((changes) => Object.values(changes).some((value) => value !== undefined), {
+    path: ["changes"],
+    message: "Ubah setidaknya satu data dosen.",
+  });
+
+const lecturerPaginationFields = {
+  page: z.number().int().min(1, "Halaman harus dimulai dari 1.").default(1),
+  limit: z
+    .number()
+    .int()
+    .min(1, "Batas halaman minimal 1.")
+    .max(100, "Batas halaman maksimal 100.")
+    .default(25),
+  search: z.string().trim().max(255, "Pencarian maksimal 255 karakter.").optional(),
+  department: z.string().trim().min(1).max(255).optional(),
+};
+
+export const lecturerFiltersSchema = z
+  .object({ ...lecturerPaginationFields, active: z.boolean().optional() })
+  .strict();
+
+export const eligibleLecturerFiltersSchema = z.object(lecturerPaginationFields).strict();
+
+export type LecturerInput = z.input<typeof lecturerInputSchema>;
+
+export type LecturerCreateData = z.output<typeof lecturerInputSchema>;
+
+export type LecturerChanges = z.input<typeof lecturerChangesSchema>;
+
+export type LecturerChangeData = z.output<typeof lecturerChangesSchema>;
+
+export type LecturerFilters = z.input<typeof lecturerFiltersSchema>;
+
+export type LecturerFilterData = z.output<typeof lecturerFiltersSchema>;
+
+export type EligibleLecturerFilters = z.input<typeof eligibleLecturerFiltersSchema>;
+
+export type EligibleLecturerFilterData = z.output<typeof eligibleLecturerFiltersSchema>;
+
 export const masterDtoSchema = z.union([
   programDtoSchema,
   semesterDtoSchema,

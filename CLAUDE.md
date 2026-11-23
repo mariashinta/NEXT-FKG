@@ -70,7 +70,7 @@ Aplikasi **NEXT** adalah sistem operasional akademik terpusat untuk Fakultas Ked
 
 Seluruh implementasi fitur **WAJIB** merujuk pada spesifikasi aktif di direktori `docs/`. Perilaku fitur mengikuti dokumen bisnis; rancangan mengikuti spesifikasi teknis dan API. Kode, konfigurasi, dan hasil pengujian membuktikan status implementasi. Arsip menyimpan konteks historis.
 
-Repo memiliki scaffold halaman, repository memori untuk operasi yang belum selesai, dan stack kerja/test lokal. Migrasi Drizzle mengatur profil Administrator, master data, kelas, peserta, dan penugasan. Backend Program Studi sudah memakai repository PostgreSQL dengan RLS serta tes stack untuk CRUD; halaman CRUD Program Studi dan entitas master lain masih scaffold. Backend login Supabase dan guard sesi tersedia. UI login dan alur bisnis Arsip belum terintegrasi.
+Repo memiliki scaffold halaman, repository memori untuk operasi yang belum selesai, dan stack kerja/test lokal. Migrasi Drizzle mengatur profil Administrator, master data, kelas, peserta, dan penugasan. Backend CRUD Program Studi, Semester, dan Dosen memakai repository PostgreSQL dengan RLS serta tes stack; halaman CRUD dan entitas master lainnya masih scaffold. Backend login Supabase dan guard sesi tersedia. UI login dan alur bisnis Arsip belum terintegrasi.
 
 | Dokumen | Lokasi | Kegunaan Utama |
 |---------|--------|----------------|
@@ -174,7 +174,7 @@ Form memakai React Hook Form dan Zod, dengan validasi otoritatif tetap di server
 
 Ikuti [model data aktif](docs/technical-specs/06-data-model.md), [SEC-04](docs/coding-standard/09-security-and-secrets.md#94-sec-04-akses-postgresql), dan [SEC-07](docs/coding-standard/09-security-and-secrets.md#97-sec-07-objek-privat). Role runtime minimum bukan pemilik tabel dan tidak memiliki BYPASSRLS; identitas transaksi berasal dari sesi terverifikasi. Gunakan query berparameter, constraint, serta transaksi sesuai operasi.
 
-Semester dapat aktif bersamaan. Migrasi versioned mengatur profil, lima tabel master, kelas, peserta, penugasan, constraint, dan RLS. Seed dev/QA menyediakan profil Administrator sintetis; fixture lain dibuat oleh tes stack. `scripts/schema.sql` dan `scripts/seed.sql` tetap menjadi referensi pemetaan awal. Stack lokal memakai port, project, volume, bucket, dan identitas terpisah. Repository PostgreSQL CRUD Program Studi memakai transaksi dengan konteks RLS Administrator; entitas master lain belum terhubung. Arsip mengikuti [jurnal, idempotensi, dan pemulihan](docs/technical-specs/12-archive-storage.md).
+Semester dapat aktif bersamaan. Migrasi versioned mengatur profil, lima tabel master, kelas, peserta, penugasan, constraint, dan RLS. Seed dev/QA menyediakan profil Administrator sintetis; fixture lain dibuat oleh tes stack. `scripts/schema.sql` dan `scripts/seed.sql` tetap menjadi referensi pemetaan awal. Stack lokal memakai port, project, volume, bucket, dan identitas terpisah. Repository PostgreSQL CRUD Program Studi, Semester, dan Dosen memakai transaksi dengan konteks RLS Administrator; entitas master lainnya belum terhubung. Arsip mengikuti [jurnal, idempotensi, dan pemulihan](docs/technical-specs/12-archive-storage.md).
 
 ---
 
@@ -192,7 +192,7 @@ Ikuti [standar pengujian](docs/coding-standard/08-tests.md) dan [strategi penguj
 
 Gunakan AAA, fixture deterministik, dan tes pada batas perilaku terkuat. Repository memori boleh untuk unit test; mock hanya pada batas eksternal. Tolak pola tes tanpa daya deteksi pada standar 8.3. Wiring memerlukan tes browser realistis beserta jalur gagal, kosong, atau akses sesuai kartu. Nama tes pembukti AC mencantumkan ID nyata dari dokumen bisnis.
 
-Target coverage logika bisnis minimal 80% belum memiliki pengukuran atau enforcement pada konfigurasi Vitest. Jangan menyatakan target tercapai hanya karena suite lulus. Tes stack membuktikan migrasi, constraint, RLS profil/master, CRUD Program Studi, autentikasi QA via Auth API, dan operasi objek dasar; tes itu belum membuktikan CRUD entitas master lain, login UI, atau alur bisnis Arsip.
+Target coverage logika bisnis minimal 80% belum memiliki pengukuran atau enforcement pada konfigurasi Vitest. Jangan menyatakan target tercapai hanya karena suite lulus. Tes stack membuktikan migrasi, constraint, RLS profil/master, CRUD Program Studi, Semester, dan Dosen, autentikasi QA via Auth API, dan operasi objek dasar; tes itu belum membuktikan CRUD Mata Kuliah/Mahasiswa, login UI, atau alur bisnis Arsip.
 
 ---
 
