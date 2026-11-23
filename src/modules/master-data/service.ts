@@ -1,7 +1,7 @@
 import type { Administrator } from "@/modules/identity";
 import { success } from "@/modules/shared";
 import type { Download, Result } from "@/modules/shared";
-import type { ClassCreationOptionsFilters } from "./schemas";
+import type { ClassCreationOptionsFilters } from "./course-schemas";
 import type {
   ClassCreationOptions,
   CreateInput,

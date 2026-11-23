@@ -5,7 +5,7 @@ import type {
   CourseChangeData,
   CourseCreateData,
   CourseFilterData,
-} from "./schemas";
+} from "./course-schemas";
 import type { ClassCreationOptions } from "./types";
 
 export class CourseRepositoryError extends Error {

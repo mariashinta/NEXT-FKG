@@ -4,7 +4,7 @@ import ExcelJS from "exceljs";
 import { downloadSchema, importReportSchema, masterDtoSchema, semesterDtoSchema } from "./schemas";
 import { masterDataMocks, mockDashboardCounts } from "./mocks";
 import { MemoryCourseStore } from "./memory-course-store";
-import type { ClassCreationOptionsFilters } from "./schemas";
+import type { ClassCreationOptionsFilters } from "./course-schemas";
 import type { Download } from "@/modules/shared";
 import type {
   ClassCreationOptions,

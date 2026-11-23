@@ -37,7 +37,7 @@ export type {
   CourseChanges,
   CourseFilters,
   CourseInput,
-} from "./schemas";
+} from "./course-schemas";
 
 export type { ProgramChanges, ProgramFilters, ProgramInput } from "./schemas";
 
@@ -73,7 +73,7 @@ export {
   courseChangesSchema,
   courseFiltersSchema,
   courseInputSchema,
-} from "./schemas";
+} from "./course-schemas";
 
 export { MemoryMasterDataRepository } from "./memory-repository";
 

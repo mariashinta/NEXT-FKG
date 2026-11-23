@@ -1,6 +1,6 @@
 import type { Administrator } from "@/modules/identity";
 import type { Download, Page, Result } from "@/modules/shared";
-import type { ClassCreationOptionsFilters } from "./schemas";
+import type { ClassCreationOptionsFilters } from "./course-schemas";
 
 export type UUID = string;
 

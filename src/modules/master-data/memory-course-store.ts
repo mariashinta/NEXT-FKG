@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { emptyPage } from "@/modules/shared";
 import { courseDtoSchema, programDtoSchema } from "./schemas";
 import { masterDataMocks } from "./mocks";
-import type { CourseCreateData } from "./schemas";
+import type { CourseCreateData } from "./course-schemas";
 import type {
   ClassCreationOptions,
   CourseDto,

@@ -2,7 +2,7 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { CourseRepositoryError } from "./course-repository";
-import type { ClassCreationOptionsFilters } from "./schemas";
+import type { ClassCreationOptionsFilters } from "./course-schemas";
 import { courseDtoSchema, programDtoSchema, semesterDtoSchema } from "./schemas";
 import { withCourseRlsContext } from "./postgres-course-transaction";
 import type { ClassCreationOptions, UUID } from "./types";

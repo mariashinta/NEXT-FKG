@@ -8,7 +8,7 @@ import type {
   CourseCreateData,
   CourseChangeData,
   CourseFilterData,
-} from "./schemas";
+} from "./course-schemas";
 import { mapCourseRecord, mapCourseRow } from "./postgres-course-mapping";
 import type { CourseListRow } from "./postgres-course-mapping";
 import { getPostgresClassCreationOptions } from "./postgres-class-creation-options";

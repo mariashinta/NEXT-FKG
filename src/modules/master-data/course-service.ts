@@ -7,13 +7,13 @@ import {
   courseChangesSchema,
   courseFiltersSchema,
   courseInputSchema,
-} from "./schemas";
+} from "./course-schemas";
 import type {
   ClassCreationOptionsFilters,
   CourseChanges,
   CourseFilters,
   CourseInput,
-} from "./schemas";
+} from "./course-schemas";
 import { CourseRepositoryError } from "./course-repository";
 import type { CourseRepository } from "./course-repository";
 import type { ClassCreationOptions, CourseDto, UUID } from "./types";
