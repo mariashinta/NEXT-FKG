@@ -24,15 +24,15 @@
 
 | Operasi | Status |
 | --- | --- |
-| [`list` · Program Studi](03-master-data.md#32-list) | `OK` |
+| [`list` · Program Studi](03-master-data.md#program-studi-list-signature) | `OK` |
 | `list` · Semester, Mata Kuliah, Mahasiswa, Dosen | `SCAFFOLD` |
-| [`get` · Program Studi](03-master-data.md#33-get) | `OK` |
+| [`get` · Program Studi](03-master-data.md#program-studi-get-signature) | `OK` |
 | `get` · Semester, Mata Kuliah, Mahasiswa, Dosen | `SCAFFOLD` |
-| [`create` · Program Studi](03-master-data.md#34-create) | `OK` |
+| [`create` · Program Studi](03-master-data.md#program-studi-create-signature) | `OK` |
 | `create` · Semester, Mata Kuliah, Mahasiswa, Dosen | `SCAFFOLD` |
-| [`update` · Program Studi](03-master-data.md#35-update) | `OK` |
+| [`update` · Program Studi](03-master-data.md#program-studi-update-signature) | `OK` |
 | `update` · Semester, Mata Kuliah, Mahasiswa, Dosen | `SCAFFOLD` |
-| [`remove` · Program Studi](03-master-data.md#36-remove) | `OK` |
+| [`remove` · Program Studi](03-master-data.md#program-studi-remove-signature) | `OK` |
 | `remove` · Semester, Mata Kuliah, Mahasiswa, Dosen | `SCAFFOLD` |
 | [`setSemesterActive`](03-master-data.md#37-setsemesteractive) | `SCAFFOLD` |
 | [`activeSemesters`](03-master-data.md#38-activesemesters) | `SCAFFOLD` |
