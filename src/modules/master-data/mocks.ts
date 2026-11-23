@@ -6,7 +6,6 @@ import {
   studentDtoSchema,
 } from "./schemas";
 import type {
-  ClassCreationOptions,
   DashboardCounts,
   ImportReport,
   LecturerDto,
@@ -93,10 +92,6 @@ export function mockStudent(): StudentDto {
 
 export function mockLecturer(): LecturerDto {
   return lecturerDtoSchema.parse(lecturer);
-}
-
-export function mockClassCreationOptions(): ClassCreationOptions {
-  return { semesters: [], programs: [], courses: [] };
 }
 
 export function mockDashboardCounts(): DashboardCounts {
