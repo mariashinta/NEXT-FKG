@@ -53,8 +53,43 @@ jobs:
         run: bun run complete-check
       - name: Install Playwright browsers and system dependencies
         run: bunx playwright install --with-deps
+      - name: Provision isolated test Auth fixture
+        run: |
+          cp .env.test.example .env.test.local
+          cp .env.test.provisioner.example .env.test.provisioner.local
+          chmod 600 .env.test.local
+          bun run services:test:start
+          bun --env-file=.env.test.local run db:provision
+          bun --env-file=.env.test.local run db:migrate
+          bun run db:test-auth-hook
+
+          auth_status_file="$RUNNER_TEMP/supabase-status.env"
+          bunx supabase --workdir test/stack status -o env > "$auth_status_file"
+          SUPABASE_STATUS_FILE="$auth_status_file" node --input-type=module <<'NODE'
+          import { readFileSync, writeFileSync } from "node:fs";
+          import { parseEnv } from "node:util";
+
+          const env = parseEnv(readFileSync(".env.test.local", "utf8"));
+          const status = parseEnv(readFileSync(process.env.SUPABASE_STATUS_FILE, "utf8"));
+
+          if (!status.SERVICE_ROLE_KEY || !status.PUBLISHABLE_KEY) {
+            throw new Error("Supabase did not provide the local test Auth keys");
+          }
+
+          env.SUPABASE_AUTH_ADMIN_KEY = status.SERVICE_ROLE_KEY;
+          env.SUPABASE_PUBLISHABLE_KEY = status.PUBLISHABLE_KEY;
+          writeFileSync(
+            ".env.test.local",
+            `${Object.entries(env)
+              .map(([key, value]) => `${key}=${JSON.stringify(value)}`)
+              .join("\n")}\n`,
+            { mode: 0o600 },
+          );
+          NODE
+
+          bun --env-file=.env.test.local run db:seed -- --profile qa
       - name: Run full Playwright suite
-        run: bun run test:e2e:full
+        run: bun --env-file=.env.test.local run test:e2e:full
       # Simpan trace kegagalan selama tujuh hari untuk diagnosis.
       - name: Upload Playwright failure artifacts
         if: failure()
