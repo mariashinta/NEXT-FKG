@@ -3,9 +3,9 @@ import {
   MemoryArchiveRepository,
   type ArchiveScope,
 } from "@/modules/archive";
-import { scaffoldAdministrator } from "@/modules/identity";
 import { toArrayBuffer } from "@/modules/shared";
 import { isScaffoldEnvironment } from "@/server/config";
+import { authorizeAdministrator } from "@/server/identity";
 
 const service = createArchiveService(new MemoryArchiveRepository());
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -14,6 +14,10 @@ export async function GET(request: Request): Promise<Response> {
   if (!isScaffoldEnvironment()) {
     return new Response(null, { status: 404 });
   }
+
+  const authorization = await authorizeAdministrator();
+
+  if (!authorization.ok) return authorization.response;
 
   const query = new URL(request.url).searchParams;
   const semesterId = query.get("semesterId");
@@ -39,7 +43,7 @@ export async function GET(request: Request): Promise<Response> {
     scope.programId = programId;
   }
 
-  const result = await service.exportArchiveSummary(scaffoldAdministrator, scope);
+  const result = await service.exportArchiveSummary(authorization.administrator, scope);
 
   if (!result.ok) {
     return Response.json({ error: result.error }, { status: 503 });

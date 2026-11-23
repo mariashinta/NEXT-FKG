@@ -4,7 +4,7 @@ Sistem operasional akademik pascasarjana dan spesialis Fakultas Kedokteran Gigi 
 
 ## Status implementasi
 
-Repo telah memiliki scaffold aplikasi dan stack layanan lokal terisolasi untuk kerja serta pengujian. Migrasi Drizzle menyediakan profil Administrator dan skema Data Master, Kelas, peserta, serta penugasan dengan unique constraint, FK pembatas, dan RLS. Tes stack membuktikan konteks administrator, penolakan hapus yang menjaga riwayat, dan batas akses object storage. Form login belum terhubung ke autentikasi, halaman internal masih placeholder, dan route bisnis memakai administrator scaffold. Data belum disimpan melalui repository PostgreSQL; keluaran dokumen masih contoh untuk pengembangan.
+Repo memiliki scaffold aplikasi dan stack layanan lokal terisolasi untuk kerja serta pengujian. Migrasi Drizzle menyediakan profil Administrator dan skema Data Master, Kelas, peserta, serta penugasan dengan unique constraint, FK pembatas, dan RLS. Tes stack membuktikan konteks Administrator, integritas data, serta batas akses object storage. Backend Supabase Auth dan guard sesi pada halaman serta handler internal sudah tersedia; wiring UI Masuk dan Keluar tercatat di FE-S1-02. Data master dan operasional belum disimpan melalui repository PostgreSQL; keluaran dokumen masih contoh untuk pengembangan.
 
 Prototipe interaktif di [dist/index.html](dist/index.html) merupakan referensi interaksi dan tampilan. Konfigurasi hosting statis di [.openai/hosting.json](.openai/hosting.json) menunjuk ke `dist/`; direktori ini dipertahankan.
 
@@ -24,7 +24,7 @@ bun run dev
 
 File `.env.local` dan `.env.test.local` berisi konfigurasi aplikasi. File provisioner terpisah hanya dimuat oleh perintah provisioning lokal; keempat file diabaikan Git.
 
-Buka `http://localhost:3000/login`. Scaffold dan pengujian unit dapat dijalankan tanpa layanan eksternal. Endpoint `/health` memeriksa layanan sungguhan dan dapat mengembalikan `503` ketika dependensi belum tersedia.
+Buka `http://127.0.0.1:3000/login`. Scaffold dan pengujian unit dapat dijalankan tanpa layanan eksternal. Endpoint `/health` memeriksa layanan sungguhan dan dapat mengembalikan `503` ketika dependensi belum tersedia.
 
 Panduan [setup lokal](docs/guides/SETUP_GUIDE.md) menjelaskan stack Supabase dan SeaweedFS yang terpisah, tes layanan nyata, build, serta smoke test browser.
 

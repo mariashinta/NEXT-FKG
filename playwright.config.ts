@@ -6,6 +6,8 @@ const includeHeavy = process.env.PLAYWRIGHT_INCLUDE_HEAVY === "1";
 const port = process.env.APP_PORT ?? "3000";
 const baseURL = process.env.APP_ORIGIN ?? `http://127.0.0.1:${port}`;
 
+process.env.APP_ORIGIN = baseURL;
+
 const projects = process.env.CI
   ? [
       { name: "chromium", use: { ...devices["Desktop Chrome"] } },

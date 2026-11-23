@@ -1,6 +1,14 @@
+import { redirect } from "next/navigation";
+import { requireAdministrator } from "@/server/identity";
 import { ScaffoldPage } from "@/components/scaffold-page";
 
-export default function MahasiswaPage(): React.JSX.Element {
+export default async function MahasiswaPage(): Promise<React.JSX.Element> {
+  const identity = await requireAdministrator();
+
+  if (!identity.ok) {
+    redirect("/login");
+  }
+
   return (
     <ScaffoldPage
       description="Daftar Mahasiswa, pencarian, dan impor akan tersedia di sini."

@@ -1,6 +1,6 @@
-import { scaffoldAdministrator } from "@/modules/identity";
 import { createMasterDataService, MemoryMasterDataRepository } from "@/modules/master-data";
 import { isScaffoldEnvironment } from "@/server/config";
+import { authorizeAdministrator, rejectCrossOriginMutation } from "@/server/identity";
 import { z } from "zod";
 
 const service = createMasterDataService(new MemoryMasterDataRepository());
@@ -62,6 +62,14 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
     return new Response(null, { status: 404 });
   }
 
+  const originRejection = rejectCrossOriginMutation(request);
+
+  if (originRejection) return originRejection;
+
+  const authorization = await authorizeAdministrator();
+
+  if (!authorization.ok) return authorization.response;
+
   const { kind: rawKind } = await context.params;
   const kind = importKindSchema.safeParse(rawKind);
 
@@ -76,7 +84,10 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
   }
 
   const bytes = new Uint8Array(await parsedFile.file.arrayBuffer());
-  const result = await service.importMasterRows(scaffoldAdministrator, kind.data, bytes);
+  const result = await service.importMasterRows(authorization.administrator, kind.data, bytes);
 
-  return Response.json({ data: result.ok ? result.data : { inserted: 0, failed: 0, issues: [] } });
+  return Response.json(
+    { data: result.ok ? result.data : { inserted: 0, failed: 0, issues: [] } },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }

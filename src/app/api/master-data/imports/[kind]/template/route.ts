@@ -1,7 +1,7 @@
 import { createMasterDataService, MemoryMasterDataRepository } from "@/modules/master-data";
-import { scaffoldAdministrator } from "@/modules/identity";
 import { isScaffoldEnvironment } from "@/server/config";
 import { toArrayBuffer } from "@/modules/shared";
+import { authorizeAdministrator } from "@/server/identity";
 
 const service = createMasterDataService(new MemoryMasterDataRepository());
 
@@ -11,6 +11,10 @@ export async function GET(request: Request, context: RouteContext): Promise<Resp
   if (!isScaffoldEnvironment()) {
     return new Response(null, { status: 404 });
   }
+
+  const authorization = await authorizeAdministrator();
+
+  if (!authorization.ok) return authorization.response;
 
   const { kind } = await context.params;
 
@@ -30,7 +34,7 @@ export async function GET(request: Request, context: RouteContext): Promise<Resp
     );
   }
 
-  const result = await service.getImportTemplate(scaffoldAdministrator, kind, format);
+  const result = await service.getImportTemplate(authorization.administrator, kind, format);
 
   if (!result.ok) {
     return Response.json({ error: result.error }, { status: 503 });

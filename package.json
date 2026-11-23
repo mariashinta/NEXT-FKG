@@ -9,6 +9,7 @@
     "build": "node scripts/build-next.mjs",
     "db:provision": "node scripts/db/provision-roles.mjs",
     "db:migrate": "node scripts/db/migrate.mjs",
+    "db:test-auth-hook": "node scripts/db/provision-test-auth-hook.mjs",
     "db:seed": "node scripts/db/seed.mjs",
     "start": "node node_modules/next/dist/bin/next start --hostname 127.0.0.1",
     "start:test": "APP_ENV=test PORT=3100 ENABLE_RESET_API=true NEXT_DIST_DIR=.next-test node node_modules/next/dist/bin/next start --hostname 127.0.0.1",

@@ -60,8 +60,9 @@ Mulai stack uji secara terpisah:
 
 ```bash
 bun run services:test:start
-bun run test:stack:run
 ```
+
+Setelah stack hidup, ikuti [bagian 4](#4-postgresql-auth-dan-profil-administrator) untuk memasang hook Auth dan menjalankan tes stack.
 
 Supabase dan SeaweedFS mengikat published ports ke loopback. Konfigurasi S3 yang memuat kredensial dibuat ke `.local/seaweedfs/` dengan izin file privat dan tidak masuk Git. Skrip provisioner membuat bucket hanya ketika S3 mengonfirmasi `404`, lalu memverifikasi kredensial runtime dapat menulis, membaca ulang checksum, dan menghapus objek probe. Kegagalan koneksi atau izin diteruskan sebagai error.
 
@@ -72,6 +73,7 @@ Konfigurasikan `DATABASE_BOOTSTRAP_URL`, `DATABASE_URL`, `DATABASE_MIGRATION_URL
 ```bash
 bun --env-file=.env.test.local run db:provision
 bun --env-file=.env.test.local run db:migrate
+bun run db:test-auth-hook
 bun --env-file=.env.test.local run db:seed -- --profile qa
 bun run test:stack:run
 ```
@@ -131,4 +133,4 @@ bun run test:e2e
 
 ## 7. Batas scaffold
 
-Tombol Masuk belum memanggil Supabase Auth. Halaman internal belum dilindungi sesi, dan repository bisnis masih menggunakan memori. Migrasi Drizzle mengatur profil Administrator, tabel master, kelas, peserta, penugasan, dan kebijakan RLS; ini belum menghubungkan CRUD aplikasi ke PostgreSQL. Lihat [strategi pengujian](TESTING_STRATEGY.md) untuk cakupan integrasi saat ini dan [task breakdown](../task-breakdown/sprint-1.md) untuk pekerjaan fitur berikutnya.
+Server-side Supabase Auth, verifikasi sesi Administrator, serta perlindungan halaman dan handler internal sudah tersedia. Wiring UI Masuk dan Keluar dikerjakan di FE-S1-02. Repository fitur bisnis masih menggunakan memori; migrasi Drizzle menyiapkan profil, master data, kelas, peserta, penugasan, dan kebijakan RLS, tetapi belum menghubungkan CRUD aplikasi ke PostgreSQL. Alur bisnis storage Arsip masih mengikuti kartu implementasinya. Lihat [strategi pengujian](TESTING_STRATEGY.md) untuk cakupan integrasi saat ini dan [task breakdown](../task-breakdown/sprint-1.md) untuk pekerjaan berikutnya.

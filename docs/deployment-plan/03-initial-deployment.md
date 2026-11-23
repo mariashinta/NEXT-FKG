@@ -31,9 +31,10 @@ Skrip memvalidasi environment, membuat konfigurasi SeaweedFS privat ke `.local/`
 
 ## Memulai stack pengujian
 
+Setelah stack hidup, ikuti [provisioning PostgreSQL dan Auth](../guides/SETUP_GUIDE.md#4-postgresql-auth-dan-profil-administrator) sebelum menjalankan tes stack.
+
 ```bash
 bun run services:test:start
-bun run test:stack:run
 ```
 
 Stack uji memakai konfigurasi Supabase `test/stack/supabase/config.toml`, network `next-fkg-test-loopback`, API port `55321`, PostgreSQL port `55322`, project ID `next-fkg-test`, Compose project `next-fkg-test`, bucket `arsip-fkg-test`, dan endpoint S3 `http://127.0.0.1:8334`.
@@ -61,4 +62,4 @@ docker compose --env-file .env.test.local -p next-fkg-test --profile test down
 
 ## Batas deployment aplikasi
 
-Perintah di atas menyiapkan dependensi lokal; belum ada image aplikasi, deployment, domain, reverse proxy, atau sertifikat TLS. Login, guard sesi, repository PostgreSQL, dan alur bisnis S3 belum terintegrasi. Migrasi Drizzle lokal mengatur identitas, master data, kelas, peserta, dan penugasan; SQL di `scripts/` tetap menjadi referensi awal.
+Perintah di atas menyiapkan dependensi lokal; belum ada image aplikasi, deployment, domain, reverse proxy, atau sertifikat TLS. Backend Auth dan guard sesi tersedia; wiring UI Masuk/Keluar masih tercatat di FE-S1-02. Repository fitur bisnis dan alur S3 aplikasi belum terintegrasi penuh. Migrasi Drizzle lokal mengatur identitas, master data, kelas, peserta, dan penugasan; SQL di `scripts/` tetap menjadi referensi awal.
