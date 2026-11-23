@@ -19,23 +19,23 @@ Aplikasi **NEXT** adalah sistem operasional akademik terpusat untuk Fakultas Ked
 
 ## Project Configuration
 
-| Setting | Value | Description |
-|---------|-------|-------------|
-| **Language** | `TypeScript 6.x` | Strict mode end-to-end type safety |
-| **Runtime & Package Manager** | `Node.js 24.x`, `Bun 1.4.x` | Node untuk runtime aplikasi; Bun untuk package manager dan skrip |
-| **Fullstack Framework** | `Next.js 16` | App Router, Server Components & Server Actions |
-| **UI Library & Components** | `React 19`, `shadcn/ui`, `Radix UI` | Accessible modern component primitives |
-| **Styling** | `Tailwind CSS`, `Lucide React` | Utility-first styling & consistent icons |
-| **BaaS & Cloud Database** | `Supabase CLI 3.2.0`, `PostgreSQL 17` | Database lokal dan Supabase Auth |
-| **Object Storage** | `SeaweedFS 4.54` melalui antarmuka S3 | Penyimpanan privat untuk berkas arsip |
-| **ORM & Data Layer** | `Drizzle ORM` (`drizzle-orm`, `postgres`, `drizzle-kit`) | Type-safe queries, relational API, ACID transactions |
-| **Storage & BaaS Client Libraries** | `@aws-sdk/client-s3`, `@supabase/ssr`, `@supabase/supabase-js` | S3 client & cookie-based Supabase Auth session |
-| **Forms & Validation** | `React Hook Form`, `Zod`, `@hookform/resolvers` | Strict client & server-side schema validation |
-| **Data Tables & URL State** | `TanStack Table v8`, `nuqs` | Headless data table & URL search params synchronization |
-| **PDF & Print Processing** | Native CSS Print (`@media print`), `@react-pdf/renderer` | Layout cetak A4/F4 vektor & programmatic PDF download |
-| **Excel Processing** | `exceljs` | Bulk import & styled export (kop surat, border, auto-width) |
-| **Testing Suite** | `Vitest`, `@testing-library/react`, `Playwright` | Unit, integration & end-to-end testing |
-| **Linting & Formatting** | `oxlint` dengan plugin anti-slop, `oxfmt` | Kompleksitas siklomatik maksimum 10 dan konsistensi format |
+| Setting                             | Value                                                          | Description                                                      |
+| ----------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------- |
+| **Language**                        | `TypeScript 6.x`                                               | Strict mode end-to-end type safety                               |
+| **Runtime & Package Manager**       | `Node.js 24.x`, `Bun 1.4.x`                                    | Node untuk runtime aplikasi; Bun untuk package manager dan skrip |
+| **Fullstack Framework**             | `Next.js 16`                                                   | App Router, Server Components & Server Actions                   |
+| **UI Library & Components**         | `React 19`, `shadcn/ui`, `Radix UI`                            | Accessible modern component primitives                           |
+| **Styling**                         | `Tailwind CSS`, `Lucide React`                                 | Utility-first styling & consistent icons                         |
+| **BaaS & Cloud Database**           | `Supabase CLI 3.2.0`, `PostgreSQL 17`                          | Database lokal dan Supabase Auth                                 |
+| **Object Storage**                  | `SeaweedFS 4.54` melalui antarmuka S3                          | Penyimpanan privat untuk berkas arsip                            |
+| **ORM & Data Layer**                | `Drizzle ORM` (`drizzle-orm`, `postgres`, `drizzle-kit`)       | Type-safe queries, relational API, ACID transactions             |
+| **Storage & BaaS Client Libraries** | `@aws-sdk/client-s3`, `@supabase/ssr`, `@supabase/supabase-js` | S3 client & cookie-based Supabase Auth session                   |
+| **Forms & Validation**              | `React Hook Form`, `Zod`, `@hookform/resolvers`                | Strict client & server-side schema validation                    |
+| **Data Tables & URL State**         | `TanStack Table v8`, `nuqs`                                    | Headless data table & URL search params synchronization          |
+| **PDF & Print Processing**          | Native CSS Print (`@media print`), `@react-pdf/renderer`       | Layout cetak A4/F4 vektor & programmatic PDF download            |
+| **Excel Processing**                | `exceljs`                                                      | Bulk import & styled export (kop surat, border, auto-width)      |
+| **Testing Suite**                   | `Vitest`, `@testing-library/react`, `Playwright`               | Unit, integration & end-to-end testing                           |
+| **Linting & Formatting**            | `oxlint` dengan plugin anti-slop, `oxfmt`                      | Kompleksitas siklomatik maksimum 10 dan konsistensi format       |
 
 ---
 
@@ -72,27 +72,27 @@ Seluruh implementasi fitur **WAJIB** merujuk pada spesifikasi aktif di direktori
 
 Repo memiliki scaffold halaman, repository memori untuk operasi yang belum selesai, dan stack kerja/test lokal. Migrasi Drizzle mengatur profil Administrator, master data, kelas, peserta, dan penugasan. Backend CRUD Program Studi, Semester, dan Dosen memakai repository PostgreSQL dengan RLS serta tes stack; halaman CRUD dan entitas master lainnya masih scaffold. Backend login Supabase dan guard sesi tersedia. UI login dan alur bisnis Arsip belum terintegrasi.
 
-| Dokumen | Lokasi | Kegunaan Utama |
-|---------|--------|----------------|
-| **Indeks Dokumentasi** | [docs/README.md](docs/README.md) | Indeks utama navigasi seluruh berkas dokumentasi |
-| **PRD** | [docs/requirements/PRD.md](docs/requirements/PRD.md) | Visi produk, persona, batasan modul, dan non-functional requirements |
-| **Cerita Pengguna** | [docs/business/user-story.md](docs/business/user-story.md) | Cerita pengguna dari sudut pandang Administrator Akademik FKG |
-| **Kriteria Penerimaan** | [docs/business/acceptance-criteria.md](docs/business/acceptance-criteria.md) | Indeks skenario Gherkin per sprint |
-| **Pembagian Sprint** | [docs/business/sprint-breakdown.md](docs/business/sprint-breakdown.md) | Tujuan sprint dan cerita pengguna dalam cakupan |
-| **Arsitektur Sistem** | [docs/technical-specs/_index.md](docs/technical-specs/_index.md) | Diagram arsitektur, auth flow, upload flow, state management, direktori Next.js |
-| **Skema Database** | [docs/technical-specs/06-data-model.md](docs/technical-specs/06-data-model.md) | Skema relasi PostgreSQL, RLS policies, trigger rules, dan function database |
-| **Standar Coding** | [docs/coding-standard/_index.md](docs/coding-standard/_index.md) | Aturan coding bernomor dan batas enforcement |
-| **Checklist Review** | [docs/code-review-checklist/_index.md](docs/code-review-checklist/_index.md) | Pemeriksaan PR dengan rujukan setiap aturan |
-| **Task Breakdown** | [docs/task-breakdown/_index.md](docs/task-breakdown/_index.md) | Kartu aktif dan prasyarat implementasi |
-| **Deployment Plan** | [docs/deployment-plan/_index.md](docs/deployment-plan/_index.md) | Stack layanan lokal dan gap operasi |
-| **Arsip** | [docs/archive/README.md](docs/archive/README.md) | Rancangan historis |
-| **Spesifikasi API** | [docs/api-specs/_index.md](docs/api-specs/_index.md) | Kontrak antarmuka modul, Server Actions, handler HTTP, dan status implementasi |
-| **UI/UX Spesifikasi** | [docs/design/UI_UX_SPECIFICATION.md](docs/design/UI_UX_SPECIFICATION.md) | Palet warna, tipografi, desain halaman, dan layout responsif |
-| **Spesifikasi Dokumen Cetak** | [docs/templates/PRINT_TEMPLATES_SPECIFICATION.md](docs/templates/PRINT_TEMPLATES_SPECIFICATION.md) | Layout cetak A4/F4 untuk DHK (16 sesi), DHU, dan Form Nilai |
-| **Spesifikasi Template Impor** | [docs/templates/IMPORT_TEMPLATES_SPECIFICATION.md](docs/templates/IMPORT_TEMPLATES_SPECIFICATION.md) | Kolom wajib, validasi baris, dan penanganan bulk error XLSX/CSV |
-| **Panduan Setup** | [docs/guides/SETUP_GUIDE.md](docs/guides/SETUP_GUIDE.md) | Menjalankan checkout, environment, layanan lokal, dan pemeriksaan |
-| **Strategi Pengujian** | [docs/guides/TESTING_STRATEGY.md](docs/guides/TESTING_STRATEGY.md) | Strategi Unit Test (Vitest), Integration, dan E2E (Playwright) |
-| **SQL Awal (Referensi)** | [scripts/schema.sql](scripts/schema.sql), [scripts/seed.sql](scripts/seed.sql) | Rancangan pemetaan awal; migrasi aktif ada di `src/server/db/migrations/` |
+| Dokumen                        | Lokasi                                                                                               | Kegunaan Utama                                                                  |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| **Indeks Dokumentasi**         | [docs/README.md](docs/README.md)                                                                     | Indeks utama navigasi seluruh berkas dokumentasi                                |
+| **PRD**                        | [docs/requirements/PRD.md](docs/requirements/PRD.md)                                                 | Visi produk, persona, batasan modul, dan non-functional requirements            |
+| **Cerita Pengguna**            | [docs/business/user-story.md](docs/business/user-story.md)                                           | Cerita pengguna dari sudut pandang Administrator Akademik FKG                   |
+| **Kriteria Penerimaan**        | [docs/business/acceptance-criteria.md](docs/business/acceptance-criteria.md)                         | Indeks skenario Gherkin per sprint                                              |
+| **Pembagian Sprint**           | [docs/business/sprint-breakdown.md](docs/business/sprint-breakdown.md)                               | Tujuan sprint dan cerita pengguna dalam cakupan                                 |
+| **Arsitektur Sistem**          | [docs/technical-specs/_index.md](docs/technical-specs/_index.md)                                     | Diagram arsitektur, auth flow, upload flow, state management, direktori Next.js |
+| **Skema Database**             | [docs/technical-specs/06-data-model.md](docs/technical-specs/06-data-model.md)                       | Skema relasi PostgreSQL, RLS policies, trigger rules, dan function database     |
+| **Standar Coding**             | [docs/coding-standard/_index.md](docs/coding-standard/_index.md)                                     | Aturan coding bernomor dan batas enforcement                                    |
+| **Checklist Review**           | [docs/code-review-checklist/_index.md](docs/code-review-checklist/_index.md)                         | Pemeriksaan PR dengan rujukan setiap aturan                                     |
+| **Task Breakdown**             | [docs/task-breakdown/_index.md](docs/task-breakdown/_index.md)                                       | Kartu aktif dan prasyarat implementasi                                          |
+| **Deployment Plan**            | [docs/deployment-plan/_index.md](docs/deployment-plan/_index.md)                                     | Stack layanan lokal dan gap operasi                                             |
+| **Arsip**                      | [docs/archive/README.md](docs/archive/README.md)                                                     | Rancangan historis                                                              |
+| **Spesifikasi API**            | [docs/api-specs/_index.md](docs/api-specs/_index.md)                                                 | Kontrak antarmuka modul, Server Actions, handler HTTP, dan status implementasi  |
+| **UI/UX Spesifikasi**          | [docs/design/UI_UX_SPECIFICATION.md](docs/design/UI_UX_SPECIFICATION.md)                             | Palet warna, tipografi, desain halaman, dan layout responsif                    |
+| **Spesifikasi Dokumen Cetak**  | [docs/templates/PRINT_TEMPLATES_SPECIFICATION.md](docs/templates/PRINT_TEMPLATES_SPECIFICATION.md)   | Layout cetak A4/F4 untuk DHK (16 sesi), DHU, dan Form Nilai                     |
+| **Spesifikasi Template Impor** | [docs/templates/IMPORT_TEMPLATES_SPECIFICATION.md](docs/templates/IMPORT_TEMPLATES_SPECIFICATION.md) | Kolom wajib, validasi baris, dan penanganan bulk error XLSX/CSV                 |
+| **Panduan Setup**              | [docs/guides/SETUP_GUIDE.md](docs/guides/SETUP_GUIDE.md)                                             | Menjalankan checkout, environment, layanan lokal, dan pemeriksaan               |
+| **Strategi Pengujian**         | [docs/guides/TESTING_STRATEGY.md](docs/guides/TESTING_STRATEGY.md)                                   | Strategi Unit Test (Vitest), Integration, dan E2E (Playwright)                  |
+| **SQL Awal (Referensi)**       | [scripts/schema.sql](scripts/schema.sql), [scripts/seed.sql](scripts/seed.sql)                       | Rancangan pemetaan awal; migrasi aktif ada di `src/server/db/migrations/`       |
 
 ---
 
@@ -174,7 +174,7 @@ Form memakai React Hook Form dan Zod, dengan validasi otoritatif tetap di server
 
 Ikuti [model data aktif](docs/technical-specs/06-data-model.md), [SEC-04](docs/coding-standard/09-security-and-secrets.md#94-sec-04-akses-postgresql), dan [SEC-07](docs/coding-standard/09-security-and-secrets.md#97-sec-07-objek-privat). Role runtime minimum bukan pemilik tabel dan tidak memiliki BYPASSRLS; identitas transaksi berasal dari sesi terverifikasi. Gunakan query berparameter, constraint, serta transaksi sesuai operasi.
 
-Semester dapat aktif bersamaan. Migrasi versioned mengatur profil, lima tabel master, kelas, peserta, penugasan, constraint, dan RLS. Seed dev/QA menyediakan profil Administrator sintetis; fixture lain dibuat oleh tes stack. `scripts/schema.sql` dan `scripts/seed.sql` tetap menjadi referensi pemetaan awal. Stack lokal memakai port, project, volume, bucket, dan identitas terpisah. Repository PostgreSQL CRUD Program Studi, Semester, dan Dosen memakai transaksi dengan konteks RLS Administrator; entitas master lainnya belum terhubung. Arsip mengikuti [jurnal, idempotensi, dan pemulihan](docs/technical-specs/12-archive-storage.md).
+Semester dapat aktif bersamaan. Migrasi versioned mengatur profil, lima tabel master, kelas, peserta, penugasan, constraint, dan RLS. Seed dev/QA menyediakan profil Administrator sintetis; fixture lain dibuat oleh tes stack. `scripts/schema.sql` dan `scripts/seed.sql` tetap menjadi referensi pemetaan awal. Stack lokal memakai port, project, volume, bucket, dan identitas terpisah. Repository PostgreSQL CRUD Program Studi, Semester, Dosen, dan Mahasiswa memakai transaksi dengan konteks RLS Administrator; Mata Kuliah belum terhubung. Arsip mengikuti [jurnal, idempotensi, dan pemulihan](docs/technical-specs/12-archive-storage.md).
 
 ---
 
@@ -304,12 +304,12 @@ Sebelum menulis baris kode apa pun, agen **WAJIB** membaca dan memahami konteks 
 
 Setiap PR harus melalui peninjauan mendalam dengan skor rata-rata minimal **9.5 / 10** sebelum disetujui:
 
-| Aspek Peninjauan | Fokus Evaluasi |
-|------------------|----------------|
-| **Kualitas Kode & Arsitektur** | Kepatuhan pada Next.js App Router, SOLID, DRY, dan type safety TypeScript. |
-| **Kepatuhan TDD & Coverage** | Bukti tes perilaku dan edge case; target coverage bisnis 80% belum memiliki pengukuran otomatis. |
-| **Kesesuaian UI/UX** | Sesuai desain prototype di `dist/` dan spesifikasi di `docs/design/UI_UX_SPECIFICATION.md`. |
-| **Keamanan & Validasi** | Validasi Zod lengkap, RLS policy terpenuhi, penanganan file aman. |
+| Aspek Peninjauan               | Fokus Evaluasi                                                                                   |
+| ------------------------------ | ------------------------------------------------------------------------------------------------ |
+| **Kualitas Kode & Arsitektur** | Kepatuhan pada Next.js App Router, SOLID, DRY, dan type safety TypeScript.                       |
+| **Kepatuhan TDD & Coverage**   | Bukti tes perilaku dan edge case; target coverage bisnis 80% belum memiliki pengukuran otomatis. |
+| **Kesesuaian UI/UX**           | Sesuai desain prototype di `dist/` dan spesifikasi di `docs/design/UI_UX_SPECIFICATION.md`.      |
+| **Keamanan & Validasi**        | Validasi Zod lengkap, RLS policy terpenuhi, penanganan file aman.                                |
 
 ---
 
