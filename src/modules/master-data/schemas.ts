@@ -129,32 +129,38 @@ export const courseDtoSchema = z.object({
 const studentStatuses = ["aktif", "cuti", "lulus", "mengundurkan_diri"] as const;
 const latestCohortYear = new Date().getFullYear() + 1;
 
+const studentFieldsSchema = {
+  nim: z
+    .string()
+    .trim()
+    .min(8, "NIM minimal 8 karakter.")
+    .max(20, "NIM maksimal 20 karakter.")
+    .regex(/^[A-Za-z0-9]+$/, "NIM hanya boleh berisi huruf dan angka."),
+  name: z
+    .string()
+    .trim()
+    .min(2, "Nama minimal 2 karakter.")
+    .max(255, "Nama maksimal 255 karakter."),
+  cohortYear: z
+    .number()
+    .int("Angkatan harus berupa bilangan bulat.")
+    .min(2000, "Angkatan minimal 2000.")
+    .max(latestCohortYear, "Angkatan melampaui batas."),
+  programId: z.string().uuid("Program studi tidak sah."),
+  status: z.enum(studentStatuses),
+  email: z.email().max(255, "Email maksimal 255 karakter.").nullable().optional(),
+  phone: z.string().trim().max(25, "Nomor telepon maksimal 25 karakter.").nullable().optional(),
+};
+
 export const studentInputSchema = z
   .object({
-    nim: z
-      .string()
-      .trim()
-      .min(8, "NIM minimal 8 karakter.")
-      .max(20, "NIM maksimal 20 karakter.")
-      .regex(/^[A-Za-z0-9]+$/, "NIM hanya boleh berisi huruf dan angka."),
-    name: z
-      .string()
-      .trim()
-      .min(2, "Nama minimal 2 karakter.")
-      .max(255, "Nama maksimal 255 karakter."),
-    cohortYear: z
-      .number()
-      .int("Angkatan harus berupa bilangan bulat.")
-      .min(2000, "Angkatan minimal 2000.")
-      .max(latestCohortYear, "Angkatan melampaui batas."),
-    programId: z.string().uuid("Program studi tidak sah."),
+    ...studentFieldsSchema,
     status: z.enum(studentStatuses).default("aktif"),
-    email: z.email().max(255, "Email maksimal 255 karakter.").nullable().optional(),
-    phone: z.string().trim().max(25, "Nomor telepon maksimal 25 karakter.").nullable().optional(),
   })
   .strict();
 
-export const studentChangesSchema = studentInputSchema
+export const studentChangesSchema = z
+  .object(studentFieldsSchema)
   .partial()
   .strict()
   .refine((changes) => Object.values(changes).some((value) => value !== undefined), {
