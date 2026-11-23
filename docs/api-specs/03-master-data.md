@@ -43,6 +43,9 @@ Penyaring `search` mencocokkan substring tanpa membedakan kapitalisasi. Filter l
 <a id="lecturer-list-signature"></a>
 **Signature Dosen** `lecturerDataService.list(actor: Administrator, filters?: LecturerFilters): Promise<Result<Page<LecturerDto>>>`. Filter departemen, status aktif, pencarian dan paginasi mengikuti §3.1 dan §1.3.
 
+<a id="course-list-signature"></a>
+**Signature Mata Kuliah** `courseDataService.list(actor: Administrator, filters?: CourseFilters): Promise<Result<Page<CourseDto>>>`. Filter prodi, pencarian dan paginasi mengikuti §3.1 dan §1.3.
+
 | Field | Tipe | Wajib | Aturan |
 | --- | --- | --- | --- |
 | `entity` | `MasterEntity` | Ya | Pilih baris §3.1 |
@@ -65,6 +68,9 @@ Validasi filter, baca baris dan total pada cakupan yang sama, urutkan, lalu ambi
 <a id="lecturer-get-signature"></a>
 **Signature Dosen** `lecturerDataService.get(actor: Administrator, id: UUID): Promise<Result<LecturerDto>>`.
 
+<a id="course-get-signature"></a>
+**Signature Mata Kuliah** `courseDataService.get(actor: Administrator, id: UUID): Promise<Result<CourseDto>>`.
+
 ## 3.4 create
 
 **Signature** `create(actor, entity, input) → EntityDto`. Menyimpan data master baru dari form tambah.
@@ -79,6 +85,9 @@ Validasi filter, baca baris dan total pada cakupan yang sama, urutkan, lalu ambi
 
 <a id="lecturer-create-signature"></a>
 **Signature Dosen** `lecturerDataService.create(actor: Administrator, input: LecturerInput): Promise<Result<LecturerDto>>`. Status `active` default `true`.
+
+<a id="course-create-signature"></a>
+**Signature Mata Kuliah** `courseDataService.create(actor: Administrator, input: CourseInput): Promise<Result<CourseDto>>`. Input mengikuti DTO Mata Kuliah §3.1 dan tidak mencakup SKS.
 
 | Field | Tipe | Wajib | Aturan |
 | --- | --- | --- | --- |
@@ -108,6 +117,9 @@ Validasi nilai dan relasi, lalu insert dalam transaksi dengan constraint unik da
 
 <a id="lecturer-update-signature"></a>
 **Signature Dosen** `lecturerDataService.update(actor: Administrator, id: UUID, changes: LecturerChanges): Promise<Result<LecturerDto>>`. Perubahan field dan status aktif mengikuti §3.1.
+
+<a id="course-update-signature"></a>
+**Signature Mata Kuliah** `courseDataService.update(actor: Administrator, id: UUID, changes: CourseChanges): Promise<Result<CourseDto>>`.
 
 | Field | Tipe | Wajib | Aturan |
 | --- | --- | --- | --- |
@@ -142,6 +154,9 @@ Baca data yang akan diubah, gabungkan patch, validasi hasil dan relasi, lalu sim
 <a id="lecturer-remove-signature"></a>
 **Signature Dosen** `lecturerDataService.remove(actor: Administrator, id: UUID): Promise<Result<{ id: UUID }>>`.
 
+<a id="course-remove-signature"></a>
+**Signature Mata Kuliah** `courseDataService.remove(actor: Administrator, id: UUID): Promise<Result<{ id: UUID }>>`.
+
 | Kode | Kondisi |
 | --- | --- |
 | `NOT_FOUND` | ID tidak ada pada entitas |
@@ -166,6 +181,8 @@ Baca data yang akan diubah, gabungkan patch, validasi hasil dan relasi, lalu sim
 ## 3.9 classCreationOptions
 
 **Signature** `classCreationOptions(actor, filters?) → { semesters: SemesterDto[]; programs: ProgramDto[]; courses: CourseDto[] }`. Mengisi pilihan form buat Kelas. `filters.programId: UUID` opsional. Baca semester aktif dan semua Program Studi dari snapshot yang sama. Jika prodi dipilih, kembalikan Mata Kuliah prodi tersebut. Tanpa pilihan prodi, `courses` berisi `[]`. Pakai urutan §3.1. Contoh data tanpa master `{ semesters: [], programs: [], courses: [] }`. Form menampilkan prasyarat bila belum ada semester aktif. Kembalikan `NOT_FOUND` jika prodi pilihan sudah tidak ada. [AC-KL-001.01–02](../business/acceptance-criteria.md#us-kl-001-pembuatan-kelas-administrator-akademik-fkg)
+
+**Signature Data Master** `courseDataService.classCreationOptions(actor: Administrator, filters?: ClassCreationOptionsFilters): Promise<Result<ClassCreationOptions>>`.
 
 ## 3.10 eligibleStudents
 

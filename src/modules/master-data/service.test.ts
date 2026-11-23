@@ -50,6 +50,47 @@ describe("master-data service scaffold", () => {
     });
   });
 
+  it("AC-MD-003.01 creates and lists a course without an SKS field", async () => {
+    if (!actorResult.ok) {
+      throw new Error("Scaffold identity fixture must be available.");
+    }
+
+    const created = await masterData.create(actorResult.data, "course", {
+      code: "S2-TEST-601",
+      name: "Metode Penelitian Uji",
+      programId: "68cc047d-0864-4207-a41b-1674139a1fac",
+    });
+
+    const listed = await masterData.list(actorResult.data, "course", { search: "S2-TEST-601" });
+
+    const options = await masterData.classCreationOptions(actorResult.data, {
+      programId: "68cc047d-0864-4207-a41b-1674139a1fac",
+    });
+
+    expect(created).toMatchObject({
+      ok: true,
+      data: {
+        code: "S2-TEST-601",
+        name: "Metode Penelitian Uji",
+        programId: "68cc047d-0864-4207-a41b-1674139a1fac",
+      },
+    });
+    expect(listed).toMatchObject({
+      ok: true,
+      data: { items: [expect.objectContaining({ code: "S2-TEST-601" })] },
+    });
+    expect(options).toMatchObject({
+      ok: true,
+      data: { courses: [expect.objectContaining({ code: "S2-TEST-601" })] },
+    });
+
+    if (!created.ok) return;
+
+    expect(created.data).not.toHaveProperty("sks");
+
+    await masterData.remove(actorResult.data, "course", created.data.id);
+  });
+
   it("AC-MD-002.02 activates the selected semester", async () => {
     if (!actorResult.ok) {
       throw new Error("Scaffold identity fixture must be available.");

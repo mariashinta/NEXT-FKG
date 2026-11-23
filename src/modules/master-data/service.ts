@@ -1,6 +1,7 @@
 import type { Administrator } from "@/modules/identity";
 import { success } from "@/modules/shared";
 import type { Download, Result } from "@/modules/shared";
+import type { ClassCreationOptionsFilters } from "./schemas";
 import type {
   ClassCreationOptions,
   CreateInput,
@@ -69,9 +70,9 @@ export function createMasterDataService(repository: MasterDataRepository): Maste
     },
     async classCreationOptions(
       _actor: Administrator,
-      programId?: UUID,
+      filters?: ClassCreationOptionsFilters,
     ): Promise<Result<ClassCreationOptions>> {
-      return success(repository.classCreationOptions(programId));
+      return success(repository.classCreationOptions(filters));
     },
     async eligibleStudents(
       _actor: Administrator,

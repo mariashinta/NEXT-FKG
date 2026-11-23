@@ -2,7 +2,9 @@ import { csvDownload, emptyPage } from "@/modules/shared";
 import { randomUUID } from "node:crypto";
 import ExcelJS from "exceljs";
 import { downloadSchema, importReportSchema, masterDtoSchema, semesterDtoSchema } from "./schemas";
-import { masterDataMocks, mockClassCreationOptions, mockDashboardCounts } from "./mocks";
+import { masterDataMocks, mockDashboardCounts } from "./mocks";
+import { MemoryCourseStore } from "./memory-course-store";
+import type { ClassCreationOptionsFilters } from "./schemas";
 import type { Download } from "@/modules/shared";
 import type {
   ClassCreationOptions,
@@ -28,6 +30,8 @@ import type {
 export class MemoryMasterDataRepository implements MasterDataRepository {
   private readonly semesters = new Map<UUID, SemesterDto>();
 
+  private readonly courses = new MemoryCourseStore();
+
   list(entity: MasterEntity, filters?: MasterFilters): Page<MasterDto> {
     if (entity === "semester") {
       const page = filters?.page ?? 1;
@@ -51,6 +55,10 @@ export class MemoryMasterDataRepository implements MasterDataRepository {
       };
     }
 
+    if (entity === "course") {
+      return this.courses.list(filters);
+    }
+
     masterDtoSchema.parse(masterDataMocks[entity]);
 
     return emptyPage<MasterDto>();
@@ -58,6 +66,8 @@ export class MemoryMasterDataRepository implements MasterDataRepository {
 
   get(entity: MasterEntity, id: UUID): MasterDto {
     if (entity === "semester") return this.semesters.get(id) ?? masterDataMocks.semester;
+
+    if (entity === "course") return this.courses.get(id);
 
     return masterDtoSchema.parse(masterDataMocks[entity]);
   }
@@ -79,6 +89,10 @@ export class MemoryMasterDataRepository implements MasterDataRepository {
       this.semesters.set(semester.id, semester);
 
       return semester;
+    }
+
+    if (entity === "course" && "code" in input && "programId" in input) {
+      return this.courses.create(input);
     }
 
     return this.get(entity, "68cc047d-0864-4207-a41b-1674139a1fac");
@@ -104,10 +118,16 @@ export class MemoryMasterDataRepository implements MasterDataRepository {
       return updated;
     }
 
+    if (entity === "course") {
+      return this.courses.update(id, changes);
+    }
+
     return this.get(entity, id);
   }
 
-  remove(_entity: MasterEntity, id: UUID): RemovedMasterDto {
+  remove(entity: MasterEntity, id: UUID): RemovedMasterDto {
+    if (entity === "course") this.courses.remove(id);
+
     return { id };
   }
 
@@ -139,8 +159,8 @@ export class MemoryMasterDataRepository implements MasterDataRepository {
       });
   }
 
-  classCreationOptions(_programId?: UUID): ClassCreationOptions {
-    return mockClassCreationOptions();
+  classCreationOptions(filters?: ClassCreationOptionsFilters): ClassCreationOptions {
+    return this.courses.classCreationOptions(filters?.programId, this.activeSemesters());
   }
 
   eligibleStudents(_filters: EligibleStudentFilters): Page<StudentDto> {

@@ -1,5 +1,6 @@
 import type { Administrator } from "@/modules/identity";
 import type { Download, Page, Result } from "@/modules/shared";
+import type { ClassCreationOptionsFilters } from "./schemas";
 
 export type UUID = string;
 
@@ -115,7 +116,7 @@ export type MasterDataRepository = {
   remove(entity: MasterEntity, id: UUID): RemovedMasterDto;
   setSemesterActive(id: UUID, active: boolean): SemesterDto;
   activeSemesters(): SemesterDto[];
-  classCreationOptions(programId?: UUID): ClassCreationOptions;
+  classCreationOptions(filters?: ClassCreationOptionsFilters): ClassCreationOptions;
   eligibleStudents(filters: EligibleStudentFilters): Page<StudentDto>;
   eligibleLecturers(filters?: MasterFilters): Page<LecturerDto>;
   dashboardCounts(): DashboardCounts;
@@ -146,7 +147,7 @@ export type MasterDataService = {
   activeSemesters(actor: Administrator): Promise<Result<SemesterDto[]>>;
   classCreationOptions(
     actor: Administrator,
-    programId?: UUID,
+    filters?: ClassCreationOptionsFilters,
   ): Promise<Result<ClassCreationOptions>>;
   eligibleStudents(
     actor: Administrator,
