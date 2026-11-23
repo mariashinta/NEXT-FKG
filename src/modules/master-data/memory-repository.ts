@@ -1,4 +1,5 @@
 import { csvDownload, emptyPage } from "@/modules/shared";
+import { randomUUID } from "node:crypto";
 import ExcelJS from "exceljs";
 import { downloadSchema, importReportSchema, masterDtoSchema, semesterDtoSchema } from "./schemas";
 import { masterDataMocks, mockClassCreationOptions, mockDashboardCounts } from "./mocks";
@@ -25,21 +26,84 @@ import type {
 } from "./types";
 
 export class MemoryMasterDataRepository implements MasterDataRepository {
-  list(entity: MasterEntity, _filters?: MasterFilters): Page<MasterDto> {
+  private readonly semesters = new Map<UUID, SemesterDto>();
+
+  list(entity: MasterEntity, filters?: MasterFilters): Page<MasterDto> {
+    if (entity === "semester") {
+      const page = filters?.page ?? 1;
+      const limit = filters?.limit ?? 25;
+
+      const semesters = [...this.semesters.values()]
+        .filter((semester) => filters?.active === undefined || semester.active === filters.active)
+        .sort((first, second) => {
+          if (first.startYear !== second.startYear) return second.startYear - first.startYear;
+
+          if (first.term !== second.term) return first.term === "Ganjil" ? -1 : 1;
+
+          return first.id.localeCompare(second.id);
+        });
+
+      return {
+        items: semesters.slice((page - 1) * limit, page * limit),
+        page,
+        limit,
+        total: semesters.length,
+      };
+    }
+
     masterDtoSchema.parse(masterDataMocks[entity]);
 
     return emptyPage<MasterDto>();
   }
 
-  get(entity: MasterEntity, _id: UUID): MasterDto {
+  get(entity: MasterEntity, id: UUID): MasterDto {
+    if (entity === "semester") return this.semesters.get(id) ?? masterDataMocks.semester;
+
     return masterDtoSchema.parse(masterDataMocks[entity]);
   }
 
-  create(entity: MasterEntity, _input: CreateInput): MasterDto {
+  create(entity: MasterEntity, input: CreateInput): MasterDto {
+    if (entity === "semester" && "startYear" in input && "endYear" in input && "term" in input) {
+      const timestamp = new Date().toISOString();
+
+      const semester = semesterDtoSchema.parse({
+        id: randomUUID(),
+        startYear: input.startYear,
+        endYear: input.endYear,
+        term: input.term,
+        active: input.active ?? false,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      });
+
+      this.semesters.set(semester.id, semester);
+
+      return semester;
+    }
+
     return this.get(entity, "68cc047d-0864-4207-a41b-1674139a1fac");
   }
 
-  update(entity: MasterEntity, id: UUID, _changes: UpdateInput): MasterDto {
+  update(entity: MasterEntity, id: UUID, changes: UpdateInput): MasterDto {
+    if (entity === "semester") {
+      const current = this.semesters.get(id);
+
+      if (!current) return masterDataMocks.semester;
+
+      const updated = semesterDtoSchema.parse({
+        ...current,
+        startYear:
+          "startYear" in changes ? (changes.startYear ?? current.startYear) : current.startYear,
+        endYear: "endYear" in changes ? (changes.endYear ?? current.endYear) : current.endYear,
+        term: "term" in changes ? (changes.term ?? current.term) : current.term,
+        updatedAt: new Date().toISOString(),
+      });
+
+      this.semesters.set(id, updated);
+
+      return updated;
+    }
+
     return this.get(entity, id);
   }
 
@@ -47,12 +111,32 @@ export class MemoryMasterDataRepository implements MasterDataRepository {
     return { id };
   }
 
-  setSemesterActive(_id: UUID, active: boolean): SemesterDto {
-    return semesterDtoSchema.parse({ ...masterDataMocks.semester, active });
+  setSemesterActive(id: UUID, active: boolean): SemesterDto {
+    const current = this.semesters.get(id);
+
+    if (!current) return semesterDtoSchema.parse({ ...masterDataMocks.semester, active });
+
+    const updated = semesterDtoSchema.parse({
+      ...current,
+      active,
+      updatedAt: new Date().toISOString(),
+    });
+
+    this.semesters.set(id, updated);
+
+    return updated;
   }
 
   activeSemesters(): SemesterDto[] {
-    return [];
+    return [...this.semesters.values()]
+      .filter((semester) => semester.active)
+      .sort((first, second) => {
+        if (first.startYear !== second.startYear) return second.startYear - first.startYear;
+
+        if (first.term !== second.term) return first.term === "Ganjil" ? -1 : 1;
+
+        return first.id.localeCompare(second.id);
+      });
   }
 
   classCreationOptions(_programId?: UUID): ClassCreationOptions {

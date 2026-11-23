@@ -25,17 +25,22 @@
 | Operasi | Status |
 | --- | --- |
 | [`list` · Program Studi](03-master-data.md#program-studi-list-signature) | `OK` |
-| `list` · Semester, Mata Kuliah, Mahasiswa, Dosen | `SCAFFOLD` |
+| [`list` · Semester](03-master-data.md#semester-list-signature) | `OK` |
+| `list` · Mata Kuliah, Mahasiswa, Dosen | `SCAFFOLD` |
 | [`get` · Program Studi](03-master-data.md#program-studi-get-signature) | `OK` |
-| `get` · Semester, Mata Kuliah, Mahasiswa, Dosen | `SCAFFOLD` |
+| [`get` · Semester](03-master-data.md#semester-get-signature) | `OK` |
+| `get` · Mata Kuliah, Mahasiswa, Dosen | `SCAFFOLD` |
 | [`create` · Program Studi](03-master-data.md#program-studi-create-signature) | `OK` |
-| `create` · Semester, Mata Kuliah, Mahasiswa, Dosen | `SCAFFOLD` |
+| [`create` · Semester](03-master-data.md#semester-create-signature) | `OK` |
+| `create` · Mata Kuliah, Mahasiswa, Dosen | `SCAFFOLD` |
 | [`update` · Program Studi](03-master-data.md#program-studi-update-signature) | `OK` |
-| `update` · Semester, Mata Kuliah, Mahasiswa, Dosen | `SCAFFOLD` |
+| [`update` · Semester](03-master-data.md#semester-update-signature) | `OK` |
+| `update` · Mata Kuliah, Mahasiswa, Dosen | `SCAFFOLD` |
 | [`remove` · Program Studi](03-master-data.md#program-studi-remove-signature) | `OK` |
-| `remove` · Semester, Mata Kuliah, Mahasiswa, Dosen | `SCAFFOLD` |
-| [`setSemesterActive`](03-master-data.md#37-setsemesteractive) | `SCAFFOLD` |
-| [`activeSemesters`](03-master-data.md#38-activesemesters) | `SCAFFOLD` |
+| [`remove` · Semester](03-master-data.md#semester-remove-signature) | `OK` |
+| `remove` · Mata Kuliah, Mahasiswa, Dosen | `SCAFFOLD` |
+| [`setSemesterActive`](03-master-data.md#semester-set-active-signature) | `OK` |
+| [`activeSemesters`](03-master-data.md#semester-active-list-signature) | `OK` |
 | [`classCreationOptions`](03-master-data.md#39-classcreationoptions) | `SCAFFOLD` |
 | [`eligibleStudents`](03-master-data.md#310-eligiblestudents) | `SCAFFOLD` |
 | [`eligibleLecturers`](03-master-data.md#311-eligiblelecturers) | `SCAFFOLD` |
