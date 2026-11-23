@@ -190,6 +190,12 @@ describe("Mata Kuliah service", () => {
         programId: fixture.programId,
       });
 
+      const withoutProgram = await courseDataService.classCreationOptions(requireAdministrator());
+
+      const missingProgram = await courseDataService.classCreationOptions(requireAdministrator(), {
+        programId: randomUUID(),
+      });
+
       expect(activated).toMatchObject({
         ok: true,
         data: { id: fixture.firstSemesterId, active: true },
@@ -203,6 +209,10 @@ describe("Mata Kuliah service", () => {
           courses: expect.arrayContaining([expect.objectContaining({ id: fixture.courseId })]),
         },
       });
+
+      expect(withoutProgram).toMatchObject({ ok: true, data: { courses: [] } });
+
+      expect(missingProgram).toMatchObject({ ok: false, error: { code: "NOT_FOUND" } });
 
       if (!options.ok) return;
 
