@@ -32,6 +32,9 @@ Penyaring `search` mencocokkan substring tanpa membedakan kapitalisasi. Filter l
 
 **Signature** `list(actor, entity, filters?) → Page<EntityDto>`. Memuat daftar pengelolaan untuk salah satu dari lima entitas §3.1.
 
+<a id="program-studi-list-signature"></a>
+**Signature Program Studi** `programDataService.list(actor: Administrator, filters?: ProgramFilters): Promise<Result<Page<ProgramDto>>>`. Service persisten mengikat `entity` ke `"program"`.
+
 | Field | Tipe | Wajib | Aturan |
 | --- | --- | --- | --- |
 | `entity` | `MasterEntity` | Ya | Pilih baris §3.1 |
@@ -43,9 +46,15 @@ Validasi filter, baca baris dan total pada cakupan yang sama, urutkan, lalu ambi
 
 **Signature** `get(actor, entity, id) → EntityDto`. Memuat satu data untuk rincian atau form edit. `entity: MasterEntity` dan `id: UUID` wajib. Validasi ID, cari pada entitas terpilih, lalu kembalikan DTO §3.1. Contoh sukses memakai DTO Program Studi pada §3.1. Kembalikan `NOT_FOUND` jika ID tidak ada. [US-MD-001–004, US-MD-006 · Sprint 1](../business/acceptance-criteria.md#sprint-1-fondasi--data-master)
 
+<a id="program-studi-get-signature"></a>
+**Signature Program Studi** `programDataService.get(actor: Administrator, id: UUID): Promise<Result<ProgramDto>>`. Service persisten mengikat `entity` ke `"program"`.
+
 ## 3.4 create
 
 **Signature** `create(actor, entity, input) → EntityDto`. Menyimpan data master baru dari form tambah.
+
+<a id="program-studi-create-signature"></a>
+**Signature Program Studi** `programDataService.create(actor: Administrator, input: ProgramInput): Promise<Result<ProgramDto>>`. Service persisten mengikat `entity` ke `"program"`.
 
 | Field | Tipe | Wajib | Aturan |
 | --- | --- | --- | --- |
@@ -64,6 +73,9 @@ Validasi nilai dan relasi, lalu insert dalam transaksi dengan constraint unik da
 ## 3.5 update
 
 **Signature** `update(actor, entity, id, changes) → EntityDto`. Menyimpan perubahan data terpilih dari form edit.
+
+<a id="program-studi-update-signature"></a>
+**Signature Program Studi** `programDataService.update(actor: Administrator, id: UUID, changes: ProgramChanges): Promise<Result<ProgramDto>>`. Service persisten mengikat `entity` ke `"program"`.
 
 | Field | Tipe | Wajib | Aturan |
 | --- | --- | --- | --- |
@@ -86,6 +98,9 @@ Baca data yang akan diubah, gabungkan patch, validasi hasil dan relasi, lalu sim
 ## 3.6 remove
 
 **Signature** `remove(actor, entity, id) → { id: UUID }`. Menghapus satu data master setelah Administrator mengonfirmasi pilihan. `entity: MasterEntity` dan `id: UUID` wajib. Validasi ID, hapus dalam transaksi dengan FK `RESTRICT`, lalu kembalikan identitas yang dihapus, misalnya `{ id: "68cc047d-0864-4207-a41b-1674139a1fac" }`.
+
+<a id="program-studi-remove-signature"></a>
+**Signature Program Studi** `programDataService.remove(actor: Administrator, id: UUID): Promise<Result<{ id: UUID }>>`. Service persisten mengikat `entity` ke `"program"`.
 
 | Kode | Kondisi |
 | --- | --- |
