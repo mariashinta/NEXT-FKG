@@ -6,11 +6,11 @@
 **Status:** Rancangan implementasi  
 **Phase:** Pengembangan dan pengujian lokal  
 
-**Base address** `APP_ORIGIN` untuk HTTP. Kontrak utama berupa antarmuka TypeScript antarmodul, Server Components untuk baca, dan Server Actions untuk mutasi. Handler HTTP melayani berkas dan operasi sistem. Repo saat ini berisi scaffold Next.js dengan repository memori, handler contoh, prototipe HTML, dan SQL awal. [Arsitektur §2.2](../technical-specs/02-system-architecture.md#22-alur-permintaan) · [Konvensi](01-conventions.md)
+**Base address** `APP_ORIGIN` untuk HTTP. Kontrak utama berupa antarmuka TypeScript antarmodul, Server Components untuk baca, dan Server Actions untuk mutasi. Handler HTTP melayani berkas dan operasi sistem. CRUD Program Studi sudah terhubung ke PostgreSQL melalui RLS dan Server Actions; entitas master lain dan operasi fitur lainnya masih scaffold. [Arsitektur §2.2](../technical-specs/02-system-architecture.md#22-alur-permintaan) · [Konvensi](01-conventions.md)
 
 ## 1. Status operasi
 
-`OK` berarti terimplementasi dan diuji. `WIP` berarti implementasi berjalan. `SCAFFOLD` berarti implementasi server belum dimulai. `SCAFFOLD` berarti stub mengembalikan respons mock. Saat scaffold dibuat, tandai operasi yang memiliki stub sebagai `SCAFFOLD`. PR implementasi memperbarui status menjadi `OK` setelah verifikasi. Untuk Data Master, satu baris CRUD mencakup lima varian entitas pada §3.1.
+`OK` berarti terimplementasi dan diuji. `WIP` berarti implementasi berjalan. `SCAFFOLD` berarti implementasi server belum dimulai atau stub masih mengembalikan respons mock. CRUD Data Master dilacak per entitas agar status satu varian tidak menyatakan varian lain sudah siap.
 
 ### Identitas & Akses
 
@@ -24,11 +24,16 @@
 
 | Operasi | Status |
 | --- | --- |
-| [`list`](03-master-data.md#32-list) | `SCAFFOLD` |
-| [`get`](03-master-data.md#33-get) | `SCAFFOLD` |
-| [`create`](03-master-data.md#34-create) | `SCAFFOLD` |
-| [`update`](03-master-data.md#35-update) | `SCAFFOLD` |
-| [`remove`](03-master-data.md#36-remove) | `SCAFFOLD` |
+| [`list` · Program Studi](03-master-data.md#32-list) | `OK` |
+| `list` · Semester, Mata Kuliah, Mahasiswa, Dosen | `SCAFFOLD` |
+| [`get` · Program Studi](03-master-data.md#33-get) | `OK` |
+| `get` · Semester, Mata Kuliah, Mahasiswa, Dosen | `SCAFFOLD` |
+| [`create` · Program Studi](03-master-data.md#34-create) | `OK` |
+| `create` · Semester, Mata Kuliah, Mahasiswa, Dosen | `SCAFFOLD` |
+| [`update` · Program Studi](03-master-data.md#35-update) | `OK` |
+| `update` · Semester, Mata Kuliah, Mahasiswa, Dosen | `SCAFFOLD` |
+| [`remove` · Program Studi](03-master-data.md#36-remove) | `OK` |
+| `remove` · Semester, Mata Kuliah, Mahasiswa, Dosen | `SCAFFOLD` |
 | [`setSemesterActive`](03-master-data.md#37-setsemesteractive) | `SCAFFOLD` |
 | [`activeSemesters`](03-master-data.md#38-activesemesters) | `SCAFFOLD` |
 | [`classCreationOptions`](03-master-data.md#39-classcreationoptions) | `SCAFFOLD` |

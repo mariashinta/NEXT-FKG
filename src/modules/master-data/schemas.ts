@@ -14,6 +14,54 @@ export const programDtoSchema = z.object({
   defaultCapacity: z.number().int().positive(),
 });
 
+export const programInputSchema = z
+  .object({
+    code: z
+      .string()
+      .trim()
+      .min(1, "Kode program studi wajib diisi.")
+      .max(50, "Kode maksimal 50 karakter."),
+    name: z
+      .string()
+      .trim()
+      .min(1, "Nama program studi wajib diisi.")
+      .max(255, "Nama maksimal 255 karakter."),
+    level: z.enum(["PPDGS", "S2", "S3"], { error: "Jenjang harus PPDGS, S2, atau S3." }),
+    defaultCapacity: z
+      .number({ error: "Kapasitas wajib berupa angka." })
+      .int("Kapasitas harus berupa bilangan bulat.")
+      .positive("Kapasitas harus lebih besar dari nol."),
+  })
+  .strict();
+
+export const programChangesSchema = programInputSchema
+  .partial()
+  .strict()
+  .refine((changes) => Object.keys(changes).length > 0, {
+    path: ["changes"],
+    message: "Ubah setidaknya satu data program studi.",
+  });
+
+export const programFiltersSchema = z
+  .object({
+    page: z.number().int().min(1, "Halaman harus dimulai dari 1.").default(1),
+    limit: z
+      .number()
+      .int()
+      .min(1, "Batas halaman minimal 1.")
+      .max(100, "Batas halaman maksimal 100.")
+      .default(25),
+    search: z.string().trim().max(255, "Pencarian maksimal 255 karakter.").optional(),
+    level: z.enum(["PPDGS", "S2", "S3"], { error: "Jenjang harus PPDGS, S2, atau S3." }).optional(),
+  })
+  .strict();
+
+export type ProgramInput = z.infer<typeof programInputSchema>;
+
+export type ProgramChanges = z.infer<typeof programChangesSchema>;
+
+export type ProgramFilters = z.infer<typeof programFiltersSchema>;
+
 export const semesterDtoSchema = z.object({
   ...auditFieldsSchema,
   startYear: z.number().int(),
