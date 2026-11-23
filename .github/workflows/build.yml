@@ -58,13 +58,15 @@ jobs:
           cp .env.test.example .env.test.local
           cp .env.test.provisioner.example .env.test.provisioner.local
           chmod 600 .env.test.local
-          if ! bun run services:test:start; then
-            echo "[DEBUG-F9-S3] Test Compose status"
-            docker compose --env-file .env.test.local -p next-fkg-test --profile test ps
-            echo "[DEBUG-F9-S3] SeaweedFS startup logs"
-            docker compose --env-file .env.test.local -p next-fkg-test --profile test logs --tail=100 seaweedfs-test
-            exit 1
-          fi
+          bun --env-file=.env.test.local run stack:check test
+          bun --env-file=.env.test.local --env-file=.env.test.provisioner.local run stack:render-s3 test
+          # Container UID cannot read runner-owned 0600 config; keys are synthetic.
+          chmod 755 .local .local/seaweedfs .local/seaweedfs/test
+          chmod 644 .local/seaweedfs/test/s3.json
+          bun run stack:network test
+          docker compose --env-file .env.test.local -p next-fkg-test --profile test up -d
+          bun --env-file=.env.test.local --env-file=.env.test.provisioner.local run stack:provision-s3 test
+          bunx supabase --workdir test/stack start --network-id next-fkg-test-loopback --exclude realtime,storage-api,imgproxy,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
           bun --env-file=.env.test.local run db:provision
           bun --env-file=.env.test.local run db:migrate
           bun run db:test-auth-hook
