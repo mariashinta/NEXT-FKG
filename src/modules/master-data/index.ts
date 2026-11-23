@@ -6,6 +6,8 @@ export { createSemesterService } from "./semester-service";
 
 export { createLecturerService } from "./lecturer-service";
 
+export { createStudentService } from "./student-service";
+
 export type { MasterDataService } from "./types";
 
 export type { ProgramService } from "./program-service";
@@ -14,11 +16,15 @@ export type { SemesterService } from "./semester-service";
 
 export type { LecturerService } from "./lecturer-service";
 
+export type { StudentService } from "./student-service";
+
 export type { ProgramRepository } from "./program-repository";
 
 export type { SemesterRepository } from "./semester-repository";
 
 export type { LecturerRepository } from "./lecturer-repository";
+
+export type { StudentRepository } from "./student-repository";
 
 export type { ProgramChanges, ProgramFilters, ProgramInput } from "./schemas";
 
@@ -29,6 +35,8 @@ export type {
   SemesterListFilters,
 } from "./schemas";
 
+export type { StudentChanges, StudentFilters, StudentInput } from "./schemas";
+
 export type {
   EligibleLecturerFilters,
   LecturerChanges,
@@ -37,6 +45,8 @@ export type {
 } from "./schemas";
 
 export { semesterChangesSchema, semesterFiltersSchema, semesterInputSchema } from "./schemas";
+
+export { studentChangesSchema, studentFiltersSchema, studentInputSchema } from "./schemas";
 
 export {
   eligibleLecturerFiltersSchema,

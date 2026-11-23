@@ -6,7 +6,7 @@
 **Status:** Rancangan implementasi  
 **Phase:** Pengembangan dan pengujian lokal  
 
-**Base address** `APP_ORIGIN` untuk HTTP. Kontrak utama berupa antarmuka TypeScript antarmodul, Server Components untuk baca, dan Server Actions untuk mutasi. Handler HTTP melayani berkas dan operasi sistem. CRUD Program Studi, Semester, dan Dosen sudah terhubung ke PostgreSQL melalui RLS; mutasi memakai Server Actions. Entitas master lainnya dan operasi fitur lain masih scaffold. [Arsitektur §2.2](../technical-specs/02-system-architecture.md#22-alur-permintaan) · [Konvensi](01-conventions.md)
+**Base address** `APP_ORIGIN` untuk HTTP. Kontrak utama berupa antarmuka TypeScript antarmodul, Server Components untuk baca, dan Server Actions untuk mutasi. Handler HTTP melayani berkas dan operasi sistem. CRUD Program Studi, Semester, Dosen, dan Mahasiswa sudah terhubung ke PostgreSQL melalui RLS dan Server Actions; Mata Kuliah dan operasi fitur lainnya masih scaffold. [Arsitektur §2.2](../technical-specs/02-system-architecture.md#22-alur-permintaan) · [Konvensi](01-conventions.md)
 
 ## 1. Status operasi
 
@@ -26,24 +26,29 @@
 | --- | --- |
 | [`list` · Program Studi](03-master-data.md#program-studi-list-signature) | `OK` |
 | [`list` · Semester](03-master-data.md#semester-list-signature) | `OK` |
+| [`list` · Mahasiswa](03-master-data.md#mahasiswa-list-signature) | `OK` |
 | [`list` · Dosen](03-master-data.md#lecturer-list-signature) | `OK` |
-| `list` · Mata Kuliah, Mahasiswa | `SCAFFOLD` |
+| `list` · Mata Kuliah | `SCAFFOLD` |
 | [`get` · Program Studi](03-master-data.md#program-studi-get-signature) | `OK` |
 | [`get` · Semester](03-master-data.md#semester-get-signature) | `OK` |
+| [`get` · Mahasiswa](03-master-data.md#mahasiswa-get-signature) | `OK` |
 | [`get` · Dosen](03-master-data.md#lecturer-get-signature) | `OK` |
-| `get` · Mata Kuliah, Mahasiswa | `SCAFFOLD` |
+| `get` · Mata Kuliah | `SCAFFOLD` |
 | [`create` · Program Studi](03-master-data.md#program-studi-create-signature) | `OK` |
 | [`create` · Semester](03-master-data.md#semester-create-signature) | `OK` |
+| [`create` · Mahasiswa](03-master-data.md#mahasiswa-create-signature) | `OK` |
 | [`create` · Dosen](03-master-data.md#lecturer-create-signature) | `OK` |
-| `create` · Mata Kuliah, Mahasiswa | `SCAFFOLD` |
+| `create` · Mata Kuliah | `SCAFFOLD` |
 | [`update` · Program Studi](03-master-data.md#program-studi-update-signature) | `OK` |
 | [`update` · Semester](03-master-data.md#semester-update-signature) | `OK` |
+| [`update` · Mahasiswa](03-master-data.md#mahasiswa-update-signature) | `OK` |
 | [`update` · Dosen](03-master-data.md#lecturer-update-signature) | `OK` |
-| `update` · Mata Kuliah, Mahasiswa | `SCAFFOLD` |
+| `update` · Mata Kuliah | `SCAFFOLD` |
 | [`remove` · Program Studi](03-master-data.md#program-studi-remove-signature) | `OK` |
 | [`remove` · Semester](03-master-data.md#semester-remove-signature) | `OK` |
+| [`remove` · Mahasiswa](03-master-data.md#mahasiswa-remove-signature) | `OK` |
 | [`remove` · Dosen](03-master-data.md#lecturer-remove-signature) | `OK` |
-| `remove` · Mata Kuliah, Mahasiswa | `SCAFFOLD` |
+| `remove` · Mata Kuliah | `SCAFFOLD` |
 | [`setSemesterActive`](03-master-data.md#semester-set-active-signature) | `OK` |
 | [`activeSemesters`](03-master-data.md#semester-active-list-signature) | `OK` |
 | [`classCreationOptions`](03-master-data.md#39-classcreationoptions) | `SCAFFOLD` |

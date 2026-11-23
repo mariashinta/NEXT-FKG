@@ -126,6 +126,69 @@ export const courseDtoSchema = z.object({
   programId: z.string().uuid(),
 });
 
+const studentStatuses = ["aktif", "cuti", "lulus", "mengundurkan_diri"] as const;
+const latestCohortYear = new Date().getFullYear() + 1;
+
+export const studentInputSchema = z
+  .object({
+    nim: z
+      .string()
+      .trim()
+      .min(8, "NIM minimal 8 karakter.")
+      .max(20, "NIM maksimal 20 karakter.")
+      .regex(/^[A-Za-z0-9]+$/, "NIM hanya boleh berisi huruf dan angka."),
+    name: z
+      .string()
+      .trim()
+      .min(2, "Nama minimal 2 karakter.")
+      .max(255, "Nama maksimal 255 karakter."),
+    cohortYear: z
+      .number()
+      .int("Angkatan harus berupa bilangan bulat.")
+      .min(2000, "Angkatan minimal 2000.")
+      .max(latestCohortYear, "Angkatan melampaui batas."),
+    programId: z.string().uuid("Program studi tidak sah."),
+    status: z.enum(studentStatuses).default("aktif"),
+    email: z.email().max(255, "Email maksimal 255 karakter.").nullable().optional(),
+    phone: z.string().trim().max(25, "Nomor telepon maksimal 25 karakter.").nullable().optional(),
+  })
+  .strict();
+
+export const studentChangesSchema = studentInputSchema
+  .partial()
+  .strict()
+  .refine((changes) => Object.values(changes).some((value) => value !== undefined), {
+    path: ["changes"],
+    message: "Ubah setidaknya satu data mahasiswa.",
+  });
+
+export const studentFiltersSchema = z
+  .object({
+    page: z.number().int().min(1, "Halaman harus dimulai dari 1.").default(1),
+    limit: z
+      .number()
+      .int()
+      .min(1, "Batas halaman minimal 1.")
+      .max(100, "Batas halaman maksimal 100.")
+      .default(25),
+    search: z.string().trim().max(255, "Pencarian maksimal 255 karakter.").optional(),
+    programId: z.string().uuid("Program studi tidak sah.").optional(),
+    cohortYear: z
+      .number()
+      .int("Angkatan harus berupa bilangan bulat.")
+      .min(2000, "Angkatan minimal 2000.")
+      .max(latestCohortYear, "Angkatan melampaui batas.")
+      .optional(),
+    status: z.enum(studentStatuses).optional(),
+  })
+  .strict();
+
+export type StudentInput = z.input<typeof studentInputSchema>;
+
+export type StudentChanges = z.input<typeof studentChangesSchema>;
+
+export type StudentFilters = z.infer<typeof studentFiltersSchema>;
+
 export const studentDtoSchema = z.object({
   ...auditFieldsSchema,
   nim: z.string().min(1),

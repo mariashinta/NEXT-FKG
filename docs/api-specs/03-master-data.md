@@ -37,6 +37,8 @@ Penyaring `search` mencocokkan substring tanpa membedakan kapitalisasi. Filter l
 
 <a id="semester-list-signature"></a>
 **Signature Semester** `semesterDataService.list(actor: Administrator, filters?: SemesterFilters): Promise<Result<Page<SemesterDto>>>`. Filter `active` dan paginasi mengikuti §3.1 dan §1.3.
+<a id="mahasiswa-list-signature"></a>
+**Signature Mahasiswa** `studentDataService.list(actor: Administrator, filters?: StudentFilters): Promise<Result<Page<StudentDto>>>`.
 
 <a id="lecturer-list-signature"></a>
 **Signature Dosen** `lecturerDataService.list(actor: Administrator, filters?: LecturerFilters): Promise<Result<Page<LecturerDto>>>`. Filter departemen, status aktif, pencarian dan paginasi mengikuti §3.1 dan §1.3.
@@ -57,6 +59,8 @@ Validasi filter, baca baris dan total pada cakupan yang sama, urutkan, lalu ambi
 
 <a id="semester-get-signature"></a>
 **Signature Semester** `semesterDataService.get(actor: Administrator, id: UUID): Promise<Result<SemesterDto>>`.
+<a id="mahasiswa-get-signature"></a>
+**Signature Mahasiswa** `studentDataService.get(actor: Administrator, id: UUID): Promise<Result<StudentDto>>`.
 
 <a id="lecturer-get-signature"></a>
 **Signature Dosen** `lecturerDataService.get(actor: Administrator, id: UUID): Promise<Result<LecturerDto>>`.
@@ -70,6 +74,8 @@ Validasi filter, baca baris dan total pada cakupan yang sama, urutkan, lalu ambi
 
 <a id="semester-create-signature"></a>
 **Signature Semester** `semesterDataService.create(actor: Administrator, input: SemesterInput): Promise<Result<SemesterDto>>`. Status awal mengikuti input dan default tidak aktif.
+<a id="mahasiswa-create-signature"></a>
+**Signature Mahasiswa** `studentDataService.create(actor: Administrator, input: StudentInput): Promise<Result<StudentDto>>`.
 
 <a id="lecturer-create-signature"></a>
 **Signature Dosen** `lecturerDataService.create(actor: Administrator, input: LecturerInput): Promise<Result<LecturerDto>>`. Status `active` default `true`.
@@ -97,6 +103,8 @@ Validasi nilai dan relasi, lalu insert dalam transaksi dengan constraint unik da
 
 <a id="semester-update-signature"></a>
 **Signature Semester** `semesterDataService.update(actor: Administrator, id: UUID, changes: SemesterChanges): Promise<Result<SemesterDto>>`. Perubahan status memakai §3.7.
+<a id="mahasiswa-update-signature"></a>
+**Signature Mahasiswa** `studentDataService.update(actor: Administrator, id: UUID, changes: StudentChanges): Promise<Result<StudentDto>>`.
 
 <a id="lecturer-update-signature"></a>
 **Signature Dosen** `lecturerDataService.update(actor: Administrator, id: UUID, changes: LecturerChanges): Promise<Result<LecturerDto>>`. Perubahan field dan status aktif mengikuti §3.1.
@@ -128,6 +136,8 @@ Baca data yang akan diubah, gabungkan patch, validasi hasil dan relasi, lalu sim
 
 <a id="semester-remove-signature"></a>
 **Signature Semester** `semesterDataService.remove(actor: Administrator, id: UUID): Promise<Result<{ id: UUID }>>`.
+<a id="mahasiswa-remove-signature"></a>
+**Signature Mahasiswa** `studentDataService.remove(actor: Administrator, id: UUID): Promise<Result<{ id: UUID }>>`.
 
 <a id="lecturer-remove-signature"></a>
 **Signature Dosen** `lecturerDataService.remove(actor: Administrator, id: UUID): Promise<Result<{ id: UUID }>>`.
