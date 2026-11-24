@@ -1,14 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireAdministrator } from "@/server/identity";
-
-const navigation = [
-  { href: "/dashboard", label: "Dasbor" },
-  { href: "/master-data/program-studi", label: "Data Master" },
-  { href: "/kelas", label: "Kelas" },
-  { href: "/operasional/formulir-nilai", label: "Dokumen Operasional" },
-  { href: "/arsip/verifikasi", label: "Arsip" },
-];
+import { DashboardNavigation } from "./dashboard-navigation";
 
 export default async function DashboardLayout({
   children,
@@ -20,27 +13,37 @@ export default async function DashboardLayout({
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-slate-50">
       <header className="border-b border-slate-200 bg-white">
-        <nav
-          aria-label="Navigasi Administrator"
-          className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-6 py-4"
-        >
-          <Link className="mr-3 font-semibold text-slate-950" href="/dashboard">
-            NEXT FKG
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-3 px-5 py-3 sm:gap-x-5 sm:px-8 sm:py-4">
+          <Link className="inline-flex items-center gap-3" href="/dashboard">
+            <span className="grid size-10 place-items-center rounded-xl bg-[#0b4544] text-sm font-bold text-white">
+              N
+            </span>
+            <span>
+              <span className="block text-sm font-bold tracking-wide text-slate-950">NEXT</span>
+              <span className="block text-[0.6rem] font-semibold tracking-[0.2em] text-slate-500">
+                FKG
+              </span>
+            </span>
           </Link>
-          {navigation.map((item) => (
-            <Link
-              className="text-sm text-slate-700 hover:text-slate-950"
-              href={item.href}
-              key={item.href}
+
+          <DashboardNavigation />
+
+          <div className="ml-auto flex items-center gap-3">
+            <span className="hidden text-sm font-medium text-slate-600 sm:inline">
+              Administrator
+            </span>
+            <button
+              className="min-h-10 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+              type="button"
             >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+              Keluar
+            </button>
+          </div>
+        </div>
       </header>
-      {children}
+      <div className="mx-auto w-full max-w-7xl px-5 py-7 sm:px-8 sm:py-9">{children}</div>
     </div>
   );
 }
