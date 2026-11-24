@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import ExcelJS from "exceljs";
 import { lecturerImportHeaders, studentImportHeaders } from "./import-reader";
 import { downloadSchema, masterDtoSchema, semesterDtoSchema } from "./schemas";
-import { masterDataMocks, mockClassCreationOptions, mockDashboardCounts } from "./mocks";
+import { masterDataMocks, mockDashboardCounts } from "./mocks";
 import { MemoryCourseStore } from "./memory-course-store";
 import type { ClassCreationOptionsFilters } from "./course-schemas";
 import type { Download, Result } from "@/modules/shared";
