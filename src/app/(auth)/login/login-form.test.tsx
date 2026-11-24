@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Administrator, SignInCredentials } from "@/modules/identity";
@@ -61,7 +61,6 @@ describe("Administrator login form", () => {
 
   it("AC-AUTH-001.01 submits valid credentials and opens the dashboard", async () => {
     const user = userEvent.setup();
-    const onAuthenticated = vi.fn<() => void>();
 
     const administratorResult: Result<Administrator> = {
       ok: true,
@@ -79,7 +78,7 @@ describe("Administrator login form", () => {
           resolveAuthentication = resolve;
         }),
     );
-    render(<LoginForm authenticate={authenticate} onAuthenticated={onAuthenticated} />);
+    render(<LoginForm authenticate={authenticate} />);
 
     await user.type(screen.getByRole("textbox", { name: "Alamat surel" }), "admin@example.test");
     await user.type(screen.getByLabelText("Kata sandi"), "valid-password");
@@ -92,11 +91,13 @@ describe("Administrator login form", () => {
     }
 
     resolveAuthentication(administratorResult);
-    await waitFor(() => expect(onAuthenticated).toHaveBeenCalledOnce());
+    expect(await screen.findByRole("link", { name: "Buka Dasbor" })).toHaveAttribute(
+      "href",
+      "/dashboard",
+    );
     expect(authenticate).toHaveBeenCalledWith({
       email: "admin@example.test",
       password: "valid-password",
     });
-    expect(screen.getByRole("link", { name: "Buka Dasbor" })).toHaveAttribute("href", "/dashboard");
   });
 });

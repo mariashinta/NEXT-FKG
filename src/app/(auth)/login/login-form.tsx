@@ -21,7 +21,6 @@ type CredentialsFormValues = z.infer<typeof credentialsSchema>;
 
 type LoginFormProps = {
   authenticate?: (credentials: SignInCredentials) => Promise<Result<Administrator>>;
-  onAuthenticated?: () => void;
 };
 
 type FeedbackState = { type: "idle" } | { type: "error"; message: string } | { type: "success" };
@@ -49,7 +48,6 @@ function getAuthenticationMessage(code: string): string {
 async function submitAuthentication(
   credentials: CredentialsFormValues,
   authenticate: LoginFormProps["authenticate"],
-  onAuthenticated: LoginFormProps["onAuthenticated"],
   setFeedback: (feedback: FeedbackState) => void,
 ): Promise<void> {
   if (!authenticate) {
@@ -63,7 +61,6 @@ async function submitAuthentication(
 
     if (result.ok) {
       setFeedback({ type: "success" });
-      onAuthenticated?.();
 
       return;
     }
@@ -138,7 +135,7 @@ function LoginFeedback({ feedback }: { feedback: FeedbackState }): React.JSX.Ele
   );
 }
 
-export function LoginForm({ authenticate, onAuthenticated }: LoginFormProps): React.JSX.Element {
+export function LoginForm({ authenticate }: LoginFormProps): React.JSX.Element {
   const [feedback, setFeedback] = useState<FeedbackState>({ type: "idle" });
 
   const {
@@ -154,7 +151,7 @@ export function LoginForm({ authenticate, onAuthenticated }: LoginFormProps): Re
   async function submitCredentials(credentials: CredentialsFormValues): Promise<void> {
     setFeedback({ type: "idle" });
 
-    await submitAuthentication(credentials, authenticate, onAuthenticated, setFeedback);
+    await submitAuthentication(credentials, authenticate, setFeedback);
   }
 
   return (
