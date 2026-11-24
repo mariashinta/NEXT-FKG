@@ -1,5 +1,5 @@
 import type { Administrator } from "@/modules/identity";
-import { success } from "@/modules/shared";
+import { failure, success } from "@/modules/shared";
 import type { Download, Result } from "@/modules/shared";
 import type { ClassCreationOptionsFilters } from "./course-schemas";
 import type {
@@ -23,6 +23,7 @@ import type {
   UpdateInput,
   MasterDataService,
 } from "./types";
+import { readMasterImportUpload } from "./import-reader";
 
 export function createMasterDataService(repository: MasterDataRepository): MasterDataService {
   return {
@@ -99,9 +100,13 @@ export function createMasterDataService(repository: MasterDataRepository): Maste
     async importMasterRows(
       _actor: Administrator,
       kind: ImportKind,
-      file: Uint8Array,
+      file: File,
     ): Promise<Result<ImportReport>> {
-      return success(repository.importMasterRows(kind, file));
+      const parsed = await readMasterImportUpload(kind, file);
+
+      if (!parsed.ok) return failure(parsed.error.code, parsed.error.message);
+
+      return repository.importMasterRows(parsed.data);
     },
   };
 }

@@ -77,6 +77,17 @@ export {
 
 export { MemoryMasterDataRepository } from "./memory-repository";
 
+export {
+  MAX_IMPORT_COLUMNS,
+  MAX_IMPORT_ROWS,
+  MAX_IMPORT_SIZE_BYTES,
+  MAX_IMPORT_UNCOMPRESSED_BYTES,
+} from "./import-file-limits";
+
+export { readMasterImportFile, readMasterImportUpload } from "./import-reader";
+
+export type { ImportFileReadResult } from "./import-reader";
+
 export { downloadSchema, importReportSchema, masterDtoSchema, programDtoSchema } from "./schemas";
 
 export { programChangesSchema, programFiltersSchema, programInputSchema } from "./schemas";
@@ -97,6 +108,9 @@ export type {
   MasterFilters,
   RemovedMasterDto,
   Page,
+  ParsedLecturerImportRow,
+  ParsedMasterImport,
+  ParsedStudentImportRow,
   ProgramDto,
   SemesterDto,
   StudentDto,
