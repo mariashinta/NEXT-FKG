@@ -28,6 +28,27 @@ function NavigationLinks({ onNavigate }: { onNavigate?: () => void }): React.JSX
   );
 }
 
+function keepDrawerFocusInside(event: React.KeyboardEvent<HTMLDialogElement>): void {
+  if (event.key !== "Tab") {
+    return;
+  }
+
+  const focusableElements = event.currentTarget.querySelectorAll<HTMLElement>(
+    "a[href], button:not(:disabled)",
+  );
+
+  const firstFocusable = focusableElements[0];
+  const lastFocusable = focusableElements[focusableElements.length - 1];
+
+  if (event.shiftKey && document.activeElement === firstFocusable) {
+    event.preventDefault();
+    lastFocusable?.focus();
+  } else if (!event.shiftKey && document.activeElement === lastFocusable) {
+    event.preventDefault();
+    firstFocusable?.focus();
+  }
+}
+
 export function DashboardNavigation(): React.JSX.Element {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const drawerRef = useRef<HTMLDialogElement>(null);
@@ -80,6 +101,7 @@ export function DashboardNavigation(): React.JSX.Element {
         aria-label="Menu Administrator"
         className="fixed inset-y-0 left-0 right-auto m-0 h-dvh max-h-none w-72 max-w-[85vw] overflow-y-auto bg-white p-5 shadow-2xl backdrop:bg-slate-950/40 xl:hidden"
         id="mobile-admin-navigation"
+        onKeyDown={keepDrawerFocusInside}
         onClick={(event) => {
           const bounds = event.currentTarget.getBoundingClientRect();
 

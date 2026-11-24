@@ -48,6 +48,12 @@ describe("Administrator workspace navigation", () => {
 
       const closeButton = within(panel).getByRole("button", { name: "Tutup panel navigasi" });
       expect(closeButton).toHaveFocus();
+
+      await user.tab({ shift: true });
+      const lastLink = within(panel).getByRole("link", { name: "Arsip" });
+      expect(lastLink).toHaveFocus();
+      await user.tab();
+      expect(closeButton).toHaveFocus();
       await user.click(closeButton);
 
       expect(menuButton).toHaveAttribute("aria-expanded", "false");
