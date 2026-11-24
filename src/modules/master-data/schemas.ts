@@ -121,8 +121,8 @@ export const semesterDtoSchema = z.object({
 
 export const courseDtoSchema = z.object({
   ...auditFieldsSchema,
-  code: z.string().min(1),
-  name: z.string().min(1),
+  code: z.string().min(1).max(50),
+  name: z.string().min(1).max(255),
   programId: z.string().uuid(),
 });
 
