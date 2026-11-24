@@ -155,7 +155,12 @@ export function LoginForm({ authenticate }: LoginFormProps): React.JSX.Element {
   }
 
   return (
-    <form className="mt-8 space-y-5" noValidate onSubmit={handleSubmit(submitCredentials)}>
+    <form
+      className="mt-8 space-y-5"
+      method="post"
+      noValidate
+      onSubmit={handleSubmit(submitCredentials)}
+    >
       <CredentialField
         autoComplete="username"
         errorMessage={errors.email?.message}

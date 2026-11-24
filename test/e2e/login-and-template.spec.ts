@@ -54,6 +54,7 @@ test("AC-AUTH-001.03 redirects private pages and refuses private downloads witho
 
   await page.goto("/login");
   await expect(page.getByRole("heading", { name: "Masuk" })).toBeVisible();
+  await expect(page.locator("form")).toHaveAttribute("method", "post");
 
   const downloadResponse = await page.request.get(
     "/api/master-data/imports/student/template?format=csv",
@@ -81,6 +82,23 @@ test("AC-AUTH-001.03 redirects private pages and refuses private downloads witho
   expect(sameOriginMutationResponse.status()).toBe(401);
   expect(importMutationResponse.status()).toBe(403);
   expect(archiveMutationResponse.status()).toBe(403);
+});
+
+test("AC-AUTH-001.03 renders POST for login without JavaScript", async ({ browser }) => {
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    viewport: { width: 390, height: 844 },
+  });
+
+  const page = await context.newPage();
+
+  try {
+    await page.goto("/login");
+
+    await expect(page.locator("form")).toHaveAttribute("method", "post");
+  } finally {
+    await context.close();
+  }
 });
 
 test(
