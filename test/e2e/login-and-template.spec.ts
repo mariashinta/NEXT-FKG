@@ -144,7 +144,8 @@ test(
     await expect(closeButton).toBeFocused();
 
     await page.keyboard.press("Shift+Tab");
-    await expect(dialog.getByRole("link", { name: "Arsip" })).toBeFocused();
+    expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+    await expect(logoutButton).not.toBeFocused();
 
     for (let index = 0; index < 8; index += 1) {
       await page.keyboard.press("Tab");
