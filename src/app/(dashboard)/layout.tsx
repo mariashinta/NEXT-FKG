@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { signOutAction } from "@/app/actions/identity";
 import { requireAdministrator } from "@/server/identity";
 import { DashboardNavigation } from "./dashboard-navigation";
+import { SignOutButton } from "./sign-out-button";
 
 export default async function DashboardLayout({
   children,
@@ -34,12 +36,7 @@ export default async function DashboardLayout({
             <span className="hidden text-sm font-medium text-slate-600 sm:inline">
               Administrator
             </span>
-            <button
-              className="min-h-10 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
-              type="button"
-            >
-              Keluar
-            </button>
+            <SignOutButton action={signOutAction} />
           </div>
         </div>
       </header>

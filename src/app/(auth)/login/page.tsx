@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { signInAction } from "@/app/actions/identity";
 import { LoginForm } from "./login-form";
 
 export default function LoginPage(): React.JSX.Element {
@@ -74,7 +75,7 @@ export default function LoginPage(): React.JSX.Element {
             <p className="mt-2 text-sm leading-6 text-slate-600">
               Masuk untuk melanjutkan ke ruang kerja akademik FKG.
             </p>
-            <LoginForm />
+            <LoginForm action={signInAction} />
             <p className="mt-7 border-t border-slate-100 pt-5 text-center text-xs leading-5 text-slate-500">
               Akses ini hanya untuk Administrator Akademik FKG.
             </p>
