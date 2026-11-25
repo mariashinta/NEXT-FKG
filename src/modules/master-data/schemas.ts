@@ -126,7 +126,7 @@ export const courseDtoSchema = z.object({
   programId: z.string().uuid(),
 });
 
-const studentStatuses = ["aktif", "cuti", "lulus", "mengundurkan_diri"] as const;
+export const studentStatusSchema = z.enum(["aktif", "cuti", "lulus", "mengundurkan_diri"]);
 const latestCohortYear = new Date().getFullYear() + 1;
 
 const studentFieldsSchema = {
@@ -147,7 +147,7 @@ const studentFieldsSchema = {
     .min(2000, "Angkatan minimal 2000.")
     .max(latestCohortYear, "Angkatan melampaui batas."),
   programId: z.string().uuid("Program studi tidak sah."),
-  status: z.enum(studentStatuses),
+  status: studentStatusSchema,
   email: z.email().max(255, "Email maksimal 255 karakter.").nullable().optional(),
   phone: z.string().trim().max(25, "Nomor telepon maksimal 25 karakter.").nullable().optional(),
 };
@@ -155,7 +155,7 @@ const studentFieldsSchema = {
 export const studentInputSchema = z
   .object({
     ...studentFieldsSchema,
-    status: z.enum(studentStatuses).default("aktif"),
+    status: studentStatusSchema.default("aktif"),
   })
   .strict();
 
@@ -185,7 +185,7 @@ export const studentFiltersSchema = z
       .min(2000, "Angkatan minimal 2000.")
       .max(latestCohortYear, "Angkatan melampaui batas.")
       .optional(),
-    status: z.enum(studentStatuses).optional(),
+    status: studentStatusSchema.optional(),
   })
   .strict();
 
@@ -201,7 +201,7 @@ export const studentDtoSchema = z.object({
   name: z.string().min(1),
   cohortYear: z.number().int(),
   programId: z.string().uuid(),
-  status: z.enum(["aktif", "cuti", "lulus", "mengundurkan_diri"]),
+  status: studentStatusSchema,
   email: z.email().nullable(),
   phone: z.string().nullable(),
 });

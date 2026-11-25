@@ -24,8 +24,12 @@ import type {
   MasterDataService,
 } from "./types";
 import { readMasterImportUpload } from "./import-reader";
+import type { StudentImportService } from "./student-import-service";
 
-export function createMasterDataService(repository: MasterDataRepository): MasterDataService {
+export function createMasterDataService(
+  repository: MasterDataRepository,
+  studentImporter?: StudentImportService,
+): MasterDataService {
   return {
     async list(
       _actor: Administrator,
@@ -98,13 +102,17 @@ export function createMasterDataService(repository: MasterDataRepository): Maste
       return success(await repository.getImportTemplate(kind, format));
     },
     async importMasterRows(
-      _actor: Administrator,
+      actor: Administrator,
       kind: ImportKind,
       file: File,
     ): Promise<Result<ImportReport>> {
       const parsed = await readMasterImportUpload(kind, file);
 
       if (!parsed.ok) return failure(parsed.error.code, parsed.error.message);
+
+      if (parsed.data.kind === "student" && studentImporter) {
+        return studentImporter.importRows(actor, parsed.data.rows);
+      }
 
       return repository.importMasterRows(parsed.data);
     },

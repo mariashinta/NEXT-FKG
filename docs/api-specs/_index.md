@@ -56,7 +56,8 @@
 | [`eligibleLecturers`](03-master-data.md#lecturer-eligible-signature) | `OK` |
 | [`dashboardCounts`](03-master-data.md#312-dashboardcounts) | `SCAFFOLD` |
 | [`getImportTemplate`](03-master-data.md#313-getimporttemplate) | `OK` |
-| [`importMasterRows`](03-master-data.md#314-importmasterrows) | `WIP` |
+| [`importMasterRows` (Mahasiswa)](03-master-data.md#314-importmasterrows) | `OK` |
+| [`importMasterRows` (Dosen)](03-master-data.md#314-importmasterrows) | `WIP` |
 
 ### Kelas
 

@@ -1,0 +1,83 @@
+import { randomUUID } from "node:crypto";
+import { inArray } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Administrator } from "@/modules/identity";
+import { findAdministratorByVerifiedAuthUserId } from "@/modules/identity/postgres-repository";
+import { createStudentImportService } from "@/modules/master-data";
+import { PostgresStudentImportRepository } from "@/modules/master-data/postgres-student-import-repository";
+import { closeDatabase } from "@/server/db/database";
+import { withIdentityRlsContext } from "@/server/db/identity-context";
+import { mahasiswa } from "@/server/db/schema";
+import { createQaAdministratorId } from "./master-data-fixtures";
+import { cleanupStudent, programService } from "./master-data-student-fixtures";
+
+const studentImportRepository = new PostgresStudentImportRepository();
+const studentImportService = createStudentImportService(studentImportRepository);
+let administrator: Administrator | null = null;
+
+function currentAdministrator(): Administrator {
+  if (!administrator) throw new Error("The QA user must have an Administrator profile.");
+
+  return administrator;
+}
+
+describe("PostgreSQL student import transactions", () => {
+  beforeAll(async () => {
+    const verifiedId = await createQaAdministratorId();
+    administrator = await findAdministratorByVerifiedAuthUserId(verifiedId);
+
+    if (!administrator) throw new Error("The QA user must have an Administrator profile.");
+  });
+
+  afterAll(async () => closeDatabase());
+
+  it("AC-MD-005.05 rolls back earlier batches when a later database insert fails", async () => {
+    const actor = currentAdministrator();
+    const suffix = randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase();
+    const code = `IMP-${suffix}`;
+
+    const program = await programService.create(actor, {
+      code,
+      name: "Program Studi Rollback Uji",
+      level: "S2",
+      defaultCapacity: 20,
+    });
+
+    expect(program.ok).toBe(true);
+
+    if (!program.ok) return;
+
+    const importRows = Array.from({ length: 501 }, (_, index) => ({
+      row: index + 2,
+      nim: `R${suffix.slice(0, 6)}${String(index).padStart(5, "0")}`,
+      name: index === 500 ? "Nama\u0000Tidak Valid" : `Mahasiswa Uji ${index}`,
+      programCode: code,
+      cohortYear: "2026",
+      status: "aktif",
+      email: "",
+      phone: "",
+    }));
+
+    try {
+      const result = await studentImportService.importRows(actor, importRows);
+
+      expect(result).toMatchObject({ ok: false, error: { code: "INTERNAL_ERROR" } });
+
+      const persistedRows = await withIdentityRlsContext(actor.id, (transaction) =>
+        transaction
+          .select({ nim: mahasiswa.nim })
+          .from(mahasiswa)
+          .where(
+            inArray(
+              mahasiswa.nim,
+              importRows.map((row) => row.nim),
+            ),
+          ),
+      );
+
+      expect(persistedRows).toEqual([]);
+    } finally {
+      await cleanupStudent(actor.id, null, program.data.id);
+    }
+  });
+});
