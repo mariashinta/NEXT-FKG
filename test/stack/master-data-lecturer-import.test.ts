@@ -1,0 +1,163 @@
+import { randomUUID } from "node:crypto";
+import { eq, inArray } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Administrator } from "@/modules/identity";
+import { findAdministratorByVerifiedAuthUserId } from "@/modules/identity/postgres-repository";
+import {
+  createLecturerImportService,
+  createMasterDataService,
+  MemoryMasterDataRepository,
+} from "@/modules/master-data";
+import { PostgresLecturerImportRepository } from "@/modules/master-data/postgres-lecturer-import-repository";
+import { createLecturerService } from "@/modules/master-data/lecturer-service";
+import { PostgresLecturerRepository } from "@/modules/master-data/postgres-lecturer-repository";
+import { closeDatabase } from "@/server/db/database";
+import { withIdentityRlsContext } from "@/server/db/identity-context";
+import { dosen } from "@/server/db/schema";
+import { createQaAdministratorId } from "./master-data-fixtures";
+
+const importService = createLecturerImportService(new PostgresLecturerImportRepository());
+const lecturerService = createLecturerService(new PostgresLecturerRepository());
+let administrator: Administrator | null = null;
+
+function currentAdministrator(): Administrator {
+  if (!administrator) throw new Error("The QA user must have an Administrator profile.");
+
+  return administrator;
+}
+
+function uniqueNip(): string {
+  return `D${randomUUID().replaceAll("-", "").slice(0, 17)}`;
+}
+
+async function cleanupLecturers(nips: string[]): Promise<void> {
+  await withIdentityRlsContext(currentAdministrator().id, (transaction) =>
+    transaction.delete(dosen).where(inArray(dosen.nip, nips)),
+  );
+}
+
+describe("PostgreSQL lecturer import", () => {
+  beforeAll(async () => {
+    const verifiedId = await createQaAdministratorId();
+    administrator = await findAdministratorByVerifiedAuthUserId(verifiedId);
+
+    if (!administrator) throw new Error("The QA user must have an Administrator profile.");
+  });
+
+  afterAll(async () => closeDatabase());
+
+  it("AC-MD-007.02 stores valid lecturers as active and reports the result", async () => {
+    const actor = currentAdministrator();
+    const nip = uniqueNip();
+
+    const service = createMasterDataService(
+      new MemoryMasterDataRepository(),
+      undefined,
+      importService,
+    );
+
+    try {
+      const result = await service.importMasterRows(
+        actor,
+        "lecturer",
+        new File(
+          [`nip,nama,departemen\n${nip},Prof. Dr. Ahmad Fauzi,Konservasi Gigi`],
+          "lecturers.csv",
+        ),
+      );
+
+      expect(result).toMatchObject({
+        ok: true,
+        data: { inserted: 1, failed: 0, issues: [] },
+      });
+
+      const imported = await withIdentityRlsContext(actor.id, (transaction) =>
+        transaction
+          .select({
+            nip: dosen.nip,
+            name: dosen.nama,
+            department: dosen.departemen,
+            active: dosen.isActive,
+          })
+          .from(dosen)
+          .where(eq(dosen.nip, nip)),
+      );
+
+      expect(imported).toEqual([
+        { nip, name: "Prof. Dr. Ahmad Fauzi", department: "Konservasi Gigi", active: true },
+      ]);
+    } finally {
+      await cleanupLecturers([nip]);
+    }
+  });
+
+  it("AC-MD-007.03 reports stored and in-file duplicate NIPs by source row", async () => {
+    const actor = currentAdministrator();
+    const existingNip = uniqueNip();
+    const repeatedNip = uniqueNip();
+
+    const existing = await lecturerService.create(actor, {
+      nip: existingNip,
+      name: "Dosen Sudah Ada",
+      department: "Konservasi Gigi",
+    });
+
+    expect(existing.ok).toBe(true);
+
+    try {
+      const result = await importService.importRows(actor, [
+        { row: 2, nip: existingNip, name: "Dosen Duplikat", department: "Konservasi Gigi" },
+        { row: 3, nip: repeatedNip, name: "Dosen Pertama", department: "Periodonsia" },
+        { row: 4, nip: repeatedNip, name: "Dosen Kedua", department: "Periodonsia" },
+      ]);
+
+      expect(result).toMatchObject({
+        ok: true,
+        data: {
+          inserted: 1,
+          failed: 2,
+          issues: [
+            { row: 2, field: "nip", message: "NIP sudah terdaftar." },
+            { row: 4, field: "nip", message: "NIP berulang dalam berkas impor." },
+          ],
+        },
+      });
+
+      const imported = await withIdentityRlsContext(actor.id, (transaction) =>
+        transaction.select({ nip: dosen.nip }).from(dosen).where(eq(dosen.nip, repeatedNip)),
+      );
+
+      expect(imported).toEqual([{ nip: repeatedNip }]);
+    } finally {
+      await cleanupLecturers([existingNip, repeatedNip]);
+    }
+  });
+
+  it("rolls back earlier lecturer batches when a later database insert fails", async () => {
+    const actor = currentAdministrator();
+    const suffix = randomUUID().replaceAll("-", "").slice(0, 8).toUpperCase();
+
+    const rows = Array.from({ length: 501 }, (_, index) => ({
+      row: index + 2,
+      nip: `R${suffix}${String(index).padStart(4, "0")}`,
+      name: `Dosen Uji ${index}`,
+      department: index === 500 ? "Departemen\u0000Tidak Valid" : "Departemen Uji",
+    }));
+
+    const nips = rows.map((row) => row.nip);
+
+    try {
+      const result = await importService.importRows(actor, rows);
+
+      expect(result).toMatchObject({ ok: false, error: { code: "INTERNAL_ERROR" } });
+
+      const persistedRows = await withIdentityRlsContext(actor.id, (transaction) =>
+        transaction.select({ nip: dosen.nip }).from(dosen).where(inArray(dosen.nip, nips)),
+      );
+
+      expect(persistedRows).toEqual([]);
+    } finally {
+      await cleanupLecturers(nips);
+    }
+  });
+});

@@ -24,11 +24,13 @@ import type {
   MasterDataService,
 } from "./types";
 import { readMasterImportUpload } from "./import-reader";
+import type { LecturerImportService } from "./lecturer-import-service";
 import type { StudentImportService } from "./student-import-service";
 
 export function createMasterDataService(
   repository: MasterDataRepository,
   studentImporter?: StudentImportService,
+  lecturerImporter?: LecturerImportService,
 ): MasterDataService {
   return {
     async list(
@@ -112,6 +114,10 @@ export function createMasterDataService(
 
       if (parsed.data.kind === "student" && studentImporter) {
         return studentImporter.importRows(actor, parsed.data.rows);
+      }
+
+      if (parsed.data.kind === "lecturer" && lecturerImporter) {
+        return lecturerImporter.importRows(actor, parsed.data.rows);
       }
 
       return repository.importMasterRows(parsed.data);
