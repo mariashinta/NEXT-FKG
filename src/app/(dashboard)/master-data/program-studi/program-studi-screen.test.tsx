@@ -3,7 +3,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
-import type { ProgramDto } from "@/modules/master-data/types";
+import type { ProgramDto } from "@/modules/master-data";
 import { ProgramStudiScreen } from "./program-studi-screen";
 
 function program(index: number, code = `S2-P${index}`): ProgramDto {
@@ -125,6 +125,13 @@ describe("Program Studi screen", () => {
     expect(screen.getByText("Belum ada program studi.")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Tambah program studi" }));
     expect(screen.getByRole("dialog", { name: "Tambah program studi" })).toBeVisible();
+    await user.type(screen.getByLabelText("Kode"), "S2-NEW");
+    await user.type(screen.getByLabelText("Nama program studi"), "Program Baru");
+    await user.selectOptions(screen.getByLabelText("Jenjang"), "S2");
+    await user.type(screen.getByLabelText("Kapasitas"), "20");
+    await user.click(screen.getByRole("button", { name: "Simpan program studi" }));
+
+    expect(screen.getByRole("row", { name: /S2-NEW/ })).toBeVisible();
   });
 
   it("moves focus into the dialog, traps Tab, and restores focus when it closes", async () => {
@@ -165,6 +172,18 @@ describe("Program Studi screen", () => {
     );
     expect(screen.queryByText("1 program studi terdaftar")).not.toBeInTheDocument();
     expect(screen.queryByText("1 total")).not.toBeInTheDocument();
+  });
+
+  it("preserves URL filters while the loading screen is mounted", () => {
+    window.history.replaceState(
+      window.history.state,
+      "",
+      "/master-data/program-studi?search=IKG&page=2",
+    );
+
+    renderScreen([], { isLoading: true });
+
+    expect(window.location.search).toBe("?search=IKG&page=2");
   });
 
   it("filters programs and keeps pagination in the URL", async () => {
