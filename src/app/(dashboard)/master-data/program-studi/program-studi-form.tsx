@@ -3,9 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { ReactNode } from "react";
 import { useForm } from "react-hook-form";
-import type { ProgramInput } from "@/modules/master-data/schemas";
+import type { ProgramDto, ProgramInput } from "@/modules/master-data";
 import { programInputSchema } from "@/modules/master-data/schemas";
-import type { ProgramDto } from "@/modules/master-data/types";
 
 type ProgramStudiFormProps = {
   program?: ProgramDto;

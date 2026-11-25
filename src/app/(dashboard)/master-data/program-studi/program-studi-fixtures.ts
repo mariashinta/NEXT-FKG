@@ -1,4 +1,4 @@
-import type { ProgramDto } from "@/modules/master-data/types";
+import type { ProgramDto } from "@/modules/master-data";
 
 const createdAt = "2026-11-22T02:00:00Z";
 

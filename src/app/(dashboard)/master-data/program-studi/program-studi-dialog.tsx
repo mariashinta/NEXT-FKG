@@ -2,9 +2,8 @@
 
 import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
+import type { ProgramDto, ProgramInput } from "@/modules/master-data";
 import { ProgramStudiForm } from "./program-studi-form";
-import type { ProgramInput } from "@/modules/master-data/schemas";
-import type { ProgramDto } from "@/modules/master-data/types";
 
 export type ProgramStudiDialogState =
   | { kind: "form"; mode: "create" }

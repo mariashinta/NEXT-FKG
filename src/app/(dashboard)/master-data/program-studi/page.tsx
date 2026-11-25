@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAdministrator } from "@/server/identity";
-import { programFiltersSchema } from "@/modules/master-data/schemas";
+import { programFiltersSchema } from "@/modules/master-data";
 import { ProgramStudiScreen } from "./program-studi-screen";
 import { programStudiFixtures } from "./program-studi-fixtures";
 
