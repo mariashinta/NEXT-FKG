@@ -1,22 +1,54 @@
 import { redirect } from "next/navigation";
+import { z } from "zod";
 import { requireAdministrator } from "@/server/identity";
-import { ScaffoldPage } from "@/components/scaffold-page";
+import { programFiltersSchema } from "@/modules/master-data/schemas";
+import { ProgramStudiScreen } from "./program-studi-screen";
+import { programStudiFixtures } from "./program-studi-fixtures";
 
-export default async function ProgramStudiPage(): Promise<React.JSX.Element> {
+const queryValueSchema = z.union([z.string(), z.array(z.string())]).optional();
+
+const programSearchParamsSchema = z
+  .object({
+    page: queryValueSchema.transform((value) => {
+      const pageValue = Array.isArray(value) ? value.at(-1) : value;
+
+      return pageValue === undefined ? 1 : Number(pageValue);
+    }),
+    search: queryValueSchema.transform((value) => (Array.isArray(value) ? value.at(-1) : value)),
+    level: queryValueSchema.transform((value) => (Array.isArray(value) ? value.at(-1) : value)),
+  })
+  .strip();
+
+type ProgramStudiPageProps = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export default async function ProgramStudiPage({
+  searchParams,
+}: ProgramStudiPageProps): Promise<React.JSX.Element> {
   const identity = await requireAdministrator();
 
   if (!identity.ok) {
     redirect("/login");
   }
 
+  const query = programSearchParamsSchema.safeParse(await searchParams);
+
+  const filters = programFiltersSchema.safeParse({
+    page: query.success ? query.data.page : 1,
+    limit: 25,
+    search: query.success ? query.data.search : undefined,
+    level: query.success ? query.data.level : undefined,
+  });
+
+  const initialFilters = filters.success ? filters.data : programFiltersSchema.parse({});
+
   return (
-    <ScaffoldPage
-      description="Daftar Program Studi dan pengelolaannya akan ditampilkan di sini."
-      links={[
-        { href: "/master-data/tahun-ajaran", label: "Tahun Ajaran" },
-        { href: "/master-data/mata-kuliah", label: "Mata Kuliah" },
-      ]}
-      title="Program Studi"
+    <ProgramStudiScreen
+      initialLevel={initialFilters.level ?? ""}
+      initialPage={initialFilters.page}
+      initialPrograms={programStudiFixtures}
+      initialSearch={initialFilters.search ?? ""}
     />
   );
 }
