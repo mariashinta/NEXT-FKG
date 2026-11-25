@@ -3,49 +3,48 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Administrator, SignInCredentials } from "@/modules/identity";
-import type { Result } from "@/modules/shared/result";
+import type { SignInActionState } from "@/app/actions/identity-handler";
+import type { Administrator } from "@/modules/identity";
+import { failure, success } from "@/modules/shared";
 import { LoginForm } from "./login-form";
 
 describe("Administrator login form", () => {
-  const authenticate = vi.fn<(credentials: SignInCredentials) => Promise<Result<Administrator>>>();
+  const action =
+    vi.fn<(previousState: SignInActionState, formData: FormData) => Promise<SignInActionState>>();
 
   afterEach(() => cleanup());
 
   beforeEach(() => {
-    authenticate.mockReset();
+    action.mockReset();
   });
 
   it("AC-AUTH-001.03 validates required credentials before submission", async () => {
     const user = userEvent.setup();
-    render(<LoginForm authenticate={authenticate} />);
+    render(<LoginForm action={action} />);
 
     await user.click(screen.getByRole("button", { name: "Masuk" }));
 
     expect(await screen.findByText("Alamat surel wajib diisi.")).toBeInTheDocument();
     expect(screen.getByText("Kata sandi wajib diisi.")).toBeInTheDocument();
-    expect(authenticate).not.toHaveBeenCalled();
+    expect(action).not.toHaveBeenCalled();
   });
 
   it("AC-AUTH-001.03 rejects an invalid email before submission", async () => {
     const user = userEvent.setup();
-    render(<LoginForm authenticate={authenticate} />);
+    render(<LoginForm action={action} />);
 
     await user.type(screen.getByRole("textbox", { name: "Alamat surel" }), "admin");
     await user.type(screen.getByLabelText("Kata sandi"), "valid-password");
     await user.click(screen.getByRole("button", { name: "Masuk" }));
 
     expect(await screen.findByText("Masukkan alamat surel yang valid.")).toBeInTheDocument();
-    expect(authenticate).not.toHaveBeenCalled();
+    expect(action).not.toHaveBeenCalled();
   });
 
   it("AC-AUTH-001.02 shows a generic credential error from the fixture", async () => {
     const user = userEvent.setup();
-    authenticate.mockResolvedValue({
-      ok: false,
-      error: { code: "UNAUTHENTICATED", message: "Fixture detail must stay private." },
-    });
-    render(<LoginForm authenticate={authenticate} />);
+    action.mockResolvedValue(failure("UNAUTHENTICATED", "Fixture detail must stay private."));
+    render(<LoginForm action={action} />);
 
     await user.type(screen.getByRole("textbox", { name: "Alamat surel" }), "wrong@example.test");
     await user.type(screen.getByLabelText("Kata sandi"), "wrong-password");
@@ -62,23 +61,20 @@ describe("Administrator login form", () => {
   it("AC-AUTH-001.01 submits valid credentials and opens the dashboard", async () => {
     const user = userEvent.setup();
 
-    const administratorResult: Result<Administrator> = {
-      ok: true,
-      data: {
-        id: "7bdb128f-aa35-4c27-91c1-b42fb0a3a83d",
-        fullName: "Admin Akademik",
-        role: "admin",
-      },
-    };
+    const administratorResult: SignInActionState = success<Administrator>({
+      id: "7bdb128f-aa35-4c27-91c1-b42fb0a3a83d",
+      fullName: "Admin Akademik",
+      role: "admin",
+    });
 
-    let resolveAuthentication: ((result: Result<Administrator>) => void) | undefined;
-    authenticate.mockImplementation(
+    let resolveAction: ((result: SignInActionState) => void) | undefined;
+    action.mockImplementation(
       () =>
         new Promise((resolve) => {
-          resolveAuthentication = resolve;
+          resolveAction = resolve;
         }),
     );
-    render(<LoginForm authenticate={authenticate} />);
+    render(<LoginForm action={action} />);
 
     await user.type(screen.getByRole("textbox", { name: "Alamat surel" }), "admin@example.test");
     await user.type(screen.getByLabelText("Kata sandi"), "valid-password");
@@ -86,18 +82,17 @@ describe("Administrator login form", () => {
 
     expect(screen.getByRole("button", { name: "Memeriksa kredensial…" })).toBeDisabled();
 
-    if (!resolveAuthentication) {
-      throw new Error("Authentication fixture did not start.");
+    if (!resolveAction) {
+      throw new Error("Sign-in action fixture did not start.");
     }
 
-    resolveAuthentication(administratorResult);
+    resolveAction(administratorResult);
     expect(await screen.findByRole("link", { name: "Buka Dasbor" })).toHaveAttribute(
       "href",
       "/dashboard",
     );
-    expect(authenticate).toHaveBeenCalledWith({
-      email: "admin@example.test",
-      password: "valid-password",
-    });
+    expect(action).toHaveBeenCalledWith(null, expect.any(FormData));
+    expect(action.mock.calls[0]?.[1].get("email")).toBe("admin@example.test");
+    expect(action.mock.calls[0]?.[1].get("password")).toBe("valid-password");
   });
 });

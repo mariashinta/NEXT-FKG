@@ -2,11 +2,15 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
-import { useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { useForm, type UseFormRegisterReturn } from "react-hook-form";
 import { z } from "zod";
-import type { Administrator, SignInCredentials } from "@/modules/identity";
-import type { Result } from "@/modules/shared/result";
+import type { SignInActionState } from "@/app/actions/identity-handler";
+
+type SignInAction = (
+  previousState: SignInActionState,
+  formData: FormData,
+) => Promise<SignInActionState>;
 
 const credentialsSchema = z.object({
   email: z
@@ -20,10 +24,8 @@ const credentialsSchema = z.object({
 type CredentialsFormValues = z.infer<typeof credentialsSchema>;
 
 type LoginFormProps = {
-  authenticate?: (credentials: SignInCredentials) => Promise<Result<Administrator>>;
+  action: SignInAction;
 };
-
-type FeedbackState = { type: "idle" } | { type: "error"; message: string } | { type: "success" };
 
 type CredentialFieldProps = {
   autoComplete: string;
@@ -42,33 +44,15 @@ const unavailableErrorMessage = "Layanan autentikasi sedang tidak tersedia. Coba
 function getAuthenticationMessage(code: string): string {
   const genericErrorCodes = ["UNAUTHENTICATED", "FORBIDDEN", "RATE_LIMITED"];
 
-  return genericErrorCodes.includes(code) ? credentialErrorMessage : unavailableErrorMessage;
-}
-
-async function submitAuthentication(
-  credentials: CredentialsFormValues,
-  authenticate: LoginFormProps["authenticate"],
-  setFeedback: (feedback: FeedbackState) => void,
-): Promise<void> {
-  if (!authenticate) {
-    setFeedback({ type: "error", message: unavailableErrorMessage });
-
-    return;
+  if (genericErrorCodes.includes(code)) {
+    return credentialErrorMessage;
   }
 
-  try {
-    const result = await authenticate(credentials);
-
-    if (result.ok) {
-      setFeedback({ type: "success" });
-
-      return;
-    }
-
-    setFeedback({ type: "error", message: getAuthenticationMessage(result.error.code) });
-  } catch {
-    setFeedback({ type: "error", message: unavailableErrorMessage });
+  if (code === "VALIDATION_ERROR") {
+    return "Periksa kembali alamat surel dan kata sandi.";
   }
+
+  return unavailableErrorMessage;
 }
 
 function CredentialField({
@@ -103,19 +87,19 @@ function CredentialField({
   );
 }
 
-function LoginFeedback({ feedback }: { feedback: FeedbackState }): React.JSX.Element | null {
-  if (feedback.type === "idle") {
+function LoginFeedback({ result }: { result: SignInActionState }): React.JSX.Element | null {
+  if (!result) {
     return null;
   }
 
-  if (feedback.type === "error") {
+  if (!result.ok) {
     return (
       <p
         aria-live="polite"
         className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800"
         role="alert"
       >
-        {feedback.message}
+        {getAuthenticationMessage(result.error.code)}
       </p>
     );
   }
@@ -135,11 +119,12 @@ function LoginFeedback({ feedback }: { feedback: FeedbackState }): React.JSX.Ele
   );
 }
 
-export function LoginForm({ authenticate }: LoginFormProps): React.JSX.Element {
-  const [feedback, setFeedback] = useState<FeedbackState>({ type: "idle" });
+export function LoginForm({ action }: LoginFormProps): React.JSX.Element {
+  const [result, formAction, isPending] = useActionState(action, null);
+  const [dismissActionResult, setDismissActionResult] = useState(false);
 
   const {
-    formState: { errors, isSubmitting },
+    formState: { errors },
     handleSubmit,
     register,
   } = useForm<CredentialsFormValues>({
@@ -148,15 +133,19 @@ export function LoginForm({ authenticate }: LoginFormProps): React.JSX.Element {
     resolver: zodResolver(credentialsSchema),
   });
 
-  async function submitCredentials(credentials: CredentialsFormValues): Promise<void> {
-    setFeedback({ type: "idle" });
+  function submitCredentials(credentials: CredentialsFormValues): void {
+    const formData = new FormData();
+    formData.set("email", credentials.email);
+    formData.set("password", credentials.password);
+    setDismissActionResult(false);
 
-    await submitAuthentication(credentials, authenticate, setFeedback);
+    startTransition(() => formAction(formData));
   }
 
   return (
     <form
       className="mt-8 space-y-5"
+      action={formAction}
       method="post"
       noValidate
       onSubmit={handleSubmit(submitCredentials)}
@@ -166,7 +155,7 @@ export function LoginForm({ authenticate }: LoginFormProps): React.JSX.Element {
         errorMessage={errors.email?.message}
         id="email"
         label="Alamat surel"
-        registration={register("email", { onChange: () => setFeedback({ type: "idle" }) })}
+        registration={register("email", { onChange: () => setDismissActionResult(true) })}
         type="email"
       />
       <CredentialField
@@ -174,18 +163,18 @@ export function LoginForm({ authenticate }: LoginFormProps): React.JSX.Element {
         errorMessage={errors.password?.message}
         id="password"
         label="Kata sandi"
-        registration={register("password", { onChange: () => setFeedback({ type: "idle" }) })}
+        registration={register("password", { onChange: () => setDismissActionResult(true) })}
         type="password"
       />
 
-      <LoginFeedback feedback={feedback} />
+      <LoginFeedback result={dismissActionResult ? null : result} />
 
       <button
         className="flex min-h-12 w-full items-center justify-center rounded-xl bg-teal-800 px-4 text-base font-semibold text-white shadow-sm transition hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 disabled:cursor-wait disabled:bg-teal-700"
-        disabled={isSubmitting}
+        disabled={isPending}
         type="submit"
       >
-        {isSubmitting ? "Memeriksa kredensial…" : "Masuk"}
+        {isPending ? "Memeriksa kredensial…" : "Masuk"}
       </button>
     </form>
   );
