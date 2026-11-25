@@ -8,6 +8,16 @@ export { createLecturerService } from "./lecturer-service";
 
 export { createStudentService } from "./student-service";
 
+export { createStudentImportService } from "./student-import-service";
+
+export type { StudentImportService } from "./student-import-service";
+
+export type {
+  StudentImportCandidate,
+  StudentImportRepository,
+  StudentImportStorageResult,
+} from "./student-import-repository";
+
 export { createCourseService } from "./course-service";
 
 export type { MasterDataService } from "./types";

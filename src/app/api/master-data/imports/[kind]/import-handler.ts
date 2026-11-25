@@ -1,15 +1,8 @@
-import {
-  createMasterDataService,
-  MAX_IMPORT_SIZE_BYTES,
-  MemoryMasterDataRepository,
-} from "@/modules/master-data";
+import { MAX_IMPORT_SIZE_BYTES } from "@/modules/master-data";
 import type { MasterDataService } from "@/modules/master-data";
-import { isScaffoldEnvironment } from "@/server/config";
-import { authorizeAdministrator, rejectCrossOriginMutation } from "@/server/identity";
+import { rejectCrossOriginMutation } from "@/server/identity";
 import type { AdministratorAuthorization } from "@/server/identity";
 import { z } from "zod";
-
-const service = createMasterDataService(new MemoryMasterDataRepository());
 
 type RouteContext = { params: Promise<{ kind: string }> };
 
@@ -128,10 +121,6 @@ function statusForImportError(code: string): number {
 
 export function createImportPostHandler({ authorize, service }: ImportPostHandlerDependencies) {
   return async function handlePost(request: Request, context: RouteContext): Promise<Response> {
-    if (!isScaffoldEnvironment()) {
-      return new Response(null, { status: 404 });
-    }
-
     const originRejection = rejectCrossOriginMutation(request);
 
     if (originRejection) return originRejection;
@@ -170,8 +159,3 @@ export function createImportPostHandler({ authorize, service }: ImportPostHandle
     return Response.json({ data: result.data }, { headers: { "Cache-Control": "no-store" } });
   };
 }
-
-export const POST = createImportPostHandler({
-  authorize: authorizeAdministrator,
-  service,
-});
