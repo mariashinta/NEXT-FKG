@@ -64,6 +64,9 @@ async function cleanupLecturer(userId: string, nip: string): Promise<void> {
 test("AC-AUTH-001.03 redirects private pages and refuses private downloads without a session", async ({
   page,
 }) => {
+  // CI compiles each API route on first use while this test exercises them sequentially.
+  test.setTimeout(60_000);
+
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/login$/);
 
