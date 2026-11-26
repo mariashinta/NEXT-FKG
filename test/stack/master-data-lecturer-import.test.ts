@@ -209,4 +209,31 @@ describe("PostgreSQL lecturer import", () => {
       await cleanupLecturers(nips);
     }
   });
+
+  it("rolls back an earlier lecturer batch when PostgreSQL rejects a later batch", async () => {
+    const actor = currentAdministrator();
+
+    const rows = Array.from({ length: 501 }, (_, index) => ({
+      row: index + 2,
+      nip: uniqueNip(),
+      name: index === 500 ? "A".repeat(256) : `Dosen Uji ${index}`,
+      department: "Departemen Uji",
+    }));
+
+    const nips = rows.map((row) => row.nip);
+
+    try {
+      await expect(
+        new PostgresLecturerImportRepository().importLecturers(actor.id, rows),
+      ).rejects.toMatchObject({ cause: { code: "22001" } });
+
+      const persisted = await withIdentityRlsContext(actor.id, (transaction) =>
+        transaction.select({ nip: dosen.nip }).from(dosen).where(inArray(dosen.nip, nips)),
+      );
+
+      expect(persisted).toEqual([]);
+    } finally {
+      await cleanupLecturers(nips);
+    }
+  });
 });
