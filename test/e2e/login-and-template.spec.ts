@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createClient, type Session } from "@supabase/supabase-js";
 import { expect, test, type Page } from "@playwright/test";
+import postgres from "postgres";
 import { z } from "zod";
 
 const localAuthEnvironmentSchema = z.object({
@@ -44,6 +45,20 @@ async function signInAsQaAdmin(page: Page): Promise<Session> {
   await page.context().addCookies([sessionCookie(signIn.data.session)]);
 
   return signIn.data.session;
+}
+
+async function cleanupLecturer(userId: string, nip: string): Promise<void> {
+  const databaseUrl = z.string().url().parse(process.env.DATABASE_URL);
+  const client = postgres(databaseUrl, { max: 1 });
+
+  try {
+    await client.begin(async (transaction) => {
+      await transaction`SELECT set_config('app.user_id', ${userId}, true)`;
+      await transaction`DELETE FROM academic.dosen WHERE nip = ${nip}`;
+    });
+  } finally {
+    await client.end({ timeout: 5 });
+  }
 }
 
 test("AC-AUTH-001.03 redirects private pages and refuses private downloads without a session", async ({
@@ -119,6 +134,38 @@ test(
     await page.goto("/dashboard");
 
     await expect(page).toHaveURL(/\/login$/);
+  },
+);
+
+test(
+  "AC-MD-007.02 uploads lecturer CSV through the authenticated production endpoint",
+  { tag: "@heavy" },
+  async ({ page }) => {
+    const session = await signInAsQaAdmin(page);
+    const nip = `D${randomUUID().replaceAll("-", "").slice(0, 17)}`;
+
+    try {
+      await page.goto("/dashboard");
+      await expect(page).toHaveURL(/\/dashboard$/);
+
+      const response = await page.request.post("/api/master-data/imports/lecturer", {
+        headers: { origin: new URL(page.url()).origin },
+        multipart: {
+          file: {
+            name: "lecturers.csv",
+            mimeType: "text/csv",
+            buffer: Buffer.from(`nip,nama,departemen\n${nip},Dosen Uji,Periodonsia`),
+          },
+        },
+      });
+
+      expect(response.status()).toBe(200);
+      await expect(response.json()).resolves.toMatchObject({
+        data: { inserted: 1, failed: 0, issues: [] },
+      });
+    } finally {
+      await cleanupLecturer(session.user.id, nip);
+    }
   },
 );
 
