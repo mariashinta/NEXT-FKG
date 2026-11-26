@@ -95,11 +95,14 @@ function ProgramDeleteDialog({
   onConfirm: (id: UUID) => Promise<Result<{ id: UUID }>>;
 }): React.JSX.Element {
   const [error, setError] = useState<string | null>(null);
+  const [isInUse, setIsInUse] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
   async function confirmDelete(): Promise<void> {
     if (isDeleting) return;
 
+    setError(null);
+    setIsInUse(false);
     setIsDeleting(true);
 
     try {
@@ -111,8 +114,10 @@ function ProgramDeleteDialog({
         return;
       }
 
+      setIsInUse(result.error.code === "MASTER_IN_USE");
       setError(result.error.message);
     } catch {
+      setIsInUse(false);
       setError("Data program studi belum dapat diproses. Coba lagi.");
     } finally {
       setIsDeleting(false);
@@ -141,7 +146,7 @@ function ProgramDeleteDialog({
         >
           Batal
         </button>
-        {!error ? (
+        {!isInUse ? (
           <button
             className="min-h-11 rounded-xl bg-rose-700 px-4 text-sm font-semibold text-white transition hover:bg-rose-800 disabled:cursor-wait disabled:bg-rose-600"
             disabled={isDeleting}

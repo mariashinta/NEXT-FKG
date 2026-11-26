@@ -156,8 +156,12 @@ export function ProgramStudiScreen({
   }
 
   async function saveProgram(input: ProgramInput): Promise<Result<ProgramDto>> {
+    const submittedDialog = dialog;
+
     const editingProgram =
-      dialog?.kind === "form" && dialog.mode === "edit" ? dialog.program : undefined;
+      submittedDialog?.kind === "form" && submittedDialog.mode === "edit"
+        ? submittedDialog.program
+        : undefined;
 
     const result = await actions.save(editingProgram, input);
 
@@ -168,7 +172,7 @@ export function ProgramStudiScreen({
     const nextCount = totalCount + (editingProgram ? 0 : 1);
     setProgramSnapshot({ base: initialPrograms, items: savedPrograms });
     setCountSnapshot({ base: initialPrograms, count: nextCount });
-    setDialog(null);
+    setDialog((current) => (current === submittedDialog ? null : current));
 
     return result;
   }
