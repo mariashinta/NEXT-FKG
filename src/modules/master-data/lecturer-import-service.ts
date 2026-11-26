@@ -2,6 +2,7 @@ import type { Administrator } from "@/modules/identity";
 import { failure, success } from "@/modules/shared";
 import type { Result } from "@/modules/shared";
 import { z } from "zod";
+import { buildImportReport } from "./import-report";
 import { lecturerInputSchema } from "./schemas";
 import type {
   LecturerImportCandidate,
@@ -30,10 +31,6 @@ function importFieldName(field: string): string {
     default:
       return field;
   }
-}
-
-function failedRowCount(issues: ImportReport["issues"]): number {
-  return new Set(issues.map((issue) => issue.row)).size;
 }
 
 function validationIssues(row: number, error: z.ZodError): ImportReport["issues"] {
@@ -69,15 +66,7 @@ export function createLecturerImportService(
           ? await repository.importLecturers(actor.id, candidates)
           : { inserted: 0, issues: [] };
 
-        const allIssues = [...issues, ...stored.issues].sort(
-          (first, second) => first.row - second.row,
-        );
-
-        return success({
-          inserted: stored.inserted,
-          failed: failedRowCount(allIssues),
-          issues: allIssues,
-        });
+        return success(buildImportReport(stored.inserted, issues, stored.issues));
       } catch {
         return failure("INTERNAL_ERROR", "Impor dosen gagal. Tidak ada baris yang disimpan.");
       }
