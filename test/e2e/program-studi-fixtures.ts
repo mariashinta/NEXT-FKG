@@ -20,6 +20,8 @@ export type ReferencedProgramFixture = {
   code: string;
 };
 
+export type ProgramListPageFixture = { codes: string[]; targetCode: string };
+
 const programRecordSchema = z.object({
   id: z.uuid(),
   code: z.string(),
@@ -96,6 +98,41 @@ export function uniqueProgramCode(): string {
 export async function removeProgramByCode(authUserId: string, code: string): Promise<void> {
   await withRlsContext(authUserId, async (transaction) => {
     await transaction`DELETE FROM academic.program_studi WHERE kode = ${code}`;
+  });
+}
+
+export async function createProgramListPageFixture(
+  authUserId: string,
+): Promise<ProgramListPageFixture> {
+  const suffix = randomUUID().replaceAll("-", "").slice(0, 8);
+
+  const codes = Array.from(
+    { length: 25 },
+    (_, index) => `000-${suffix}-${String(index).padStart(2, "0")}`,
+  );
+
+  const targetCode = `000-${suffix}-25`;
+
+  await withRlsContext(authUserId, async (transaction) => {
+    for (const [index, code] of codes.entries()) {
+      await transaction`
+        INSERT INTO academic.program_studi (kode, nama, jenjang, kapasitas_default)
+        VALUES (${code}, ${`Program Halaman Uji ${index}`}, 'S2', 24)
+      `;
+    }
+  });
+
+  return { codes, targetCode };
+}
+
+export async function removeProgramListPageFixture(
+  authUserId: string,
+  fixture: ProgramListPageFixture,
+): Promise<void> {
+  await withRlsContext(authUserId, async (transaction) => {
+    for (const code of [...fixture.codes, fixture.targetCode]) {
+      await transaction`DELETE FROM academic.program_studi WHERE kode = ${code}`;
+    }
   });
 }
 

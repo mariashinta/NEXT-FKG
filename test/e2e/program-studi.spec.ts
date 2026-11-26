@@ -1,7 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  createProgramListPageFixture,
   createReferencedProgram,
   readProgramByCode,
+  removeProgramListPageFixture,
   referencedProgramCounts,
   removeProgramByCode,
   removeReferencedProgram,
@@ -50,6 +52,27 @@ test("AC-MD-001.01 saves a valid program and reloads it from the database", asyn
   }
 });
 
+test("AC-MD-001.01 shows the 26th sorted program after saving", async ({ page }) => {
+  const authUserId = await signInAsQaAdmin(page);
+  const fixture = await createProgramListPageFixture(authUserId);
+
+  try {
+    await page.goto("/master-data/program-studi");
+    await createProgram(page, fixture.targetCode, "Program Studi Halaman Dua");
+
+    await expect(page).toHaveURL(/\/master-data\/program-studi\?page=\d+/, { timeout: 10_000 });
+
+    await expect(
+      page.getByRole("row", {
+        name: new RegExp(`${fixture.targetCode}.*Program Studi Halaman Dua`),
+      }),
+    ).toBeVisible();
+    expect(Number(new URL(page.url()).searchParams.get("page"))).toBeGreaterThan(1);
+  } finally {
+    await removeProgramListPageFixture(authUserId, fixture);
+  }
+});
+
 test("AC-MD-001.02 saves edits and shows the latest list and detail", async ({ page }) => {
   const authUserId = await signInAsQaAdmin(page);
   const code = uniqueProgramCode();
@@ -88,25 +111,36 @@ test("AC-MD-001.02 saves edits and shows the latest list and detail", async ({ p
 test("AC-MD-001.03 rejects required fields and tells the Administrator what to fix", async ({
   page,
 }) => {
-  await signInAsQaAdmin(page);
-  await page.goto("/master-data/program-studi");
-  await openCreateForm(page);
-  await page.getByRole("button", { name: "Simpan program studi" }).click();
+  const authUserId = await signInAsQaAdmin(page);
+  const code = uniqueProgramCode();
 
-  const dialog = page.getByRole("dialog", { name: "Tambah program studi" });
-  await expect(dialog.getByText("Kode program studi wajib diisi.")).toBeVisible();
-  await expect(dialog.getByText("Nama program studi wajib diisi.")).toBeVisible();
-  await expect(dialog.getByText("Jenjang harus PPDGS, S2, atau S3.")).toBeVisible();
-  await expect(dialog.getByText("Kapasitas wajib berupa angka.")).toBeVisible();
+  try {
+    await page.goto("/master-data/program-studi");
+    await openCreateForm(page);
+    await page.getByRole("button", { name: "Simpan program studi" }).click();
 
-  await page.getByLabel("Kode", { exact: true }).fill(uniqueProgramCode());
-  await page.getByLabel("Nama program studi", { exact: true }).fill("Program Kapasitas Salah");
-  await page.getByLabel("Jenjang", { exact: true }).selectOption("S2");
-  await page.getByLabel("Kapasitas").fill("0");
-  await page.getByRole("button", { name: "Simpan program studi" }).click();
+    const dialog = page.getByRole("dialog", { name: "Tambah program studi" });
+    await expect(dialog.getByText("Kode program studi wajib diisi.")).toBeVisible();
+    await expect(dialog.getByText("Nama program studi wajib diisi.")).toBeVisible();
+    await expect(dialog.getByText("Jenjang harus PPDGS, S2, atau S3.")).toBeVisible();
+    await expect(dialog.getByText("Kapasitas wajib berupa angka.")).toBeVisible();
 
-  await expect(dialog.getByText("Kapasitas harus lebih besar dari nol.")).toBeVisible();
-  await expect(dialog).toBeVisible();
+    await page.getByLabel("Kode", { exact: true }).fill(code);
+    await page.getByLabel("Nama program studi", { exact: true }).fill("Program Kapasitas Salah");
+    await page.getByLabel("Jenjang", { exact: true }).selectOption("S2");
+    await page.getByLabel("Kapasitas").fill("0");
+    await page.getByRole("button", { name: "Simpan program studi" }).click();
+
+    await expect(dialog.getByText("Kapasitas harus lebih besar dari nol.")).toBeVisible();
+    await expect(dialog).toBeVisible();
+    await page.getByLabel("Kapasitas").fill("24");
+    await page.getByRole("button", { name: "Simpan program studi" }).click();
+
+    await expect(dialog).not.toBeVisible();
+    await expect(await readProgramByCode(authUserId, code)).toMatchObject({ defaultCapacity: 24 });
+  } finally {
+    await removeProgramByCode(authUserId, code);
+  }
 });
 
 test("FE-S1-04 maps a duplicate-code response to the form and keeps the draft", async ({
