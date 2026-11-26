@@ -133,6 +133,44 @@ describe("PostgreSQL lecturer import", () => {
     }
   });
 
+  it("serializes concurrent lecturer imports with reverse NIP order", async () => {
+    const actor = currentAdministrator();
+    const suffix = randomUUID().replaceAll("-", "").slice(0, 8).toUpperCase();
+
+    const rows = Array.from({ length: 1200 }, (_, index) => ({
+      row: index + 2,
+      nip: `N${suffix}${String(index).padStart(4, "0")}`,
+      name: `Dosen Uji ${index}`,
+      department: "Departemen Uji",
+    }));
+
+    const reversedRows = rows.toReversed().map((row, index) => ({ ...row, row: index + 2 }));
+    const nips = rows.map((row) => row.nip);
+
+    try {
+      const results = await Promise.all([
+        importService.importRows(actor, rows),
+        importService.importRows(actor, reversedRows),
+      ]);
+
+      expect(results.map((result) => result.ok)).toEqual([true, true]);
+      expect(
+        results
+          .map((result) => (result.ok ? result.data.inserted : -1))
+          .sort((first, second) => first - second),
+      ).toEqual([0, nips.length]);
+
+      const persistedRows = await withIdentityRlsContext(actor.id, (transaction) =>
+        transaction.select({ nip: dosen.nip }).from(dosen).where(inArray(dosen.nip, nips)),
+      );
+
+      expect(persistedRows).toHaveLength(nips.length);
+      expect(new Set(persistedRows.map((row) => row.nip))).toEqual(new Set(nips));
+    } finally {
+      await cleanupLecturers(nips);
+    }
+  });
+
   it("rolls back earlier lecturer batches when a later database insert fails", async () => {
     const actor = currentAdministrator();
     const suffix = randomUUID().replaceAll("-", "").slice(0, 8).toUpperCase();

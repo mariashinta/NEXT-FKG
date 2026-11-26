@@ -1,5 +1,5 @@
 import "server-only";
-import { inArray } from "drizzle-orm";
+import { inArray, sql } from "drizzle-orm";
 import type { DatabaseTransaction } from "@/server/db/database";
 import { withIdentityRlsContext } from "@/server/db/identity-context";
 import { dosen } from "@/server/db/schema";
@@ -115,6 +115,8 @@ function lecturerImportReport(
 export class PostgresLecturerImportRepository implements LecturerImportRepository {
   async importLecturers(actorId: UUID, rows: LecturerImportCandidate[]) {
     return withIdentityRlsContext(actorId, async (transaction) => {
+      await transaction.execute(sql`SELECT pg_advisory_xact_lock(740109)`);
+
       const firstNips = keepFirstNip(rows);
       const available = await excludeExistingNips(transaction, firstNips.rows);
       const inserted = await insertRows(transaction, available.rows);
