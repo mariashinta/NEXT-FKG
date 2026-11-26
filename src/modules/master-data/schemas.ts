@@ -214,13 +214,26 @@ export const lecturerDtoSchema = z.object({
   active: z.boolean(),
 });
 
+const validLecturerText = (value: string) => !value.includes("\u0000");
+const invalidLecturerText = "Teks tidak boleh memuat karakter NUL.";
+
 const lecturerFieldsSchema = {
   nip: z
     .string()
     .trim()
     .regex(/^[A-Za-z0-9]{8,30}$/, "NIP harus terdiri dari 8 sampai 30 karakter alfanumerik."),
-  name: z.string().trim().min(2, "Nama dosen minimal 2 karakter.").max(255),
-  department: z.string().trim().min(1, "Departemen wajib diisi.").max(255),
+  name: z
+    .string()
+    .trim()
+    .min(2, "Nama dosen minimal 2 karakter.")
+    .max(255)
+    .refine(validLecturerText, invalidLecturerText),
+  department: z
+    .string()
+    .trim()
+    .min(1, "Departemen wajib diisi.")
+    .max(255)
+    .refine(validLecturerText, invalidLecturerText),
 };
 
 export const lecturerInputSchema = z

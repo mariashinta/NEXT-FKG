@@ -12,6 +12,16 @@ export { createStudentImportService } from "./student-import-service";
 
 export type { StudentImportService } from "./student-import-service";
 
+export { createLecturerImportService } from "./lecturer-import-service";
+
+export type { LecturerImportService } from "./lecturer-import-service";
+
+export type {
+  LecturerImportCandidate,
+  LecturerImportRepository,
+  LecturerImportStorageResult,
+} from "./lecturer-import-repository";
+
 export type {
   StudentImportCandidate,
   StudentImportRepository,

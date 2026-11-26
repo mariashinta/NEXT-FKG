@@ -57,7 +57,7 @@
 | [`dashboardCounts`](03-master-data.md#312-dashboardcounts) | `SCAFFOLD` |
 | [`getImportTemplate`](03-master-data.md#313-getimporttemplate) | `OK` |
 | [`importMasterRows` (Mahasiswa)](03-master-data.md#314-importmasterrows) | `OK` |
-| [`importMasterRows` (Dosen)](03-master-data.md#314-importmasterrows) | `WIP` |
+| [`importMasterRows` (Dosen)](03-master-data.md#314-importmasterrows) | `OK` |
 
 ### Kelas
 

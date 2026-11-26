@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { scaffoldAdministrator } from "@/modules/identity";
+import type { Administrator } from "@/modules/identity";
 import { createMasterDataService } from "./service";
 import { MemoryMasterDataRepository } from "./memory-repository";
 import { createStudentImportService } from "./student-import-service";
 import type { StudentImportCandidate } from "./student-import-repository";
+import type { ParsedLecturerImportRow } from "./types";
 
 describe("master data import service", () => {
   it("AC-MD-005.02 imports a valid student row and reports the outcome", async () => {
@@ -87,6 +89,44 @@ describe("master data import service", () => {
     expect(importedRows[0]?.row).toBe(2);
   });
 
+  it("AC-MD-007.02 imports valid lecturer rows and reports the outcome", async () => {
+    let importedRows: ParsedLecturerImportRow[] = [];
+
+    const lecturerImporter = {
+      importRows: async (_actor: Administrator, rows: ParsedLecturerImportRow[]) => {
+        importedRows = rows;
+
+        return { ok: true as const, data: { inserted: rows.length, failed: 0, issues: [] } };
+      },
+    };
+
+    const service = createMasterDataService(
+      new MemoryMasterDataRepository(),
+      undefined,
+      lecturerImporter,
+    );
+
+    const file = new File(
+      ["nip,nama,departemen\n197805122003121002,Prof. Dr. Ahmad Fauzi,Konservasi Gigi"],
+      "lecturers.csv",
+    );
+
+    const result = await service.importMasterRows(scaffoldAdministrator, "lecturer", file);
+
+    expect(result).toMatchObject({
+      ok: true,
+      data: { inserted: 1, failed: 0, issues: [] },
+    });
+    expect(importedRows).toEqual([
+      {
+        row: 2,
+        nip: "197805122003121002",
+        name: "Prof. Dr. Ahmad Fauzi",
+        department: "Konservasi Gigi",
+      },
+    ]);
+  });
+
   it("AC-MD-005.04 rejects malformed student imports before repository processing", async () => {
     const service = createMasterDataService(new MemoryMasterDataRepository());
     const file = new File(["nim,nama,kode_prodi\n042111001,Sarah,PPDGS-KON"], "students.csv");
@@ -101,5 +141,36 @@ describe("master data import service", () => {
     const result = await service.importMasterRows(scaffoldAdministrator, "lecturer", file);
 
     expect(result).toMatchObject({ ok: false, error: { code: "VALIDATION_ERROR" } });
+  });
+
+  it("AC-MD-007.04 rejects lecturer imports with missing headers before storage", async () => {
+    let processed = false;
+
+    const lecturerImporter = {
+      importRows: async () => {
+        processed = true;
+
+        return { ok: true as const, data: { inserted: 1, failed: 0, issues: [] } };
+      },
+    };
+
+    const service = createMasterDataService(
+      new MemoryMasterDataRepository(),
+      undefined,
+      lecturerImporter,
+    );
+
+    const file = new File(["nip,nama\n197805122003121002,Ahmad Fauzi"], "lecturers.csv");
+
+    const result = await service.importMasterRows(scaffoldAdministrator, "lecturer", file);
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Kolom wajib tidak lengkap atau berulang.",
+      },
+    });
+    expect(processed).toBe(false);
   });
 });
