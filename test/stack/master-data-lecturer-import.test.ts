@@ -171,15 +171,15 @@ describe("PostgreSQL lecturer import", () => {
     }
   });
 
-  it("rolls back earlier lecturer batches when a later database insert fails", async () => {
+  it("stores a valid batch and reports later NUL rows without rollback", async () => {
     const actor = currentAdministrator();
     const suffix = randomUUID().replaceAll("-", "").slice(0, 8).toUpperCase();
 
-    const rows = Array.from({ length: 501 }, (_, index) => ({
+    const rows = Array.from({ length: 502 }, (_, index) => ({
       row: index + 2,
       nip: `R${suffix}${String(index).padStart(4, "0")}`,
-      name: `Dosen Uji ${index}`,
-      department: index === 500 ? "Departemen\u0000Tidak Valid" : "Departemen Uji",
+      name: index === 500 ? "Dosen\u0000Tidak Valid" : `Dosen Uji ${index}`,
+      department: index === 501 ? "Departemen\u0000Tidak Valid" : "Departemen Uji",
     }));
 
     const nips = rows.map((row) => row.nip);
@@ -187,13 +187,24 @@ describe("PostgreSQL lecturer import", () => {
     try {
       const result = await importService.importRows(actor, rows);
 
-      expect(result).toMatchObject({ ok: false, error: { code: "INTERNAL_ERROR" } });
+      expect(result).toMatchObject({
+        ok: true,
+        data: {
+          inserted: 500,
+          failed: 2,
+          issues: [
+            { row: 502, field: "nama" },
+            { row: 503, field: "departemen" },
+          ],
+        },
+      });
 
       const persistedRows = await withIdentityRlsContext(actor.id, (transaction) =>
         transaction.select({ nip: dosen.nip }).from(dosen).where(inArray(dosen.nip, nips)),
       );
 
-      expect(persistedRows).toEqual([]);
+      expect(persistedRows).toHaveLength(500);
+      expect(new Set(persistedRows.map((row) => row.nip))).toEqual(new Set(nips.slice(0, 500)));
     } finally {
       await cleanupLecturers(nips);
     }
