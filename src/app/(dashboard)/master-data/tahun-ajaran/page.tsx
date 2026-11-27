@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { requireAdministrator } from "@/server/identity";
-import { ScaffoldPage } from "@/components/scaffold-page";
+import { semesterFixtures } from "./semester-fixtures";
+import { SemesterScreen } from "./semester-screen";
 
 export default async function SemesterPage(): Promise<React.JSX.Element> {
   const identity = await requireAdministrator();
@@ -9,11 +10,5 @@ export default async function SemesterPage(): Promise<React.JSX.Element> {
     redirect("/login");
   }
 
-  return (
-    <ScaffoldPage
-      description="Daftar semester dan status aktifnya akan ditampilkan di sini."
-      links={[{ href: "/kelas", label: "Buka Kelas" }]}
-      title="Tahun Ajaran"
-    />
-  );
+  return <SemesterScreen initialSemesters={semesterFixtures} />;
 }
