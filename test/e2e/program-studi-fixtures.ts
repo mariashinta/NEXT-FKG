@@ -20,7 +20,12 @@ export type ReferencedProgramFixture = {
   code: string;
 };
 
-export type ProgramListPageFixture = { codes: string[]; targetCode: string };
+export type ProgramListPageFixture = {
+  codes: string[];
+  expectedPage: number;
+  prefix: string;
+  targetCode: string;
+};
 
 const programRecordSchema = z.object({
   id: z.uuid(),
@@ -105,24 +110,41 @@ export async function createProgramListPageFixture(
   authUserId: string,
 ): Promise<ProgramListPageFixture> {
   const suffix = randomUUID().replaceAll("-", "").slice(0, 8);
+  const prefix = `000-${suffix}-`;
 
   const codes = Array.from(
-    { length: 25 },
-    (_, index) => `000-${suffix}-${String(index).padStart(2, "0")}`,
+    { length: 200 },
+    (_, index) => `${prefix}${String(index).padStart(3, "0")}`,
   );
 
-  const targetCode = `000-${suffix}-25`;
+  const targetCode = `${prefix}200`;
+  let programsAhead = 0;
 
   await withRlsContext(authUserId, async (transaction) => {
-    for (const [index, code] of codes.entries()) {
-      await transaction`
-        INSERT INTO academic.program_studi (kode, nama, jenjang, kapasitas_default)
-        VALUES (${code}, ${`Program Halaman Uji ${index}`}, 'S2', 24)
-      `;
-    }
+    const [count] = await transaction`
+      SELECT count(*)::int AS total
+      FROM academic.program_studi
+      WHERE kode < ${targetCode}
+    `;
+
+    if (!count) throw new Error("The program list rank fixture could not count preceding rows.");
+
+    programsAhead = Number(count.total);
+
+    await transaction`
+      INSERT INTO academic.program_studi (kode, nama, jenjang, kapasitas_default)
+      SELECT ${prefix} || lpad(series.n::text, 3, '0'),
+             'Program Halaman Uji ' || series.n::text, 'S2', 24
+      FROM generate_series(0, 199) AS series(n)
+    `;
   });
 
-  return { codes, targetCode };
+  return {
+    codes,
+    expectedPage: Math.ceil((programsAhead + codes.length + 1) / 25),
+    prefix,
+    targetCode,
+  };
 }
 
 export async function removeProgramListPageFixture(
@@ -130,9 +152,7 @@ export async function removeProgramListPageFixture(
   fixture: ProgramListPageFixture,
 ): Promise<void> {
   await withRlsContext(authUserId, async (transaction) => {
-    for (const code of [...fixture.codes, fixture.targetCode]) {
-      await transaction`DELETE FROM academic.program_studi WHERE kode = ${code}`;
-    }
+    await transaction`DELETE FROM academic.program_studi WHERE kode LIKE ${`${fixture.prefix}%`}`;
   });
 }
 

@@ -12,6 +12,7 @@ export class ProgramRepositoryError extends Error {
 }
 
 export type ProgramRepository = {
+  findListPage(actorId: UUID, id: UUID, pageSize: number): Promise<number>;
   list(actorId: UUID, filters: ProgramFilters): Promise<Page<ProgramDto>>;
   get(actorId: UUID, id: UUID): Promise<ProgramDto>;
   create(actorId: UUID, input: ProgramInput): Promise<ProgramDto>;

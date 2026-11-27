@@ -16,13 +16,17 @@ async function openCreateForm(page: Page): Promise<void> {
   await expect(page.getByRole("dialog", { name: "Tambah program studi" })).toBeVisible();
 }
 
-async function createProgram(page: Page, code: string, name: string): Promise<void> {
+async function submitCreateProgram(page: Page, code: string, name: string): Promise<void> {
   await openCreateForm(page);
   await page.getByLabel("Kode", { exact: true }).fill(code);
   await page.getByLabel("Nama program studi", { exact: true }).fill(name);
   await page.getByLabel("Jenjang", { exact: true }).selectOption("S2");
   await page.getByLabel("Kapasitas").fill("24");
   await page.getByRole("button", { name: "Simpan program studi" }).click();
+}
+
+async function createProgram(page: Page, code: string, name: string): Promise<void> {
+  await submitCreateProgram(page, code, name);
   await expect(page.getByRole("dialog")).not.toBeVisible();
 }
 
@@ -52,22 +56,26 @@ test("AC-MD-001.01 saves a valid program and reloads it from the database", asyn
   }
 });
 
-test("AC-MD-001.01 shows the 26th sorted program after saving", async ({ page }) => {
+test("AC-MD-001.01 shows the 201st sorted program after saving", async ({ page }) => {
   const authUserId = await signInAsQaAdmin(page);
   const fixture = await createProgramListPageFixture(authUserId);
 
   try {
     await page.goto("/master-data/program-studi");
-    await createProgram(page, fixture.targetCode, "Program Studi Halaman Dua");
+    await submitCreateProgram(page, fixture.targetCode, "Program Studi Halaman Dua");
 
-    await expect(page).toHaveURL(/\/master-data\/program-studi\?page=\d+/, { timeout: 10_000 });
+    await expect(page).toHaveURL(
+      new RegExp(`/master-data/program-studi\\?page=${fixture.expectedPage}(?:&|$)`),
+      { timeout: 10_000 },
+    );
 
     await expect(
       page.getByRole("row", {
         name: new RegExp(`${fixture.targetCode}.*Program Studi Halaman Dua`),
       }),
     ).toBeVisible();
-    expect(Number(new URL(page.url()).searchParams.get("page"))).toBeGreaterThan(1);
+    expect(Number(new URL(page.url()).searchParams.get("page"))).toBe(fixture.expectedPage);
+    expect(fixture.expectedPage).toBeGreaterThan(4);
   } finally {
     await removeProgramListPageFixture(authUserId, fixture);
   }

@@ -25,6 +25,8 @@ type ProgramListRow = {
   updatedAt: Date | string | null;
 };
 
+type ProgramRankRow = { page: number | null };
+
 const databaseErrorEnvelopeSchema = z
   .object({
     code: z.string().optional(),
@@ -110,6 +112,27 @@ async function asAdministrator<T>(
 }
 
 export class PostgresProgramRepository implements ProgramRepository {
+  async findListPage(actorId: UUID, id: UUID, pageSize: number) {
+    return asAdministrator(actorId, async (transaction) => {
+      const rows = await transaction.execute<ProgramRankRow>(sql`
+        WITH ranked AS (
+          SELECT id, row_number() OVER (ORDER BY kode ASC, id ASC) AS ordinal
+          FROM academic.program_studi
+        )
+        SELECT ceil(ordinal::numeric / ${pageSize})::int AS page
+        FROM ranked
+        WHERE id = ${id}
+        LIMIT 1
+      `);
+
+      const page = rows[0]?.page;
+
+      if (page === undefined || page === null) throw new ProgramRepositoryError("NOT_FOUND");
+
+      return page;
+    });
+  }
+
   async list(actorId: UUID, filters: ProgramFilters) {
     return asAdministrator(actorId, async (transaction) => {
       const conditions = [];

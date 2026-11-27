@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { programFiltersSchema } from "@/modules/master-data";
+import { PROGRAM_LIST_PAGE_SIZE, programFiltersSchema } from "@/modules/master-data";
 import type { ProgramDto } from "@/modules/master-data";
 import type { Administrator } from "@/modules/identity";
 import { programDataService } from "@/server/master-data";
@@ -49,7 +49,7 @@ function filtersFromSearchParams(
   searchParams: Record<string, string | string[] | undefined>,
 ): ParsedProgramFilters {
   const query = programSearchParamsSchema.parse(searchParams);
-  const result = programFiltersSchema.safeParse({ ...query, limit: 25 });
+  const result = programFiltersSchema.safeParse({ ...query, limit: PROGRAM_LIST_PAGE_SIZE });
 
   if (result.success) return { filters: result.data, error: null };
 

@@ -16,6 +16,7 @@ function createFailingService(cause: Error) {
 
   const repository: ProgramRepository = {
     list: fail,
+    findListPage: fail,
     get: fail,
     create: fail,
     update: fail,
@@ -173,5 +174,49 @@ describe("Program Studi validation", () => {
       },
     });
     expect(JSON.stringify(result)).not.toContain("database password leaked");
+  });
+});
+
+describe("Program Studi list rank", () => {
+  it("finds a page through one rank lookup without listing program DTOs", async () => {
+    const programId = "68cc047d-0864-4207-a41b-1674139a1fac";
+    const lookups: { actorId: string; programId: string; pageSize: number }[] = [];
+
+    let listCalls = 0;
+
+    const repository: ProgramRepository = {
+      async list() {
+        listCalls += 1;
+
+        throw new Error("A page lookup must not load program DTOs.");
+      },
+
+      async findListPage(actorId, id, pageSize) {
+        lookups.push({ actorId, programId: id, pageSize });
+
+        return 9;
+      },
+      async get() {
+        throw new Error("The rank lookup does not need a program DTO.");
+      },
+      async create() {
+        throw new Error("The rank lookup does not create a program.");
+      },
+      async update() {
+        throw new Error("The rank lookup does not update a program.");
+      },
+      async remove() {
+        throw new Error("The rank lookup does not remove a program.");
+      },
+    };
+
+    const result = await createProgramService(repository).findListPage(
+      scaffoldAdministrator,
+      programId,
+    );
+
+    expect(result).toEqual({ ok: true, data: 9 });
+    expect(lookups).toEqual([{ actorId: scaffoldAdministrator.id, programId, pageSize: 25 }]);
+    expect(listCalls).toBe(0);
   });
 });
