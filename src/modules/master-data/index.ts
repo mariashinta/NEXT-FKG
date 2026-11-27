@@ -61,6 +61,8 @@ export type {
 
 export type { ProgramChanges, ProgramFilters, ProgramInput } from "./schemas";
 
+export { PROGRAM_LIST_PAGE_SIZE } from "./schemas";
+
 export type {
   SemesterChanges,
   SemesterFilters,
