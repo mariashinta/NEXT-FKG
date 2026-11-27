@@ -144,9 +144,8 @@ jobs:
 
   branch-check:
     name: branch-check
-    if: github.event_name == 'push'
     runs-on: ubuntu-latest
-    # Pemeriksaan cepat memberi umpan balik untuk hasil merge branch.
+    # Pemeriksaan cepat memberi umpan balik pada PR dan setelah merge ke branch.
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
