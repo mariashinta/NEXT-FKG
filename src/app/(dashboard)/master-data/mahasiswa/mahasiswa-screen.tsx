@@ -7,14 +7,12 @@ import type { Result } from "@/modules/shared";
 import type { ProgramDto, StudentDto, StudentInput, UUID } from "@/modules/master-data";
 import { MahasiswaDialog } from "./mahasiswa-dialog";
 import type { MahasiswaDialogState } from "./mahasiswa-dialog";
-import { MahasiswaLoading } from "./mahasiswa-loading";
 import { MahasiswaList } from "./mahasiswa-list";
 
 export type MahasiswaScreenProps = {
   initialStudents: StudentDto[];
   programs: ProgramDto[];
   referencedStudentIds?: UUID[];
-  isLoading?: boolean;
   loadError?: string | null;
 };
 
@@ -49,7 +47,6 @@ export function MahasiswaScreen({
   initialStudents,
   programs,
   referencedStudentIds = [],
-  isLoading = false,
   loadError = null,
 }: MahasiswaScreenProps): React.JSX.Element {
   const [students, setStudents] = useState(initialStudents);
@@ -98,8 +95,6 @@ export function MahasiswaScreen({
 
     return Promise.resolve(success({ id }));
   }
-
-  if (isLoading) return <MahasiswaLoading />;
 
   return (
     <main className="space-y-6">

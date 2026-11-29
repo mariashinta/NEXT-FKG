@@ -54,6 +54,11 @@ function DeleteStudent({
   const [error, setError] = useState<string | null>(null);
   const [relationBlocked, setRelationBlocked] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (relationBlocked) cancelRef.current?.focus();
+  }, [relationBlocked]);
 
   async function confirmDelete(): Promise<void> {
     if (isDeleting) return;
@@ -101,6 +106,7 @@ function DeleteStudent({
         <button
           className="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
           onClick={onCancel}
+          ref={cancelRef}
           type="button"
         >
           Batal

@@ -4,6 +4,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ProgramDto, StudentDto } from "@/modules/master-data";
+import Loading from "./loading";
 import { MahasiswaScreen } from "./mahasiswa-screen";
 
 const timestamp = "2026-11-22T02:00:00Z";
@@ -43,7 +44,7 @@ describe("Mahasiswa screen", () => {
 
   it("AC-MD-004.01 creates a student and makes it searchable", async () => {
     const user = userEvent.setup();
-    render(<MahasiswaScreen initialStudents={[]} programs={[program]} />);
+    render(<MahasiswaScreen initialStudents={[anotherStudent]} programs={[program]} />);
 
     await user.click(screen.getByRole("button", { name: "Tambah mahasiswa" }));
     await user.type(screen.getByLabelText("NIM"), "20260001");
@@ -62,6 +63,7 @@ describe("Mahasiswa screen", () => {
     expect(
       screen.getByRole("row", { name: /20260001.*Rani Putri.*2026.*S2-MIKG.*Aktif/ }),
     ).toBeVisible();
+    expect(screen.queryByRole("row", { name: /20250002/ })).not.toBeInTheDocument();
   });
 
   it("AC-MD-004.01 explains invalid student fields and keeps the form open", async () => {
@@ -156,17 +158,16 @@ describe("Mahasiswa screen", () => {
       screen.getByText("Riwayat kelas tetap utuh. Hapus keikutsertaan kelas terlebih dahulu."),
     ).toBeVisible();
     expect(screen.getByRole("row", { name: /20250001.*Rani Putri/ })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Batal" })).toHaveFocus();
   });
 
-  it("shows loading, empty, and load-error states separately", () => {
-    const { rerender } = render(
-      <MahasiswaScreen initialStudents={[]} programs={[program]} isLoading />,
-    );
-
+  it("shows the route loading state", () => {
+    render(<Loading />);
     expect(screen.getByRole("status")).toHaveTextContent("Memuat daftar mahasiswa");
-    expect(screen.queryByText("Belum ada mahasiswa.")).not.toBeInTheDocument();
+  });
 
-    rerender(<MahasiswaScreen initialStudents={[]} programs={[program]} />);
+  it("shows empty and load-error states separately", () => {
+    const { rerender } = render(<MahasiswaScreen initialStudents={[]} programs={[program]} />);
     expect(screen.getByText("Belum ada mahasiswa.")).toBeVisible();
 
     rerender(
