@@ -1,0 +1,176 @@
+// @vitest-environment jsdom
+
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it } from "vitest";
+import type { CourseDto, ProgramDto } from "@/modules/master-data";
+import { MataKuliahScreen } from "./mata-kuliah-screen";
+import type { MataKuliahScreenProps } from "./mata-kuliah-screen";
+
+const timestamp = "2026-11-22T02:00:00Z";
+
+const programs: ProgramDto[] = [
+  {
+    id: "68cc047d-0864-4207-a41b-1674139a1fac",
+    code: "S2-MIKG",
+    name: "Magister Ilmu Kedokteran Gigi",
+    level: "S2",
+    defaultCapacity: 30,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  },
+  {
+    id: "66dd047d-0864-4207-a41b-1674139a1fac",
+    code: "S3-MIKG",
+    name: "Doktor Ilmu Kedokteran Gigi",
+    level: "S3",
+    defaultCapacity: 20,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  },
+];
+
+const existingCourse: CourseDto = {
+  id: "aa344fb4-90e4-45c8-b458-70366c8e9182",
+  code: "MIKG601",
+  name: "Metodologi Penelitian",
+  programId: programs[0].id,
+  createdAt: timestamp,
+  updatedAt: timestamp,
+};
+
+function renderScreen(
+  initialCourses: CourseDto[] = [existingCourse],
+  props: Partial<Omit<MataKuliahScreenProps, "initialCourses" | "programs">> = {},
+): void {
+  render(
+    <MataKuliahScreen
+      initialCourses={initialCourses}
+      programs={programs}
+      referencedCourseIds={[existingCourse.id]}
+      {...props}
+    />,
+  );
+}
+
+describe("Mata Kuliah screen", () => {
+  afterEach(() => cleanup());
+
+  it("AC-MD-003.01 creates a course with its study program and shows it in the list", async () => {
+    const user = userEvent.setup();
+    renderScreen();
+
+    await user.type(screen.getByLabelText("Cari kode atau nama mata kuliah"), "MIKG601");
+    await user.click(screen.getByRole("button", { name: "Tambah mata kuliah" }));
+    expect(screen.queryByLabelText("SKS")).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText("Kode mata kuliah"), "MIKG602");
+    await user.type(screen.getByLabelText("Nama mata kuliah"), "Biostatistika");
+    await user.selectOptions(screen.getByLabelText("Program Studi"), programs[0].id);
+    await user.click(screen.getByRole("button", { name: "Simpan mata kuliah" }));
+
+    expect(
+      await screen.findByRole("row", { name: /MIKG602.*Biostatistika.*S2-MIKG/ }),
+    ).toBeVisible();
+  });
+
+  it("AC-MD-003.01 clears a Program Studi filter that hides a newly created course", async () => {
+    const user = userEvent.setup();
+    renderScreen();
+
+    await user.selectOptions(screen.getByLabelText("Filter Program Studi"), programs[0].id);
+    await user.click(screen.getByRole("button", { name: "Tambah mata kuliah" }));
+    await user.type(screen.getByLabelText("Kode mata kuliah"), "MIKG602");
+    await user.type(screen.getByLabelText("Nama mata kuliah"), "Biostatistika");
+    await user.selectOptions(screen.getByLabelText("Program Studi"), programs[1].id);
+    await user.click(screen.getByRole("button", { name: "Simpan mata kuliah" }));
+
+    expect(
+      await screen.findByRole("row", { name: /MIKG602.*Biostatistika.*S3-MIKG/ }),
+    ).toBeVisible();
+  });
+
+  it("AC-MD-003.02 explains duplicate codes and rejects a missing study program", async () => {
+    const user = userEvent.setup();
+    renderScreen();
+
+    await user.click(screen.getByRole("button", { name: "Tambah mata kuliah" }));
+    await user.type(screen.getByLabelText("Kode mata kuliah"), existingCourse.code);
+    await user.type(screen.getByLabelText("Nama mata kuliah"), "Mata Kuliah Duplikat");
+    await user.selectOptions(screen.getByLabelText("Program Studi"), programs[0].id);
+    await user.click(screen.getByRole("button", { name: "Simpan mata kuliah" }));
+
+    expect(await screen.findByText("Kode mata kuliah sudah digunakan.")).toBeVisible();
+    expect(screen.getByText("Gunakan kode mata kuliah yang belum terdaftar.")).toBeVisible();
+    expect(screen.getAllByRole("row", { name: /MIKG601/ })).toHaveLength(1);
+
+    await user.clear(screen.getByLabelText("Kode mata kuliah"));
+    await user.type(screen.getByLabelText("Kode mata kuliah"), "MIKG602");
+    await user.selectOptions(screen.getByLabelText("Program Studi"), "");
+    await user.click(screen.getByRole("button", { name: "Simpan mata kuliah" }));
+
+    expect(await screen.findByText("Program studi wajib dipilih.")).toBeVisible();
+    expect(screen.queryByRole("row", { name: /MIKG602/ })).not.toBeInTheDocument();
+  });
+
+  it("AC-MD-003.03 updates a course and shows the latest data in its details", async () => {
+    const user = userEvent.setup();
+    renderScreen();
+
+    await user.type(
+      screen.getByLabelText("Cari kode atau nama mata kuliah"),
+      "Metodologi Penelitian",
+    );
+    const row = screen.getByRole("row", { name: /MIKG601.*Metodologi Penelitian/ });
+    await user.click(within(row).getByRole("button", { name: "Ubah MIKG601" }));
+    await user.clear(screen.getByLabelText("Nama mata kuliah"));
+    await user.type(screen.getByLabelText("Nama mata kuliah"), "Metodologi Riset Klinis");
+    await user.click(screen.getByRole("button", { name: "Simpan mata kuliah" }));
+
+    const updatedRow = await screen.findByRole("row", { name: /MIKG601.*Metodologi Riset Klinis/ });
+    await user.click(within(updatedRow).getByRole("button", { name: "Lihat MIKG601" }));
+
+    expect(await screen.findByRole("dialog", { name: "Rincian mata kuliah" })).toHaveTextContent(
+      "Metodologi Riset Klinis",
+    );
+    expect(screen.getByRole("dialog", { name: "Rincian mata kuliah" })).toHaveTextContent(
+      "Magister Ilmu Kedokteran Gigi",
+    );
+  });
+
+  it("AC-MD-003.04 confirms deletion and explains the class relation that blocks it", async () => {
+    const user = userEvent.setup();
+    renderScreen();
+
+    await user.click(screen.getByRole("button", { name: "Hapus MIKG601" }));
+    expect(screen.getByRole("dialog", { name: "Konfirmasi penghapusan" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Konfirmasi hapus" }));
+
+    expect(await screen.findByText("Mata kuliah masih digunakan oleh kelas.")).toBeVisible();
+    expect(
+      screen.getByText("Perbaiki kelas terkait terlebih dahulu sebelum menghapus mata kuliah."),
+    ).toBeVisible();
+    expect(screen.getByRole("row", { name: /MIKG601/ })).toBeVisible();
+  });
+
+  it("shows loading, empty, and load-error states separately", () => {
+    const { rerender } = render(
+      <MataKuliahScreen initialCourses={[]} programs={programs} isLoading />,
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent("Memuat daftar mata kuliah");
+    expect(screen.queryByText("Belum ada mata kuliah.")).not.toBeInTheDocument();
+
+    rerender(<MataKuliahScreen initialCourses={[]} programs={programs} />);
+    expect(screen.getByText("Belum ada mata kuliah.")).toBeVisible();
+
+    rerender(
+      <MataKuliahScreen
+        initialCourses={[existingCourse]}
+        programs={programs}
+        loadError="Daftar mata kuliah belum dapat dimuat. Muat ulang halaman untuk mencoba lagi."
+      />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent("Daftar mata kuliah belum dapat dimuat.");
+    expect(screen.queryByRole("row", { name: /MIKG601/ })).not.toBeInTheDocument();
+  });
+});

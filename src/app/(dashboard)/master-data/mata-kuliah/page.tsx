@@ -1,6 +1,11 @@
 import { redirect } from "next/navigation";
 import { requireAdministrator } from "@/server/identity";
-import { ScaffoldPage } from "@/components/scaffold-page";
+import {
+  mataKuliahFixtureReferences,
+  mataKuliahFixtures,
+  mataKuliahPrograms,
+} from "./mata-kuliah-fixtures";
+import { MataKuliahScreen } from "./mata-kuliah-screen";
 
 export default async function MataKuliahPage(): Promise<React.JSX.Element> {
   const identity = await requireAdministrator();
@@ -10,10 +15,10 @@ export default async function MataKuliahPage(): Promise<React.JSX.Element> {
   }
 
   return (
-    <ScaffoldPage
-      description="Daftar Mata Kuliah dan Program Studi terkait akan ditampilkan di sini."
-      links={[{ href: "/master-data/program-studi", label: "Program Studi" }]}
-      title="Mata Kuliah"
+    <MataKuliahScreen
+      initialCourses={mataKuliahFixtures}
+      programs={mataKuliahPrograms}
+      referencedCourseIds={mataKuliahFixtureReferences}
     />
   );
 }
