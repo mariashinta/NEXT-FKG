@@ -10,7 +10,7 @@ import {
 } from "@/app/actions/program-studi";
 import type { ProgramStudiScreenActions, ProgramStudiScreenProps } from "./program-studi-screen";
 import { ProgramStudiScreen } from "./program-studi-screen";
-import { programListPageHref } from "./program-studi-list-utils";
+import { programListNavigationHref } from "./program-studi-list-utils";
 
 type ProgramStudiRouteProps = Omit<ProgramStudiScreenProps, "actions">;
 
@@ -27,11 +27,18 @@ export function ProgramStudiRoute(props: ProgramStudiRouteProps): React.JSX.Elem
       if (result.ok && !program) {
         const page = await getProgramListPageAction(result.data.id);
 
-        const href = page.ok
-          ? programListPageHref(page.data, "", "")
-          : programListPageHref(1, result.data.code, "");
+        const href = programListNavigationHref(
+          {
+            page: props.initialPage ?? 1,
+            search: props.initialSearch ?? "",
+            level: props.initialLevel ?? "",
+          },
+          page.ok
+            ? { page: page.data, search: "", level: "" }
+            : { page: 1, search: result.data.code, level: "" },
+        );
 
-        router.replace(href, { scroll: false });
+        if (href) router.replace(href, { scroll: false });
       }
 
       return result;
