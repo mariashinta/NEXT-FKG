@@ -5,12 +5,13 @@ import { useForm } from "react-hook-form";
 import { useState } from "react";
 import type { UseFormRegister, UseFormSetValue } from "react-hook-form";
 import type { SemesterDto, SemesterInput } from "@/modules/master-data";
-import { semesterInputSchema } from "@/modules/master-data/schemas";
+import type { Result } from "@/modules/shared";
+import { semesterInputSchema } from "@/modules/master-data/browser";
 
 type SemesterFormProps = {
   semester?: SemesterDto;
   onCancel: () => void;
-  onSave: (input: SemesterInput) => string | undefined;
+  onSave: (input: SemesterInput) => Promise<Result<SemesterDto>>;
 };
 
 type SemesterFieldProps = {
@@ -184,10 +185,11 @@ export function SemesterForm({ semester, onCancel, onSave }: SemesterFormProps):
     term: errors.term?.message,
   };
 
-  function save(input: SemesterInput): void {
-    const error = onSave(input);
+  async function save(input: SemesterInput): Promise<void> {
+    setSaveError(undefined);
+    const result = await onSave(input);
 
-    if (error) setSaveError(error);
+    if (!result.ok) setSaveError(result.error.message);
   }
 
   function clearSaveError(): void {

@@ -1,7 +1,7 @@
 "use client";
 
 import { CalendarDays, Pencil, Trash2 } from "lucide-react";
-import type { SemesterDto } from "@/modules/master-data";
+import type { SemesterDto, UUID } from "@/modules/master-data";
 import { semesterLabel } from "./semester-list-utils";
 
 type SemesterTableProps = {
@@ -9,6 +9,7 @@ type SemesterTableProps = {
   onActivate: (semester: SemesterDto) => void;
   onEdit: (semester: SemesterDto) => void;
   onRemove: (semester: SemesterDto) => void;
+  pendingSemesterId: UUID | null;
 };
 
 export function SemesterTable({
@@ -16,6 +17,7 @@ export function SemesterTable({
   onActivate,
   onEdit,
   onRemove,
+  pendingSemesterId,
 }: SemesterTableProps): React.JSX.Element {
   return (
     <div className="overflow-x-auto">
@@ -40,6 +42,7 @@ export function SemesterTable({
         <tbody className="divide-y divide-slate-100">
           {semesters.map((semester) => {
             const label = semesterLabel(semester);
+            const pending = pendingSemesterId === semester.id;
 
             return (
               <tr className="align-middle text-sm text-slate-700" key={semester.id}>
@@ -69,7 +72,9 @@ export function SemesterTable({
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       aria-label={`${semester.active ? "Nonaktifkan" : "Aktifkan"} ${label}`}
-                      className="min-h-9 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+                      aria-busy={pending}
+                      className="min-h-9 rounded-lg border border-slate-300 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 disabled:cursor-wait disabled:opacity-60"
+                      disabled={pendingSemesterId !== null}
                       onClick={() => onActivate(semester)}
                       type="button"
                     >
@@ -77,7 +82,8 @@ export function SemesterTable({
                     </button>
                     <button
                       aria-label={`Ubah ${label}`}
-                      className="grid size-9 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+                      className="grid size-9 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 disabled:cursor-wait disabled:opacity-60"
+                      disabled={pendingSemesterId !== null}
                       onClick={() => onEdit(semester)}
                       type="button"
                     >
@@ -85,7 +91,8 @@ export function SemesterTable({
                     </button>
                     <button
                       aria-label={`Hapus ${label}`}
-                      className="grid size-9 place-items-center rounded-lg text-rose-700 hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+                      className="grid size-9 place-items-center rounded-lg text-rose-700 hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 disabled:cursor-wait disabled:opacity-60"
+                      disabled={pendingSemesterId !== null}
                       onClick={() => onRemove(semester)}
                       type="button"
                     >

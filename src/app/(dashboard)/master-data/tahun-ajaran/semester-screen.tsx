@@ -2,46 +2,58 @@
 
 import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
-import type { SemesterDto, SemesterInput } from "@/modules/master-data";
+import type { SemesterChanges, SemesterDto, SemesterInput, UUID } from "@/modules/master-data";
+import type { Result } from "@/modules/shared";
 import { SemesterDialog } from "./semester-dialog";
 import type { SemesterDialogState } from "./semester-dialog";
 import { semesterLabel, sortSemesters } from "./semester-list-utils";
 import { SemesterTable } from "./semester-table";
 
+export type SemesterScreenActions = {
+  create: (input: SemesterInput) => Promise<Result<SemesterDto>>;
+  update: (id: UUID, changes: SemesterChanges) => Promise<Result<SemesterDto>>;
+  remove: (id: UUID) => Promise<Result<{ id: UUID }>>;
+  setActive: (id: UUID, active: boolean) => Promise<Result<SemesterDto>>;
+};
+
 type SemesterScreenProps = {
-  classSemesterIds: string[];
+  actions: SemesterScreenActions;
+  initialError?: string;
   initialSemesters: SemesterDto[];
 };
 
-const deleteBlockedMessage = "Semester masih memiliki kelas dan tidak dapat dihapus.";
+const unavailableMessage = "Semester belum dapat diproses. Coba lagi nanti.";
 
 function editedSemester(dialog: SemesterDialogState | null): SemesterDto | undefined {
-  if (dialog?.kind !== "form") return undefined;
-
-  if (dialog.mode !== "edit") return undefined;
+  if (dialog?.kind !== "form" || dialog.mode !== "edit") return undefined;
 
   return dialog.semester;
 }
 
-function semesterFromInput(input: SemesterInput, existing?: SemesterDto): SemesterDto {
-  const now = new Date().toISOString();
-
+function unavailable<T>(): Result<T> {
   return {
-    id: existing?.id ?? crypto.randomUUID(),
-    createdAt: existing?.createdAt ?? now,
-    updatedAt: now,
-    ...input,
-    active: existing?.active ?? input.active ?? false,
+    ok: false,
+    error: {
+      code: "DEPENDENCY_UNAVAILABLE",
+      message: unavailableMessage,
+    },
   };
 }
 
+function replaceSemester(semesters: SemesterDto[], saved: SemesterDto): SemesterDto[] {
+  return sortSemesters([...semesters.filter((semester) => semester.id !== saved.id), saved]);
+}
+
 export function SemesterScreen({
-  classSemesterIds,
+  actions,
+  initialError,
   initialSemesters,
 }: SemesterScreenProps): React.JSX.Element {
   const [semesters, setSemesters] = useState(() => sortSemesters(initialSemesters));
   const [dialog, setDialog] = useState<SemesterDialogState | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  const [actionError, setActionError] = useState<string>();
+  const [pendingSemesterId, setPendingSemesterId] = useState<UUID | null>(null);
   const addSemesterRef = useRef<HTMLButtonElement>(null);
   const activeCount = semesters.filter((semester) => semester.active).length;
 
@@ -57,50 +69,85 @@ export function SemesterScreen({
     setDialog({ kind: "delete", semester });
   }
 
-  function saveSemester(input: SemesterInput): string | undefined {
-    const saved = semesterFromInput(input, editedSemester(dialog));
+  async function saveSemester(input: SemesterInput): Promise<Result<SemesterDto>> {
+    const editing = editedSemester(dialog);
+    let result: Result<SemesterDto>;
 
-    const duplicate = semesters.some(
-      (semester) =>
-        semester.id !== saved.id &&
-        semester.startYear === saved.startYear &&
-        semester.term === saved.term,
-    );
+    try {
+      if (editing) {
+        const changes: SemesterChanges = {
+          startYear: input.startYear,
+          endYear: input.endYear,
+          term: input.term,
+        };
 
-    if (duplicate) return "Kombinasi tahun ajaran dan jenis semester sudah digunakan.";
-
-    setSemesters((current) =>
-      sortSemesters([...current.filter((semester) => semester.id !== saved.id), saved]),
-    );
-    setDialog(null);
-    setAnnouncement(`${semesterLabel(saved)} berhasil disimpan.`);
-  }
-
-  function activateSemester(semester: SemesterDto): void {
-    const active = !semester.active;
-    const updated = { ...semester, active, updatedAt: new Date().toISOString() };
-
-    setSemesters((current) =>
-      sortSemesters(current.map((item) => (item.id === semester.id ? updated : item))),
-    );
-    setAnnouncement(
-      `${semesterLabel(semester)} berhasil ${active ? "diaktifkan" : "dinonaktifkan"}.`,
-    );
-  }
-
-  function confirmDelete(): void {
-    if (dialog?.kind !== "delete") return;
-
-    const { id } = dialog.semester;
-
-    if (classSemesterIds.includes(id)) {
-      setDialog({ ...dialog, error: deleteBlockedMessage });
-
-      return;
+        result = await actions.update(editing.id, changes);
+      } else {
+        result = await actions.create(input);
+      }
+    } catch {
+      result = unavailable<SemesterDto>();
     }
 
-    setSemesters((current) => current.filter((semester) => semester.id !== id));
+    if (!result.ok) return result;
+
+    setSemesters((current) => replaceSemester(current, result.data));
     setDialog(null);
+    setActionError(undefined);
+    setAnnouncement(`${semesterLabel(result.data)} berhasil disimpan.`);
+
+    return result;
+  }
+
+  async function activateSemester(semester: SemesterDto): Promise<void> {
+    if (pendingSemesterId) return;
+
+    setPendingSemesterId(semester.id);
+    setActionError(undefined);
+
+    try {
+      const result = await actions.setActive(semester.id, !semester.active);
+
+      if (!result.ok) {
+        setActionError(result.error.message);
+
+        return;
+      }
+
+      setSemesters((current) => replaceSemester(current, result.data));
+      setAnnouncement(
+        `${semesterLabel(result.data)} berhasil ${result.data.active ? "diaktifkan" : "dinonaktifkan"}.`,
+      );
+    } catch {
+      setActionError(unavailableMessage);
+    } finally {
+      setPendingSemesterId(null);
+    }
+  }
+
+  async function confirmDelete(): Promise<void> {
+    if (dialog?.kind !== "delete" || pendingSemesterId) return;
+
+    setPendingSemesterId(dialog.semester.id);
+
+    try {
+      const result = await actions.remove(dialog.semester.id);
+
+      if (!result.ok) {
+        setDialog({ ...dialog, error: result.error.message });
+
+        return;
+      }
+
+      setSemesters((current) => current.filter((semester) => semester.id !== result.data.id));
+      setDialog(null);
+      setActionError(undefined);
+      setAnnouncement(`${semesterLabel(dialog.semester)} berhasil dihapus.`);
+    } catch {
+      setDialog({ ...dialog, error: unavailableMessage });
+    } finally {
+      setPendingSemesterId(null);
+    }
   }
 
   return (
@@ -124,7 +171,17 @@ export function SemesterScreen({
         </button>
       </header>
 
+      {actionError ? (
+        <p
+          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800"
+          role="alert"
+        >
+          {actionError}
+        </p>
+      ) : null}
+
       <section
+        aria-busy={pendingSemesterId !== null}
         aria-label="Daftar semester"
         className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
       >
@@ -140,11 +197,19 @@ export function SemesterScreen({
           </span>
         </div>
 
-        {semesters.length > 0 ? (
+        {initialError ? (
+          <p
+            className="m-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800"
+            role="alert"
+          >
+            {initialError}
+          </p>
+        ) : semesters.length > 0 ? (
           <SemesterTable
             onActivate={activateSemester}
             onEdit={openEdit}
             onRemove={openDelete}
+            pendingSemesterId={pendingSemesterId}
             semesters={semesters}
           />
         ) : (
@@ -171,6 +236,7 @@ export function SemesterScreen({
           key={dialog.kind === "form" ? `form-${dialog.mode}` : "delete"}
           dialog={dialog}
           fallbackFocusRef={addSemesterRef}
+          isPending={pendingSemesterId !== null}
           onClose={() => setDialog(null)}
           onConfirmDelete={confirmDelete}
           onSave={saveSemester}

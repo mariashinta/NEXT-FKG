@@ -4,6 +4,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import type { SemesterDto } from "@/modules/master-data";
+import type { SemesterScreenActions } from "./semester-screen";
 import { classSemesterIds, semesterFixtures } from "./semester-fixtures";
 import { SemesterScreen } from "./semester-screen";
 
@@ -24,9 +25,71 @@ function semester(
   };
 }
 
-function renderScreen(initialSemesters: SemesterDto[] = semesterFixtures) {
+function renderScreen(initialSemesters: SemesterDto[] = semesterFixtures, initialError?: string) {
+  const actions: SemesterScreenActions = {
+    async create(input) {
+      const duplicate = initialSemesters.some(
+        (existing) => existing.startYear === input.startYear && existing.term === input.term,
+      );
+
+      if (duplicate) {
+        return {
+          ok: false,
+          error: {
+            code: "CONFLICT",
+            message: "Kombinasi tahun ajaran dan jenis semester sudah digunakan.",
+          },
+        };
+      }
+
+      return {
+        ok: true,
+        data: semester(5, {
+          startYear: input.startYear,
+          term: input.term,
+          active: input.active,
+        }),
+      };
+    },
+    async update(id, changes) {
+      const existing = initialSemesters.find((item) => item.id === id);
+
+      if (!existing) {
+        return { ok: false, error: { code: "NOT_FOUND", message: "Semester tidak ditemukan." } };
+      }
+
+      return { ok: true, data: { ...existing, ...changes, updatedAt: timestamp } };
+    },
+    async remove(id) {
+      if (classSemesterIds.includes(id)) {
+        return {
+          ok: false,
+          error: {
+            code: "MASTER_IN_USE",
+            message: "Semester masih memiliki kelas dan tidak dapat dihapus.",
+          },
+        };
+      }
+
+      return { ok: true, data: { id } };
+    },
+    async setActive(id, active) {
+      const existing = initialSemesters.find((item) => item.id === id);
+
+      if (!existing) {
+        return { ok: false, error: { code: "NOT_FOUND", message: "Semester tidak ditemukan." } };
+      }
+
+      return { ok: true, data: { ...existing, active, updatedAt: timestamp } };
+    },
+  };
+
   return render(
-    <SemesterScreen classSemesterIds={classSemesterIds} initialSemesters={initialSemesters} />,
+    <SemesterScreen
+      actions={actions}
+      initialError={initialError}
+      initialSemesters={initialSemesters}
+    />,
   );
 }
 
@@ -159,5 +222,12 @@ describe("Semester screen", () => {
     renderScreen([]);
 
     expect(screen.getByText("Belum ada semester.")).toBeVisible();
+  });
+
+  it("shows the server read error instead of an empty-list message", () => {
+    renderScreen([], "Daftar semester belum dapat dimuat.");
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Daftar semester belum dapat dimuat.");
+    expect(screen.queryByText("Belum ada semester.")).not.toBeInTheDocument();
   });
 });
