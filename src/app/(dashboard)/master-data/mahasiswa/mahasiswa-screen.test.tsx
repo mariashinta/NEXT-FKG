@@ -2,7 +2,7 @@
 
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ProgramDto, StudentDto } from "@/modules/master-data";
 import StudentError from "./error";
 import Loading from "./loading";
@@ -172,8 +172,13 @@ describe("Mahasiswa screen", () => {
     expect(screen.getByText("Belum ada mahasiswa.")).toBeVisible();
   });
 
-  it("shows the student route error state", () => {
-    render(<StudentError error={new Error("load failed")} retry={() => undefined} />);
+  it("shows the student route error state", async () => {
+    const user = userEvent.setup();
+    const retry = vi.fn<() => void>();
+    render(<StudentError error={new Error("load failed")} retry={retry} />);
     expect(screen.getByRole("alert")).toHaveTextContent("Daftar mahasiswa belum dapat dimuat.");
+
+    await user.click(screen.getByRole("button", { name: "Coba lagi" }));
+    expect(retry).toHaveBeenCalledOnce();
   });
 });
