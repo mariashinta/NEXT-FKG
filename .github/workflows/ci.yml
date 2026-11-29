@@ -139,27 +139,13 @@ jobs:
           Path(".env.test.local").write_text(example)
           PY
           bun --env-file=.env.test.local run db:provision
-          node --env-file=.env.test.local --input-type=module <<'JS'
-          import postgres from "postgres";
-
-          const client = postgres(process.env.DATABASE_BOOTSTRAP_URL, { max: 1 });
-
-          try {
-            await client`GRANT USAGE ON SCHEMA auth TO app_migrator`;
-            await client`GRANT REFERENCES ON TABLE auth.users TO app_migrator`;
-            const [privileges] = await client`
-              SELECT
-                has_schema_privilege('app_migrator', 'auth', 'USAGE') AS auth_usage,
-                has_table_privilege('app_migrator', 'auth.users', 'REFERENCES') AS auth_references
-            `;
-            console.log(`Migrator Auth privileges: ${JSON.stringify(privileges)}`);
-            if (!privileges.auth_usage || !privileges.auth_references) {
-              throw new Error("app_migrator cannot reference auth.users");
-            }
-          } finally {
-            await client.end({ timeout: 5 });
-          }
-          JS
+          docker exec supabase_db_next-fkg-test psql \
+            -U supabase_admin \
+            -d postgres \
+            -v ON_ERROR_STOP=1 \
+            -c 'GRANT USAGE ON SCHEMA auth TO app_migrator' \
+            -c 'GRANT REFERENCES ON TABLE auth.users TO app_migrator' \
+            -c "DO \$\$ BEGIN IF NOT has_schema_privilege('app_migrator', 'auth', 'USAGE') OR NOT has_table_privilege('app_migrator', 'auth.users', 'REFERENCES') THEN RAISE EXCEPTION 'app_migrator cannot reference auth.users'; END IF; END \$\$;"
           bun --env-file=.env.test.local run db:migrate
           bun run db:test-auth-hook
           bun --env-file=.env.test.local run db:seed -- --profile qa
