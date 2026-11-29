@@ -43,25 +43,13 @@ export const programChangesSchema = programInputSchema
     message: "Ubah setidaknya satu data program studi.",
   });
 
-export const programFiltersSchema = z
-  .object({
-    page: z.number().int().min(1, "Halaman harus dimulai dari 1.").default(1),
-    limit: z
-      .number()
-      .int()
-      .min(1, "Batas halaman minimal 1.")
-      .max(100, "Batas halaman maksimal 100.")
-      .default(25),
-    search: z.string().trim().max(255, "Pencarian maksimal 255 karakter.").optional(),
-    level: z.enum(["PPDGS", "S2", "S3"], { error: "Jenjang harus PPDGS, S2, atau S3." }).optional(),
-  })
-  .strict();
+export { programFiltersSchema } from "./program-filter-schema";
 
 export type ProgramInput = z.infer<typeof programInputSchema>;
 
 export type ProgramChanges = z.infer<typeof programChangesSchema>;
 
-export type ProgramFilters = z.infer<typeof programFiltersSchema>;
+export type { ProgramFilters } from "./program-filter-schema";
 
 const semesterYearSchema = z.number().int().min(1).max(2_147_483_647);
 
