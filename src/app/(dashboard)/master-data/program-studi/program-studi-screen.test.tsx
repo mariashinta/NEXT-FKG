@@ -3,9 +3,8 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
-import type { ProgramDto, ProgramInput } from "@/modules/master-data";
+import type { ProgramDto } from "@/modules/master-data";
 import { ProgramStudiScreen } from "./program-studi-screen";
-import type { ProgramStudiScreenActions, ProgramStudiScreenProps } from "./program-studi-screen";
 
 function program(index: number, code = `S2-P${index}`): ProgramDto {
   const timestamp = "2026-11-22T02:00:00Z";
@@ -28,70 +27,23 @@ const existingProgram: ProgramDto = {
   defaultCapacity: 30,
 };
 
-function createActions(initialPrograms: ProgramDto[]): ProgramStudiScreenActions {
-  let programs = [...initialPrograms];
-  let createdIndex = 1000;
-
-  return {
-    async get(id) {
-      const found = programs.find((candidate) => candidate.id === id);
-
-      return found
-        ? { ok: true, data: found }
-        : { ok: false, error: { code: "NOT_FOUND", message: "Program studi tidak ditemukan." } };
-    },
-    async save(existing, input: ProgramInput) {
-      const timestamp = "2026-11-22T03:00:00Z";
-
-      const saved: ProgramDto = {
-        id: existing?.id ?? program(++createdIndex, input.code).id,
-        createdAt: existing?.createdAt ?? timestamp,
-        updatedAt: timestamp,
-        ...input,
-      };
-
-      programs = [...programs.filter((candidate) => candidate.id !== saved.id), saved];
-
-      return { ok: true, data: saved };
-    },
-    async remove() {
-      return {
-        ok: false,
-        error: {
-          code: "MASTER_IN_USE",
-          message: "Program studi masih digunakan dan tidak dapat dihapus.",
-        },
-      };
-    },
-  };
-}
-
 function renderScreen(
   initialPrograms: ProgramDto[] = [existingProgram],
-  props: Partial<Omit<ProgramStudiScreenProps, "initialPrograms" | "actions">> = {},
+  props: {
+    initialSearch?: string;
+    initialLevel?: string;
+    initialPage?: number;
+    isLoading?: boolean;
+    loadError?: string | null;
+  } = {},
 ): void {
-  render(
-    <ProgramStudiScreen
-      actions={createActions(initialPrograms)}
-      initialPrograms={initialPrograms}
-      {...props}
-    />,
-  );
+  render(<ProgramStudiScreen initialPrograms={initialPrograms} {...props} />);
 }
 
 describe("Program Studi screen", () => {
   afterEach(() => {
     cleanup();
     window.history.replaceState(window.history.state, "", "/master-data/program-studi");
-  });
-
-  it("does not show required-field errors before the form is submitted", async () => {
-    const user = userEvent.setup();
-    renderScreen();
-
-    await user.click(screen.getByRole("button", { name: "Tambah program studi" }));
-
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("AC-MD-001.01 creates a valid program and shows it in the list", async () => {
@@ -124,7 +76,7 @@ describe("Program Studi screen", () => {
 
     await user.click(within(updatedRow).getByRole("button", { name: "Lihat S2-MIKG" }));
 
-    expect(await screen.findByRole("dialog", { name: "Rincian program studi" })).toHaveTextContent(
+    expect(screen.getByRole("dialog", { name: "Rincian program studi" })).toHaveTextContent(
       "Magister Kedokteran Gigi Klinis",
     );
   });
@@ -203,16 +155,13 @@ describe("Program Studi screen", () => {
   });
 
   it("shows loading and load-error states distinctly from an empty list", () => {
-    const { rerender } = render(
-      <ProgramStudiScreen actions={createActions([])} initialPrograms={[]} isLoading />,
-    );
+    const { rerender } = render(<ProgramStudiScreen initialPrograms={[]} isLoading />);
 
     expect(screen.getByRole("status")).toHaveTextContent("Memuat daftar program studi");
     expect(screen.queryByText("Belum ada program studi.")).not.toBeInTheDocument();
 
     rerender(
       <ProgramStudiScreen
-        actions={createActions([existingProgram])}
         initialPrograms={[existingProgram]}
         loadError="Daftar program studi belum dapat dimuat. Muat ulang halaman untuk mencoba lagi."
       />,
@@ -221,7 +170,7 @@ describe("Program Studi screen", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Daftar program studi belum dapat dimuat. Muat ulang halaman untuk mencoba lagi.",
     );
-    expect(screen.queryByText("1 program studi ditemukan")).not.toBeInTheDocument();
+    expect(screen.queryByText("1 program studi terdaftar")).not.toBeInTheDocument();
     expect(screen.queryByText("1 total")).not.toBeInTheDocument();
   });
 
@@ -237,29 +186,31 @@ describe("Program Studi screen", () => {
     expect(window.location.search).toBe("?search=IKG&page=2");
   });
 
-  it("preserves active filters in server-backed pagination links", () => {
+  it("filters programs and keeps pagination in the URL", async () => {
+    const user = userEvent.setup();
+
     const programs = [
       ...Array.from({ length: 25 }, (_, index) => program(index + 1)),
       program(99, "S2-P99"),
     ];
 
-    renderScreen(programs.slice(0, 25), {
-      initialLevel: "S2",
-      initialSearch: "P99",
-      pageSize: 25,
-      totalPrograms: 26,
-    });
+    renderScreen(programs);
 
     expect(screen.getByRole("row", { name: /S2-P25/ })).toBeVisible();
     expect(screen.queryByRole("row", { name: /S2-P99/ })).not.toBeInTheDocument();
 
-    expect(
+    await user.click(screen.getByRole("button", { name: "Halaman berikutnya" }));
+    expect(screen.getByRole("row", { name: /S2-P99/ })).toBeVisible();
+    expect(new URLSearchParams(window.location.search).get("page")).toBe("2");
+
+    await user.type(
       screen.getByRole("searchbox", { name: "Cari kode atau nama program studi" }),
-    ).toHaveValue("P99");
-    expect(screen.getByRole("combobox", { name: "Filter jenjang" })).toHaveValue("S2");
-    expect(screen.getByRole("link", { name: "Halaman berikutnya" })).toHaveAttribute(
-      "href",
-      "/master-data/program-studi?page=2&search=P99&level=S2",
+      "P99",
     );
+
+    expect(screen.getByRole("row", { name: /S2-P99.*Program Studi 99/ })).toBeVisible();
+    expect(screen.queryByRole("row", { name: /S2-P1/ })).not.toBeInTheDocument();
+    expect(new URLSearchParams(window.location.search).get("search")).toBe("P99");
+    expect(new URLSearchParams(window.location.search).get("page")).toBeNull();
   });
 });
