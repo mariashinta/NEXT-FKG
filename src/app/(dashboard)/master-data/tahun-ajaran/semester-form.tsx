@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
+import { useState } from "react";
 import type { UseFormRegister, UseFormSetValue } from "react-hook-form";
 import type { SemesterDto, SemesterInput } from "@/modules/master-data";
 import { semesterInputSchema } from "@/modules/master-data/schemas";
@@ -9,7 +10,7 @@ import { semesterInputSchema } from "@/modules/master-data/schemas";
 type SemesterFormProps = {
   semester?: SemesterDto;
   onCancel: () => void;
-  onSave: (input: SemesterInput) => void;
+  onSave: (input: SemesterInput) => string | undefined;
 };
 
 type SemesterFieldProps = {
@@ -165,6 +166,8 @@ function SemesterFields({
 }
 
 export function SemesterForm({ semester, onCancel, onSave }: SemesterFormProps): React.JSX.Element {
+  const [saveError, setSaveError] = useState<string>();
+
   const {
     formState: { errors, isSubmitting },
     handleSubmit,
@@ -181,12 +184,31 @@ export function SemesterForm({ semester, onCancel, onSave }: SemesterFormProps):
     term: errors.term?.message,
   };
 
+  function save(input: SemesterInput): void {
+    const error = onSave(input);
+
+    if (error) setSaveError(error);
+  }
+
+  function clearSaveError(): void {
+    if (saveError) setSaveError(undefined);
+  }
+
   return (
     <form
       className="space-y-5 px-6 py-5"
       noValidate
-      onSubmit={handleSubmit((input) => onSave(input))}
+      onChange={clearSaveError}
+      onSubmit={handleSubmit(save)}
     >
+      {saveError ? (
+        <p
+          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800"
+          role="alert"
+        >
+          {saveError}
+        </p>
+      ) : null}
       <SemesterFields
         errors={fieldErrors}
         register={register}

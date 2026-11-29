@@ -14,7 +14,7 @@ export type SemesterDialogState =
 type SemesterDialogProps = {
   dialog: SemesterDialogState;
   onClose: () => void;
-  onSave: (input: SemesterInput) => void;
+  onSave: (input: SemesterInput) => string | undefined;
   onConfirmDelete: () => void;
 };
 

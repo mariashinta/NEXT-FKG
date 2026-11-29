@@ -4,7 +4,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import type { SemesterDto } from "@/modules/master-data";
-import { semesterFixtures } from "./semester-fixtures";
+import { classSemesterIds, semesterFixtures } from "./semester-fixtures";
 import { SemesterScreen } from "./semester-screen";
 
 const timestamp = "2026-11-22T02:00:00Z";
@@ -25,7 +25,9 @@ function semester(
 }
 
 function renderScreen(initialSemesters: SemesterDto[] = semesterFixtures) {
-  return render(<SemesterScreen initialSemesters={initialSemesters} />);
+  return render(
+    <SemesterScreen classSemesterIds={classSemesterIds} initialSemesters={initialSemesters} />,
+  );
 }
 
 describe("Semester screen", () => {
@@ -75,19 +77,53 @@ describe("Semester screen", () => {
     expect(screen.getByText("2 semester aktif")).toBeVisible();
   });
 
-  it("AC-MD-002.04 keeps a semester and reports the class reference when deletion is refused", async () => {
+  it("AC-MD-002.04 rejects a referenced semester and deletes an unreferenced semester", async () => {
     const user = userEvent.setup();
-    renderScreen([semester(1, { startYear: 2024, term: "Ganjil", active: true })]);
+    renderScreen([semesterFixtures[0], semester(4, { startYear: 2025, term: "Genap" })]);
 
-    await user.click(screen.getByRole("button", { name: "Hapus Semester Ganjil 2024/2025" }));
+    await user.click(screen.getByRole("button", { name: "Hapus Semester Ganjil 2026/2027" }));
     await user.click(screen.getByRole("button", { name: "Konfirmasi hapus" }));
 
     expect(
       await screen.findByText("Semester masih memiliki kelas dan tidak dapat dihapus."),
     ).toBeVisible();
-    const row = screen.getByRole("row", { name: /2024\/2025.*Ganjil/ });
+    const row = screen.getByRole("row", { name: /2026\/2027.*Ganjil/ });
     expect(row).toBeVisible();
     expect(within(row).getByText("Aktif", { exact: true })).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Tutup dialog" }));
+    await user.click(screen.getByRole("button", { name: "Hapus Semester Genap 2025/2026" }));
+    await user.click(screen.getByRole("button", { name: "Konfirmasi hapus" }));
+
+    expect(screen.queryByRole("row", { name: /2025\/2026.*Genap/ })).not.toBeInTheDocument();
+  });
+
+  it("AC-MD-002.01 keeps a duplicate semester draft and explains the conflict", async () => {
+    const user = userEvent.setup();
+    renderScreen();
+
+    await user.click(screen.getByRole("button", { name: "Tambah semester" }));
+    await user.click(screen.getByRole("button", { name: "Simpan semester" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Kombinasi tahun ajaran dan jenis semester sudah digunakan.",
+    );
+    expect(screen.getByLabelText("Tahun mulai")).toHaveValue(2026);
+    expect(screen.getByLabelText("Tipe semester")).toHaveValue("Ganjil");
+    expect(screen.getAllByRole("row", { name: /2026\/2027.*Ganjil/ })).toHaveLength(1);
+  });
+
+  it("AC-MD-002.01 explains an empty start year in Indonesian", async () => {
+    const user = userEvent.setup();
+    renderScreen();
+
+    await user.click(screen.getByRole("button", { name: "Tambah semester" }));
+    await user.clear(screen.getByLabelText("Tahun mulai"));
+    await user.click(screen.getByRole("button", { name: "Simpan semester" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Tahun ajaran harus diisi dengan angka.",
+    );
   });
 
   it("shows both active semesters in the page fixture", () => {
@@ -97,25 +133,9 @@ describe("Semester screen", () => {
     expect(screen.getAllByText("Aktif")).toHaveLength(2);
   });
 
-  it("distinguishes loading, empty, and failed list states", () => {
-    const { rerender } = render(<SemesterScreen initialSemesters={[]} isLoading />);
+  it("shows an empty list when no semesters exist", () => {
+    renderScreen([]);
 
-    expect(screen.getByRole("status")).toHaveTextContent("Memuat daftar semester");
-    expect(screen.queryByText("Belum ada semester.")).not.toBeInTheDocument();
-
-    rerender(<SemesterScreen initialSemesters={[]} />);
     expect(screen.getByText("Belum ada semester.")).toBeVisible();
-
-    rerender(
-      <SemesterScreen
-        initialSemesters={[]}
-        loadError="Daftar semester belum dapat dimuat. Coba lagi."
-      />,
-    );
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Daftar semester belum dapat dimuat. Coba lagi.",
-    );
-    expect(screen.queryByText("Belum ada semester.")).not.toBeInTheDocument();
-    expect(screen.queryByText("0 semester aktif")).not.toBeInTheDocument();
   });
 });

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { requireAdministrator } from "@/server/identity";
-import { semesterFixtures } from "./semester-fixtures";
+import { classSemesterIds, semesterFixtures } from "./semester-fixtures";
 import { SemesterScreen } from "./semester-screen";
 
 export default async function SemesterPage(): Promise<React.JSX.Element> {
@@ -10,5 +10,5 @@ export default async function SemesterPage(): Promise<React.JSX.Element> {
     redirect("/login");
   }
 
-  return <SemesterScreen initialSemesters={semesterFixtures} />;
+  return <SemesterScreen classSemesterIds={classSemesterIds} initialSemesters={semesterFixtures} />;
 }

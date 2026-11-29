@@ -5,14 +5,12 @@ import { useState } from "react";
 import type { SemesterDto, SemesterInput } from "@/modules/master-data";
 import { SemesterDialog } from "./semester-dialog";
 import type { SemesterDialogState } from "./semester-dialog";
-import { SemesterLoading } from "./semester-loading";
 import { semesterLabel, sortSemesters } from "./semester-list-utils";
 import { SemesterTable } from "./semester-table";
 
 type SemesterScreenProps = {
+  classSemesterIds: string[];
   initialSemesters: SemesterDto[];
-  isLoading?: boolean;
-  loadError?: string | null;
 };
 
 const deleteBlockedMessage = "Semester masih memiliki kelas dan tidak dapat dihapus.";
@@ -38,9 +36,8 @@ function semesterFromInput(input: SemesterInput, existing?: SemesterDto): Semest
 }
 
 export function SemesterScreen({
+  classSemesterIds,
   initialSemesters,
-  isLoading = false,
-  loadError = null,
 }: SemesterScreenProps): React.JSX.Element {
   const [semesters, setSemesters] = useState(() => sortSemesters(initialSemesters));
   const [dialog, setDialog] = useState<SemesterDialogState | null>(null);
@@ -59,8 +56,17 @@ export function SemesterScreen({
     setDialog({ kind: "delete", semester });
   }
 
-  function saveSemester(input: SemesterInput): void {
+  function saveSemester(input: SemesterInput): string | undefined {
     const saved = semesterFromInput(input, editedSemester(dialog));
+
+    const duplicate = semesters.some(
+      (semester) =>
+        semester.id !== saved.id &&
+        semester.startYear === saved.startYear &&
+        semester.term === saved.term,
+    );
+
+    if (duplicate) return "Kombinasi tahun ajaran dan jenis semester sudah digunakan.";
 
     setSemesters((current) =>
       sortSemesters([...current.filter((semester) => semester.id !== saved.id), saved]),
@@ -82,12 +88,19 @@ export function SemesterScreen({
   }
 
   function confirmDelete(): void {
-    setDialog((current) =>
-      current?.kind === "delete" ? { ...current, error: deleteBlockedMessage } : current,
-    );
-  }
+    if (dialog?.kind !== "delete") return;
 
-  if (isLoading) return <SemesterLoading />;
+    const { id } = dialog.semester;
+
+    if (classSemesterIds.includes(id)) {
+      setDialog({ ...dialog, error: deleteBlockedMessage });
+
+      return;
+    }
+
+    setSemesters((current) => current.filter((semester) => semester.id !== id));
+    setDialog(null);
+  }
 
   return (
     <main className="space-y-6">
@@ -120,21 +133,12 @@ export function SemesterScreen({
               Semester aktif tersedia untuk pembuatan kelas.
             </p>
           </div>
-          {!loadError ? (
-            <span className="rounded-full bg-teal-50 px-3 py-1.5 text-sm font-semibold text-teal-900">
-              {activeCount} semester aktif
-            </span>
-          ) : null}
+          <span className="rounded-full bg-teal-50 px-3 py-1.5 text-sm font-semibold text-teal-900">
+            {activeCount} semester aktif
+          </span>
         </div>
 
-        {loadError ? (
-          <p
-            className="m-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800 sm:m-6"
-            role="alert"
-          >
-            {loadError}
-          </p>
-        ) : semesters.length > 0 ? (
+        {semesters.length > 0 ? (
           <SemesterTable
             onActivate={activateSemester}
             onEdit={openEdit}
