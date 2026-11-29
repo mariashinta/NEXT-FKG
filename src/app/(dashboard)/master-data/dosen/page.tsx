@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { requireAdministrator } from "@/server/identity";
-import { ScaffoldPage } from "@/components/scaffold-page";
+import { LecturerScreen } from "./lecturer-screen";
+import { lecturerFixtures } from "./lecturer-fixtures";
 
 export default async function DosenPage(): Promise<React.JSX.Element> {
   const identity = await requireAdministrator();
@@ -9,11 +10,5 @@ export default async function DosenPage(): Promise<React.JSX.Element> {
     redirect("/login");
   }
 
-  return (
-    <ScaffoldPage
-      description="Daftar Dosen dan impor akan tersedia di sini."
-      links={[{ href: "/kelas", label: "Penugasan pada Kelas" }]}
-      title="Dosen"
-    />
-  );
+  return <LecturerScreen initialLecturers={lecturerFixtures} />;
 }
