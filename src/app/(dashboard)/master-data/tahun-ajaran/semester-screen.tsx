@@ -1,6 +1,7 @@
 "use client";
 
 import { Plus } from "lucide-react";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import type { SemesterChanges, SemesterDto, SemesterInput, UUID } from "@/modules/master-data";
 import type { Result } from "@/modules/shared";
@@ -20,6 +21,7 @@ type SemesterScreenProps = {
   actions: SemesterScreenActions;
   initialError?: string;
   initialSemesters: SemesterDto[];
+  initialPage: { page: number; limit: number; total: number };
 };
 
 const unavailableMessage = "Semester belum dapat diproses. Coba lagi nanti.";
@@ -40,16 +42,13 @@ function unavailable<T>(): Result<T> {
   };
 }
 
-function replaceSemester(semesters: SemesterDto[], saved: SemesterDto): SemesterDto[] {
-  return sortSemesters([...semesters.filter((semester) => semester.id !== saved.id), saved]);
-}
-
 export function SemesterScreen({
   actions,
   initialError,
   initialSemesters,
+  initialPage,
 }: SemesterScreenProps): React.JSX.Element {
-  const [semesters, setSemesters] = useState(() => sortSemesters(initialSemesters));
+  const semesters = sortSemesters(initialSemesters);
   const [dialog, setDialog] = useState<SemesterDialogState | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const [actionError, setActionError] = useState<string>();
@@ -91,7 +90,6 @@ export function SemesterScreen({
 
     if (!result.ok) return result;
 
-    setSemesters((current) => replaceSemester(current, result.data));
     setDialog(null);
     setActionError(undefined);
     setAnnouncement(`${semesterLabel(result.data)} berhasil disimpan.`);
@@ -114,7 +112,6 @@ export function SemesterScreen({
         return;
       }
 
-      setSemesters((current) => replaceSemester(current, result.data));
       setAnnouncement(
         `${semesterLabel(result.data)} berhasil ${result.data.active ? "diaktifkan" : "dinonaktifkan"}.`,
       );
@@ -128,23 +125,27 @@ export function SemesterScreen({
   async function confirmDelete(): Promise<void> {
     if (dialog?.kind !== "delete" || pendingSemesterId) return;
 
-    setPendingSemesterId(dialog.semester.id);
+    const deletingDialog = dialog;
+    setPendingSemesterId(deletingDialog.semester.id);
 
     try {
-      const result = await actions.remove(dialog.semester.id);
+      const result = await actions.remove(deletingDialog.semester.id);
 
       if (!result.ok) {
-        setDialog({ ...dialog, error: result.error.message });
+        setDialog((current) =>
+          current === deletingDialog ? { ...deletingDialog, error: result.error.message } : current,
+        );
 
         return;
       }
 
-      setSemesters((current) => current.filter((semester) => semester.id !== result.data.id));
-      setDialog(null);
+      setDialog((current) => (current === deletingDialog ? null : current));
       setActionError(undefined);
-      setAnnouncement(`${semesterLabel(dialog.semester)} berhasil dihapus.`);
+      setAnnouncement(`${semesterLabel(deletingDialog.semester)} berhasil dihapus.`);
     } catch {
-      setDialog({ ...dialog, error: unavailableMessage });
+      setDialog((current) =>
+        current === deletingDialog ? { ...deletingDialog, error: unavailableMessage } : current,
+      );
     } finally {
       setPendingSemesterId(null);
     }
@@ -226,6 +227,37 @@ export function SemesterScreen({
           </div>
         )}
       </section>
+
+      {initialPage.total > initialPage.limit ? (
+        <nav
+          aria-label="Paginasi semester"
+          className="flex flex-wrap items-center justify-between gap-3"
+        >
+          <p className="text-sm text-slate-600">
+            Halaman {initialPage.page} dari {Math.ceil(initialPage.total / initialPage.limit)}
+          </p>
+          <div className="flex gap-2">
+            {initialPage.page > 1 ? (
+              <Link
+                aria-label="Halaman sebelumnya"
+                className="inline-flex min-h-10 items-center rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+                href={`?page=${initialPage.page - 1}`}
+              >
+                Sebelumnya
+              </Link>
+            ) : null}
+            {initialPage.page * initialPage.limit < initialPage.total ? (
+              <Link
+                aria-label="Halaman berikutnya"
+                className="inline-flex min-h-10 items-center rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+                href={`?page=${initialPage.page + 1}`}
+              >
+                Berikutnya
+              </Link>
+            ) : null}
+          </div>
+        </nav>
+      ) : null}
 
       <p aria-live="polite" className="sr-only" role="status">
         {announcement}
