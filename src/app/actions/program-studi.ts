@@ -17,40 +17,26 @@ async function withAdministrator<T>(
 
   if (!identity.ok) return { ok: false, error: identity.error };
 
-  return operation(identity.data);
-}
-
-async function withProgramMutation<T>(
-  operation: (administrator: Administrator) => Promise<Result<T>>,
-): Promise<Result<T>> {
-  const result = await withAdministrator(operation);
+  const result = await operation(identity.data);
 
   if (result.ok) revalidatePath(programPagePath);
 
   return result;
 }
 
-export async function getProgramAction(id: UUID): Promise<Result<ProgramDto>> {
-  return withAdministrator((administrator) => programDataService.get(administrator, id));
-}
-
-export async function getProgramListPageAction(id: UUID): Promise<Result<number>> {
-  return withAdministrator((administrator) => programDataService.findListPage(administrator, id));
-}
-
 export async function createProgramAction(input: ProgramInput): Promise<Result<ProgramDto>> {
-  return withProgramMutation((administrator) => programDataService.create(administrator, input));
+  return withAdministrator((administrator) => programDataService.create(administrator, input));
 }
 
 export async function updateProgramAction(
   id: UUID,
   changes: ProgramChanges,
 ): Promise<Result<ProgramDto>> {
-  return withProgramMutation((administrator) =>
+  return withAdministrator((administrator) =>
     programDataService.update(administrator, id, changes),
   );
 }
 
 export async function removeProgramAction(id: UUID): Promise<Result<{ id: UUID }>> {
-  return withProgramMutation((administrator) => programDataService.remove(administrator, id));
+  return withAdministrator((administrator) => programDataService.remove(administrator, id));
 }

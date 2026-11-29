@@ -2,19 +2,13 @@ import type { Administrator } from "@/modules/identity";
 import { failure, success } from "@/modules/shared";
 import type { Page, Result } from "@/modules/shared";
 import { z } from "zod";
-import {
-  PROGRAM_LIST_PAGE_SIZE,
-  programChangesSchema,
-  programFiltersSchema,
-  programInputSchema,
-} from "./schemas";
+import { programChangesSchema, programFiltersSchema, programInputSchema } from "./schemas";
 import type { ProgramChanges, ProgramFilters, ProgramInput } from "./schemas";
 import type { ProgramDto, UUID } from "./types";
 import { ProgramRepositoryError } from "./program-repository";
 import type { ProgramRepository } from "./program-repository";
 
 export type ProgramService = {
-  findListPage(actor: Administrator, id: UUID): Promise<Result<number>>;
   list(actor: Administrator, filters?: ProgramFilters): Promise<Result<Page<ProgramDto>>>;
   get(actor: Administrator, id: UUID): Promise<Result<ProgramDto>>;
   create(actor: Administrator, input: ProgramInput): Promise<Result<ProgramDto>>;
@@ -59,13 +53,6 @@ export function createProgramService(_repository: ProgramRepository): ProgramSer
   }
 
   return {
-    async findListPage(actor, id) {
-      const parsedId = uuidSchema.safeParse(id);
-
-      if (!parsedId.success) return invalid<number>(parsedId.error);
-
-      return run(() => _repository.findListPage(actor.id, parsedId.data, PROGRAM_LIST_PAGE_SIZE));
-    },
     async list(actor, filters?: ProgramFilters) {
       const parsed = programFiltersSchema.safeParse(filters ?? {});
 
