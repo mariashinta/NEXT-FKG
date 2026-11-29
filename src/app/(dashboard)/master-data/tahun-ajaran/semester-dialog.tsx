@@ -13,6 +13,7 @@ export type SemesterDialogState =
 
 type SemesterDialogProps = {
   dialog: SemesterDialogState;
+  fallbackFocusRef: React.RefObject<HTMLButtonElement | null>;
   onClose: () => void;
   onSave: (input: SemesterInput) => string | undefined;
   onConfirmDelete: () => void;
@@ -26,6 +27,7 @@ function dialogTitle(dialog: SemesterDialogState): string {
 
 export function SemesterDialog({
   dialog,
+  fallbackFocusRef,
   onClose,
   onSave,
   onConfirmDelete,
@@ -35,6 +37,7 @@ export function SemesterDialog({
 
   useEffect(() => {
     const previouslyFocused = document.activeElement;
+    const fallbackFocusTarget = fallbackFocusRef.current;
 
     const initialFocusTarget = dialogRef.current?.querySelector<HTMLElement>(
       "input:not([disabled]), select:not([disabled]), button:not([disabled])",
@@ -43,9 +46,14 @@ export function SemesterDialog({
     initialFocusTarget?.focus();
 
     return () => {
-      if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus();
+      const target =
+        previouslyFocused instanceof HTMLElement && previouslyFocused.isConnected
+          ? previouslyFocused
+          : fallbackFocusTarget;
+
+      target?.focus();
     };
-  }, []);
+  }, [fallbackFocusRef]);
 
   function keepFocusInside(event: React.KeyboardEvent<HTMLElement>): void {
     if (event.key === "Escape") onClose();

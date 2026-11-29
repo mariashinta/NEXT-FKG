@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { SemesterDto, SemesterInput } from "@/modules/master-data";
 import { SemesterDialog } from "./semester-dialog";
 import type { SemesterDialogState } from "./semester-dialog";
@@ -42,6 +42,7 @@ export function SemesterScreen({
   const [semesters, setSemesters] = useState(() => sortSemesters(initialSemesters));
   const [dialog, setDialog] = useState<SemesterDialogState | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  const addSemesterRef = useRef<HTMLButtonElement>(null);
   const activeCount = semesters.filter((semester) => semester.active).length;
 
   function openCreate(): void {
@@ -115,6 +116,7 @@ export function SemesterScreen({
         <button
           className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-teal-800 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
           onClick={openCreate}
+          ref={addSemesterRef}
           type="button"
         >
           <Plus aria-hidden="true" size={18} />
@@ -168,6 +170,7 @@ export function SemesterScreen({
         <SemesterDialog
           key={dialog.kind === "form" ? `form-${dialog.mode}` : "delete"}
           dialog={dialog}
+          fallbackFocusRef={addSemesterRef}
           onClose={() => setDialog(null)}
           onConfirmDelete={confirmDelete}
           onSave={saveSemester}

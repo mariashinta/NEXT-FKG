@@ -98,6 +98,28 @@ describe("Semester screen", () => {
     expect(screen.queryByRole("row", { name: /2025\/2026.*Genap/ })).not.toBeInTheDocument();
   });
 
+  it("restores focus to Tambah semester after keyboard deletion", async () => {
+    const user = userEvent.setup();
+    renderScreen([semester(4, { startYear: 2025, term: "Genap" })]);
+
+    await user.tab();
+    await user.tab();
+    await user.tab();
+    const deleteButton = screen.getByRole("button", { name: "Hapus Semester Genap 2025/2026" });
+    await user.tab();
+    expect(deleteButton).toHaveFocus();
+
+    await user.keyboard("{Enter}");
+    await user.tab();
+    await user.tab();
+    const confirmButton = screen.getByRole("button", { name: "Konfirmasi hapus" });
+    expect(confirmButton).toHaveFocus();
+    await user.keyboard("{Enter}");
+
+    expect(screen.queryByRole("row", { name: /2025\/2026.*Genap/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tambah semester" })).toHaveFocus();
+  });
+
   it("AC-MD-002.01 keeps a duplicate semester draft and explains the conflict", async () => {
     const user = userEvent.setup();
     renderScreen();
