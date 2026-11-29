@@ -51,11 +51,15 @@ export type ProgramChanges = z.infer<typeof programChangesSchema>;
 
 export type { ProgramFilters } from "./program-filter-schema";
 
-const semesterYearSchema = z.number().int().min(1).max(2_147_483_647);
+const semesterYearSchema = z
+  .number({ error: "Tahun ajaran harus diisi dengan angka." })
+  .int("Tahun ajaran harus berupa bilangan bulat.")
+  .min(1, "Tahun ajaran minimal 1.")
+  .max(2_147_483_647, "Tahun ajaran maksimal 2147483647.");
 
 export const semesterInputSchema = z
   .object({
-    startYear: semesterYearSchema.max(2_147_483_646),
+    startYear: semesterYearSchema.max(2_147_483_646, "Tahun mulai maksimal 2147483646."),
     endYear: semesterYearSchema,
     term: z.enum(["Ganjil", "Genap"]),
     active: z.boolean().default(false),
@@ -68,7 +72,7 @@ export const semesterInputSchema = z
 
 export const semesterChangesSchema = z
   .object({
-    startYear: semesterYearSchema.max(2_147_483_646).optional(),
+    startYear: semesterYearSchema.max(2_147_483_646, "Tahun mulai maksimal 2147483646.").optional(),
     endYear: semesterYearSchema.optional(),
     term: z.enum(["Ganjil", "Genap"]).optional(),
   })

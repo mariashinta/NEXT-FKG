@@ -72,4 +72,14 @@ describe("Administrator workspace navigation", () => {
       }
     }
   });
+
+  it("links to the Tahun Ajaran management screen", () => {
+    render(<DashboardNavigation />);
+
+    const semesterLink = screen
+      .getAllByRole("link", { name: "Tahun Ajaran" })
+      .find((link) => link.getAttribute("href") === "/master-data/tahun-ajaran");
+
+    expect(semesterLink).toBeDefined();
+  });
 });
