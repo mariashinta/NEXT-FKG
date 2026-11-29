@@ -116,7 +116,8 @@ export function ProgramStudiScreen({
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-teal-800">Data master</p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">Program Studi</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-            Kelola program pendidikan PPDGS, Magister, dan Doktoral.
+            Mode demo. Data di bawah ini adalah contoh, dan perubahan hilang saat halaman dimuat
+            ulang.
           </p>
         </div>
         <button

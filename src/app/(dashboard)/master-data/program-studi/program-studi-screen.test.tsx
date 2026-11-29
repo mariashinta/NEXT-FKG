@@ -46,6 +46,17 @@ describe("Program Studi screen", () => {
     window.history.replaceState(window.history.state, "", "/master-data/program-studi");
   });
 
+  it("review F1 tells administrators sample data and edits are temporary", () => {
+    renderScreen();
+
+    expect(
+      screen.getByText(
+        "Mode demo. Data di bawah ini adalah contoh, dan perubahan hilang saat halaman dimuat ulang.",
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Tambah program studi" })).toBeVisible();
+  });
+
   it("AC-MD-001.01 creates a valid program and shows it in the list", async () => {
     const user = userEvent.setup();
     renderScreen();
