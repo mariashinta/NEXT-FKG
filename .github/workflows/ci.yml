@@ -76,8 +76,57 @@ jobs:
         run: bun run complete-check
       - name: Install Playwright browsers and system dependencies
         run: bunx playwright install --with-deps
+      - name: Start test Auth and PostgreSQL stack
+        run: |
+          bunx supabase --workdir test/stack start \
+            --network-id next-fkg-test-loopback \
+            --exclude realtime,storage-api,imgproxy,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+          bunx supabase --workdir test/stack status \
+            --output env \
+            --override-name API_URL=SUPABASE_URL,PUBLISHABLE_KEY=SUPABASE_PUBLISHABLE_KEY,SECRET_KEY=SUPABASE_AUTH_ADMIN_KEY \
+            > "$RUNNER_TEMP/supabase-test-env"
+          python3 - "$RUNNER_TEMP/supabase-test-env" <<'PY'
+          import re
+          import shlex
+          import sys
+          from pathlib import Path
+
+          environment_path = Path(sys.argv[1])
+          environment = {}
+          for line in environment_path.read_text().splitlines():
+              line = line.removeprefix("export ").strip()
+              name, separator, value = line.partition("=")
+              if separator:
+                  parts = shlex.split(value)
+                  if parts:
+                      environment[name] = parts[0]
+
+          required = {
+              "SUPABASE_URL",
+              "SUPABASE_PUBLISHABLE_KEY",
+              "SUPABASE_AUTH_ADMIN_KEY",
+          }
+          missing = required - environment.keys()
+          if missing:
+              raise SystemExit(f"Supabase status omitted: {', '.join(sorted(missing))}")
+
+          example = Path(".env.test.example").read_text()
+          for name in required:
+              pattern = re.compile(rf"^{re.escape(name)}=.*$", re.MULTILINE)
+              example, count = pattern.subn(
+                  lambda _: f"{name}={environment[name]}", example
+              )
+              if count != 1:
+                  raise SystemExit(f"Expected one {name} entry in .env.test.example")
+
+          Path(".env.test.local").write_text(example)
+          PY
+          bun --env-file=.env.test.local run db:provision
+          bun --env-file=.env.test.local run db:migrate
+          bun run db:test-auth-hook
+          bun --env-file=.env.test.local run db:seed -- --profile qa
       - name: Run Playwright suite
-        run: bun run test:e2e
+        run: bun --env-file=.env.test.local run test:e2e
       # Simpan trace kegagalan selama tujuh hari agar dapat ditinjau setelah run selesai.
       - name: Upload Playwright failure artifacts
         if: failure()
@@ -87,6 +136,10 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
+      - name: Stop test Auth and PostgreSQL stack
+        if: always()
+        continue-on-error: true
+        run: bunx supabase --workdir test/stack stop
 
   branch-check:
     name: branch-check
