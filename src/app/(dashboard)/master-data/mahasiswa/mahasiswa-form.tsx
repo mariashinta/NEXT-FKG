@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import type { ProgramDto, StudentDto, StudentInput } from "@/modules/master-data";
-import { studentInputSchema } from "@/modules/master-data/schemas";
+import { studentInputSchema } from "@/modules/master-data/client";
 import type { Result } from "@/modules/shared";
 
 type MahasiswaFormProps = {
