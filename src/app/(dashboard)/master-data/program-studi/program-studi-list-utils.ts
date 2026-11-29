@@ -1,6 +1,6 @@
 import type { ProgramDto } from "@/modules/master-data";
 
-type ProgramListPageState = { page: number; search: string; level: string };
+const PAGE_SIZE = 25;
 
 export function sortPrograms(programs: ProgramDto[]): ProgramDto[] {
   return [...programs].sort(
@@ -8,26 +8,52 @@ export function sortPrograms(programs: ProgramDto[]): ProgramDto[] {
   );
 }
 
-export function programListPageHref(page: number, search: string, level: string): string {
-  const params = new URLSearchParams();
+export function filterPrograms(
+  programs: ProgramDto[],
+  search: string,
+  level: string,
+): ProgramDto[] {
+  const query = search.trim().toLocaleLowerCase("id");
 
-  if (page > 1) params.set("page", String(page));
+  return sortPrograms(
+    programs.filter((program) => {
+      const matchesSearch =
+        !query ||
+        program.code.toLocaleLowerCase("id").includes(query) ||
+        program.name.toLocaleLowerCase("id").includes(query);
+
+      const matchesLevel = !level || program.level === level;
+
+      return matchesSearch && matchesLevel;
+    }),
+  );
+}
+
+export function paginatePrograms(programs: ProgramDto[], page: number) {
+  const pageCount = Math.max(1, Math.ceil(programs.length / PAGE_SIZE));
+  const currentPage = Math.min(Math.max(page, 1), pageCount);
+  const visiblePrograms = programs.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  return {
+    currentPage,
+    firstVisible: programs.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1,
+    lastVisible: Math.min(currentPage * PAGE_SIZE, programs.length),
+    pageCount,
+    visiblePrograms,
+  };
+}
+
+export function syncProgramFiltersToUrl(search: string, level: string, currentPage: number): void {
+  const params = new URLSearchParams();
 
   if (search.trim()) params.set("search", search.trim());
 
   if (level) params.set("level", level);
 
+  if (currentPage > 1) params.set("page", String(currentPage));
+
   const query = params.toString();
+  const nextUrl = query ? window.location.pathname + "?" + query : window.location.pathname;
 
-  return query ? `/master-data/program-studi?${query}` : "/master-data/program-studi";
-}
-
-export function programListNavigationHref(
-  current: ProgramListPageState,
-  target: ProgramListPageState,
-): string | null {
-  const currentHref = programListPageHref(current.page, current.search, current.level);
-  const targetHref = programListPageHref(target.page, target.search, target.level);
-
-  return targetHref === currentHref ? null : targetHref;
+  window.history.replaceState(window.history.state, "", nextUrl);
 }

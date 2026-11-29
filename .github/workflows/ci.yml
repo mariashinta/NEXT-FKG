@@ -76,55 +76,8 @@ jobs:
         run: bun run complete-check
       - name: Install Playwright browsers and system dependencies
         run: bunx playwright install --with-deps
-      - name: Provision isolated test services and Auth fixture
-        run: |
-          cp .env.test.example .env.test.local
-          cp .env.test.provisioner.example .env.test.provisioner.local
-          chmod 600 .env.test.local
-          bun --env-file=.env.test.local run stack:check test
-          bun --env-file=.env.test.local --env-file=.env.test.provisioner.local run stack:render-s3 test
-          # Container UID cannot read runner-owned 0600 config; keys are synthetic.
-          chmod 755 .local .local/seaweedfs .local/seaweedfs/test
-          chmod 644 .local/seaweedfs/test/s3.json
-          bun run stack:network test
-          docker compose --env-file .env.test.local -p next-fkg-test --profile test up -d
-          bun --env-file=.env.test.local --env-file=.env.test.provisioner.local run stack:provision-s3 test
-          bunx supabase --workdir test/stack start --network-id next-fkg-test-loopback --exclude realtime,storage-api,imgproxy,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
-          bun --env-file=.env.test.local run db:provision
-          # The local postgres role cannot grant privileges on Supabase-owned auth objects.
-          docker exec supabase_db_next-fkg-test psql --username supabase_admin --dbname postgres --set=ON_ERROR_STOP=1 \
-            --command "GRANT USAGE ON SCHEMA auth TO app_migrator" \
-            --command "GRANT REFERENCES ON TABLE auth.users TO app_migrator"
-          bun --env-file=.env.test.local run db:migrate
-          bun run db:test-auth-hook
-
-          auth_status_file="$RUNNER_TEMP/supabase-status.env"
-          bunx supabase --workdir test/stack status -o env > "$auth_status_file"
-          SUPABASE_STATUS_FILE="$auth_status_file" node --input-type=module <<'NODE'
-          import { readFileSync, writeFileSync } from "node:fs";
-          import { parseEnv } from "node:util";
-
-          const env = parseEnv(readFileSync(".env.test.local", "utf8"));
-          const status = parseEnv(readFileSync(process.env.SUPABASE_STATUS_FILE, "utf8"));
-
-          if (!status.SERVICE_ROLE_KEY || !status.PUBLISHABLE_KEY) {
-            throw new Error("Supabase did not provide the local test Auth keys");
-          }
-
-          env.SUPABASE_AUTH_ADMIN_KEY = status.SERVICE_ROLE_KEY;
-          env.SUPABASE_PUBLISHABLE_KEY = status.PUBLISHABLE_KEY;
-          writeFileSync(
-            ".env.test.local",
-            `${Object.entries(env)
-              .map(([key, value]) => `${key}=${JSON.stringify(value)}`)
-              .join("\n")}\n`,
-            { mode: 0o600 },
-          );
-          NODE
-
-          bun --env-file=.env.test.local run db:seed -- --profile qa
       - name: Run Playwright suite
-        run: bun --env-file=.env.test.local run test:e2e
+        run: bun run test:e2e
       # Simpan trace kegagalan selama tujuh hari agar dapat ditinjau setelah run selesai.
       - name: Upload Playwright failure artifacts
         if: failure()
@@ -134,13 +87,6 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
-      - name: Stop isolated test services
-        if: always()
-        run: |
-          if [[ -f .env.test.local ]]; then
-            bunx supabase --workdir test/stack stop || true
-            docker compose --env-file .env.test.local -p next-fkg-test --profile test down || true
-          fi
 
   branch-check:
     name: branch-check
