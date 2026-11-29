@@ -139,6 +139,27 @@ jobs:
           Path(".env.test.local").write_text(example)
           PY
           bun --env-file=.env.test.local run db:provision
+          node --env-file=.env.test.local --input-type=module <<'JS'
+          import postgres from "postgres";
+
+          const client = postgres(process.env.DATABASE_BOOTSTRAP_URL, { max: 1 });
+
+          try {
+            await client`GRANT USAGE ON SCHEMA auth TO app_migrator`;
+            await client`GRANT REFERENCES ON TABLE auth.users TO app_migrator`;
+            const [privileges] = await client`
+              SELECT
+                has_schema_privilege('app_migrator', 'auth', 'USAGE') AS auth_usage,
+                has_table_privilege('app_migrator', 'auth.users', 'REFERENCES') AS auth_references
+            `;
+            console.log(`Migrator Auth privileges: ${JSON.stringify(privileges)}`);
+            if (!privileges.auth_usage || !privileges.auth_references) {
+              throw new Error("app_migrator cannot reference auth.users");
+            }
+          } finally {
+            await client.end({ timeout: 5 });
+          }
+          JS
           bun --env-file=.env.test.local run db:migrate
           bun run db:test-auth-hook
           bun --env-file=.env.test.local run db:seed -- --profile qa
