@@ -22,6 +22,63 @@ function sortedCourses(courses: CourseDto[]): CourseDto[] {
   return [...courses].sort((left, right) => left.code.localeCompare(right.code));
 }
 
+function hasDuplicateCourseCode(
+  courses: CourseDto[],
+  code: string,
+  excludedCourseId?: UUID,
+): boolean {
+  return courses.some((candidate) => candidate.code === code && candidate.id !== excludedCourseId);
+}
+
+function matchesCourseFilters(
+  course: CourseDto,
+  normalizedSearch: string,
+  programFilter: string,
+): boolean {
+  const matchesSearch = `${course.code} ${course.name}`
+    .toLocaleLowerCase()
+    .includes(normalizedSearch);
+
+  const matchesProgram = programFilter === "" || course.programId === programFilter;
+
+  return matchesSearch && matchesProgram;
+}
+
+function validateCourseInput(
+  courses: CourseDto[],
+  programs: ProgramDto[],
+  input: CourseInput,
+  editingCourseId?: UUID,
+): Result<void> {
+  if (hasDuplicateCourseCode(courses, input.code, editingCourseId)) {
+    return failure("CONFLICT", "Kode mata kuliah sudah digunakan.");
+  }
+
+  if (!programs.some((program) => program.id === input.programId)) {
+    return {
+      ok: false,
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Periksa kembali data yang diisi.",
+        issues: [{ field: "programId", message: "Program studi tidak ditemukan." }],
+      },
+    };
+  }
+
+  return success(undefined);
+}
+
+function createSavedCourse(input: CourseInput, editingCourse?: CourseDto): CourseDto {
+  const timestamp = new Date().toISOString();
+
+  return {
+    id: editingCourse?.id ?? crypto.randomUUID(),
+    createdAt: editingCourse?.createdAt ?? timestamp,
+    updatedAt: timestamp,
+    ...input,
+  };
+}
+
 function getDialogKey(dialog: MataKuliahDialogState): string {
   if (dialog.kind === "form") {
     return dialog.mode === "edit" ? `form-edit-${dialog.course.id}` : "form-create";
@@ -44,15 +101,9 @@ export function MataKuliahScreen({
 
   const normalizedSearch = search.trim().toLocaleLowerCase();
 
-  const visibleCourses = sortedCourses(courses).filter((course) => {
-    const matchesSearch = `${course.code} ${course.name}`
-      .toLocaleLowerCase()
-      .includes(normalizedSearch);
-
-    const matchesProgram = programFilter === "" || course.programId === programFilter;
-
-    return matchesSearch && matchesProgram;
-  });
+  const visibleCourses = sortedCourses(courses).filter((course) =>
+    matchesCourseFilters(course, normalizedSearch, programFilter),
+  );
 
   function openCreate(): void {
     setDialog({ kind: "form", mode: "create" });
@@ -66,31 +117,16 @@ export function MataKuliahScreen({
     const editingCourse =
       dialog?.kind === "form" && dialog.mode === "edit" ? dialog.course : undefined;
 
-    const duplicate = courses.some(
-      (candidate) => candidate.code === input.code && candidate.id !== editingCourse?.id,
-    );
+    const validation = validateCourseInput(courses, programs, input, editingCourse?.id);
 
-    if (duplicate) return Promise.resolve(failure("CONFLICT", "Kode mata kuliah sudah digunakan."));
+    if (!validation.ok) return Promise.resolve(validation);
 
-    if (!programs.some((program) => program.id === input.programId)) {
-      return Promise.resolve({
-        ok: false,
-        error: {
-          code: "VALIDATION_ERROR",
-          message: "Periksa kembali data yang diisi.",
-          issues: [{ field: "programId", message: "Program studi tidak ditemukan." }],
-        },
-      });
+    const savedCourse = createSavedCourse(input, editingCourse);
+
+    if (!matchesCourseFilters(savedCourse, normalizedSearch, programFilter)) {
+      setSearch("");
+      setProgramFilter("");
     }
-
-    const timestamp = new Date().toISOString();
-
-    const savedCourse: CourseDto = {
-      id: editingCourse?.id ?? crypto.randomUUID(),
-      createdAt: editingCourse?.createdAt ?? timestamp,
-      updatedAt: timestamp,
-      ...input,
-    };
 
     const submittedDialog = dialog;
 

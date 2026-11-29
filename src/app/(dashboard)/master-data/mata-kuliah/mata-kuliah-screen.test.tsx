@@ -19,6 +19,15 @@ const programs: ProgramDto[] = [
     createdAt: timestamp,
     updatedAt: timestamp,
   },
+  {
+    id: "66dd047d-0864-4207-a41b-1674139a1fac",
+    code: "S3-MIKG",
+    name: "Doktor Ilmu Kedokteran Gigi",
+    level: "S3",
+    defaultCapacity: 20,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  },
 ];
 
 const existingCourse: CourseDto = {
@@ -51,6 +60,7 @@ describe("Mata Kuliah screen", () => {
     const user = userEvent.setup();
     renderScreen();
 
+    await user.type(screen.getByLabelText("Cari kode atau nama mata kuliah"), "MIKG601");
     await user.click(screen.getByRole("button", { name: "Tambah mata kuliah" }));
     expect(screen.queryByLabelText("SKS")).not.toBeInTheDocument();
     await user.type(screen.getByLabelText("Kode mata kuliah"), "MIKG602");
@@ -60,6 +70,22 @@ describe("Mata Kuliah screen", () => {
 
     expect(
       await screen.findByRole("row", { name: /MIKG602.*Biostatistika.*S2-MIKG/ }),
+    ).toBeVisible();
+  });
+
+  it("AC-MD-003.01 clears a Program Studi filter that hides a newly created course", async () => {
+    const user = userEvent.setup();
+    renderScreen();
+
+    await user.selectOptions(screen.getByLabelText("Filter Program Studi"), programs[0].id);
+    await user.click(screen.getByRole("button", { name: "Tambah mata kuliah" }));
+    await user.type(screen.getByLabelText("Kode mata kuliah"), "MIKG602");
+    await user.type(screen.getByLabelText("Nama mata kuliah"), "Biostatistika");
+    await user.selectOptions(screen.getByLabelText("Program Studi"), programs[1].id);
+    await user.click(screen.getByRole("button", { name: "Simpan mata kuliah" }));
+
+    expect(
+      await screen.findByRole("row", { name: /MIKG602.*Biostatistika.*S3-MIKG/ }),
     ).toBeVisible();
   });
 
@@ -90,6 +116,10 @@ describe("Mata Kuliah screen", () => {
     const user = userEvent.setup();
     renderScreen();
 
+    await user.type(
+      screen.getByLabelText("Cari kode atau nama mata kuliah"),
+      "Metodologi Penelitian",
+    );
     const row = screen.getByRole("row", { name: /MIKG601.*Metodologi Penelitian/ });
     await user.click(within(row).getByRole("button", { name: "Ubah MIKG601" }));
     await user.clear(screen.getByLabelText("Nama mata kuliah"));
