@@ -47,6 +47,12 @@ export default async function SemesterPage({
   const limit = 25;
   const result = await semesterDataService.list(identity.data, { page, limit });
 
+  if (result.ok) {
+    const lastPage = Math.max(1, Math.ceil(result.data.total / result.data.limit));
+
+    if (page > lastPage) redirect(`/master-data/tahun-ajaran?page=${lastPage}`);
+  }
+
   return (
     <SemesterScreen
       actions={{
