@@ -78,12 +78,29 @@ jobs:
         run: bunx playwright install --with-deps
       - name: Start test Auth and PostgreSQL stack
         run: |
-          bunx supabase --workdir test/stack start \
+          if ! bunx supabase --workdir test/stack start \
             --network-id next-fkg-test-loopback \
-            --exclude realtime,storage-api,imgproxy,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+            --exclude realtime,storage-api,imgproxy,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor \
+            > "$RUNNER_TEMP/supabase-start.log" 2>&1; then
+            python3 - "$RUNNER_TEMP/supabase-start.log" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          output = Path(sys.argv[1]).read_text()
+          output = re.sub(r"sb_(publishable|secret)_[A-Za-z0-9_-]+", "[REDACTED]", output)
+          output = re.sub(
+              r"eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+",
+              "[REDACTED]",
+              output,
+          )
+          print(output)
+          PY
+            exit 1
+          fi
           bunx supabase --workdir test/stack status \
             --output env \
-            --override-name API_URL=SUPABASE_URL,PUBLISHABLE_KEY=SUPABASE_PUBLISHABLE_KEY,SECRET_KEY=SUPABASE_AUTH_ADMIN_KEY \
+            --override-name api.url=SUPABASE_URL,auth.publishable_key=SUPABASE_PUBLISHABLE_KEY,auth.secret_key=SUPABASE_AUTH_ADMIN_KEY \
             > "$RUNNER_TEMP/supabase-test-env"
           python3 - "$RUNNER_TEMP/supabase-test-env" <<'PY'
           import re
