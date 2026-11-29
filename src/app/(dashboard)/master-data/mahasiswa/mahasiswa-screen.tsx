@@ -13,7 +13,6 @@ export type MahasiswaScreenProps = {
   initialStudents: StudentDto[];
   programs: ProgramDto[];
   referencedStudentIds?: UUID[];
-  loadError?: string | null;
 };
 
 function sortedStudents(students: StudentDto[]): StudentDto[] {
@@ -47,7 +46,6 @@ export function MahasiswaScreen({
   initialStudents,
   programs,
   referencedStudentIds = [],
-  loadError = null,
 }: MahasiswaScreenProps): React.JSX.Element {
   const [students, setStudents] = useState(initialStudents);
   const [search, setSearch] = useState("");
@@ -127,11 +125,9 @@ export function MahasiswaScreen({
         <div className="flex flex-col gap-4 border-b border-slate-200 px-5 py-5 sm:flex-row sm:items-end sm:justify-between sm:px-6">
           <div>
             <h2 className="text-base font-semibold text-slate-950">Daftar mahasiswa</h2>
-            {!loadError ? (
-              <p className="mt-1 text-sm text-slate-600">
-                {visibleStudents.length} mahasiswa ditemukan
-              </p>
-            ) : null}
+            <p className="mt-1 text-sm text-slate-600">
+              {visibleStudents.length} mahasiswa ditemukan
+            </p>
           </div>
           <div className="w-full sm:max-w-sm">
             <label className="sr-only" htmlFor="student-search">
@@ -153,7 +149,6 @@ export function MahasiswaScreen({
           students={visibleStudents}
           programs={programs}
           filtered={query !== ""}
-          loadError={loadError}
           onEdit={(student) => setDialog({ kind: "form", mode: "edit", student })}
           onRemove={(student) => setDialog({ kind: "delete", student })}
         />

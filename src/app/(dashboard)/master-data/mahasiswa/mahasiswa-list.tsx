@@ -33,28 +33,15 @@ export function MahasiswaList({
   students,
   programs,
   filtered,
-  loadError,
   onEdit,
   onRemove,
 }: {
   students: StudentDto[];
   programs: ProgramDto[];
   filtered: boolean;
-  loadError: string | null;
   onEdit: (student: StudentDto) => void;
   onRemove: (student: StudentDto) => void;
 }): React.JSX.Element {
-  if (loadError) {
-    return (
-      <div
-        className="m-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800"
-        role="alert"
-      >
-        {loadError}
-      </div>
-    );
-  }
-
   if (students.length === 0) return <EmptyStudentList filtered={filtered} />;
 
   return (

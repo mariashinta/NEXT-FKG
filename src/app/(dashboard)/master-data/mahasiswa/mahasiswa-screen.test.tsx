@@ -4,6 +4,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ProgramDto, StudentDto } from "@/modules/master-data";
+import StudentError from "./error";
 import Loading from "./loading";
 import { MahasiswaScreen } from "./mahasiswa-screen";
 
@@ -166,18 +167,13 @@ describe("Mahasiswa screen", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Memuat daftar mahasiswa");
   });
 
-  it("shows empty and load-error states separately", () => {
-    const { rerender } = render(<MahasiswaScreen initialStudents={[]} programs={[program]} />);
+  it("shows the empty student list", () => {
+    render(<MahasiswaScreen initialStudents={[]} programs={[program]} />);
     expect(screen.getByText("Belum ada mahasiswa.")).toBeVisible();
+  });
 
-    rerender(
-      <MahasiswaScreen
-        initialStudents={[existingStudent]}
-        programs={[program]}
-        loadError="Daftar mahasiswa belum dapat dimuat. Muat ulang halaman untuk mencoba lagi."
-      />,
-    );
+  it("shows the student route error state", () => {
+    render(<StudentError error={new Error("load failed")} retry={() => undefined} />);
     expect(screen.getByRole("alert")).toHaveTextContent("Daftar mahasiswa belum dapat dimuat.");
-    expect(screen.queryByRole("row", { name: /20250001/ })).not.toBeInTheDocument();
   });
 });
