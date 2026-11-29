@@ -39,7 +39,7 @@ export async function getProgramListPageAction(id: UUID): Promise<Result<number>
 }
 
 export async function createProgramAction(input: ProgramInput): Promise<Result<ProgramDto>> {
-  return withProgramMutation((administrator) => programDataService.create(administrator, input));
+  return withAdministrator((administrator) => programDataService.create(administrator, input));
 }
 
 export async function updateProgramAction(
