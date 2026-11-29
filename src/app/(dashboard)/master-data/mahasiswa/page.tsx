@@ -1,6 +1,11 @@
 import { redirect } from "next/navigation";
 import { requireAdministrator } from "@/server/identity";
-import { ScaffoldPage } from "@/components/scaffold-page";
+import {
+  mahasiswaFixtures,
+  mahasiswaPrograms,
+  mahasiswaReferencedStudentIds,
+} from "./mahasiswa-fixtures";
+import { MahasiswaScreen } from "./mahasiswa-screen";
 
 export default async function MahasiswaPage(): Promise<React.JSX.Element> {
   const identity = await requireAdministrator();
@@ -10,10 +15,10 @@ export default async function MahasiswaPage(): Promise<React.JSX.Element> {
   }
 
   return (
-    <ScaffoldPage
-      description="Daftar Mahasiswa, pencarian, dan impor akan tersedia di sini."
-      links={[{ href: "/master-data/program-studi", label: "Program Studi" }]}
-      title="Mahasiswa"
+    <MahasiswaScreen
+      initialStudents={mahasiswaFixtures}
+      programs={mahasiswaPrograms}
+      referencedStudentIds={mahasiswaReferencedStudentIds}
     />
   );
 }
