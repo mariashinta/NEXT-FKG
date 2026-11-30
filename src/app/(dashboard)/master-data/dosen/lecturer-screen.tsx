@@ -65,6 +65,8 @@ export function LecturerScreen({ initialLecturers }: LecturerScreenProps): React
     [lecturers],
   );
 
+  const availableDepartment = departments.includes(department) ? department : "";
+
   const filteredLecturers = useMemo(() => {
     const normalizedSearch = search.trim().toLocaleLowerCase("id-ID");
 
@@ -72,9 +74,9 @@ export function LecturerScreen({ initialLecturers }: LecturerScreenProps): React
       const searchableText = `${lecturer.nip} ${lecturer.name} ${lecturer.department}`;
       const matchesSearch = searchableText.toLocaleLowerCase("id-ID").includes(normalizedSearch);
 
-      return matchesSearch && (!department || lecturer.department === department);
+      return matchesSearch && (!availableDepartment || lecturer.department === availableDepartment);
     });
-  }, [department, lecturers, search]);
+  }, [availableDepartment, lecturers, search]);
 
   const pageCount = Math.max(1, Math.ceil(filteredLecturers.length / pageSize));
   const currentPage = Math.min(Math.max(page, 1), pageCount);
@@ -87,8 +89,10 @@ export function LecturerScreen({ initialLecturers }: LecturerScreenProps): React
   const activeCount = lecturers.filter((lecturer) => lecturer.active).length;
 
   useEffect(() => {
-    if (page !== currentPage) void setListQuery({ page: currentPage });
-  }, [currentPage, page, setListQuery]);
+    if (page !== currentPage || department !== availableDepartment) {
+      void setListQuery({ department: availableDepartment, page: currentPage });
+    }
+  }, [availableDepartment, currentPage, department, page, setListQuery]);
 
   function openEdit(lecturer: LecturerDto): void {
     setDialog({ kind: "form", mode: "edit", lecturer });
@@ -176,7 +180,7 @@ export function LecturerScreen({ initialLecturers }: LecturerScreenProps): React
 
       <LecturerList
         currentPage={currentPage}
-        department={department}
+        department={availableDepartment}
         departments={departments}
         lecturers={filteredLecturers}
         onDelete={(lecturer) => setDialog({ kind: "delete", lecturer })}

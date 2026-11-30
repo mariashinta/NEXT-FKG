@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { withNuqsTestingAdapter } from "nuqs/adapters/testing";
 import { afterEach, describe, expect, it } from "vitest";
@@ -27,9 +27,13 @@ const existingLecturers = [lecturer(1), lecturer(2, { active: false })];
 function renderScreen(
   initialLecturers: LecturerDto[] = existingLecturers,
   searchParams = "",
+  onUrlUpdate?: (searchParams: URLSearchParams) => void,
 ): void {
   render(<LecturerScreen initialLecturers={initialLecturers} />, {
-    wrapper: withNuqsTestingAdapter({ searchParams }),
+    wrapper: withNuqsTestingAdapter({
+      searchParams,
+      onUrlUpdate: ({ searchParams: updatedSearchParams }) => onUrlUpdate?.(updatedSearchParams),
+    }),
   });
 }
 
@@ -180,5 +184,32 @@ describe("Lecturer screen", () => {
     expect(
       screen.queryByRole("row", { name: /2026-0000.*Faculty Lecturer 0/ }),
     ).not.toBeInTheDocument();
+  });
+
+  it("FE-S1-11 clears a stale department URL and restores the lecturer list", async () => {
+    const urlUpdates: URLSearchParams[] = [];
+    renderScreen(existingLecturers, "?department=Departemen+Lama", (params) =>
+      urlUpdates.push(params),
+    );
+
+    expect(screen.getByRole("row", { name: /197808122003121002.*drg\. Maya Putri/ })).toBeVisible();
+    expect(screen.getByRole("row", { name: /197905122006042003.*drg\. R\. Aditya/ })).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "Filter departemen" })).toHaveValue("");
+    await waitFor(() => expect(urlUpdates.at(-1)?.get("department")).toBeNull());
+  });
+
+  it("FE-S1-11 clears the department URL after deleting its last lecturer", async () => {
+    const user = userEvent.setup();
+    const urlUpdates: URLSearchParams[] = [];
+    renderScreen(existingLecturers, "?department=Konservasi+Gigi", (params) =>
+      urlUpdates.push(params),
+    );
+
+    await user.click(screen.getByRole("button", { name: "Hapus 197905122006042003" }));
+    await user.click(screen.getByRole("button", { name: "Konfirmasi hapus" }));
+
+    expect(screen.getByRole("row", { name: /197808122003121002.*drg\. Maya Putri/ })).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "Filter departemen" })).toHaveValue("");
+    await waitFor(() => expect(urlUpdates.at(-1)?.get("department")).toBeNull());
   });
 });
