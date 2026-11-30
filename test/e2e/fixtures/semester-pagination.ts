@@ -11,7 +11,6 @@ export type LastSemesterPageFixture = {
   target: { startYear: number; endYear: number; term: "Ganjil" };
   page: number;
   previousPage: number;
-  remainingCount: number;
 };
 
 export async function createSemesterPaginationFixture(
@@ -137,7 +136,6 @@ export async function createLastSemesterPageFixture(
         target: { startYear: targetYear, endYear: targetYear + 1, term: "Ganjil" },
         page: Math.ceil((total + countToAdd) / 25),
         previousPage: remainingCount / 25,
-        remainingCount,
       };
     });
   } finally {
