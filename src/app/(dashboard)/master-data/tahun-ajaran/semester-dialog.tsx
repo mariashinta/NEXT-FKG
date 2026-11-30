@@ -3,6 +3,7 @@
 import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { SemesterDto, SemesterInput } from "@/modules/master-data";
+import type { Result } from "@/modules/shared";
 import { semesterLabel } from "./semester-list-utils";
 import { SemesterForm } from "./semester-form";
 
@@ -14,9 +15,10 @@ export type SemesterDialogState =
 type SemesterDialogProps = {
   dialog: SemesterDialogState;
   fallbackFocusRef: React.RefObject<HTMLButtonElement | null>;
+  isPending: boolean;
   onClose: () => void;
-  onSave: (input: SemesterInput) => string | undefined;
-  onConfirmDelete: () => void;
+  onSave: (input: SemesterInput) => Promise<Result<SemesterDto>>;
+  onConfirmDelete: () => Promise<void>;
 };
 
 function dialogTitle(dialog: SemesterDialogState): string {
@@ -28,6 +30,7 @@ function dialogTitle(dialog: SemesterDialogState): string {
 export function SemesterDialog({
   dialog,
   fallbackFocusRef,
+  isPending,
   onClose,
   onSave,
   onConfirmDelete,
@@ -137,11 +140,12 @@ export function SemesterDialog({
                 Batal
               </button>
               <button
-                className="min-h-10 rounded-lg bg-rose-700 px-4 text-sm font-semibold text-white hover:bg-rose-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+                className="min-h-10 rounded-lg bg-rose-700 px-4 text-sm font-semibold text-white hover:bg-rose-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 disabled:cursor-wait disabled:opacity-60"
+                disabled={isPending}
                 onClick={onConfirmDelete}
                 type="button"
               >
-                Konfirmasi hapus
+                {isPending ? "Menghapus..." : "Konfirmasi hapus"}
               </button>
             </div>
           </div>

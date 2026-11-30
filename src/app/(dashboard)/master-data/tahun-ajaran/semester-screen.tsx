@@ -1,47 +1,58 @@
 "use client";
 
 import { Plus } from "lucide-react";
+import Link from "next/link";
 import { useRef, useState } from "react";
-import type { SemesterDto, SemesterInput } from "@/modules/master-data";
+import type { SemesterChanges, SemesterDto, SemesterInput, UUID } from "@/modules/master-data";
+import type { Result } from "@/modules/shared";
 import { SemesterDialog } from "./semester-dialog";
 import type { SemesterDialogState } from "./semester-dialog";
 import { semesterLabel, sortSemesters } from "./semester-list-utils";
 import { SemesterTable } from "./semester-table";
 
-type SemesterScreenProps = {
-  classSemesterIds: string[];
-  initialSemesters: SemesterDto[];
+export type SemesterScreenActions = {
+  create: (input: SemesterInput) => Promise<Result<SemesterDto>>;
+  update: (id: UUID, changes: SemesterChanges) => Promise<Result<SemesterDto>>;
+  remove: (id: UUID) => Promise<Result<{ id: UUID }>>;
+  setActive: (id: UUID, active: boolean) => Promise<Result<SemesterDto>>;
 };
 
-const deleteBlockedMessage = "Semester masih memiliki kelas dan tidak dapat dihapus.";
+type SemesterScreenProps = {
+  actions: SemesterScreenActions;
+  initialError?: string;
+  initialSemesters: SemesterDto[];
+  initialPage: { page: number; limit: number; total: number };
+};
+
+const unavailableMessage = "Semester belum dapat diproses. Coba lagi nanti.";
 
 function editedSemester(dialog: SemesterDialogState | null): SemesterDto | undefined {
-  if (dialog?.kind !== "form") return undefined;
-
-  if (dialog.mode !== "edit") return undefined;
+  if (dialog?.kind !== "form" || dialog.mode !== "edit") return undefined;
 
   return dialog.semester;
 }
 
-function semesterFromInput(input: SemesterInput, existing?: SemesterDto): SemesterDto {
-  const now = new Date().toISOString();
-
+function unavailable<T>(): Result<T> {
   return {
-    id: existing?.id ?? crypto.randomUUID(),
-    createdAt: existing?.createdAt ?? now,
-    updatedAt: now,
-    ...input,
-    active: existing?.active ?? input.active ?? false,
+    ok: false,
+    error: {
+      code: "DEPENDENCY_UNAVAILABLE",
+      message: unavailableMessage,
+    },
   };
 }
 
 export function SemesterScreen({
-  classSemesterIds,
+  actions,
+  initialError,
   initialSemesters,
+  initialPage,
 }: SemesterScreenProps): React.JSX.Element {
-  const [semesters, setSemesters] = useState(() => sortSemesters(initialSemesters));
+  const semesters = sortSemesters(initialSemesters);
   const [dialog, setDialog] = useState<SemesterDialogState | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  const [actionError, setActionError] = useState<string>();
+  const [pendingSemesterId, setPendingSemesterId] = useState<UUID | null>(null);
   const addSemesterRef = useRef<HTMLButtonElement>(null);
   const activeCount = semesters.filter((semester) => semester.active).length;
 
@@ -57,50 +68,87 @@ export function SemesterScreen({
     setDialog({ kind: "delete", semester });
   }
 
-  function saveSemester(input: SemesterInput): string | undefined {
-    const saved = semesterFromInput(input, editedSemester(dialog));
+  async function saveSemester(input: SemesterInput): Promise<Result<SemesterDto>> {
+    const editing = editedSemester(dialog);
+    let result: Result<SemesterDto>;
 
-    const duplicate = semesters.some(
-      (semester) =>
-        semester.id !== saved.id &&
-        semester.startYear === saved.startYear &&
-        semester.term === saved.term,
-    );
+    try {
+      if (editing) {
+        const changes: SemesterChanges = {
+          startYear: input.startYear,
+          endYear: input.endYear,
+          term: input.term,
+        };
 
-    if (duplicate) return "Kombinasi tahun ajaran dan jenis semester sudah digunakan.";
-
-    setSemesters((current) =>
-      sortSemesters([...current.filter((semester) => semester.id !== saved.id), saved]),
-    );
-    setDialog(null);
-    setAnnouncement(`${semesterLabel(saved)} berhasil disimpan.`);
-  }
-
-  function activateSemester(semester: SemesterDto): void {
-    const active = !semester.active;
-    const updated = { ...semester, active, updatedAt: new Date().toISOString() };
-
-    setSemesters((current) =>
-      sortSemesters(current.map((item) => (item.id === semester.id ? updated : item))),
-    );
-    setAnnouncement(
-      `${semesterLabel(semester)} berhasil ${active ? "diaktifkan" : "dinonaktifkan"}.`,
-    );
-  }
-
-  function confirmDelete(): void {
-    if (dialog?.kind !== "delete") return;
-
-    const { id } = dialog.semester;
-
-    if (classSemesterIds.includes(id)) {
-      setDialog({ ...dialog, error: deleteBlockedMessage });
-
-      return;
+        result = await actions.update(editing.id, changes);
+      } else {
+        result = await actions.create(input);
+      }
+    } catch {
+      result = unavailable<SemesterDto>();
     }
 
-    setSemesters((current) => current.filter((semester) => semester.id !== id));
+    if (!result.ok) return result;
+
     setDialog(null);
+    setActionError(undefined);
+    setAnnouncement(`${semesterLabel(result.data)} berhasil disimpan.`);
+
+    return result;
+  }
+
+  async function activateSemester(semester: SemesterDto): Promise<void> {
+    if (pendingSemesterId) return;
+
+    setPendingSemesterId(semester.id);
+    setActionError(undefined);
+
+    try {
+      const result = await actions.setActive(semester.id, !semester.active);
+
+      if (!result.ok) {
+        setActionError(result.error.message);
+
+        return;
+      }
+
+      setAnnouncement(
+        `${semesterLabel(result.data)} berhasil ${result.data.active ? "diaktifkan" : "dinonaktifkan"}.`,
+      );
+    } catch {
+      setActionError(unavailableMessage);
+    } finally {
+      setPendingSemesterId(null);
+    }
+  }
+
+  async function confirmDelete(): Promise<void> {
+    if (dialog?.kind !== "delete" || pendingSemesterId) return;
+
+    const deletingDialog = dialog;
+    setPendingSemesterId(deletingDialog.semester.id);
+
+    try {
+      const result = await actions.remove(deletingDialog.semester.id);
+
+      if (!result.ok) {
+        setDialog((current) =>
+          current === deletingDialog ? { ...deletingDialog, error: result.error.message } : current,
+        );
+
+        return;
+      }
+
+      setDialog((current) => (current === deletingDialog ? null : current));
+      setActionError(undefined);
+      setAnnouncement(`${semesterLabel(deletingDialog.semester)} berhasil dihapus.`);
+    } catch {
+      setDialog((current) =>
+        current === deletingDialog ? { ...deletingDialog, error: unavailableMessage } : current,
+      );
+    } finally {
+      setPendingSemesterId(null);
+    }
   }
 
   return (
@@ -124,7 +172,17 @@ export function SemesterScreen({
         </button>
       </header>
 
+      {actionError ? (
+        <p
+          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800"
+          role="alert"
+        >
+          {actionError}
+        </p>
+      ) : null}
+
       <section
+        aria-busy={pendingSemesterId !== null}
         aria-label="Daftar semester"
         className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
       >
@@ -140,11 +198,19 @@ export function SemesterScreen({
           </span>
         </div>
 
-        {semesters.length > 0 ? (
+        {initialError ? (
+          <p
+            className="m-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800"
+            role="alert"
+          >
+            {initialError}
+          </p>
+        ) : semesters.length > 0 ? (
           <SemesterTable
             onActivate={activateSemester}
             onEdit={openEdit}
             onRemove={openDelete}
+            pendingSemesterId={pendingSemesterId}
             semesters={semesters}
           />
         ) : (
@@ -162,6 +228,37 @@ export function SemesterScreen({
         )}
       </section>
 
+      {initialPage.total > initialPage.limit ? (
+        <nav
+          aria-label="Paginasi semester"
+          className="flex flex-wrap items-center justify-between gap-3"
+        >
+          <p className="text-sm text-slate-600">
+            Halaman {initialPage.page} dari {Math.ceil(initialPage.total / initialPage.limit)}
+          </p>
+          <div className="flex gap-2">
+            {initialPage.page > 1 ? (
+              <Link
+                aria-label="Halaman sebelumnya"
+                className="inline-flex min-h-10 items-center rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+                href={`?page=${initialPage.page - 1}`}
+              >
+                Sebelumnya
+              </Link>
+            ) : null}
+            {initialPage.page * initialPage.limit < initialPage.total ? (
+              <Link
+                aria-label="Halaman berikutnya"
+                className="inline-flex min-h-10 items-center rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+                href={`?page=${initialPage.page + 1}`}
+              >
+                Berikutnya
+              </Link>
+            ) : null}
+          </div>
+        </nav>
+      ) : null}
+
       <p aria-live="polite" className="sr-only" role="status">
         {announcement}
       </p>
@@ -171,6 +268,7 @@ export function SemesterScreen({
           key={dialog.kind === "form" ? `form-${dialog.mode}` : "delete"}
           dialog={dialog}
           fallbackFocusRef={addSemesterRef}
+          isPending={pendingSemesterId !== null}
           onClose={() => setDialog(null)}
           onConfirmDelete={confirmDelete}
           onSave={saveSemester}
