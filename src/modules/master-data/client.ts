@@ -1,0 +1,1 @@
+export { studentInputSchema } from "./schemas";
