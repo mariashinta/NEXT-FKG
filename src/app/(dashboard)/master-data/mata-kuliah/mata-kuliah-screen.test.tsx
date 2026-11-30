@@ -3,7 +3,9 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
+import { failure, success } from "@/modules/shared";
 import type { CourseDto, ProgramDto } from "@/modules/master-data";
+import type { CourseChanges, CourseInput, UUID } from "@/modules/master-data";
 import { MataKuliahScreen } from "./mata-kuliah-screen";
 import type { MataKuliahScreenProps } from "./mata-kuliah-screen";
 
@@ -39,15 +41,78 @@ const existingCourse: CourseDto = {
   updatedAt: timestamp,
 };
 
+function createCourseActions(
+  initialCourses: CourseDto[],
+  referencedCourseIds: UUID[],
+): Pick<MataKuliahScreenProps, "createCourse" | "updateCourse" | "removeCourse"> {
+  let courses = [...initialCourses];
+
+  return {
+    async createCourse(input: CourseInput) {
+      if (courses.some((course) => course.code === input.code)) {
+        return failure("CONFLICT", "Kode mata kuliah sudah digunakan.");
+      }
+
+      const timestamp = new Date().toISOString();
+
+      const course: CourseDto = {
+        id: crypto.randomUUID(),
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        ...input,
+      };
+
+      courses = [...courses, course];
+
+      return success(course);
+    },
+    async updateCourse(id: UUID, changes: CourseChanges) {
+      const current = courses.find((course) => course.id === id);
+
+      if (!current) return failure("NOT_FOUND", "Mata kuliah tidak ditemukan.");
+
+      if (courses.some((course) => course.id !== id && course.code === changes.code)) {
+        return failure("CONFLICT", "Kode mata kuliah sudah digunakan.");
+      }
+
+      const course: CourseDto = {
+        ...current,
+        ...changes,
+        updatedAt: new Date().toISOString(),
+      };
+
+      courses = courses.map((candidate) => (candidate.id === id ? course : candidate));
+
+      return success(course);
+    },
+    async removeCourse(id: UUID) {
+      if (referencedCourseIds.includes(id)) {
+        return failure("MASTER_IN_USE", "Mata kuliah masih digunakan oleh kelas.");
+      }
+
+      courses = courses.filter((course) => course.id !== id);
+
+      return success({ id });
+    },
+  };
+}
+
 function renderScreen(
   initialCourses: CourseDto[] = [existingCourse],
-  props: Partial<Omit<MataKuliahScreenProps, "initialCourses" | "programs">> = {},
+  props: Pick<MataKuliahScreenProps, "isLoading" | "loadError"> & {
+    referencedCourseIds?: UUID[];
+  } = {},
 ): void {
+  const actions = createCourseActions(
+    initialCourses,
+    props.referencedCourseIds ?? [existingCourse.id],
+  );
+
   render(
     <MataKuliahScreen
       initialCourses={initialCourses}
       programs={programs}
-      referencedCourseIds={[existingCourse.id]}
+      {...actions}
       {...props}
     />,
   );
@@ -153,14 +218,16 @@ describe("Mata Kuliah screen", () => {
   });
 
   it("shows loading, empty, and load-error states separately", () => {
+    const actions = createCourseActions([], []);
+
     const { rerender } = render(
-      <MataKuliahScreen initialCourses={[]} programs={programs} isLoading />,
+      <MataKuliahScreen initialCourses={[]} programs={programs} isLoading {...actions} />,
     );
 
     expect(screen.getByRole("status")).toHaveTextContent("Memuat daftar mata kuliah");
     expect(screen.queryByText("Belum ada mata kuliah.")).not.toBeInTheDocument();
 
-    rerender(<MataKuliahScreen initialCourses={[]} programs={programs} />);
+    rerender(<MataKuliahScreen initialCourses={[]} programs={programs} {...actions} />);
     expect(screen.getByText("Belum ada mata kuliah.")).toBeVisible();
 
     rerender(
@@ -168,6 +235,7 @@ describe("Mata Kuliah screen", () => {
         initialCourses={[existingCourse]}
         programs={programs}
         loadError="Daftar mata kuliah belum dapat dimuat. Muat ulang halaman untuk mencoba lagi."
+        {...actions}
       />,
     );
     expect(screen.getByRole("alert")).toHaveTextContent("Daftar mata kuliah belum dapat dimuat.");
