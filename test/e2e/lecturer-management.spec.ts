@@ -41,28 +41,30 @@ async function signInAsQaAdmin(page: Page): Promise<void> {
   await page.context().addCookies([sessionCookie(signIn.data.session)]);
 }
 
-test("FE-S1-11 traps keyboard focus in the lecturer dialog and restores its trigger", async ({
-  page,
-}) => {
-  await signInAsQaAdmin(page);
-  await page.goto("/master-data/dosen");
+test(
+  "FE-S1-11 traps keyboard focus in the lecturer dialog and restores its trigger",
+  { tag: "@heavy" },
+  async ({ page }) => {
+    await signInAsQaAdmin(page);
+    await page.goto("/master-data/dosen");
 
-  const trigger = page.getByRole("button", { name: "Tambah dosen" });
-  await trigger.focus();
-  await page.keyboard.press("Enter");
+    const trigger = page.getByRole("button", { name: "Tambah dosen" });
+    await trigger.focus();
+    await page.keyboard.press("Enter");
 
-  const dialog = page.getByRole("dialog", { name: "Tambah dosen" });
-  const closeButton = dialog.getByRole("button", { name: "Tutup dialog" });
-  const submitButton = dialog.getByRole("button", { name: "Simpan dosen" });
-  await expect(dialog).toBeVisible();
-  await expect(closeButton).toBeFocused();
+    const dialog = page.getByRole("dialog", { name: "Tambah dosen" });
+    const closeButton = dialog.getByRole("button", { name: "Tutup dialog" });
+    const submitButton = dialog.getByRole("button", { name: "Simpan dosen" });
+    await expect(dialog).toBeVisible();
+    await expect(closeButton).toBeFocused();
 
-  await page.keyboard.press("Shift+Tab");
-  await expect(submitButton).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(closeButton).toBeFocused();
-  await page.keyboard.press("Escape");
+    await page.keyboard.press("Shift+Tab");
+    await expect(submitButton).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(closeButton).toBeFocused();
+    await page.keyboard.press("Escape");
 
-  await expect(dialog).toBeHidden();
-  await expect(trigger).toBeFocused();
-});
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+  },
+);
