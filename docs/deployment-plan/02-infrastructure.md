@@ -30,7 +30,7 @@ Server aplikasi dijalankan terpisah oleh pengembang. PostgreSQL dan Auth berjala
 
 | Layanan | Versi | Fungsi | Persistensi dan port |
 | --- | --- | --- | --- |
-| Supabase CLI | `3.2.0` | PostgreSQL 17, Auth, API, dan alat lokal | Project ID serta port terpisah; konfigurasi test di `test/stack/supabase/` |
+| Supabase CLI | `3.4.0` | PostgreSQL 17, Auth, API, dan alat lokal | Project ID serta port terpisah; konfigurasi test di `test/stack/supabase/` |
 | `seaweedfs-work` | `chrislusf/seaweedfs:4.54` | S3 privat untuk kerja | Compose volume `seaweedfs_work_data`, host `127.0.0.1:8333` |
 | `seaweedfs-test` | `chrislusf/seaweedfs:4.54` | S3 privat untuk pengujian | Compose volume `seaweedfs_test_data`, host `127.0.0.1:8334` |
 

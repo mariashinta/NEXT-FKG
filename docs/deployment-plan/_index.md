@@ -19,7 +19,7 @@ Dokumen ini mencatat layanan lokal yang tersedia di repo. Aplikasi Next.js belum
 
 ## Temuan utama
 
-- Supabase CLI 3.2.0 menyediakan PostgreSQL 17 dan Auth pada proyek kerja serta test dengan project ID dan port terpisah.
+- Supabase CLI 3.4.0 menyediakan PostgreSQL 17 dan Auth pada proyek kerja serta test dengan project ID dan port terpisah.
 - Compose menjalankan SeaweedFS 4.54 pada profile kerja atau test, dengan port loopback, volume, konfigurasi akses, dan bucket privat terpisah.
 - Tidak ada aplikasi operasional, pipeline deploy, image aplikasi, proxy, TLS, backup terjadwal, atau prosedur pemulihan teruji.
 - File environment contoh memakai kredensial sintetis loopback; konfigurasi SeaweedFS runtime digenerate ke folder `.local/` yang diabaikan Git.

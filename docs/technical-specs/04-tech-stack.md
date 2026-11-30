@@ -24,7 +24,7 @@ Rujukan versi dan pola aplikasi. [Node.js Releases](https://nodejs.org/en/about/
 | Data layer | Drizzle ORM, Drizzle Kit, dan driver `postgres` | Query bertipe dan migrasi dengan ledger |
 | Autentikasi | Supabase Auth lokal dan `@supabase/ssr` | Login email dan kata sandi serta sesi berbasis cookie |
 | Berkas arsip | SeaweedFS privat melalui antarmuka S3 dan AWS SDK S3 | Penyimpanan objek terpisah dengan adapter yang dapat diganti |
-| Infrastruktur | Supabase CLI 3.2.0 dan Docker Compose dengan SeaweedFS 4.54 | Stack pengembangan dan pengujian yang terisolasi |
+| Infrastruktur | Supabase CLI 3.4.0 dan Docker Compose dengan SeaweedFS 4.54 | Stack pengembangan dan pengujian yang terisolasi |
 
 Versi database ditetapkan saat konfigurasi stack Supabase. [Referensi Supabase CLI](https://supabase.com/docs/guides/local-development/cli/config)
 
@@ -40,7 +40,7 @@ Versi database ditetapkan saat konfigurasi stack Supabase. [Referensi Supabase C
 
 ## 4.4 Penguncian versi
 
-Major inti ditetapkan di atas. Versi paket langsung terkunci dalam `package.json` dan `bun.lock`; versi Node/Bun ada pada berkas toolchain di root. Supabase CLI dipin ke 3.2.0 sebagai dependency proyek dan SeaweedFS memakai tag image 4.54. Build dan pengujian memakai instalasi dari lockfile. Saat mengubah versi, validasi konfigurasi, health Auth/DB, endpoint S3, tes stack, build, dan keluaran dokumen.
+Major inti ditetapkan di atas. Versi paket langsung terkunci dalam `package.json` dan `bun.lock`; versi Node/Bun ada pada berkas toolchain di root. Supabase CLI dipin ke 3.4.0 sebagai dependency proyek dan SeaweedFS memakai tag image 4.54. Build dan pengujian memakai instalasi dari lockfile. Saat mengubah versi, validasi konfigurasi, health Auth/DB, endpoint S3, tes stack, build, dan keluaran dokumen.
 
 ## 4.5 Pilihan untuk fase berikutnya
 

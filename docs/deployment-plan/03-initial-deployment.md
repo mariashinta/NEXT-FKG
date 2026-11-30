@@ -18,7 +18,7 @@ test -f .env.test.provisioner.local || cp .env.test.provisioner.example .env.tes
 bun install --frozen-lockfile
 ```
 
-Kredensial pada file contoh bersifat sintetis dan hanya ditujukan untuk loopback. File environment lokal diabaikan Git. Kredensial provisioner dipisah dari environment aplikasi dan hanya dimuat untuk merender konfigurasi SeaweedFS atau membuat bucket. Supabase CLI 3.2.0 terpasang dari dependency yang dikunci pada `package.json` dan `bun.lock`.
+Kredensial pada file contoh bersifat sintetis dan hanya ditujukan untuk loopback. File environment lokal diabaikan Git. Kredensial provisioner dipisah dari environment aplikasi dan hanya dimuat untuk merender konfigurasi SeaweedFS atau membuat bucket. Supabase CLI 3.4.0 terpasang dari dependency yang dikunci pada `package.json` dan `bun.lock`.
 
 ## Memulai layanan kerja
 
