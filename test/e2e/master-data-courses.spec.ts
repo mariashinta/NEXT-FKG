@@ -232,7 +232,7 @@ test("AC-MD-003.01 AC-MD-003.02 AC-MD-003.03 AC-MD-003.04 wires persistent cours
   }
 });
 
-test("review F1 and F2 searches courses and loads study programs past page one", async ({
+test("review F1 F2 and F6 searches courses and loads study programs past page one", async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -256,23 +256,31 @@ test("review F1 and F2 searches courses and loads study programs past page one",
     await expect(searchResult).toBeVisible();
     await expect(page.getByText("1 mata kuliah ditemukan", { exact: true })).toBeVisible();
 
-    await submitCourseSearch(page, "");
     await page.getByRole("button", { name: "Tambah mata kuliah" }).click();
     await page.getByLabel("Kode mata kuliah").fill(fixture.savedCourseCode);
     await page.locator("#course-name").fill(fixture.savedCourseName);
     await page.locator("#course-program").selectOption(fixture.selectedProgramId);
-    await page.getByRole("button", { name: "Simpan mata kuliah" }).click();
+
+    const search = page.getByRole("searchbox", { name: "Cari kode atau nama mata kuliah" });
+
+    const savedRow = page.getByRole("row", {
+      name: new RegExp(
+        `${fixture.savedCourseCode}.*${fixture.savedCourseName}.*${fixture.selectedProgramCode}`,
+      ),
+    });
+
+    const savedCourseCode = fixture.savedCourseCode;
+
+    await Promise.all([
+      page.waitForURL((url) => url.searchParams.get("search") === savedCourseCode),
+      page.getByRole("button", { name: "Simpan mata kuliah" }).click(),
+    ]);
+    await expect(search).toHaveValue(fixture.savedCourseCode);
+    await expect(savedRow).toBeVisible();
+
     await page.reload();
-
-    await submitCourseSearch(page, fixture.savedCourseCode);
-
-    await expect(
-      page.getByRole("row", {
-        name: new RegExp(
-          `${fixture.savedCourseCode}.*${fixture.savedCourseName}.*${fixture.selectedProgramCode}`,
-        ),
-      }),
-    ).toBeVisible();
+    await expect(search).toHaveValue(fixture.savedCourseCode);
+    await expect(savedRow).toBeVisible();
   } finally {
     try {
       if (fixture) await cleanupCoursePagingFixture(database, administratorId, fixture);

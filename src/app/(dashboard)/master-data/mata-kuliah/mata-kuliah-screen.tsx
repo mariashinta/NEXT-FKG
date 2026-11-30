@@ -93,6 +93,14 @@ export function MataKuliahScreen({
 
     const savedCourse = result.data;
 
+    const activeServerSearch = initialSearch.trim().toLocaleLowerCase();
+
+    if (activeServerSearch && !matchesCourseFilters(savedCourse, activeServerSearch, "")) {
+      window.location.assign(`?search=${encodeURIComponent(savedCourse.code)}`);
+
+      return result;
+    }
+
     if (!matchesCourseFilters(savedCourse, normalizedSearch, programFilter)) {
       setSearch("");
       setProgramFilter("");
