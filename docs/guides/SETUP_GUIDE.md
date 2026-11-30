@@ -4,7 +4,7 @@ Panduan ini menjalankan scaffold dan layanan lokal untuk stack kerja serta pengu
 
 ## 1. Prasyarat dan instalasi
 
-Gunakan Node.js 24.22.3 dan Bun 1.4.5 dari [.node-version](../../.node-version) dan [.bun-version](../../.bun-version). Pasang Docker dengan Compose plugin atau runtime yang kompatibel dengan Docker API. Supabase CLI 3.2.0 sudah dipin sebagai dependency proyek.
+Gunakan Node.js 24.22.3 dan Bun 1.4.5 dari [.node-version](../../.node-version) dan [.bun-version](../../.bun-version). Pasang Docker dengan Compose plugin atau runtime yang kompatibel dengan Docker API. Supabase CLI 3.4.0 sudah dipin sebagai dependency proyek.
 
 Dari root checkout:
 

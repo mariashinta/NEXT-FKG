@@ -26,7 +26,7 @@ Aplikasi **NEXT** adalah sistem operasional akademik terpusat untuk Fakultas Ked
 | **Fullstack Framework**             | `Next.js 16`                                                   | App Router, Server Components & Server Actions                   |
 | **UI Library & Components**         | `React 19`, `shadcn/ui`, `Radix UI`                            | Accessible modern component primitives                           |
 | **Styling**                         | `Tailwind CSS`, `Lucide React`                                 | Utility-first styling & consistent icons                         |
-| **BaaS & Cloud Database**           | `Supabase CLI 3.2.0`, `PostgreSQL 17`                          | Database lokal dan Supabase Auth                                 |
+| **BaaS & Cloud Database**           | `Supabase CLI 3.4.0`, `PostgreSQL 17`                          | Database lokal dan Supabase Auth                                 |
 | **Object Storage**                  | `SeaweedFS 4.54` melalui antarmuka S3                          | Penyimpanan privat untuk berkas arsip                            |
 | **ORM & Data Layer**                | `Drizzle ORM` (`drizzle-orm`, `postgres`, `drizzle-kit`)       | Type-safe queries, relational API, ACID transactions             |
 | **Storage & BaaS Client Libraries** | `@aws-sdk/client-s3`, `@supabase/ssr`, `@supabase/supabase-js` | S3 client & cookie-based Supabase Auth session                   |

@@ -23,6 +23,7 @@ if (!policyBlock) {
 const mode = process.argv[2];
 const subjectRules = [];
 const branchRules = [];
+const dependabotBranchRules = [];
 const forbiddenTerms = [];
 
 for (const line of policyBlock.split("\n")) {
@@ -37,6 +38,8 @@ for (const line of policyBlock.split("\n")) {
 
   if (key === "branch") {
     branchRules.push(value);
+  } else if (key === "dependabot-branch") {
+    dependabotBranchRules.push(value);
   } else if (key === "commit-subject") {
     subjectRules.push(value);
   } else if (key === "forbidden") {
@@ -58,7 +61,9 @@ if (mode === "branch") {
 
   if (
     branchRules.length > 0 &&
-    !branchRules.some((pattern) => compilePythonCompatiblePattern(pattern).test(branchName))
+    ![...branchRules, ...dependabotBranchRules].some((pattern) =>
+      compilePythonCompatiblePattern(pattern).test(branchName),
+    )
   ) {
     fail(`Nama branch tidak memenuhi aturan pr-hygiene: ${branchName}`);
   }

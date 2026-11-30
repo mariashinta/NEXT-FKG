@@ -56,7 +56,7 @@ Aplikasi memakai Next.js 16, React 19, TypeScript 6, dan Tailwind CSS 4. Runtime
 | `dist/` | Referensi prototipe HTML/CSS/JS |
 | `docs/` | Kebutuhan, rancangan, tugas, panduan, dan arsip |
 
-Supabase CLI 3.2.0 dan SeaweedFS 4.54 dipin untuk layanan lokal. Stack test memakai project ID, port, volume, dan bucket sendiri; siapkan schema dan profil QA dengan panduan [setup lokal](docs/guides/SETUP_GUIDE.md), lalu jalankan `bun run test:stack:run`. Repository domain masih memakai memori.
+Supabase CLI 3.4.0 dan SeaweedFS 4.54 dipin untuk layanan lokal. Stack test memakai project ID, port, volume, dan bucket sendiri; siapkan schema dan profil QA dengan panduan [setup lokal](docs/guides/SETUP_GUIDE.md), lalu jalankan `bun run test:stack:run`. Repository domain masih memakai memori.
 
 ## Rujukan proyek
 
