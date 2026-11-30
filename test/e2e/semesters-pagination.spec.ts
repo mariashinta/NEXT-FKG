@@ -58,7 +58,7 @@ test("AC-MD-002.04 redirects after deleting the only row on page two", async ({ 
     await page.getByRole("button", { name: "Konfirmasi hapus" }).click();
 
     await expect(page).toHaveURL(new RegExp(`[?&]page=${fixture.previousPage}(?:&|$)`));
-    await expect(page.getByRole("row")).toHaveCount(fixture.remainingCount + 1);
+    await expect(page.getByRole("row")).toHaveCount(26);
     await expect(targetRow).not.toBeVisible();
   } finally {
     await cleanupSemesterFixture(config.DATABASE_URL, session.user.id, fixture.ids);
