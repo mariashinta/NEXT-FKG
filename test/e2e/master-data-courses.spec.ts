@@ -22,6 +22,16 @@ type CourseFixture = {
   startYear: number;
 };
 
+type CoursePagingFixture = {
+  searchCode: string;
+  searchName: string;
+  savedCourseCode: string;
+  savedCourseName: string;
+  selectedProgramCode: string;
+  selectedProgramId: string;
+  suffix: string;
+};
+
 function appOrigin(): string {
   const port = process.env.APP_PORT ?? "3000";
 
@@ -107,6 +117,87 @@ async function cleanupCourseFixture(
   });
 }
 
+async function createCoursePagingFixture(
+  database: ReturnType<typeof postgres>,
+  administratorId: string,
+): Promise<CoursePagingFixture> {
+  const suffix = randomUUID().replaceAll("-", "").slice(0, 10).toUpperCase();
+
+  const programs = Array.from({ length: 101 }, (_, index) => ({
+    id: randomUUID(),
+    kode: `0000-PFE-${suffix}-${String(index + 1).padStart(3, "0")}`,
+    nama: `Program Studi Paging ${suffix} ${index + 1}`,
+  }));
+
+  const selectedProgram = programs[100];
+
+  if (!selectedProgram) throw new Error("Paging fixture did not create the 101st program.");
+
+  const courses = Array.from({ length: 101 }, (_, index) => ({
+    id: randomUUID(),
+    kode: index < 100 ? `A-${suffix}-${String(index + 1).padStart(3, "0")}` : `Z-${suffix}`,
+    nama: `Mata Kuliah Paging ${suffix} ${index + 1}`,
+    program_studi_id: selectedProgram.id,
+  }));
+
+  await database.begin(async (transaction) => {
+    await transaction`SELECT set_config('app.user_id', ${administratorId}, true)`;
+    await transaction`
+      INSERT INTO academic.program_studi (id, kode, nama, jenjang, kapasitas_default)
+      SELECT id, kode, nama, 'S2', 30
+      FROM jsonb_to_recordset(${database.json(programs)}::jsonb) AS fixture(
+        id uuid, kode text, nama text
+      )
+    `;
+    await transaction`
+      INSERT INTO academic.mata_kuliah (id, kode, nama, program_studi_id)
+      SELECT id, kode, nama, program_studi_id
+      FROM jsonb_to_recordset(${database.json(courses)}::jsonb) AS fixture(
+        id uuid, kode text, nama text, program_studi_id uuid
+      )
+    `;
+  });
+
+  return {
+    searchCode: courses[100]?.kode ?? `Z-${suffix}`,
+    searchName: courses[100]?.nama ?? `Mata Kuliah Paging ${suffix} 101`,
+    savedCourseCode: `S-${suffix}-SAVED`,
+    savedCourseName: `Mata Kuliah Baru ${suffix}`,
+    selectedProgramCode: selectedProgram.kode,
+    selectedProgramId: selectedProgram.id,
+    suffix,
+  };
+}
+
+async function cleanupCoursePagingFixture(
+  database: ReturnType<typeof postgres>,
+  administratorId: string,
+  fixture: CoursePagingFixture,
+): Promise<void> {
+  await database.begin(async (transaction) => {
+    await transaction`SELECT set_config('app.user_id', ${administratorId}, true)`;
+    await transaction`
+      DELETE FROM academic.mata_kuliah
+      WHERE kode LIKE ${`A-${fixture.suffix}-%`}
+        OR kode IN (${fixture.searchCode}, ${fixture.savedCourseCode})
+    `;
+    await transaction`
+      DELETE FROM academic.program_studi
+      WHERE kode LIKE ${`0000-PFE-${fixture.suffix}-%`}
+    `;
+  });
+}
+
+async function submitCourseSearch(page: Page, value: string): Promise<void> {
+  const search = page.getByRole("searchbox", { name: "Cari kode atau nama mata kuliah" });
+
+  await search.fill(value);
+  await Promise.all([
+    page.waitForURL((url) => url.searchParams.get("search") === value),
+    search.press("Enter"),
+  ]);
+}
+
 test("AC-MD-003.01 AC-MD-003.02 AC-MD-003.03 AC-MD-003.04 wires persistent course management", async ({
   page,
 }) => {
@@ -138,6 +229,7 @@ test("AC-MD-003.01 AC-MD-003.02 AC-MD-003.03 AC-MD-003.04 wires persistent cours
 
     await expect(createdRow).toBeVisible();
     await page.reload();
+    await submitCourseSearch(page, courseCode);
     await expect(createdRow).toBeVisible();
 
     await page.getByRole("button", { name: "Tambah mata kuliah" }).click();
@@ -209,6 +301,53 @@ test("AC-MD-003.01 AC-MD-003.02 AC-MD-003.03 AC-MD-003.04 wires persistent cours
     expect(retainedRows[0]).toMatchObject({ class_count: 1, course_count: 1 });
   } finally {
     if (fixture) await cleanupCourseFixture(database, administratorId, fixture);
+    await database.end({ timeout: 5 });
+  }
+});
+
+test("review F1 and F2 searches courses and loads study programs past page one", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+
+  const administratorId = await signInAsQaAdmin(page);
+  const environment = databaseEnvironmentSchema.parse(process.env);
+  const database = postgres(environment.DATABASE_URL, { max: 1 });
+  let fixture: CoursePagingFixture | null = null;
+
+  try {
+    fixture = await createCoursePagingFixture(database, administratorId);
+    await page.goto("/master-data/mata-kuliah");
+
+    await expect(page.getByRole("row", { name: new RegExp(fixture.searchCode) })).toHaveCount(0);
+    await submitCourseSearch(page, fixture.searchCode);
+
+    const searchResult = page.getByRole("row", {
+      name: new RegExp(`${fixture.searchCode}.*${fixture.searchName}`),
+    });
+
+    await expect(searchResult).toBeVisible();
+    await expect(page.getByText("1 mata kuliah ditemukan", { exact: true })).toBeVisible();
+
+    await submitCourseSearch(page, "");
+    await page.getByRole("button", { name: "Tambah mata kuliah" }).click();
+    await page.getByLabel("Kode mata kuliah").fill(fixture.savedCourseCode);
+    await page.locator("#course-name").fill(fixture.savedCourseName);
+    await page.locator("#course-program").selectOption(fixture.selectedProgramId);
+    await page.getByRole("button", { name: "Simpan mata kuliah" }).click();
+    await page.reload();
+
+    await submitCourseSearch(page, fixture.savedCourseCode);
+
+    await expect(
+      page.getByRole("row", {
+        name: new RegExp(
+          `${fixture.savedCourseCode}.*${fixture.savedCourseName}.*${fixture.selectedProgramCode}`,
+        ),
+      }),
+    ).toBeVisible();
+  } finally {
+    if (fixture) await cleanupCoursePagingFixture(database, administratorId, fixture);
     await database.end({ timeout: 5 });
   }
 });

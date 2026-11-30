@@ -17,6 +17,7 @@ import { MataKuliahLoading } from "./mata-kuliah-loading";
 
 export type MataKuliahScreenProps = {
   initialCourses: CourseDto[];
+  initialSearch?: string;
   programs: ProgramDto[];
   createCourse: (input: CourseInput) => Promise<Result<CourseDto>>;
   updateCourse: (id: UUID, changes: CourseChanges) => Promise<Result<CourseDto>>;
@@ -53,6 +54,7 @@ function getDialogKey(dialog: MataKuliahDialogState): string {
 
 export function MataKuliahScreen({
   initialCourses,
+  initialSearch = "",
   programs,
   createCourse,
   updateCourse,
@@ -61,7 +63,7 @@ export function MataKuliahScreen({
   loadError = null,
 }: MataKuliahScreenProps): React.JSX.Element {
   const [courses, setCourses] = useState(initialCourses);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialSearch);
   const [programFilter, setProgramFilter] = useState("");
   const [dialog, setDialog] = useState<MataKuliahDialogState | null>(null);
 
@@ -156,7 +158,7 @@ export function MataKuliahScreen({
               ) : null}
             </div>
             <div className="grid gap-3 sm:grid-cols-[minmax(15rem,1fr)_minmax(12rem,0.8fr)]">
-              <div>
+              <form className="flex gap-2" method="get" role="search">
                 <label className="sr-only" htmlFor="course-search">
                   Cari kode atau nama mata kuliah
                 </label>
@@ -165,11 +167,18 @@ export function MataKuliahScreen({
                   className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-teal-700 focus:ring-4 focus:ring-teal-700/10"
                   id="course-search"
                   onChange={(event) => setSearch(event.currentTarget.value)}
+                  name="search"
                   placeholder="Cari kode atau nama mata kuliah"
                   type="search"
                   value={search}
                 />
-              </div>
+                <button
+                  className="min-h-11 shrink-0 rounded-xl border border-slate-300 px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+                  type="submit"
+                >
+                  Cari
+                </button>
+              </form>
               <div>
                 <label className="sr-only" htmlFor="course-program-filter">
                   Filter Program Studi
