@@ -300,8 +300,11 @@ test("AC-MD-003.01 AC-MD-003.02 AC-MD-003.03 AC-MD-003.04 wires persistent cours
 
     expect(retainedRows[0]).toMatchObject({ class_count: 1, course_count: 1 });
   } finally {
-    if (fixture) await cleanupCourseFixture(database, administratorId, fixture);
-    await database.end({ timeout: 5 });
+    try {
+      if (fixture) await cleanupCourseFixture(database, administratorId, fixture);
+    } finally {
+      await database.end({ timeout: 5 });
+    }
   }
 });
 
@@ -347,7 +350,10 @@ test("review F1 and F2 searches courses and loads study programs past page one",
       }),
     ).toBeVisible();
   } finally {
-    if (fixture) await cleanupCoursePagingFixture(database, administratorId, fixture);
-    await database.end({ timeout: 5 });
+    try {
+      if (fixture) await cleanupCoursePagingFixture(database, administratorId, fixture);
+    } finally {
+      await database.end({ timeout: 5 });
+    }
   }
 });
