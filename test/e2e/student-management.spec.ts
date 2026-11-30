@@ -177,7 +177,7 @@ async function searchFor(page: Page, nim: string): Promise<void> {
   await search.fill(nim);
   await search.press("Enter");
   await expect(page).toHaveURL(new RegExp(`[?&]search=${nim}`));
-  await page.waitForLoadState("networkidle");
+  await page.waitForLoadState("load");
   await expect(page.getByRole("row", { name: new RegExp(nim) })).toBeVisible();
 }
 
@@ -198,8 +198,7 @@ test("AC-MD-004.01 persists and searches a student; AC-MD-004.02 rejects duplica
 
     await createStudent(page, fixture.firstNim, "Mahasiswa Satu", fixture.programId);
     await searchFor(page, fixture.firstNim);
-    await page.reload();
-    await page.waitForLoadState("networkidle");
+    await page.reload({ waitUntil: "load" });
     await expect(page.getByRole("row", { name: new RegExp(fixture.firstNim) })).toBeVisible();
 
     await page.getByRole("button", { name: "Tambah mahasiswa" }).click();
