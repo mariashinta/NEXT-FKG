@@ -2,9 +2,14 @@
 
 import { Plus } from "lucide-react";
 import { useState } from "react";
-import { failure, success } from "@/modules/shared";
 import type { Result } from "@/modules/shared";
-import type { CourseDto, CourseInput, ProgramDto, UUID } from "@/modules/master-data";
+import type {
+  CourseChanges,
+  CourseDto,
+  CourseInput,
+  ProgramDto,
+  UUID,
+} from "@/modules/master-data";
 import { MataKuliahDialog } from "./mata-kuliah-dialog";
 import type { MataKuliahDialogState } from "./mata-kuliah-dialog";
 import { MataKuliahList } from "./mata-kuliah-list";
@@ -13,21 +18,15 @@ import { MataKuliahLoading } from "./mata-kuliah-loading";
 export type MataKuliahScreenProps = {
   initialCourses: CourseDto[];
   programs: ProgramDto[];
-  referencedCourseIds?: UUID[];
+  createCourse: (input: CourseInput) => Promise<Result<CourseDto>>;
+  updateCourse: (id: UUID, changes: CourseChanges) => Promise<Result<CourseDto>>;
+  removeCourse: (id: UUID) => Promise<Result<{ id: UUID }>>;
   isLoading?: boolean;
   loadError?: string | null;
 };
 
 function sortedCourses(courses: CourseDto[]): CourseDto[] {
   return [...courses].sort((left, right) => left.code.localeCompare(right.code));
-}
-
-function hasDuplicateCourseCode(
-  courses: CourseDto[],
-  code: string,
-  excludedCourseId?: UUID,
-): boolean {
-  return courses.some((candidate) => candidate.code === code && candidate.id !== excludedCourseId);
 }
 
 function matchesCourseFilters(
@@ -44,41 +43,6 @@ function matchesCourseFilters(
   return matchesSearch && matchesProgram;
 }
 
-function validateCourseInput(
-  courses: CourseDto[],
-  programs: ProgramDto[],
-  input: CourseInput,
-  editingCourseId?: UUID,
-): Result<void> {
-  if (hasDuplicateCourseCode(courses, input.code, editingCourseId)) {
-    return failure("CONFLICT", "Kode mata kuliah sudah digunakan.");
-  }
-
-  if (!programs.some((program) => program.id === input.programId)) {
-    return {
-      ok: false,
-      error: {
-        code: "VALIDATION_ERROR",
-        message: "Periksa kembali data yang diisi.",
-        issues: [{ field: "programId", message: "Program studi tidak ditemukan." }],
-      },
-    };
-  }
-
-  return success(undefined);
-}
-
-function createSavedCourse(input: CourseInput, editingCourse?: CourseDto): CourseDto {
-  const timestamp = new Date().toISOString();
-
-  return {
-    id: editingCourse?.id ?? crypto.randomUUID(),
-    createdAt: editingCourse?.createdAt ?? timestamp,
-    updatedAt: timestamp,
-    ...input,
-  };
-}
-
 function getDialogKey(dialog: MataKuliahDialogState): string {
   if (dialog.kind === "form") {
     return dialog.mode === "edit" ? `form-edit-${dialog.course.id}` : "form-create";
@@ -90,7 +54,9 @@ function getDialogKey(dialog: MataKuliahDialogState): string {
 export function MataKuliahScreen({
   initialCourses,
   programs,
-  referencedCourseIds = [],
+  createCourse,
+  updateCourse,
+  removeCourse,
   isLoading = false,
   loadError = null,
 }: MataKuliahScreenProps): React.JSX.Element {
@@ -113,15 +79,17 @@ export function MataKuliahScreen({
     setDialog({ kind: "form", mode: "edit", course });
   }
 
-  function saveCourse(input: CourseInput): Promise<Result<CourseDto>> {
+  async function saveCourse(input: CourseInput): Promise<Result<CourseDto>> {
     const editingCourse =
       dialog?.kind === "form" && dialog.mode === "edit" ? dialog.course : undefined;
 
-    const validation = validateCourseInput(courses, programs, input, editingCourse?.id);
+    const result = editingCourse
+      ? await updateCourse(editingCourse.id, input)
+      : await createCourse(input);
 
-    if (!validation.ok) return Promise.resolve(validation);
+    if (!result.ok) return result;
 
-    const savedCourse = createSavedCourse(input, editingCourse);
+    const savedCourse = result.data;
 
     if (!matchesCourseFilters(savedCourse, normalizedSearch, programFilter)) {
       setSearch("");
@@ -138,17 +106,15 @@ export function MataKuliahScreen({
     );
     setDialog((current) => (current === submittedDialog ? null : current));
 
-    return Promise.resolve(success(savedCourse));
+    return result;
   }
 
-  function confirmDelete(id: UUID): Promise<Result<{ id: UUID }>> {
-    if (referencedCourseIds.includes(id)) {
-      return Promise.resolve(failure("MASTER_IN_USE", "Mata kuliah masih digunakan oleh kelas."));
-    }
+  async function confirmDelete(id: UUID): Promise<Result<{ id: UUID }>> {
+    const result = await removeCourse(id);
 
-    setCourses((current) => current.filter((course) => course.id !== id));
+    if (result.ok) setCourses((current) => current.filter((course) => course.id !== id));
 
-    return Promise.resolve(success({ id }));
+    return result;
   }
 
   if (isLoading) return <MataKuliahLoading />;
@@ -168,6 +134,7 @@ export function MataKuliahScreen({
         </div>
         <button
           className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-teal-800 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+          disabled={Boolean(loadError)}
           onClick={openCreate}
           type="button"
         >
