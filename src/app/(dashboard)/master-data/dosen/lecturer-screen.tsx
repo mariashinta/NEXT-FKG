@@ -1,12 +1,13 @@
 "use client";
 
 import { Plus, Users } from "lucide-react";
-import { useMemo, useState } from "react";
+import { parseAsInteger, parseAsString, useQueryStates } from "nuqs";
+import { useEffect, useMemo, useState } from "react";
 import type { LecturerDto, LecturerInput } from "@/modules/master-data";
+import { assignedLecturerIds } from "./lecturer-fixtures";
 import { LecturerDialog } from "./lecturer-dialog";
 import type { LecturerDialogState } from "./lecturer-dialog";
 import { LecturerList } from "./lecturer-list";
-import { LecturerLoading } from "./lecturer-loading";
 
 const duplicateNipMessage = "NIP sudah digunakan dosen lain. NIP harus unik.";
 const deleteBlockedMessage = "Dosen masih ditugaskan dan tidak dapat dihapus.";
@@ -14,8 +15,6 @@ const pageSize = 10;
 
 export type LecturerScreenProps = {
   initialLecturers: LecturerDto[];
-  isLoading?: boolean;
-  loadError?: string | null;
 };
 
 function getDialogKey(dialog: LecturerDialogState): string {
@@ -50,15 +49,15 @@ function makeSavedLecturer(input: LecturerInput, existing?: LecturerDto): Lectur
   };
 }
 
-export function LecturerScreen({
-  initialLecturers,
-  isLoading = false,
-  loadError = null,
-}: LecturerScreenProps): React.JSX.Element {
+export function LecturerScreen({ initialLecturers }: LecturerScreenProps): React.JSX.Element {
   const [lecturers, setLecturers] = useState<LecturerDto[]>(initialLecturers);
-  const [search, setSearch] = useState("");
-  const [department, setDepartment] = useState("");
-  const [page, setPage] = useState(1);
+
+  const [{ search, department, page }, setListQuery] = useQueryStates({
+    search: parseAsString.withDefault(""),
+    department: parseAsString.withDefault(""),
+    page: parseAsInteger.withDefault(1),
+  });
+
   const [dialog, setDialog] = useState<LecturerDialogState | null>(null);
 
   const departments = useMemo(
@@ -78,7 +77,7 @@ export function LecturerScreen({
   }, [department, lecturers, search]);
 
   const pageCount = Math.max(1, Math.ceil(filteredLecturers.length / pageSize));
-  const currentPage = Math.min(page, pageCount);
+  const currentPage = Math.min(Math.max(page, 1), pageCount);
 
   const visibleLecturers = filteredLecturers.slice(
     (currentPage - 1) * pageSize,
@@ -86,6 +85,10 @@ export function LecturerScreen({
   );
 
   const activeCount = lecturers.filter((lecturer) => lecturer.active).length;
+
+  useEffect(() => {
+    if (page !== currentPage) void setListQuery({ page: currentPage });
+  }, [currentPage, page, setListQuery]);
 
   function openEdit(lecturer: LecturerDto): void {
     setDialog({ kind: "form", mode: "edit", lecturer });
@@ -108,17 +111,22 @@ export function LecturerScreen({
         left.nip.localeCompare(right.nip),
       );
     });
-    setSearch("");
-    setDepartment("");
-    setPage(1);
+    void setListQuery({ search: "", department: "", page: 1 });
     setDialog(null);
   }
 
   function confirmDelete(): void {
-    if (dialog?.kind === "delete") setDialog({ ...dialog, error: deleteBlockedMessage });
-  }
+    if (dialog?.kind !== "delete") return;
 
-  if (isLoading) return <LecturerLoading />;
+    if (assignedLecturerIds.has(dialog.lecturer.id)) {
+      setDialog({ ...dialog, error: deleteBlockedMessage });
+
+      return;
+    }
+
+    setLecturers((current) => current.filter((lecturer) => lecturer.id !== dialog.lecturer.id));
+    setDialog(null);
+  }
 
   return (
     <main className="space-y-6">
@@ -144,62 +152,44 @@ export function LecturerScreen({
         </button>
       </header>
 
-      {loadError ? (
-        <p
-          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800"
-          role="alert"
-        >
-          {loadError}
-        </p>
-      ) : (
-        <>
-          <section aria-label="Ringkasan dosen" className="grid gap-4 sm:grid-cols-3">
-            <article className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <span className="grid size-11 place-items-center rounded-xl bg-teal-50 text-teal-800">
-                <Users aria-hidden="true" size={21} />
-              </span>
-              <div>
-                <p className="text-sm text-slate-600">Total dosen</p>
-                <p className="text-2xl font-bold tabular-nums text-slate-950">{lecturers.length}</p>
-              </div>
-            </article>
-            <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <p className="text-sm text-slate-600">Dosen aktif</p>
-              <p className="mt-1 text-2xl font-bold tabular-nums text-slate-950">{activeCount}</p>
-            </article>
-            <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <p className="text-sm text-slate-600">Departemen</p>
-              <p className="mt-1 text-2xl font-bold tabular-nums text-slate-950">
-                {departments.length}
-              </p>
-            </article>
-          </section>
+      <section aria-label="Ringkasan dosen" className="grid gap-4 sm:grid-cols-3">
+        <article className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <span className="grid size-11 place-items-center rounded-xl bg-teal-50 text-teal-800">
+            <Users aria-hidden="true" size={21} />
+          </span>
+          <div>
+            <p className="text-sm text-slate-600">Total dosen</p>
+            <p className="text-2xl font-bold tabular-nums text-slate-950">{lecturers.length}</p>
+          </div>
+        </article>
+        <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <p className="text-sm text-slate-600">Dosen aktif</p>
+          <p className="mt-1 text-2xl font-bold tabular-nums text-slate-950">{activeCount}</p>
+        </article>
+        <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <p className="text-sm text-slate-600">Departemen</p>
+          <p className="mt-1 text-2xl font-bold tabular-nums text-slate-950">
+            {departments.length}
+          </p>
+        </article>
+      </section>
 
-          <LecturerList
-            currentPage={currentPage}
-            department={department}
-            departments={departments}
-            lecturers={filteredLecturers}
-            onDelete={(lecturer) => setDialog({ kind: "delete", lecturer })}
-            onDepartmentChange={(value) => {
-              setDepartment(value);
-              setPage(1);
-            }}
-            onEdit={openEdit}
-            onNextPage={() => setPage(Math.min(currentPage + 1, pageCount))}
-            onPreviousPage={() => setPage(Math.max(1, currentPage - 1))}
-            onSearchChange={(value) => {
-              setSearch(value);
-              setPage(1);
-            }}
-            pageCount={pageCount}
-            search={search}
-            totalCount={lecturers.length}
-            visibleLecturers={visibleLecturers}
-          />
-        </>
-      )}
-
+      <LecturerList
+        currentPage={currentPage}
+        department={department}
+        departments={departments}
+        lecturers={filteredLecturers}
+        onDelete={(lecturer) => setDialog({ kind: "delete", lecturer })}
+        onDepartmentChange={(value) => void setListQuery({ department: value, page: 1 })}
+        onEdit={openEdit}
+        onNextPage={() => void setListQuery({ page: Math.min(currentPage + 1, pageCount) })}
+        onPreviousPage={() => void setListQuery({ page: Math.max(1, currentPage - 1) })}
+        onSearchChange={(value) => void setListQuery({ search: value, page: 1 })}
+        pageCount={pageCount}
+        search={search}
+        totalCount={lecturers.length}
+        visibleLecturers={visibleLecturers}
+      />
       {dialog ? (
         <LecturerDialog
           key={getDialogKey(dialog)}

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { requireAdministrator } from "@/server/identity";
 import { LecturerScreen } from "./lecturer-screen";
 import { lecturerFixtures } from "./lecturer-fixtures";
@@ -10,5 +11,9 @@ export default async function DosenPage(): Promise<React.JSX.Element> {
     redirect("/login");
   }
 
-  return <LecturerScreen initialLecturers={lecturerFixtures} />;
+  return (
+    <NuqsAdapter>
+      <LecturerScreen initialLecturers={lecturerFixtures} />
+    </NuqsAdapter>
+  );
 }

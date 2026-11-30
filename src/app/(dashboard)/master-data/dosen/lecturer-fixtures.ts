@@ -2,6 +2,8 @@ import type { LecturerDto } from "@/modules/master-data";
 
 const timestamp = "2026-11-22T02:00:00Z";
 
+export const assignedLecturerIds = new Set(["20000000-0000-4000-8000-000000000001"]);
+
 export const lecturerFixtures: LecturerDto[] = [
   {
     id: "20000000-0000-4000-8000-000000000001",

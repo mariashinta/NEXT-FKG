@@ -2,6 +2,7 @@
 
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { withNuqsTestingAdapter } from "nuqs/adapters/testing";
 import { afterEach, describe, expect, it } from "vitest";
 import type { LecturerDto } from "@/modules/master-data";
 import { LecturerScreen } from "./lecturer-screen";
@@ -21,13 +22,15 @@ function lecturer(index: number, overrides: Partial<LecturerDto> = {}): Lecturer
   };
 }
 
-const existingLecturers = [lecturer(1), lecturer(2)];
+const existingLecturers = [lecturer(1), lecturer(2, { active: false })];
 
 function renderScreen(
   initialLecturers: LecturerDto[] = existingLecturers,
-  props: { isLoading?: boolean; loadError?: string | null } = {},
+  searchParams = "",
 ): void {
-  render(<LecturerScreen initialLecturers={initialLecturers} {...props} />);
+  render(<LecturerScreen initialLecturers={initialLecturers} />, {
+    wrapper: withNuqsTestingAdapter({ searchParams }),
+  });
 }
 
 describe("Lecturer screen", () => {
@@ -94,19 +97,52 @@ describe("Lecturer screen", () => {
 
     await user.clear(within(dialog).getByLabelText("Nama dosen"));
     await user.type(within(dialog).getByLabelText("Nama dosen"), "drg. Maya Putri, Sp.KG, Ph.D.");
-    await user.selectOptions(within(dialog).getByLabelText("Status dosen"), "false");
     await user.click(within(dialog).getByRole("button", { name: "Simpan perubahan" }));
 
+    expect(
+      await screen.findByRole("row", {
+        name: /197808122003121002.*drg\. Maya Putri, Sp\.KG, Ph\.D\..*Periodonsia.*Aktif/,
+      }),
+    ).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Ubah 197808122003121002" }));
+    await user.selectOptions(screen.getByLabelText("Status dosen"), "false");
+    await user.click(screen.getByRole("button", { name: "Simpan perubahan" }));
     expect(
       await screen.findByRole("row", {
         name: /197808122003121002.*drg\. Maya Putri, Sp\.KG, Ph\.D\..*Periodonsia.*Tidak aktif/,
       }),
     ).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Ubah 197905122006042003" }));
+    await user.clear(screen.getByLabelText("Nama dosen"));
+    await user.type(screen.getByLabelText("Nama dosen"), "drg. R. Aditya, Sp.KG, M.Kes");
+    await user.click(screen.getByRole("button", { name: "Simpan perubahan" }));
+    expect(
+      await screen.findByRole("row", {
+        name: /197905122006042003.*drg\. R\. Aditya, Sp\.KG, M\.Kes.*Konservasi Gigi.*Tidak aktif/,
+      }),
+    ).toBeVisible();
   });
 
-  it("AC-MD-006.04 keeps an assigned lecturer and its assignment history when deletion is refused", async () => {
+  it("AC-MD-006.04 deletes an unassigned lecturer and keeps an assigned row after refusal", async () => {
     const user = userEvent.setup();
     renderScreen();
+
+    await user.click(screen.getByRole("button", { name: "Tambah dosen" }));
+    await user.type(screen.getByLabelText("NIP"), "198001012010011001");
+    await user.type(screen.getByLabelText("Nama dosen"), "drg. Sari Wulandari, Sp.KG");
+    await user.type(screen.getByLabelText("Departemen"), "Konservasi Gigi");
+    await user.click(screen.getByRole("button", { name: "Simpan dosen" }));
+    expect(
+      await screen.findByRole("row", { name: /198001012010011001.*drg\. Sari Wulandari/ }),
+    ).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Hapus 198001012010011001" }));
+    await user.click(screen.getByRole("button", { name: "Konfirmasi hapus" }));
+    expect(
+      screen.queryByRole("row", { name: /198001012010011001.*drg\. Sari Wulandari/ }),
+    ).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Hapus 197808122003121002" }));
     await user.click(screen.getByRole("button", { name: "Konfirmasi hapus" }));
@@ -115,21 +151,6 @@ describe("Lecturer screen", () => {
       await screen.findByText("Dosen masih ditugaskan dan tidak dapat dihapus."),
     ).toBeVisible();
     expect(screen.getByRole("row", { name: /197808122003121002.*drg\. Maya Putri/ })).toBeVisible();
-    expect(screen.getByText("Riwayat penugasan tetap utuh.")).toBeVisible();
-  });
-
-  it("shows a loading state while the lecturer list is loading", () => {
-    renderScreen([], { isLoading: true });
-
-    expect(screen.getByRole("status")).toHaveTextContent("Memuat data dosen");
-  });
-
-  it("shows a recoverable error when the lecturer list cannot load", () => {
-    renderScreen([], { loadError: "Data dosen belum dapat dimuat. Coba lagi." });
-
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Data dosen belum dapat dimuat. Coba lagi.",
-    );
   });
 
   it("shows an empty state when there are no lecturers", () => {
@@ -137,5 +158,27 @@ describe("Lecturer screen", () => {
 
     expect(screen.getByText("Belum ada data dosen.")).toBeVisible();
     expect(screen.getByRole("button", { name: "Tambah dosen" })).toBeVisible();
+  });
+
+  it("FE-S1-11 restores lecturer search, department, and page from the URL", () => {
+    const matchingLecturers = Array.from({ length: 12 }, (_, index) =>
+      lecturer(index + 3, {
+        nip: `2026-${String(index).padStart(4, "0")}`,
+        name: `Faculty Lecturer ${index}`,
+        department: "Periodonsia",
+      }),
+    );
+
+    renderScreen(matchingLecturers, "?search=Faculty&department=Periodonsia&page=2");
+
+    expect(screen.getByRole("searchbox", { name: "Cari NIP, nama, atau departemen" })).toHaveValue(
+      "Faculty",
+    );
+    expect(screen.getByRole("combobox", { name: "Filter departemen" })).toHaveValue("Periodonsia");
+    expect(screen.getByText("Halaman 2 dari 2")).toBeVisible();
+    expect(screen.getByRole("row", { name: /2026-0010.*Faculty Lecturer 10/ })).toBeVisible();
+    expect(
+      screen.queryByRole("row", { name: /2026-0000.*Faculty Lecturer 0/ }),
+    ).not.toBeInTheDocument();
   });
 });

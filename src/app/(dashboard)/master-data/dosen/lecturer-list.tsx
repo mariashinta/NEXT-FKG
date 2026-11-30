@@ -1,6 +1,8 @@
 "use client";
 
+import { createColumnHelper, tableFeatures, useTable } from "@tanstack/react-table";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { useMemo } from "react";
 import type { LecturerDto } from "@/modules/master-data";
 
 type LecturerListProps = {
@@ -21,6 +23,71 @@ type LecturerListProps = {
 };
 
 const pageSize = 10;
+const lecturerTableFeatures = tableFeatures({});
+const columnHelper = createColumnHelper<typeof lecturerTableFeatures, LecturerDto>();
+
+function createLecturerColumns({
+  onEdit,
+  onDelete,
+}: Pick<LecturerListProps, "onEdit" | "onDelete">) {
+  return columnHelper.columns([
+    columnHelper.accessor("nip", {
+      header: "NIP",
+      cell: ({ getValue }) => (
+        <span className="whitespace-nowrap font-mono text-xs text-slate-600">{getValue()}</span>
+      ),
+    }),
+    columnHelper.accessor("name", {
+      header: "Nama dosen",
+      cell: ({ getValue }) => <span className="font-semibold text-slate-900">{getValue()}</span>,
+    }),
+    columnHelper.accessor("department", { header: "Departemen" }),
+    columnHelper.accessor("active", {
+      header: "Status",
+      cell: ({ getValue }) => {
+        const active = getValue();
+
+        return (
+          <span
+            className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
+              active ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600"
+            }`}
+          >
+            {active ? "Aktif" : "Tidak aktif"}
+          </span>
+        );
+      },
+    }),
+    columnHelper.display({
+      id: "actions",
+      header: "Aksi",
+      cell: ({ row }) => {
+        const lecturer = row.original;
+
+        return (
+          <div className="flex justify-end gap-1">
+            <button
+              aria-label={`Ubah ${lecturer.nip}`}
+              className="min-h-9 rounded-lg px-3 text-sm font-semibold text-teal-800 transition hover:bg-teal-50"
+              onClick={() => onEdit(lecturer)}
+              type="button"
+            >
+              Ubah
+            </button>
+            <button
+              aria-label={`Hapus ${lecturer.nip}`}
+              className="min-h-9 rounded-lg px-3 text-sm font-semibold text-rose-700 transition hover:bg-rose-50"
+              onClick={() => onDelete(lecturer)}
+              type="button"
+            >
+              Hapus
+            </button>
+          </div>
+        );
+      },
+    }),
+  ]);
+}
 
 export function LecturerList({
   lecturers,
@@ -38,6 +105,9 @@ export function LecturerList({
   onEdit,
   onDelete,
 }: LecturerListProps): React.JSX.Element {
+  const columns = useMemo(() => createLecturerColumns({ onEdit, onDelete }), [onDelete, onEdit]);
+  const table = useTable({ columns, data: visibleLecturers, features: lecturerTableFeatures });
+
   return (
     <section
       aria-label="Daftar dosen"
@@ -100,51 +170,37 @@ export function LecturerList({
         <div className="overflow-x-auto">
           <table className="w-full min-w-[44rem] border-collapse text-left text-sm">
             <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
-              <tr>
-                <th className="px-6 py-3">NIP</th>
-                <th className="px-6 py-3">Nama dosen</th>
-                <th className="px-6 py-3">Departemen</th>
-                <th className="px-6 py-3">Status</th>
-                <th className="px-6 py-3 text-right">Aksi</th>
-              </tr>
+              {table.getHeaderGroups().map((group) => (
+                <tr key={group.id}>
+                  {group.headers.map((header) => (
+                    <th
+                      className={
+                        header.column.id === "actions" ? "px-6 py-3 text-right" : "px-6 py-3"
+                      }
+                      key={header.id}
+                      scope="col"
+                    >
+                      {header.isPlaceholder ? null : <table.FlexRender header={header} />}
+                    </th>
+                  ))}
+                </tr>
+              ))}
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {visibleLecturers.map((lecturer) => (
-                <tr className="text-slate-700" key={lecturer.id}>
-                  <td className="whitespace-nowrap px-6 py-4 font-mono text-xs text-slate-600">
-                    {lecturer.nip}
-                  </td>
-                  <td className="px-6 py-4 font-semibold text-slate-900">{lecturer.name}</td>
-                  <td className="px-6 py-4">{lecturer.department}</td>
-                  <td className="px-6 py-4">
-                    <span
-                      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
-                        lecturer.active
-                          ? "bg-emerald-50 text-emerald-800"
-                          : "bg-slate-100 text-slate-600"
-                      }`}
+              {table.getRowModel().rows.map((row) => (
+                <tr className="text-slate-700" key={row.id}>
+                  {row.getAllCells().map((cell) => (
+                    <td
+                      className={
+                        cell.column.id === "actions"
+                          ? "whitespace-nowrap px-6 py-4 text-right"
+                          : "px-6 py-4"
+                      }
+                      key={cell.id}
                     >
-                      {lecturer.active ? "Aktif" : "Tidak aktif"}
-                    </span>
-                  </td>
-                  <td className="whitespace-nowrap px-6 py-4 text-right">
-                    <button
-                      aria-label={`Ubah ${lecturer.nip}`}
-                      className="min-h-9 rounded-lg px-3 text-sm font-semibold text-teal-800 transition hover:bg-teal-50"
-                      onClick={() => onEdit(lecturer)}
-                      type="button"
-                    >
-                      Ubah
-                    </button>
-                    <button
-                      aria-label={`Hapus ${lecturer.nip}`}
-                      className="min-h-9 rounded-lg px-3 text-sm font-semibold text-rose-700 transition hover:bg-rose-50"
-                      onClick={() => onDelete(lecturer)}
-                      type="button"
-                    >
-                      Hapus
-                    </button>
-                  </td>
+                      <table.FlexRender cell={cell} />
+                    </td>
+                  ))}
                 </tr>
               ))}
             </tbody>

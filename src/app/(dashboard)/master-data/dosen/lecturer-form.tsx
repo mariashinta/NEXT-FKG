@@ -121,7 +121,9 @@ export function LecturerForm({
             <select
               className={inputClassName}
               id="lecturer-active"
-              {...register("active", { setValueAs: (value: string) => value === "true" })}
+              {...register("active", {
+                setValueAs: (value: boolean | string) => value === true || value === "true",
+              })}
             >
               <option value="true">Aktif</option>
               <option value="false">Tidak aktif</option>
