@@ -3,6 +3,7 @@ import { createClient, type Session } from "@supabase/supabase-js";
 import { expect as playwrightExpect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { z } from "zod";
+import { createStudent, searchFor } from "./student-management-helpers";
 
 const studentTestEnvironment = z.object({
   APP_ORIGIN: z.string().url(),
@@ -20,7 +21,9 @@ type StudentFixture = {
   courseId: string;
   firstNim: string;
   programCode: string;
+  programCodePrefix: string;
   programId: string;
+  paginationNimPrefix: string;
   secondNim: string;
   semesterId: string;
 };
@@ -59,14 +62,18 @@ async function signInAsQaAdmin(page: Page): Promise<string> {
 
 function createFixture(): StudentFixture {
   const suffix = randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase();
+  const programCodePrefix = `ZZZE2E-${suffix}`;
+  const paginationNimPrefix = `E2EP${suffix}`;
 
   return {
     classId: randomUUID(),
     courseId: randomUUID(),
-    firstNim: `E2E${suffix}01`,
-    programCode: `E2E-${suffix}`,
+    firstNim: `${paginationNimPrefix}00`,
+    programCode: `${programCodePrefix}-100`,
+    programCodePrefix,
     programId: randomUUID(),
-    secondNim: `E2E${suffix}02`,
+    paginationNimPrefix,
+    secondNim: `${paginationNimPrefix}26`,
     semesterId: randomUUID(),
   };
 }
@@ -80,29 +87,23 @@ async function createProgram(
     await transaction`SELECT set_config('app.user_id', ${administratorId}, true)`;
     await transaction`
       INSERT INTO academic.program_studi (id, kode, nama, jenjang, kapasitas_default)
-      VALUES (${fixture.programId}, ${fixture.programCode}, 'Program Uji Mahasiswa', 'S2', 20)
+      SELECT
+        CASE WHEN number = 100 THEN ${fixture.programId} ELSE gen_random_uuid() END,
+        ${fixture.programCodePrefix} || '-' || lpad(number::text, 3, '0'),
+        'Program Uji Mahasiswa ' || number::text,
+        'S2',
+        20
+      FROM generate_series(0, 100) AS numbers(number)
     `;
-  });
-}
-
-async function studentIdForNim(
-  database: ReturnType<typeof postgres>,
-  administratorId: string,
-  nim: string,
-): Promise<string> {
-  return database.begin(async (transaction) => {
-    await transaction`SELECT set_config('app.user_id', ${administratorId}, true)`;
-
-    const rows = await transaction`
-      SELECT id::text AS id FROM academic.mahasiswa WHERE nim = ${nim}
+    await transaction`
+      INSERT INTO academic.mahasiswa (nim, nama, angkatan, program_studi_id)
+      SELECT
+        ${fixture.paginationNimPrefix} || lpad(number::text, 2, '0'),
+        'Mahasiswa Paginasi ' || number::text,
+        ${new Date().getFullYear()},
+        ${fixture.programId}
+      FROM generate_series(1, 25) AS numbers(number)
     `;
-
-    const students = z.array(z.object({ id: z.uuid() })).parse(rows);
-    const student = students.at(0);
-
-    if (!student) throw new Error("Mahasiswa fixture was not saved.");
-
-    return student.id;
   });
 }
 
@@ -151,34 +152,10 @@ async function cleanupFixture(
     await transaction`DELETE FROM academic.mata_kuliah WHERE id = ${fixture.courseId}`;
     await transaction`DELETE FROM academic.tahun_ajaran WHERE id = ${fixture.semesterId}`;
     await transaction`DELETE FROM academic.mahasiswa WHERE program_studi_id = ${fixture.programId}`;
-    await transaction`DELETE FROM academic.program_studi WHERE id = ${fixture.programId}`;
+    await transaction`
+      DELETE FROM academic.program_studi WHERE kode LIKE ${`${fixture.programCodePrefix}-%`}
+    `;
   });
-}
-
-async function createStudent(
-  page: Page,
-  nim: string,
-  name: string,
-  programId: string,
-): Promise<void> {
-  await page.getByRole("button", { name: "Tambah mahasiswa" }).click();
-  await page.getByLabel("NIM", { exact: true }).fill(nim);
-  await page.getByLabel("Nama mahasiswa", { exact: true }).fill(name);
-  await page.getByLabel("Angkatan", { exact: true }).fill(String(new Date().getFullYear()));
-  await page.getByLabel("Program Studi", { exact: true }).selectOption(programId);
-  await page.getByRole("button", { name: "Simpan mahasiswa" }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByRole("row", { name: new RegExp(nim) })).toBeVisible();
-}
-
-async function searchFor(page: Page, nim: string): Promise<void> {
-  const search = page.getByRole("searchbox", { name: "Cari NIM atau nama mahasiswa" });
-
-  await search.fill(nim);
-  await search.press("Enter");
-  await expect(page).toHaveURL(new RegExp(`[?&]search=${nim}`));
-  await page.waitForLoadState("load");
-  await expect(page.getByRole("row", { name: new RegExp(nim) })).toBeVisible();
 }
 
 test("AC-MD-004.01 persists and searches a student; AC-MD-004.02 rejects duplicate NIM; AC-MD-004.03 edits and deletes an unused student; AC-MD-004.04 preserves class history", async ({
@@ -197,6 +174,39 @@ test("AC-MD-004.01 persists and searches a student; AC-MD-004.02 rejects duplica
     await expect(page.getByRole("heading", { name: "Mahasiswa", exact: true })).toBeVisible();
 
     await createStudent(page, fixture.firstNim, "Mahasiswa Satu", fixture.programId);
+    const firstStudentRow = page.getByRole("row", { name: new RegExp(fixture.firstNim) });
+    await expect(firstStudentRow).toContainText(fixture.programCode);
+    await expect(firstStudentRow).toContainText("Program Uji Mahasiswa 100");
+
+    await page.goto(`/master-data/mahasiswa?search=${fixture.paginationNimPrefix}&page=2`);
+    await expect(page.getByText("26 mahasiswa ditemukan")).toBeVisible();
+    await createStudent(
+      page,
+      `${fixture.paginationNimPrefix}99`,
+      "Mahasiswa Paginasi Baru",
+      fixture.programId,
+    );
+    await expect(page.getByText("27 mahasiswa ditemukan")).toBeVisible();
+    await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(2);
+    await page.reload();
+    await expect(page.getByText("27 mahasiswa ditemukan")).toBeVisible();
+    await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(2);
+
+    await database.begin(async (transaction) => {
+      await transaction`SELECT set_config('app.user_id', ${administratorId}, true)`;
+      await transaction`
+        DELETE FROM academic.mahasiswa
+        WHERE program_studi_id = ${fixture.programId}
+          AND nim LIKE ${`${fixture.paginationNimPrefix}%`}
+          AND nim <> ${fixture.firstNim}
+      `;
+      await transaction`
+        DELETE FROM academic.program_studi
+        WHERE kode LIKE ${`${fixture.programCodePrefix}-%`}
+          AND id <> ${fixture.programId}
+      `;
+    });
+
     await searchFor(page, fixture.firstNim);
     await page.reload({ waitUntil: "load" });
     await expect(page.getByRole("row", { name: new RegExp(fixture.firstNim) })).toBeVisible();
@@ -213,6 +223,7 @@ test("AC-MD-004.01 persists and searches a student; AC-MD-004.02 rejects duplica
     await createStudent(page, fixture.secondNim, "Mahasiswa Riwayat", fixture.programId);
     await searchFor(page, fixture.secondNim);
     await page.getByRole("button", { name: `Ubah ${fixture.secondNim}` }).click();
+    await expect(page.getByRole("dialog", { name: "Ubah mahasiswa" })).toBeVisible();
     await page.getByLabel("NIM", { exact: true }).fill(fixture.firstNim);
     await page.getByRole("button", { name: "Simpan mahasiswa" }).click();
     await expect(page.getByText("NIM harus unik. Gunakan NIM yang belum terdaftar.")).toBeVisible();
@@ -220,6 +231,7 @@ test("AC-MD-004.01 persists and searches a student; AC-MD-004.02 rejects duplica
 
     await searchFor(page, fixture.firstNim);
     await page.getByRole("button", { name: `Ubah ${fixture.firstNim}` }).click();
+    await expect(page.getByRole("dialog", { name: "Ubah mahasiswa" })).toBeVisible();
     await page.getByLabel("Nama mahasiswa", { exact: true }).fill("Mahasiswa Satu Diperbarui");
     await page.getByLabel("Status", { exact: true }).selectOption("cuti");
     await page.getByRole("button", { name: "Simpan mahasiswa" }).click();
@@ -233,7 +245,23 @@ test("AC-MD-004.01 persists and searches a student; AC-MD-004.02 rejects duplica
     await page.getByRole("button", { name: "Konfirmasi hapus" }).click();
     await expect(page.getByRole("row", { name: new RegExp(fixture.firstNim) })).toHaveCount(0);
 
-    const secondStudentId = await studentIdForNim(database, administratorId, fixture.secondNim);
+    const secondStudentId = await database.begin(async (transaction) => {
+      await transaction`SELECT set_config('app.user_id', ${administratorId}, true)`;
+
+      const rows = await transaction`
+        SELECT id::text AS id FROM academic.mahasiswa WHERE nim = ${fixture.secondNim}
+      `;
+
+      const student = z
+        .array(z.object({ id: z.uuid() }))
+        .parse(rows)
+        .at(0);
+
+      if (!student) throw new Error("Mahasiswa fixture was not saved.");
+
+      return student.id;
+    });
+
     await createClassHistory(database, administratorId, fixture, secondStudentId);
     await searchFor(page, fixture.secondNim);
     await page.getByRole("button", { name: `Hapus ${fixture.secondNim}` }).click();
@@ -247,6 +275,17 @@ test("AC-MD-004.01 persists and searches a student; AC-MD-004.02 rejects duplica
     await expect(page.getByRole("row", { name: new RegExp(fixture.secondNim) })).toBeVisible();
     await page.reload();
     await expect(page.getByRole("row", { name: new RegExp(fixture.secondNim) })).toBeVisible();
+
+    const membership = await database.begin(async (transaction) => {
+      await transaction`SELECT set_config('app.user_id', ${administratorId}, true)`;
+
+      return transaction`
+        SELECT 1 FROM academic.kelas_mahasiswa
+        WHERE kelas_id = ${fixture.classId} AND mahasiswa_id = ${secondStudentId}
+      `;
+    });
+
+    expect(membership).toHaveLength(1);
   } finally {
     try {
       await cleanupFixture(database, administratorId, fixture);

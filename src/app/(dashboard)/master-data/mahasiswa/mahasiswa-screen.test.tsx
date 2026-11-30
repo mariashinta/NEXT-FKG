@@ -99,10 +99,18 @@ async function enterStudent(
 describe("Mahasiswa screen", () => {
   afterEach(() => cleanup());
 
-  it("shows a successful create action result and provides server search", async () => {
+  it("renders a refreshed list after a successful create action", async () => {
     const user = userEvent.setup();
     const onCreate = vi.fn<MahasiswaScreenProps["onCreate"]>(async () => success(createdStudent));
-    renderScreen({ initialStudents: [anotherStudent], total: 1, onCreate });
+
+    const { rerender } = render(
+      <MahasiswaScreen
+        {...defaultProps}
+        initialStudents={[anotherStudent]}
+        total={1}
+        onCreate={onCreate}
+      />,
+    );
 
     await user.click(screen.getByRole("button", { name: "Tambah mahasiswa" }));
     await enterStudent(user, {
@@ -115,12 +123,19 @@ describe("Mahasiswa screen", () => {
     await user.click(screen.getByRole("button", { name: "Simpan mahasiswa" }));
 
     expect(onCreate).toHaveBeenCalledOnce();
-    expect(screen.getByRole("row", { name: /20260001.*Rani Putri/ })).toBeVisible();
-    expect(screen.queryByRole("row", { name: /20250002/ })).not.toBeInTheDocument();
-    expect(screen.getByRole("searchbox", { name: "Cari NIM atau nama mahasiswa" })).toHaveAttribute(
-      "name",
-      "search",
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    rerender(
+      <MahasiswaScreen
+        {...defaultProps}
+        initialStudents={[anotherStudent, createdStudent]}
+        total={2}
+        onCreate={onCreate}
+      />,
     );
+
+    expect(screen.getByRole("row", { name: /20260001.*Rani Putri/ })).toBeVisible();
+    expect(screen.getByRole("row", { name: /20250002/ })).toBeVisible();
   }, 15_000);
 
   it("AC-MD-004.01 explains invalid student fields and keeps the form open", async () => {
@@ -185,7 +200,7 @@ describe("Mahasiswa screen", () => {
     expect(onUpdate).toHaveBeenCalledOnce();
   }, 15_000);
 
-  it("AC-MD-004.03 shows only Ubah and Hapus actions and forwards edit and delete", async () => {
+  it("AC-MD-004.03 shows row actions and forwards successful edit and delete", async () => {
     const user = userEvent.setup();
 
     const onUpdate = vi.fn<MahasiswaScreenProps["onUpdate"]>(async (_id, changes) =>
@@ -208,14 +223,18 @@ describe("Mahasiswa screen", () => {
     await user.selectOptions(screen.getByLabelText("Status", { exact: true }), "cuti");
     await user.click(screen.getByRole("button", { name: "Simpan mahasiswa" }));
 
-    const updatedRow = await screen.findByRole("row", { name: /20250001.*Rani Puspita.*Cuti/ });
     expect(onUpdate).toHaveBeenCalledOnce();
-    await user.click(within(updatedRow).getByRole("button", { name: "Hapus 20250001" }));
+    expect(onUpdate).toHaveBeenCalledWith(
+      existingStudent.id,
+      expect.objectContaining({ name: "Rani Puspita", status: "cuti" }),
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    await user.click(within(originalRow).getByRole("button", { name: "Hapus 20250001" }));
     await user.click(screen.getByRole("button", { name: "Konfirmasi hapus" }));
 
     expect(onRemove).toHaveBeenCalledWith(existingStudent.id);
-    expect(screen.queryByRole("row", { name: /20250001/ })).not.toBeInTheDocument();
-    expect(screen.getByText("Belum ada mahasiswa.")).toBeVisible();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   }, 15_000);
 
   it("AC-MD-004.04 keeps a historical student after the server refuses deletion", async () => {

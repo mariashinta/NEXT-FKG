@@ -5,6 +5,8 @@ import {
   removeStudentAction,
   updateStudentAction,
 } from "@/app/actions/mahasiswa";
+import type { Administrator } from "@/modules/identity";
+import type { ProgramDto } from "@/modules/master-data";
 import { programDataService, studentDataService } from "@/server/master-data";
 import { requireAdministrator } from "@/server/identity";
 import { MahasiswaScreen } from "./mahasiswa-screen";
@@ -13,6 +15,26 @@ const singleSearchParameter = z.preprocess(
   (value) => (Array.isArray(value) ? value[0] : value),
   z.string().optional(),
 );
+
+async function listStudentPrograms(administrator: Administrator): Promise<ProgramDto[]> {
+  const programs: ProgramDto[] = [];
+  let page = 1;
+  let total = 0;
+
+  do {
+    const result = await programDataService.list(administrator, { page, limit: 100 });
+
+    if (!result.ok) throw new Error(result.error.message);
+
+    programs.push(...result.data.items);
+    total = result.data.total;
+    page += 1;
+
+    if (result.data.items.length === 0) break;
+  } while (programs.length < total);
+
+  return programs;
+}
 
 export default async function MahasiswaPage(
   props: PageProps<"/master-data/mahasiswa">,
@@ -31,12 +53,10 @@ export default async function MahasiswaPage(
 
   const [students, programs] = await Promise.all([
     studentDataService.list(identity.data, { page, limit: 25, search }),
-    programDataService.list(identity.data, { page: 1, limit: 100 }),
+    listStudentPrograms(identity.data),
   ]);
 
   if (!students.ok) throw new Error(students.error.message);
-
-  if (!programs.ok) throw new Error(programs.error.message);
 
   return (
     <MahasiswaScreen
@@ -45,7 +65,7 @@ export default async function MahasiswaPage(
       initialStudents={students.data.items}
       limit={students.data.limit}
       page={students.data.page}
-      programs={programs.data.items}
+      programs={programs}
       total={students.data.total}
       onCreate={createStudentAction}
       onRemove={removeStudentAction}

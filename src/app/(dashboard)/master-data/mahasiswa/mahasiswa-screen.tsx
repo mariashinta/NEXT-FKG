@@ -29,16 +29,6 @@ export type MahasiswaScreenProps = {
   onRemove: (id: UUID) => Promise<Result<{ id: UUID }>>;
 };
 
-function sortedStudents(students: StudentDto[]): StudentDto[] {
-  return [...students].sort((left, right) => left.nim.localeCompare(right.nim));
-}
-
-function matchesSearch(student: StudentDto, search: string): boolean {
-  const query = search.trim().toLocaleLowerCase("id");
-
-  return `${student.nim} ${student.name}`.toLocaleLowerCase("id").includes(query);
-}
-
 function dialogKey(dialog: MahasiswaDialogState): string {
   if (dialog.kind === "delete") return `delete-${dialog.student.id}`;
 
@@ -68,14 +58,11 @@ export function MahasiswaScreen({
   onUpdate,
   onRemove,
 }: MahasiswaScreenProps): React.JSX.Element {
-  const [students, setStudents] = useState(initialStudents);
-  const [studentCount, setStudentCount] = useState(total);
   const [search, setSearch] = useState(initialSearch);
-  const [appliedSearch, setAppliedSearch] = useState(initialSearch);
   const [dialog, setDialog] = useState<MahasiswaDialogState | null>(null);
-  const lastPage = Math.max(1, Math.ceil(studentCount / limit));
-  const firstVisibleRow = studentCount === 0 ? 0 : (page - 1) * limit + 1;
-  const lastVisibleRow = Math.min(page * limit, studentCount);
+  const lastPage = Math.max(1, Math.ceil(total / limit));
+  const firstVisibleRow = total === 0 ? 0 : (page - 1) * limit + 1;
+  const lastVisibleRow = Math.min(page * limit, total);
 
   async function saveStudent(input: StudentInput): Promise<Result<StudentDto>> {
     const editingStudent =
@@ -85,34 +72,7 @@ export function MahasiswaScreen({
       ? await onUpdate(editingStudent.id, input)
       : await onCreate(input);
 
-    if (!result.ok) return result;
-
-    const savedStudent = result.data;
-    const wasListed = editingStudent ? matchesSearch(editingStudent, appliedSearch) : false;
-    const isListed = matchesSearch(savedStudent, appliedSearch);
-
-    setStudents((current) =>
-      sortedStudents([
-        ...current.filter((candidate) => candidate.id !== savedStudent.id),
-        savedStudent,
-      ]),
-    );
-
-    if (!editingStudent) {
-      setStudentCount(1);
-      setSearch(savedStudent.nim);
-      setAppliedSearch(savedStudent.nim);
-    } else if (wasListed !== isListed) {
-      if (!isListed) {
-        setStudentCount(1);
-        setSearch(savedStudent.nim);
-        setAppliedSearch(savedStudent.nim);
-      } else {
-        setStudentCount((current) => current + 1);
-      }
-    }
-
-    setDialog(null);
+    if (result.ok) setDialog(null);
 
     return result;
   }
@@ -120,18 +80,10 @@ export function MahasiswaScreen({
   async function confirmDelete(id: UUID): Promise<Result<{ id: UUID }>> {
     const result = await onRemove(id);
 
-    if (result.ok) {
-      setStudents((current) => current.filter((student) => student.id !== id));
-      setStudentCount((current) => Math.max(0, current - 1));
-      setDialog(null);
-    }
+    if (result.ok) setDialog(null);
 
     return result;
   }
-
-  const visibleStudents = sortedStudents(students).filter((student) =>
-    matchesSearch(student, appliedSearch),
-  );
 
   return (
     <main className="space-y-6">
@@ -160,7 +112,7 @@ export function MahasiswaScreen({
         <div className="flex flex-col gap-4 border-b border-slate-200 px-5 py-5 sm:flex-row sm:items-end sm:justify-between sm:px-6">
           <div>
             <h2 className="text-base font-semibold text-slate-950">Daftar mahasiswa</h2>
-            <p className="mt-1 text-sm text-slate-600">{studentCount} mahasiswa ditemukan</p>
+            <p className="mt-1 text-sm text-slate-600">{total} mahasiswa ditemukan</p>
           </div>
           <form action={studentPagePath} className="flex w-full gap-2 sm:max-w-sm" method="get">
             <label className="sr-only" htmlFor="student-search">
@@ -187,16 +139,16 @@ export function MahasiswaScreen({
         </div>
 
         <MahasiswaList
-          students={visibleStudents}
+          students={initialStudents}
           programs={programs}
-          filtered={appliedSearch !== ""}
+          filtered={initialSearch !== ""}
           onEdit={(student) => setDialog({ kind: "form", mode: "edit", student })}
           onRemove={(student) => setDialog({ kind: "delete", student })}
         />
 
         <footer className="flex flex-col gap-3 border-t border-slate-200 px-5 py-4 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p>
-            Menampilkan {firstVisibleRow}–{lastVisibleRow} dari {studentCount} mahasiswa
+            Menampilkan {firstVisibleRow}–{lastVisibleRow} dari {total} mahasiswa
           </p>
           {lastPage > 1 ? (
             <nav aria-label="Paginasi mahasiswa" className="flex items-center gap-3">
