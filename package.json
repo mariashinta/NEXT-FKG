@@ -17,7 +17,7 @@
     "lint": "oxlint src test scripts/db scripts/check-stack-config.ts scripts/ensure-supabase-network.ts scripts/provision-storage.ts scripts/provisioner-credentials.ts scripts/render-seaweedfs-config.ts scripts/check-staged.mjs scripts/pr-hygiene-hook.mjs scripts/build-next.mjs next.config.ts vitest.config.ts playwright.config.ts oxlint.config.ts",
     "format": "oxfmt src test scripts/db scripts/check-stack-config.ts scripts/ensure-supabase-network.ts scripts/provision-storage.ts scripts/provisioner-credentials.ts scripts/render-seaweedfs-config.ts scripts/check-staged.mjs scripts/pr-hygiene-hook.mjs scripts/build-next.mjs next.config.ts vitest.config.ts playwright.config.ts oxlint.config.ts postcss.config.mjs package.json tsconfig.json tsconfig.test-build.json .oxfmtrc.json .claude/settings.json",
     "format:check": "oxfmt --check src test scripts/db scripts/check-stack-config.ts scripts/ensure-supabase-network.ts scripts/provision-storage.ts scripts/provisioner-credentials.ts scripts/render-seaweedfs-config.ts scripts/check-staged.mjs scripts/pr-hygiene-hook.mjs scripts/build-next.mjs next.config.ts vitest.config.ts playwright.config.ts oxlint.config.ts postcss.config.mjs package.json tsconfig.json tsconfig.test-build.json .oxfmtrc.json .claude/settings.json",
-    "test": "vitest run",
+    "test": "vitest run --maxWorkers=2",
     "test:unit": "vitest run src/modules test/unit",
     "test:integration": "vitest run test/integration",
     "test:stack": "vitest run --config test/stack/vitest.config.ts",
