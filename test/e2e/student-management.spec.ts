@@ -174,6 +174,7 @@ test("AC-MD-004.01 persists and searches a student; AC-MD-004.02 rejects duplica
     await expect(page.getByRole("heading", { name: "Mahasiswa", exact: true })).toBeVisible();
 
     await createStudent(page, fixture.firstNim, "Mahasiswa Satu", fixture.programId);
+    await searchFor(page, fixture.firstNim);
     const firstStudentRow = page.getByRole("row", { name: new RegExp(fixture.firstNim) });
     await expect(firstStudentRow).toContainText(fixture.programCode);
     await expect(firstStudentRow).toContainText("Program Uji Mahasiswa 100");
@@ -191,6 +192,23 @@ test("AC-MD-004.01 persists and searches a student; AC-MD-004.02 rejects duplica
     await page.reload();
     await expect(page.getByText("27 mahasiswa ditemukan")).toBeVisible();
     await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(2);
+
+    const lastStudentOnPageTwo = `${fixture.paginationNimPrefix}99`;
+    await page.getByRole("button", { name: `Hapus ${lastStudentOnPageTwo}` }).click();
+    await page.getByRole("button", { name: "Konfirmasi hapus" }).click();
+    await expect(page.getByText("26 mahasiswa ditemukan")).toBeVisible();
+    await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(1);
+
+    const onlyStudentOnPageTwo = `${fixture.paginationNimPrefix}25`;
+    await page.getByRole("button", { name: `Hapus ${onlyStudentOnPageTwo}` }).click();
+    await page.getByRole("button", { name: "Konfirmasi hapus" }).click();
+    await expect(page).toHaveURL(new RegExp(`[?&]search=${fixture.paginationNimPrefix}(?:&|$)`));
+    await expect(page).not.toHaveURL(/[?&]page=2(?:&|$)/);
+    await expect(page.getByRole("searchbox", { name: "Cari NIM atau nama mahasiswa" })).toHaveValue(
+      fixture.paginationNimPrefix,
+    );
+    await expect(page.getByText("25 mahasiswa ditemukan")).toBeVisible();
+    await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(25);
 
     await database.begin(async (transaction) => {
       await transaction`SELECT set_config('app.user_id', ${administratorId}, true)`;

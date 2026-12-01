@@ -58,6 +58,16 @@ export default async function MahasiswaPage(
 
   if (!students.ok) throw new Error(students.error.message);
 
+  const lastPage = Math.max(1, Math.ceil(students.data.total / students.data.limit));
+
+  if (students.data.page > lastPage) {
+    const query = new URLSearchParams({ page: String(lastPage) });
+
+    if (search) query.set("search", search);
+
+    redirect(`/master-data/mahasiswa?${query.toString()}`);
+  }
+
   return (
     <MahasiswaScreen
       key={`${search}:${page}`}
