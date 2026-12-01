@@ -1,40 +1,33 @@
 "use client";
 
+import Link from "next/link";
 import { Plus } from "lucide-react";
 import { useState } from "react";
-import { failure, success } from "@/modules/shared";
+import type {
+  ProgramDto,
+  StudentChanges,
+  StudentDto,
+  StudentInput,
+  UUID,
+} from "@/modules/master-data";
 import type { Result } from "@/modules/shared";
-import type { ProgramDto, StudentDto, StudentInput, UUID } from "@/modules/master-data";
 import { MahasiswaDialog } from "./mahasiswa-dialog";
 import type { MahasiswaDialogState } from "./mahasiswa-dialog";
 import { MahasiswaList } from "./mahasiswa-list";
 
+const studentPagePath = "/master-data/mahasiswa";
+
 export type MahasiswaScreenProps = {
+  initialSearch: string;
   initialStudents: StudentDto[];
+  limit: number;
+  page: number;
   programs: ProgramDto[];
-  referencedStudentIds?: UUID[];
+  total: number;
+  onCreate: (input: StudentInput) => Promise<Result<StudentDto>>;
+  onUpdate: (id: UUID, changes: StudentChanges) => Promise<Result<StudentDto>>;
+  onRemove: (id: UUID) => Promise<Result<{ id: UUID }>>;
 };
-
-function sortedStudents(students: StudentDto[]): StudentDto[] {
-  return [...students].sort((left, right) => left.nim.localeCompare(right.nim));
-}
-
-function createStudent(input: StudentInput, existingStudent?: StudentDto): StudentDto {
-  const timestamp = new Date().toISOString();
-
-  return {
-    id: existingStudent?.id ?? crypto.randomUUID(),
-    createdAt: existingStudent?.createdAt ?? timestamp,
-    updatedAt: timestamp,
-    nim: input.nim,
-    name: input.name,
-    cohortYear: input.cohortYear,
-    programId: input.programId,
-    status: input.status ?? "aktif",
-    email: input.email ?? null,
-    phone: input.phone ?? null,
-  };
-}
 
 function dialogKey(dialog: MahasiswaDialogState): string {
   if (dialog.kind === "delete") return `delete-${dialog.student.id}`;
@@ -42,56 +35,54 @@ function dialogKey(dialog: MahasiswaDialogState): string {
   return dialog.mode === "create" ? "create" : `edit-${dialog.student.id}`;
 }
 
+function pageHref(search: string, page: number): string {
+  const parameters = new URLSearchParams();
+
+  if (search) parameters.set("search", search);
+
+  if (page > 1) parameters.set("page", String(page));
+
+  const query = parameters.toString();
+
+  return query ? `${studentPagePath}?${query}` : studentPagePath;
+}
+
 export function MahasiswaScreen({
+  initialSearch,
   initialStudents,
+  limit,
+  page,
   programs,
-  referencedStudentIds = [],
+  total,
+  onCreate,
+  onUpdate,
+  onRemove,
 }: MahasiswaScreenProps): React.JSX.Element {
-  const [students, setStudents] = useState(initialStudents);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialSearch);
   const [dialog, setDialog] = useState<MahasiswaDialogState | null>(null);
+  const lastPage = Math.max(1, Math.ceil(total / limit));
+  const firstVisibleRow = total === 0 ? 0 : (page - 1) * limit + 1;
+  const lastVisibleRow = Math.min(page * limit, total);
 
-  const query = search.trim().toLocaleLowerCase("id");
-
-  const visibleStudents = sortedStudents(students).filter((student) =>
-    `${student.nim} ${student.name}`.toLocaleLowerCase("id").includes(query),
-  );
-
-  function saveStudent(input: StudentInput): Promise<Result<StudentDto>> {
+  async function saveStudent(input: StudentInput): Promise<Result<StudentDto>> {
     const editingStudent =
       dialog?.kind === "form" && dialog.mode === "edit" ? dialog.student : undefined;
 
-    if (
-      students.some((student) => student.nim === input.nim && student.id !== editingStudent?.id)
-    ) {
-      return Promise.resolve(failure("CONFLICT", "NIM sudah digunakan mahasiswa lain."));
-    }
+    const result = editingStudent
+      ? await onUpdate(editingStudent.id, input)
+      : await onCreate(input);
 
-    const student = createStudent(input, editingStudent);
+    if (result.ok) setDialog(null);
 
-    if (!`${student.nim} ${student.name}`.toLocaleLowerCase("id").includes(query)) {
-      setSearch("");
-    }
-
-    setStudents((current) =>
-      sortedStudents([...current.filter((candidate) => candidate.id !== student.id), student]),
-    );
-    setDialog(null);
-
-    return Promise.resolve(success(student));
+    return result;
   }
 
-  function confirmDelete(id: UUID): Promise<Result<{ id: UUID }>> {
-    if (referencedStudentIds.includes(id)) {
-      return Promise.resolve(
-        failure("MASTER_IN_USE", "Mahasiswa sudah terdaftar pada kelas dan tidak dapat dihapus."),
-      );
-    }
+  async function confirmDelete(id: UUID): Promise<Result<{ id: UUID }>> {
+    const result = await onRemove(id);
 
-    setStudents((current) => current.filter((student) => student.id !== id));
-    setDialog(null);
+    if (result.ok) setDialog(null);
 
-    return Promise.resolve(success({ id }));
+    return result;
   }
 
   return (
@@ -114,10 +105,6 @@ export function MahasiswaScreen({
         </button>
       </header>
 
-      <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-        Mode demo. Data di bawah ini adalah contoh, dan perubahan hilang saat halaman dimuat ulang.
-      </p>
-
       <section
         aria-label="Daftar mahasiswa"
         className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
@@ -125,33 +112,68 @@ export function MahasiswaScreen({
         <div className="flex flex-col gap-4 border-b border-slate-200 px-5 py-5 sm:flex-row sm:items-end sm:justify-between sm:px-6">
           <div>
             <h2 className="text-base font-semibold text-slate-950">Daftar mahasiswa</h2>
-            <p className="mt-1 text-sm text-slate-600">
-              {visibleStudents.length} mahasiswa ditemukan
-            </p>
+            <p className="mt-1 text-sm text-slate-600">{total} mahasiswa ditemukan</p>
           </div>
-          <div className="w-full sm:max-w-sm">
+          <form action={studentPagePath} className="flex w-full gap-2 sm:max-w-sm" method="get">
             <label className="sr-only" htmlFor="student-search">
               Cari NIM atau nama mahasiswa
             </label>
             <input
               autoComplete="off"
-              className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-teal-700 focus:ring-4 focus:ring-teal-700/10"
+              className="min-h-11 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-teal-700 focus:ring-4 focus:ring-teal-700/10"
               id="student-search"
+              maxLength={255}
+              name="search"
               onChange={(event) => setSearch(event.currentTarget.value)}
               placeholder="Cari NIM atau nama mahasiswa"
               type="search"
               value={search}
             />
-          </div>
+            <button
+              className="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+              type="submit"
+            >
+              Cari
+            </button>
+          </form>
         </div>
 
         <MahasiswaList
-          students={visibleStudents}
+          students={initialStudents}
           programs={programs}
-          filtered={query !== ""}
+          filtered={initialSearch !== ""}
           onEdit={(student) => setDialog({ kind: "form", mode: "edit", student })}
           onRemove={(student) => setDialog({ kind: "delete", student })}
         />
+
+        <footer className="flex flex-col gap-3 border-t border-slate-200 px-5 py-4 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <p>
+            Menampilkan {firstVisibleRow}–{lastVisibleRow} dari {total} mahasiswa
+          </p>
+          {lastPage > 1 ? (
+            <nav aria-label="Paginasi mahasiswa" className="flex items-center gap-3">
+              {page > 1 ? (
+                <Link
+                  className="rounded-lg px-2 py-1 font-semibold text-teal-800 hover:bg-teal-50"
+                  href={pageHref(initialSearch, page - 1)}
+                >
+                  Sebelumnya
+                </Link>
+              ) : null}
+              <span>
+                Halaman {page} dari {lastPage}
+              </span>
+              {page < lastPage ? (
+                <Link
+                  className="rounded-lg px-2 py-1 font-semibold text-teal-800 hover:bg-teal-50"
+                  href={pageHref(initialSearch, page + 1)}
+                >
+                  Berikutnya
+                </Link>
+              ) : null}
+            </nav>
+          ) : null}
+        </footer>
       </section>
 
       {dialog ? (

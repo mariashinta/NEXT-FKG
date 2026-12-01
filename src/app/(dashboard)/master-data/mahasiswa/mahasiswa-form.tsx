@@ -79,7 +79,7 @@ export function MahasiswaForm({
     }
   }
 
-  const duplicateNim = errors.nim?.message === "NIM sudah digunakan mahasiswa lain.";
+  const duplicateNim = errors.nim?.message === "NIM harus unik. Gunakan NIM yang belum terdaftar.";
 
   return (
     <form className="space-y-5 px-6 py-5" noValidate onSubmit={handleSubmit(submitStudent)}>
