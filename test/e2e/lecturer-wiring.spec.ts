@@ -97,8 +97,19 @@ test("AC-MD-006.03 saves lecturer status changes through the edit dialog", async
 
     await expect(inactiveRow).toBeVisible();
     await expect.poll(() => new URL(page.url()).searchParams.get("search")).toBe(nip);
-    await page.reload();
-    await expect(inactiveRow).toBeVisible();
+
+    const verificationPage = await page.context().newPage();
+
+    try {
+      await verificationPage.goto("/master-data/dosen?search=" + encodeURIComponent(nip));
+      await expect(
+        verificationPage.getByRole("row", {
+          name: new RegExp(nip + ".*" + name + ".*Tidak aktif"),
+        }),
+      ).toBeVisible();
+    } finally {
+      await verificationPage.close();
+    }
   } finally {
     await cleanupLecturerManagementFixture(DATABASE_URL, session.user.id, nip);
   }
