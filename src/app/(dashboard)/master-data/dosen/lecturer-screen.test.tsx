@@ -255,9 +255,7 @@ describe("Lecturer screen", () => {
       { total: 12, active: 12 },
     );
 
-    expect(screen.getByRole("searchbox", { name: "Cari NIP, nama, atau departemen" })).toHaveValue(
-      "Faculty",
-    );
+    expect(screen.getByRole("searchbox", { name: "Cari NIP atau nama" })).toHaveValue("Faculty");
     expect(screen.getByRole("combobox", { name: "Filter departemen" })).toHaveValue("Periodonsia");
     expect(screen.getByText("Halaman 2 dari 2")).toBeVisible();
     expect(screen.getByRole("row", { name: /2026-0010.*Faculty Lecturer 10/ })).toBeVisible();

@@ -124,17 +124,17 @@ export function LecturerList({
         </div>
         <div className="flex flex-col gap-3 sm:flex-row">
           <label className="relative min-w-0 flex-1">
-            <span className="sr-only">Cari NIP, nama, atau departemen</span>
+            <span className="sr-only">Cari NIP atau nama</span>
             <Search
               aria-hidden="true"
               className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
               size={17}
             />
             <input
-              aria-label="Cari NIP, nama, atau departemen"
+              aria-label="Cari NIP atau nama"
               className="min-h-11 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-3 text-base text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-teal-700 focus:ring-4 focus:ring-teal-700/10"
               onChange={(event) => onSearchChange(event.currentTarget.value)}
-              placeholder="Cari NIP, nama, atau departemen"
+              placeholder="Cari NIP atau nama"
               type="search"
               value={search}
             />
