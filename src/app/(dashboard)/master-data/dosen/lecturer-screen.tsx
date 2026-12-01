@@ -2,25 +2,34 @@
 
 import { Plus, Users } from "lucide-react";
 import { parseAsInteger, parseAsString, useQueryStates } from "nuqs";
-import { useEffect, useMemo, useState } from "react";
-import type { LecturerDto, LecturerInput } from "@/modules/master-data";
-import { assignedLecturerIds } from "./lecturer-fixtures";
+import { useEffect, useState } from "react";
+import type { LecturerChanges, LecturerDto, LecturerInput, UUID } from "@/modules/master-data";
+import type { Result } from "@/modules/shared";
 import { LecturerDialog } from "./lecturer-dialog";
 import type { LecturerDialogState } from "./lecturer-dialog";
 import { LecturerList } from "./lecturer-list";
 
-const duplicateNipMessage = "NIP sudah digunakan dosen lain. NIP harus unik.";
-const deleteBlockedMessage = "Dosen masih ditugaskan dan tidak dapat dihapus.";
-const pageSize = 10;
+const unavailableMessage = "Data dosen belum dapat diproses. Coba lagi.";
 
-export type LecturerScreenProps = {
+export type LecturerScreenActions = {
+  create: (input: LecturerInput) => Promise<Result<LecturerDto>>;
+  update: (id: UUID, changes: LecturerChanges) => Promise<Result<LecturerDto>>;
+  remove: (id: UUID) => Promise<Result<{ id: UUID }>>;
+};
+
+type LecturerScreenProps = {
+  actions: LecturerScreenActions;
+  departments: string[];
+  initialError?: string;
   initialLecturers: LecturerDto[];
+  initialPage: { page: number; limit: number; total: number };
+  initialSummary: { total: number; active: number };
 };
 
 function getDialogKey(dialog: LecturerDialogState): string {
-  if (dialog.kind === "delete") return dialog.kind;
+  if (dialog.kind === "delete") return "delete";
 
-  return `${dialog.kind}-${dialog.mode}`;
+  return dialog.kind + "-" + dialog.mode;
 }
 
 function findEditingLecturer(dialog: LecturerDialogState | null): LecturerDto | undefined {
@@ -29,107 +38,142 @@ function findEditingLecturer(dialog: LecturerDialogState | null): LecturerDto | 
   return undefined;
 }
 
-function hasDuplicateNip(
-  lecturers: LecturerDto[],
-  nip: string,
-  editingLecturer: LecturerDto | undefined,
-): boolean {
-  return lecturers.some((lecturer) => lecturer.nip === nip && lecturer.id !== editingLecturer?.id);
-}
-
-function makeSavedLecturer(input: LecturerInput, existing?: LecturerDto): LecturerDto {
-  const now = new Date().toISOString();
-
+function unavailable<T>(): Result<T> {
   return {
-    id: existing?.id ?? crypto.randomUUID(),
-    ...input,
-    active: input.active ?? true,
-    createdAt: existing?.createdAt ?? now,
-    updatedAt: now,
+    ok: false,
+    error: {
+      code: "DEPENDENCY_UNAVAILABLE",
+      message: unavailableMessage,
+    },
   };
 }
 
-export function LecturerScreen({ initialLecturers }: LecturerScreenProps): React.JSX.Element {
-  const [lecturers, setLecturers] = useState<LecturerDto[]>(initialLecturers);
+function sortLecturers(lecturers: LecturerDto[]): LecturerDto[] {
+  return [...lecturers].sort((left, right) => left.nip.localeCompare(right.nip));
+}
 
-  const [{ search, department, page }, setListQuery] = useQueryStates({
-    search: parseAsString.withDefault(""),
-    department: parseAsString.withDefault(""),
-    page: parseAsInteger.withDefault(1),
-  });
+export function LecturerScreen({
+  actions,
+  departments,
+  initialError,
+  initialLecturers,
+  initialPage,
+  initialSummary,
+}: LecturerScreenProps): React.JSX.Element {
+  const [optimisticLecturers, setOptimisticLecturers] = useState<{
+    items: LecturerDto[];
+    source: LecturerDto[];
+  } | null>(null);
 
   const [dialog, setDialog] = useState<LecturerDialogState | null>(null);
 
-  const departments = useMemo(
-    () => [...new Set(lecturers.map((lecturer) => lecturer.department))].sort(),
-    [lecturers],
+  const [announcement, setAnnouncement] = useState("");
+  const [pendingLecturerId, setPendingLecturerId] = useState<UUID | null>(null);
+
+  const [{ search, department, page }, setListQuery] = useQueryStates(
+    {
+      search: parseAsString.withDefault(""),
+      department: parseAsString.withDefault(""),
+      page: parseAsInteger.withDefault(1),
+    },
+    { shallow: false, history: "replace" },
   );
 
   const availableDepartment = departments.includes(department) ? department : "";
 
-  const filteredLecturers = useMemo(() => {
-    const normalizedSearch = search.trim().toLocaleLowerCase("id-ID");
+  const lecturers =
+    optimisticLecturers?.source === initialLecturers ? optimisticLecturers.items : initialLecturers;
 
-    return lecturers.filter((lecturer) => {
-      const searchableText = `${lecturer.nip} ${lecturer.name} ${lecturer.department}`;
-      const matchesSearch = searchableText.toLocaleLowerCase("id-ID").includes(normalizedSearch);
-
-      return matchesSearch && (!availableDepartment || lecturer.department === availableDepartment);
-    });
-  }, [availableDepartment, lecturers, search]);
-
-  const pageCount = Math.max(1, Math.ceil(filteredLecturers.length / pageSize));
+  const pageCount = Math.max(1, Math.ceil(initialPage.total / initialPage.limit));
   const currentPage = Math.min(Math.max(page, 1), pageCount);
 
-  const visibleLecturers = filteredLecturers.slice(
-    (currentPage - 1) * pageSize,
-    currentPage * pageSize,
-  );
-
-  const activeCount = lecturers.filter((lecturer) => lecturer.active).length;
-
   useEffect(() => {
-    if (page !== currentPage || department !== availableDepartment) {
+    if (department !== availableDepartment || page !== currentPage) {
       void setListQuery({ department: availableDepartment, page: currentPage });
     }
   }, [availableDepartment, currentPage, department, page, setListQuery]);
 
-  function openEdit(lecturer: LecturerDto): void {
-    setDialog({ kind: "form", mode: "edit", lecturer });
-  }
+  async function saveLecturer(input: LecturerInput): Promise<void> {
+    if (dialog?.kind !== "form") return;
 
-  function saveLecturer(input: LecturerInput): void {
+    const savingDialog = dialog;
     const editingLecturer = findEditingLecturer(dialog);
+    let result: Result<LecturerDto>;
 
-    if (hasDuplicateNip(lecturers, input.nip, editingLecturer)) {
-      if (dialog?.kind === "form") setDialog({ ...dialog, error: duplicateNipMessage });
+    try {
+      if (editingLecturer) {
+        const changes: LecturerChanges = {
+          nip: input.nip,
+          name: input.name,
+          department: input.department,
+          active: input.active,
+        };
+
+        result = await actions.update(editingLecturer.id, changes);
+      } else {
+        result = await actions.create(input);
+      }
+    } catch {
+      result = unavailable<LecturerDto>();
+    }
+
+    if (!result.ok) {
+      setDialog((current) =>
+        current === savingDialog ? { ...savingDialog, error: result.error.message } : current,
+      );
 
       return;
     }
 
-    const savedLecturer = makeSavedLecturer(input, editingLecturer);
-    setLecturers((current) => {
-      const otherLecturers = current.filter((lecturer) => lecturer.id !== savedLecturer.id);
+    setOptimisticLecturers((current) => {
+      const currentItems = current?.source === initialLecturers ? current.items : initialLecturers;
+      const otherLecturers = currentItems.filter((lecturer) => lecturer.id !== result.data.id);
 
-      return [...otherLecturers, savedLecturer].sort((left, right) =>
-        left.nip.localeCompare(right.nip),
-      );
+      return {
+        items: sortLecturers([...otherLecturers, result.data]),
+        source: initialLecturers,
+      };
     });
-    void setListQuery({ search: "", department: "", page: 1 });
     setDialog(null);
+    setAnnouncement(result.data.name + " berhasil disimpan.");
+    void setListQuery({ search: result.data.nip, department: "", page: 1 });
   }
 
-  function confirmDelete(): void {
-    if (dialog?.kind !== "delete") return;
+  async function confirmDelete(): Promise<void> {
+    if (dialog?.kind !== "delete" || pendingLecturerId) return;
 
-    if (assignedLecturerIds.has(dialog.lecturer.id)) {
-      setDialog({ ...dialog, error: deleteBlockedMessage });
+    const deletingDialog = dialog;
+    setPendingLecturerId(deletingDialog.lecturer.id);
 
-      return;
+    try {
+      const result = await actions.remove(deletingDialog.lecturer.id);
+
+      if (!result.ok) {
+        setDialog((current) =>
+          current === deletingDialog ? { ...deletingDialog, error: result.error.message } : current,
+        );
+
+        return;
+      }
+
+      setOptimisticLecturers((current) => {
+        const currentItems =
+          current?.source === initialLecturers ? current.items : initialLecturers;
+
+        return {
+          items: currentItems.filter((lecturer) => lecturer.id !== deletingDialog.lecturer.id),
+          source: initialLecturers,
+        };
+      });
+      setDialog(null);
+      setAnnouncement(deletingDialog.lecturer.name + " berhasil dihapus.");
+    } catch {
+      setDialog((current) =>
+        current === deletingDialog ? { ...deletingDialog, error: unavailableMessage } : current,
+      );
+    } finally {
+      setPendingLecturerId(null);
     }
-
-    setLecturers((current) => current.filter((lecturer) => lecturer.id !== dialog.lecturer.id));
-    setDialog(null);
   }
 
   return (
@@ -140,10 +184,6 @@ export function LecturerScreen({ initialLecturers }: LecturerScreenProps): React
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">Dosen</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
             Kelola NIP, nama lengkap, departemen, dan status dosen FKG.
-          </p>
-          <p className="mt-2 text-xs text-slate-500">
-            Mode demo. Data contoh dan perubahan di halaman ini tidak tersimpan setelah dimuat
-            ulang.
           </p>
         </div>
         <button
@@ -163,12 +203,14 @@ export function LecturerScreen({ initialLecturers }: LecturerScreenProps): React
           </span>
           <div>
             <p className="text-sm text-slate-600">Total dosen</p>
-            <p className="text-2xl font-bold tabular-nums text-slate-950">{lecturers.length}</p>
+            <p className="text-2xl font-bold tabular-nums text-slate-950">{initialSummary.total}</p>
           </div>
         </article>
         <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <p className="text-sm text-slate-600">Dosen aktif</p>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-slate-950">{activeCount}</p>
+          <p className="mt-1 text-2xl font-bold tabular-nums text-slate-950">
+            {initialSummary.active}
+          </p>
         </article>
         <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <p className="text-sm text-slate-600">Departemen</p>
@@ -178,26 +220,46 @@ export function LecturerScreen({ initialLecturers }: LecturerScreenProps): React
         </article>
       </section>
 
-      <LecturerList
-        currentPage={currentPage}
-        department={availableDepartment}
-        departments={departments}
-        lecturers={filteredLecturers}
-        onDelete={(lecturer) => setDialog({ kind: "delete", lecturer })}
-        onDepartmentChange={(value) => void setListQuery({ department: value, page: 1 })}
-        onEdit={openEdit}
-        onNextPage={() => void setListQuery({ page: Math.min(currentPage + 1, pageCount) })}
-        onPreviousPage={() => void setListQuery({ page: Math.max(1, currentPage - 1) })}
-        onSearchChange={(value) => void setListQuery({ search: value, page: 1 })}
-        pageCount={pageCount}
-        search={search}
-        totalCount={lecturers.length}
-        visibleLecturers={visibleLecturers}
-      />
+      {initialError ? (
+        <div className="space-y-3 rounded-2xl border border-rose-200 bg-rose-50 p-5" role="alert">
+          <p className="text-sm font-medium text-rose-800">{initialError}</p>
+          <button
+            className="min-h-10 rounded-lg bg-rose-700 px-4 text-sm font-semibold text-white transition hover:bg-rose-800"
+            onClick={() => window.location.reload()}
+            type="button"
+          >
+            Coba lagi
+          </button>
+        </div>
+      ) : (
+        <LecturerList
+          allCount={initialSummary.total}
+          currentPage={currentPage}
+          department={availableDepartment}
+          departments={departments}
+          lecturers={lecturers}
+          onDelete={(lecturer) => setDialog({ kind: "delete", lecturer })}
+          onDepartmentChange={(value) => void setListQuery({ department: value, page: 1 })}
+          onEdit={(lecturer) => setDialog({ kind: "form", mode: "edit", lecturer })}
+          onNextPage={() => void setListQuery({ page: Math.min(currentPage + 1, pageCount) })}
+          onPreviousPage={() => void setListQuery({ page: Math.max(1, currentPage - 1) })}
+          onSearchChange={(value) => void setListQuery({ search: value, page: 1 })}
+          pageCount={pageCount}
+          search={search}
+          totalCount={initialPage.total}
+          visibleLecturers={lecturers}
+        />
+      )}
+
+      <p aria-live="polite" className="sr-only" role="status">
+        {announcement}
+      </p>
+
       {dialog ? (
         <LecturerDialog
           key={getDialogKey(dialog)}
           dialog={dialog}
+          isPending={dialog.kind === "delete" && pendingLecturerId === dialog.lecturer.id}
           onClose={() => setDialog(null)}
           onConfirmDelete={confirmDelete}
           onSave={saveLecturer}
