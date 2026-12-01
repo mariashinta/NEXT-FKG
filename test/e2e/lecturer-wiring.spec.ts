@@ -95,6 +95,7 @@ test("AC-MD-006.03 saves lecturer status changes through the edit dialog", async
     });
 
     await expect(inactiveRow).toBeVisible();
+    await expect.poll(() => new URL(page.url()).searchParams.get("search")).toBe(nip);
     await page.reload();
     await expect(inactiveRow).toBeVisible();
   } finally {
