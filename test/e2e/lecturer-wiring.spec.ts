@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   cleanupLecturerManagementFixture,
   createLecturerAssignmentReference,
+  createLecturerOverflowFixture,
   lecturerAssignmentExists,
   type LecturerAssignmentReference,
 } from "./fixtures/lecturer-management";
@@ -134,5 +135,33 @@ test("AC-MD-006.04 refuses to delete a lecturer with a preserved class assignmen
     await expect(page.getByRole("row").filter({ hasText: nip })).toBeVisible();
   } finally {
     await cleanupLecturerManagementFixture(DATABASE_URL, session.user.id, nip, assignment);
+  }
+});
+
+test("review F1 includes departments after the first hundred lecturers", async ({ page }) => {
+  const session = await signInAsQaAdmin(page);
+  const { DATABASE_URL } = qaAdminEnvironment();
+  const department = "Departemen Setelah Seratus " + randomUUID().slice(0, 8);
+  const fixture = await createLecturerOverflowFixture(DATABASE_URL, session.user.id, department);
+
+  try {
+    await page.goto("/master-data/dosen");
+
+    const summary = page.getByRole("region", { name: "Ringkasan dosen" });
+    await expect(
+      summary
+        .locator("article")
+        .filter({ hasText: "Departemen" })
+        .getByText(String(fixture.departmentCountBefore + 2), { exact: true }),
+    ).toBeVisible();
+
+    const departmentFilter = page.getByRole("combobox", { name: "Filter departemen" });
+    await expect(
+      departmentFilter.getByRole("option", { name: department, exact: true }),
+    ).toHaveCount(1);
+    await departmentFilter.selectOption(department);
+    await expect(page.getByRole("row", { name: new RegExp(fixture.nips[100]) })).toBeVisible();
+  } finally {
+    await cleanupLecturerManagementFixture(DATABASE_URL, session.user.id, fixture.nips);
   }
 });

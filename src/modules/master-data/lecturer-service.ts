@@ -16,10 +16,12 @@ import type {
 } from "./schemas";
 import { LecturerRepositoryError } from "./lecturer-repository";
 import type { LecturerRepository } from "./lecturer-repository";
+import type { LecturerSummary } from "./lecturer-repository";
 import type { LecturerDto, UUID } from "./types";
 
 export type LecturerService = {
   list(actor: Administrator, filters?: LecturerFilters): Promise<Result<Page<LecturerDto>>>;
+  listSummary(actor: Administrator): Promise<Result<LecturerSummary>>;
   eligibleLecturers(
     actor: Administrator,
     filters?: EligibleLecturerFilters,
@@ -73,6 +75,9 @@ export function createLecturerService(repository: LecturerRepository): LecturerS
       if (!parsed.success) return invalid<Page<LecturerDto>>(parsed.error);
 
       return run(() => repository.list(actor.id, parsed.data));
+    },
+    async listSummary(actor) {
+      return run(() => repository.listSummary(actor.id));
     },
     async eligibleLecturers(actor, filters) {
       const parsed = eligibleLecturerFiltersSchema.safeParse(filters ?? {});

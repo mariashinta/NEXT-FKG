@@ -170,6 +170,23 @@ export class PostgresLecturerRepository implements LecturerRepository {
     return asAdministrator(actorId, (transaction) => listPage(transaction, filters, false));
   }
 
+  async listSummary(actorId: UUID) {
+    return asAdministrator(actorId, async (transaction) => {
+      const [summary] = await transaction.execute<{ total: number; departments: string[] }>(sql`
+        SELECT
+          count(*)::int AS total,
+          COALESCE(array_agg(DISTINCT departemen ORDER BY departemen), ARRAY[]::text[]) AS departments
+        FROM academic.dosen
+      `);
+
+      if (!summary || !Array.isArray(summary.departments)) {
+        throw new LecturerRepositoryError("INTERNAL_ERROR");
+      }
+
+      return summary;
+    });
+  }
+
   async eligibleLecturers(actorId: UUID, filters: EligibleLecturerFilterData) {
     return asAdministrator(actorId, (transaction) => listPage(transaction, filters, true));
   }

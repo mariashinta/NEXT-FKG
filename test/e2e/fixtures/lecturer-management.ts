@@ -9,6 +9,37 @@ export type LecturerAssignmentReference = {
   semesterId: string;
 };
 
+export async function createLecturerOverflowFixture(
+  databaseUrl: string,
+  userId: string,
+  department: string,
+): Promise<{ nips: string[]; departmentCountBefore: number }> {
+  const client = postgres(databaseUrl, { max: 1 });
+  const prefix = "ZZZZ" + randomUUID().replaceAll("-", "").slice(0, 16).toUpperCase();
+  const nips = Array.from({ length: 101 }, (_, index) => prefix + String(index).padStart(3, "0"));
+
+  try {
+    return await client.begin(async (transaction) => {
+      await transaction.unsafe("SELECT set_config('app.user_id', $1, true)", [userId]);
+
+      const [summary] = await transaction.unsafe<{ department_count: number }[]>(
+        "SELECT count(DISTINCT departemen)::int AS department_count FROM academic.dosen",
+      );
+
+      if (!summary) throw new Error("Could not read the lecturer department count.");
+
+      await transaction.unsafe(
+        "INSERT INTO academic.dosen (nip, nama, departemen) SELECT nip, 'Dosen ' || nip, CASE WHEN nip = $3 THEN $2 ELSE $4 END FROM unnest($1::text[]) AS lecturers(nip)",
+        [nips, department, nips[100], department + " Sebelumnya"],
+      );
+
+      return { nips, departmentCountBefore: summary.department_count };
+    });
+  } finally {
+    await client.end({ timeout: 5 });
+  }
+}
+
 export async function createLecturerAssignmentReference(
   databaseUrl: string,
   userId: string,
@@ -118,7 +149,7 @@ export async function lecturerAssignmentExists(
 export async function cleanupLecturerManagementFixture(
   databaseUrl: string,
   userId: string,
-  nip: string,
+  nips: string | string[],
   reference?: LecturerAssignmentReference,
 ): Promise<void> {
   const client = postgres(databaseUrl, { max: 1 });
@@ -143,7 +174,9 @@ export async function cleanupLecturerManagementFixture(
         ]);
       }
 
-      await transaction.unsafe("DELETE FROM academic.dosen WHERE nip = $1", [nip]);
+      await transaction.unsafe("DELETE FROM academic.dosen WHERE nip = ANY($1::text[])", [
+        Array.isArray(nips) ? nips : [nips],
+      ]);
     });
   } finally {
     await client.end({ timeout: 5 });

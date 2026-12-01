@@ -48,6 +48,8 @@ export type { SemesterRepository } from "./semester-repository";
 
 export type { LecturerRepository } from "./lecturer-repository";
 
+export type { LecturerSummary } from "./lecturer-repository";
+
 export type { StudentRepository } from "./student-repository";
 
 export type { CourseRepository } from "./course-repository";
