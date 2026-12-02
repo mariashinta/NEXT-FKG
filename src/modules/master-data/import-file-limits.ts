@@ -1,6 +1,7 @@
 import { inflateRawSync } from "node:zlib";
 
-export const MAX_IMPORT_SIZE_BYTES = 5_242_880;
+export { MAX_IMPORT_SIZE_BYTES } from "./import-contract";
+
 export const MAX_IMPORT_ROWS = 10_000;
 export const MAX_IMPORT_COLUMNS = 64;
 export const MAX_IMPORT_UNCOMPRESSED_BYTES = 25_000_000;

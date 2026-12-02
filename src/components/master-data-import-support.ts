@@ -1,9 +1,9 @@
 import { z } from "zod";
 import type { ImportKind, ImportReport } from "@/modules/master-data";
+import { MAX_IMPORT_SIZE_BYTES } from "@/modules/master-data/import-contract";
 import { failure, success } from "@/modules/shared";
 import type { Result } from "@/modules/shared";
 
-export const maximumImportSize = 5_242_880;
 export const importPath = "/api/master-data/imports";
 
 export const screenCopy: Record<
@@ -68,7 +68,7 @@ export function problemForFile(file: File, kind: ImportKind): ImportProblem | nu
     };
   }
 
-  if (file.size > maximumImportSize) {
+  if (file.size > MAX_IMPORT_SIZE_BYTES) {
     return {
       message: "Ukuran berkas melebihi 5 MB.",
       guidance: "Pilih berkas berukuran 5 MB atau kurang.",
