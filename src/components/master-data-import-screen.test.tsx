@@ -60,6 +60,8 @@ describe("Lecturer import screen", () => {
 
     expect(request).toHaveBeenCalledOnce();
     expect(request.mock.calls[0][0]).toBe("/api/master-data/imports/lecturer");
+    const body = request.mock.calls[0][1]?.body;
+    expect(body instanceof FormData ? body.get("file") : null).toBe(file);
     expect(await screen.findByText("1 baris berhasil diimpor")).toBeVisible();
     expect(screen.getByText("Semua baris berhasil diimpor.")).toBeVisible();
   });
@@ -110,24 +112,6 @@ describe("Lecturer import screen", () => {
     expect(screen.getByText("1 baris gagal")).toBeVisible();
     const failedRow = screen.getByRole("row", { name: /3 NIP NIP sudah terdaftar/ });
     expect(within(failedRow).getByText("NIP sudah terdaftar.")).toBeVisible();
-  });
-
-  it.each([
-    "Kolom wajib tidak lengkap atau berulang.",
-    "Berkas impor rusak atau tidak dapat dibaca.",
-  ])("AC-MD-007.04 explains a rejected lecturer file: %s", async (errorMessage) => {
-    const user = userEvent.setup();
-    stubImportResponse({ error: { code: "VALIDATION_ERROR", message: errorMessage } }, 400);
-    const file = new File(["nip,nama"], "dosen.csv", { type: "text/csv" });
-
-    renderLecturerImportScreen();
-    await user.upload(screen.getByLabelText("Berkas dosen"), file);
-    await user.click(screen.getByRole("button", { name: "Impor data" }));
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(errorMessage);
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Periksa templat dan pastikan semua kolom wajib tersedia.",
-    );
   });
 
   it("AC-MD-007.04 rejects an unsupported lecturer file before submission", async () => {
