@@ -99,6 +99,15 @@ async function enterStudent(
 describe("Mahasiswa screen", () => {
   afterEach(() => cleanup());
 
+  it("AC-MD-005.01 links the student list to the import screen", () => {
+    renderScreen();
+
+    expect(screen.getByRole("link", { name: "Impor mahasiswa" })).toHaveAttribute(
+      "href",
+      "/master-data/mahasiswa/impor",
+    );
+  });
+
   it("renders a refreshed list after a successful create action", async () => {
     const user = userEvent.setup();
     const onCreate = vi.fn<MahasiswaScreenProps["onCreate"]>(async () => success(createdStudent));
