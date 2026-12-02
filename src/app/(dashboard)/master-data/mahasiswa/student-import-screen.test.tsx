@@ -115,7 +115,7 @@ describe("Student import screen", () => {
     );
   });
 
-  it("AC-MD-005.04 rejects an unsupported file before submitting it", async () => {
+  it("AC-MD-005.04 and AC-MD-007.04 reject an unsupported import file before submission", async () => {
     const user = userEvent.setup({ applyAccept: false });
     const request = stubImportResponse({ data: mixedReport });
     const file = new File(["data"], "mahasiswa.pdf", { type: "application/pdf" });

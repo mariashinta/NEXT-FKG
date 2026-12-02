@@ -113,17 +113,4 @@ describe("Lecturer import screen", () => {
     const failedRow = screen.getByRole("row", { name: /3 NIP NIP sudah terdaftar/ });
     expect(within(failedRow).getByText("NIP sudah terdaftar.")).toBeVisible();
   });
-
-  it("AC-MD-007.04 rejects an unsupported lecturer file before submission", async () => {
-    const user = userEvent.setup({ applyAccept: false });
-    const request = stubImportResponse({ data: { inserted: 0, failed: 0, issues: [] } });
-    const file = new File(["data"], "dosen.pdf", { type: "application/pdf" });
-
-    renderLecturerImportScreen();
-    await user.upload(screen.getByLabelText("Berkas dosen"), file);
-
-    expect(screen.getByRole("alert")).toHaveTextContent("Gunakan berkas CSV atau XLSX.");
-    expect(request).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Impor data" })).toBeDisabled();
-  });
 });
