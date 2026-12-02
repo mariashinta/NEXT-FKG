@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useState, type ChangeEvent, type DragEvent } from "react";
 import type { ImportKind, ImportReport } from "@/modules/master-data";
-import type { Result } from "@/modules/shared";
 import { MasterDataImportReport } from "./master-data-import-report";
 import {
   guidanceForImportError,
@@ -14,11 +13,6 @@ import {
   type ImportScreenCopy,
   type ImportProblem,
 } from "./master-data-import-support";
-
-export type MasterDataImportScreenProps = {
-  kind?: ImportKind;
-  onImport?: (file: File) => Promise<Result<ImportReport>>;
-};
 
 type ImportTemplatePanelProps = { copy: ImportScreenCopy; kind: ImportKind };
 
@@ -116,6 +110,7 @@ function ImportFilePanel({
           accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           aria-label={copy.fileLabel}
           className="sr-only"
+          disabled={isImporting}
           id="master-data-import-file"
           onChange={handleFileChange}
           type="file"
@@ -158,18 +153,22 @@ function ImportFilePanel({
 
 export function MasterDataImportScreen({
   kind = "student",
-  onImport,
-}: MasterDataImportScreenProps): React.JSX.Element {
+}: {
+  kind?: ImportKind;
+}): React.JSX.Element {
   const copy = screenCopy[kind];
   const [file, setFile] = useState<File | null>(null);
   const [problem, setProblem] = useState<ImportProblem | null>(null);
   const [report, setReport] = useState<ImportReport | null>(null);
   const [isImporting, setIsImporting] = useState(false);
-  const isFileReady = file !== null && problem === null;
+  const fileProblem = file ? problemForFile(file, kind) : null;
+  const isFileReady = file !== null && fileProblem === null;
 
   function selectFile(selectedFile: File | null): void {
+    if (isImporting) return;
+
     setFile(selectedFile);
-    setProblem(selectedFile ? problemForFile(selectedFile, kind) : null);
+    setProblem(null);
     setReport(null);
   }
 
@@ -181,7 +180,7 @@ export function MasterDataImportScreen({
     setReport(null);
 
     try {
-      const result = onImport ? await onImport(file) : await submitImport(kind, file);
+      const result = await submitImport(kind, file);
 
       if (!result.ok) {
         setProblem({
@@ -232,7 +231,7 @@ export function MasterDataImportScreen({
           isImporting={isImporting}
           onFileSelect={selectFile}
           onImport={importFile}
-          problem={problem}
+          problem={fileProblem ?? problem}
         />
       </div>
 

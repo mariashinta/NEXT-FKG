@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ImportReport } from "@/modules/master-data";
-import { failure, success } from "@/modules/shared";
 import { MasterDataImportScreen } from "@/components/master-data-import-screen";
-import type { MasterDataImportScreenProps } from "@/components/master-data-import-screen";
 
 const mixedReport: ImportReport = {
   inserted: 2,
@@ -17,10 +15,27 @@ const mixedReport: ImportReport = {
   ],
 };
 
-function renderScreen(
-  onImport: MasterDataImportScreenProps["onImport"] = async () => success(mixedReport),
-): void {
-  render(<MasterDataImportScreen onImport={onImport} />);
+type ImportResponseBody = { data: ImportReport } | { error: { code: string; message: string } };
+
+function importResponse(body: ImportResponseBody, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    headers: { "Content-Type": "application/json" },
+    status,
+  });
+}
+
+function stubImportResponse(
+  body: ImportResponseBody,
+  status = 200,
+): ReturnType<typeof vi.fn<typeof fetch>> {
+  const request = vi.fn<typeof fetch>(async () => importResponse(body, status));
+  vi.stubGlobal("fetch", request);
+
+  return request;
+}
+
+function renderScreen(): void {
+  render(<MasterDataImportScreen />);
 }
 
 describe("Student import screen", () => {
@@ -44,19 +59,10 @@ describe("Student import screen", () => {
 
   it("AC-MD-005.02 sends the selected file to the student import API", async () => {
     const user = userEvent.setup();
-
     const file = new File(["student rows"], "mahasiswa.csv", { type: "text/csv" });
+    const request = stubImportResponse({ data: mixedReport });
 
-    const request = vi.fn<typeof fetch>(
-      async () =>
-        new Response(JSON.stringify({ data: mixedReport }), {
-          headers: { "Content-Type": "application/json" },
-        }),
-    );
-
-    vi.stubGlobal("fetch", request);
-    render(<MasterDataImportScreen />);
-
+    renderScreen();
     await user.upload(screen.getByLabelText("Berkas mahasiswa"), file);
     await user.click(screen.getByRole("button", { name: "Impor data" }));
 
@@ -70,24 +76,19 @@ describe("Student import screen", () => {
       throw new Error("Import body must be multipart form data.");
 
     expect(options.body.get("file")).toMatchObject({ name: "mahasiswa.csv" });
-    expect(screen.getByText("2 baris berhasil diimpor")).toBeVisible();
+    expect(await screen.findByText("2 baris berhasil diimpor")).toBeVisible();
   });
 
   it("AC-MD-005.02, AC-MD-005.03, and AC-MD-005.05 show mixed import counts and row reasons", async () => {
     const user = userEvent.setup();
-
-    const onImport = vi.fn<NonNullable<MasterDataImportScreenProps["onImport"]>>(async () =>
-      success(mixedReport),
-    );
-
+    stubImportResponse({ data: mixedReport });
     const file = new File(["student rows"], "mahasiswa.csv", { type: "text/csv" });
 
-    renderScreen(onImport);
+    renderScreen();
     await user.upload(screen.getByLabelText("Berkas mahasiswa"), file);
     await user.click(screen.getByRole("button", { name: "Impor data" }));
 
-    expect(onImport).toHaveBeenCalledWith(file);
-    expect(screen.getByText("2 baris berhasil diimpor")).toBeVisible();
+    expect(await screen.findByText("2 baris berhasil diimpor")).toBeVisible();
     expect(screen.getByText("2 baris gagal")).toBeVisible();
 
     const duplicateRow = screen.getByRole("row", { name: /3 NIM NIM sudah terdaftar/ });
@@ -101,14 +102,10 @@ describe("Student import screen", () => {
     "Berkas impor rusak atau tidak dapat dibaca.",
   ])("AC-MD-005.04 explains how to fix the rejected file: %s", async (errorMessage) => {
     const user = userEvent.setup();
-
-    const onImport = vi.fn<NonNullable<MasterDataImportScreenProps["onImport"]>>(async () =>
-      failure("VALIDATION_ERROR", errorMessage),
-    );
-
+    stubImportResponse({ error: { code: "VALIDATION_ERROR", message: errorMessage } }, 400);
     const file = new File(["nim,nama"], "mahasiswa.csv", { type: "text/csv" });
 
-    renderScreen(onImport);
+    renderScreen();
     await user.upload(screen.getByLabelText("Berkas mahasiswa"), file);
     await user.click(screen.getByRole("button", { name: "Impor data" }));
 
@@ -120,41 +117,132 @@ describe("Student import screen", () => {
 
   it("AC-MD-005.04 rejects an unsupported file before submitting it", async () => {
     const user = userEvent.setup({ applyAccept: false });
-
-    const onImport = vi.fn<NonNullable<MasterDataImportScreenProps["onImport"]>>();
-
+    const request = stubImportResponse({ data: mixedReport });
     const file = new File(["data"], "mahasiswa.pdf", { type: "application/pdf" });
 
-    renderScreen(onImport);
+    renderScreen();
     await user.upload(screen.getByLabelText("Berkas mahasiswa"), file);
 
     expect(screen.getByRole("alert")).toHaveTextContent("Gunakan berkas CSV atau XLSX.");
-    expect(onImport).not.toHaveBeenCalled();
+    expect(request).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Impor data" })).toBeDisabled();
   });
 
   it("announces processing while a selected student file is being imported", async () => {
     const user = userEvent.setup();
+    let completeImport: ((response: Response) => void) | undefined;
 
-    let completeImport: ((result: ReturnType<typeof success<ImportReport>>) => void) | undefined;
-
-    const onImport = vi.fn<NonNullable<MasterDataImportScreenProps["onImport"]>>(
+    const request = vi.fn<typeof fetch>(
       () =>
         new Promise((resolve) => {
           completeImport = resolve;
         }),
     );
 
+    vi.stubGlobal("fetch", request);
+
     const file = new File(["student rows"], "mahasiswa.xlsx");
 
-    renderScreen(onImport);
+    renderScreen();
     await user.upload(screen.getByLabelText("Berkas mahasiswa"), file);
     await user.click(screen.getByRole("button", { name: "Impor data" }));
 
     expect(screen.getByRole("status")).toHaveTextContent("Memproses berkas mahasiswa...");
     expect(screen.getByRole("button", { name: "Memproses..." })).toBeDisabled();
 
-    completeImport?.(success(mixedReport));
+    completeImport?.(importResponse({ data: mixedReport }));
+    expect(await screen.findByText("2 baris berhasil diimpor")).toBeVisible();
+  });
+
+  it("disables the file picker while a student import is pending", async () => {
+    const user = userEvent.setup();
+    let completeImport: ((response: Response) => void) | undefined;
+
+    const request = vi.fn<typeof fetch>(
+      () =>
+        new Promise((resolve) => {
+          completeImport = resolve;
+        }),
+    );
+
+    vi.stubGlobal("fetch", request);
+
+    const file = new File(["student rows"], "mahasiswa.csv", { type: "text/csv" });
+    const replacement = new File(["other rows"], "mahasiswa-lain.csv", { type: "text/csv" });
+
+    renderScreen();
+    const picker = screen.getByLabelText("Berkas mahasiswa");
+    await user.upload(picker, file);
+    await user.click(screen.getByRole("button", { name: "Impor data" }));
+
+    expect(picker).toBeDisabled();
+    await user.upload(picker, replacement);
+    expect(screen.getByText("mahasiswa.csv")).toBeVisible();
+
+    completeImport?.(importResponse({ data: mixedReport }));
+  });
+
+  it("ignores a dropped replacement file while a student import is pending", async () => {
+    const user = userEvent.setup();
+    let completeImport: ((response: Response) => void) | undefined;
+
+    const request = vi.fn<typeof fetch>(
+      () =>
+        new Promise((resolve) => {
+          completeImport = resolve;
+        }),
+    );
+
+    vi.stubGlobal("fetch", request);
+
+    const file = new File(["student rows"], "mahasiswa.csv", { type: "text/csv" });
+    const replacement = new File(["other rows"], "mahasiswa-lain.csv", { type: "text/csv" });
+
+    renderScreen();
+    await user.upload(screen.getByLabelText("Berkas mahasiswa"), file);
+    await user.click(screen.getByRole("button", { name: "Impor data" }));
+
+    const dropTarget = screen.getByText("Seret berkas ke sini atau pilih berkas").parentElement;
+
+    if (!dropTarget) throw new Error("Import drop target must exist.");
+
+    const files: FileList = {
+      0: replacement,
+      length: 1,
+      item: (index: number) => (index === 0 ? replacement : null),
+      [Symbol.iterator]: () => [replacement][Symbol.iterator](),
+    };
+
+    const dataTransfer: Pick<DataTransfer, "files"> = { files };
+    fireEvent.drop(dropTarget, { dataTransfer });
+
+    expect(screen.getByText("mahasiswa.csv")).toBeVisible();
+    expect(screen.queryByText("mahasiswa-lain.csv")).not.toBeInTheDocument();
+
+    completeImport?.(importResponse({ data: mixedReport }));
+  });
+
+  it("allows retrying the selected student file after a network failure", async () => {
+    const user = userEvent.setup();
+
+    const request = vi
+      .fn<typeof fetch>()
+      .mockRejectedValueOnce(new TypeError("network unavailable"))
+      .mockResolvedValueOnce(importResponse({ data: mixedReport }));
+
+    vi.stubGlobal("fetch", request);
+
+    const file = new File(["student rows"], "mahasiswa.csv", { type: "text/csv" });
+
+    renderScreen();
+    await user.upload(screen.getByLabelText("Berkas mahasiswa"), file);
+    await user.click(screen.getByRole("button", { name: "Impor data" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Impor tidak dapat diproses.");
+    expect(screen.getByRole("button", { name: "Impor data" })).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "Impor data" }));
+
+    expect(request).toHaveBeenCalledTimes(2);
     expect(await screen.findByText("2 baris berhasil diimpor")).toBeVisible();
   });
 });
