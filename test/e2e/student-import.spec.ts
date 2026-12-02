@@ -130,6 +130,19 @@ test("AC-MD-005.01 AC-MD-005.02 AC-MD-005.03 AC-MD-005.04 AC-MD-005.05 wires and
     await page.getByRole("link", { name: "Kembali ke mahasiswa" }).click();
     await expect(page.getByRole("heading", { name: "Mahasiswa", exact: true })).toBeVisible();
     await expect.poll(() => visibleStudentCount(page)).toBe(countBeforeImport + 1);
+
+    await page
+      .getByRole("searchbox", { name: "Cari NIM atau nama mahasiswa" })
+      .fill(fixture.newNim);
+    await page.getByRole("button", { name: "Cari", exact: true }).click();
+
+    const importedRow = page.getByRole("row").filter({
+      has: page.getByRole("rowheader", { name: fixture.newNim, exact: true }),
+    });
+
+    await expect(
+      importedRow.getByRole("cell", { name: "Mahasiswa Impor", exact: true }),
+    ).toBeVisible();
   } finally {
     await cleanupImportFixture(database, session.user.id, fixture);
     await database.end();
