@@ -238,6 +238,15 @@ describe("Lecturer screen", () => {
     expect(screen.getByRole("button", { name: "Tambah dosen" })).toBeVisible();
   });
 
+  it("AC-MD-007.01 links the lecturer screen to lecturer imports", () => {
+    renderScreen();
+
+    expect(screen.getByRole("link", { name: "Impor dosen" })).toHaveAttribute(
+      "href",
+      "/master-data/dosen/impor",
+    );
+  });
+
   it("FE-S1-11 restores lecturer search, department, and page from the URL", () => {
     const matchingLecturers = Array.from({ length: 12 }, (_, index) =>
       lecturer(index + 3, {

@@ -30,12 +30,15 @@ function ImportIssueRow({ issue }: { issue: ImportIssue }): React.JSX.Element {
 export function MasterDataImportReport({ report }: { report: ImportReport }): React.JSX.Element {
   return (
     <section
-      aria-labelledby="student-import-report-title"
+      aria-labelledby="master-data-import-report-title"
       className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="text-base font-semibold text-slate-950" id="student-import-report-title">
+          <h2
+            className="text-base font-semibold text-slate-950"
+            id="master-data-import-report-title"
+          >
             Laporan hasil impor
           </h2>
           <p aria-live="polite" className="mt-2 text-sm font-medium text-emerald-800">

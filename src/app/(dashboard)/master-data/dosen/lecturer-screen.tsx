@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Plus, Users } from "lucide-react";
 import { parseAsInteger, parseAsString, useQueryStates } from "nuqs";
 import { useEffect, useState } from "react";
@@ -186,14 +187,22 @@ export function LecturerScreen({
             Kelola NIP, nama lengkap, departemen, dan status dosen FKG.
           </p>
         </div>
-        <button
-          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-teal-800 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
-          onClick={() => setDialog({ kind: "form", mode: "create" })}
-          type="button"
-        >
-          <Plus aria-hidden="true" size={18} />
-          Tambah dosen
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+            href="/master-data/dosen/impor"
+          >
+            Impor dosen
+          </Link>
+          <button
+            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-teal-800 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+            onClick={() => setDialog({ kind: "form", mode: "create" })}
+            type="button"
+          >
+            <Plus aria-hidden="true" size={18} />
+            Tambah dosen
+          </button>
+        </div>
       </header>
 
       <section aria-label="Ringkasan dosen" className="grid gap-4 sm:grid-cols-3">
