@@ -43,6 +43,9 @@ Penyaring `search` mencocokkan substring tanpa membedakan kapitalisasi. Filter l
 <a id="lecturer-list-signature"></a>
 **Signature Dosen** `lecturerDataService.list(actor: Administrator, filters?: LecturerFilters): Promise<Result<Page<LecturerDto>>>`. Filter departemen, status aktif, pencarian dan paginasi mengikuti §3.1 dan §1.3.
 
+<a id="lecturer-summary-signature"></a>
+**Ringkasan Dosen** `lecturerDataService.listSummary(actor: Administrator): Promise<Result<LecturerSummary>>`. `LecturerSummary` berisi `total: number` dan `departments: string[]`. Operasi menghitung semua dosen, aktif maupun nonaktif, dan membaca nama departemen unik dalam urutan naik tanpa filter atau paginasi, sesuai konteks RLS Administrator. Jika belum ada dosen, hasilnya `{ total: 0, departments: [] }`. Kegagalan baca menghasilkan `INTERNAL_ERROR`.
+
 <a id="course-list-signature"></a>
 **Signature Mata Kuliah** `courseDataService.list(actor: Administrator, filters?: CourseFilters): Promise<Result<Page<CourseDto>>>`. Filter prodi, pencarian dan paginasi mengikuti §3.1 dan §1.3.
 

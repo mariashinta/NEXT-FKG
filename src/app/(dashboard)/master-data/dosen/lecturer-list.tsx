@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import type { LecturerDto } from "@/modules/master-data";
 
 type LecturerListProps = {
+  allCount: number;
   lecturers: LecturerDto[];
   totalCount: number;
   visibleLecturers: LecturerDto[];
@@ -90,6 +91,7 @@ function createLecturerColumns({
 }
 
 export function LecturerList({
+  allCount,
   lecturers,
   totalCount,
   visibleLecturers,
@@ -122,17 +124,17 @@ export function LecturerList({
         </div>
         <div className="flex flex-col gap-3 sm:flex-row">
           <label className="relative min-w-0 flex-1">
-            <span className="sr-only">Cari NIP, nama, atau departemen</span>
+            <span className="sr-only">Cari NIP atau nama</span>
             <Search
               aria-hidden="true"
               className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
               size={17}
             />
             <input
-              aria-label="Cari NIP, nama, atau departemen"
+              aria-label="Cari NIP atau nama"
               className="min-h-11 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-3 text-base text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-teal-700 focus:ring-4 focus:ring-teal-700/10"
               onChange={(event) => onSearchChange(event.currentTarget.value)}
-              placeholder="Cari NIP, nama, atau departemen"
+              placeholder="Cari NIP atau nama"
               type="search"
               value={search}
             />
@@ -156,12 +158,12 @@ export function LecturerList({
         </div>
       </div>
 
-      {totalCount === 0 ? (
+      {allCount === 0 ? (
         <div className="px-6 py-16 text-center">
           <p className="text-base font-semibold text-slate-900">Belum ada data dosen.</p>
           <p className="mt-1 text-sm text-slate-600">Tambahkan dosen untuk mengisi daftar ini.</p>
         </div>
-      ) : visibleLecturers.length === 0 ? (
+      ) : totalCount === 0 ? (
         <div className="px-6 py-16 text-center">
           <p className="text-base font-semibold text-slate-900">Dosen tidak ditemukan.</p>
           <p className="mt-1 text-sm text-slate-600">Ubah kata kunci atau filter departemen.</p>
@@ -208,11 +210,11 @@ export function LecturerList({
         </div>
       )}
 
-      {lecturers.length > pageSize ? (
+      {totalCount > pageSize ? (
         <footer className="flex flex-col gap-3 border-t border-slate-200 px-5 py-4 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p aria-live="polite">
             Menampilkan {(currentPage - 1) * pageSize + 1}–
-            {Math.min(currentPage * pageSize, lecturers.length)} dari {lecturers.length} dosen
+            {Math.min(currentPage * pageSize, totalCount)} dari {totalCount} dosen
           </p>
           <div className="flex items-center gap-3 self-end sm:self-auto">
             <span className="tabular-nums">

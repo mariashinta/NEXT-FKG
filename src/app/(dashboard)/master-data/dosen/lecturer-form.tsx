@@ -8,7 +8,7 @@ import { lecturerInputSchema } from "@/modules/master-data/schemas";
 type LecturerFormProps = {
   lecturer?: LecturerDto;
   onCancel: () => void;
-  onSave: (input: LecturerInput) => void;
+  onSave: (input: LecturerInput) => Promise<void>;
   submitLabel: string;
 };
 

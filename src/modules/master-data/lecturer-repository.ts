@@ -14,8 +14,14 @@ export class LecturerRepositoryError extends Error {
   }
 }
 
+export type LecturerSummary = {
+  total: number;
+  departments: string[];
+};
+
 export type LecturerRepository = {
   list(actorId: UUID, filters: LecturerFilterData): Promise<Page<LecturerDto>>;
+  listSummary(actorId: UUID): Promise<LecturerSummary>;
   eligibleLecturers(actorId: UUID, filters: EligibleLecturerFilterData): Promise<Page<LecturerDto>>;
   get(actorId: UUID, id: UUID): Promise<LecturerDto>;
   create(actorId: UUID, input: LecturerCreateData): Promise<LecturerDto>;

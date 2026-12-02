@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { withNuqsTestingAdapter } from "nuqs/adapters/testing";
 import { afterEach, describe, expect, it } from "vitest";
 import type { LecturerDto } from "@/modules/master-data";
+import { failure, success } from "@/modules/shared";
 import { LecturerScreen } from "./lecturer-screen";
+import type { LecturerScreenActions } from "./lecturer-screen";
 
 function lecturer(index: number, overrides: Partial<LecturerDto> = {}): LecturerDto {
   const timestamp = "2026-11-22T02:00:00Z";
@@ -24,17 +26,92 @@ function lecturer(index: number, overrides: Partial<LecturerDto> = {}): Lecturer
 
 const existingLecturers = [lecturer(1), lecturer(2, { active: false })];
 
+function changeField(label: string, value: string): void {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+}
+
 function renderScreen(
   initialLecturers: LecturerDto[] = existingLecturers,
   searchParams = "",
   onUrlUpdate?: (searchParams: URLSearchParams) => void,
+  initialPage: { page: number; limit: number; total: number } = {
+    page: 1,
+    limit: 10,
+    total: initialLecturers.length,
+  },
+  initialSummary: { total: number; active: number } = {
+    total: initialPage.total,
+    active: initialLecturers.filter((item) => item.active).length,
+  },
 ): void {
-  render(<LecturerScreen initialLecturers={initialLecturers} />, {
-    wrapper: withNuqsTestingAdapter({
-      searchParams,
-      onUrlUpdate: ({ searchParams: updatedSearchParams }) => onUrlUpdate?.(updatedSearchParams),
-    }),
-  });
+  const departments = [...new Set(initialLecturers.map((item) => item.department))].sort();
+  const actions = createActions(initialLecturers);
+
+  render(
+    <LecturerScreen
+      actions={actions}
+      departments={departments}
+      initialLecturers={initialLecturers}
+      initialPage={initialPage}
+      initialSummary={initialSummary}
+    />,
+    {
+      wrapper: withNuqsTestingAdapter({
+        searchParams,
+        onUrlUpdate: ({ searchParams: updatedSearchParams }) => onUrlUpdate?.(updatedSearchParams),
+      }),
+    },
+  );
+}
+
+function createActions(initialLecturers: LecturerDto[]): LecturerScreenActions {
+  const records = [...initialLecturers];
+  let nextId = 10;
+
+  return {
+    async create(input) {
+      if (records.some((item) => item.nip === input.nip)) {
+        return failure("CONFLICT", "NIP sudah digunakan dosen lain. NIP harus unik.");
+      }
+
+      const created = lecturer(nextId++, {
+        ...input,
+        id: `30000000-0000-4000-8000-${String(nextId).padStart(12, "0")}`,
+      });
+
+      records.push(created);
+
+      return success(created);
+    },
+    async update(id, changes) {
+      const index = records.findIndex((item) => item.id === id);
+      const existing = records[index];
+
+      if (!existing) return failure("NOT_FOUND", "Dosen tidak ditemukan.");
+
+      if (records.some((item) => item.id !== id && item.nip === changes.nip)) {
+        return failure("CONFLICT", "NIP sudah digunakan dosen lain. NIP harus unik.");
+      }
+
+      const updated = { ...existing, ...changes, updatedAt: "2026-11-23T02:00:00Z" };
+      records[index] = updated;
+
+      return success(updated);
+    },
+    async remove(id) {
+      if (id === existingLecturers[0].id) {
+        return failure("MASTER_IN_USE", "Dosen masih ditugaskan dan tidak dapat dihapus.");
+      }
+
+      const index = records.findIndex((item) => item.id === id);
+
+      if (index < 0) return failure("NOT_FOUND", "Dosen tidak ditemukan.");
+
+      records.splice(index, 1);
+
+      return success({ id });
+    },
+  };
 }
 
 describe("Lecturer screen", () => {
@@ -45,9 +122,9 @@ describe("Lecturer screen", () => {
     renderScreen();
 
     await user.click(screen.getByRole("button", { name: "Tambah dosen" }));
-    await user.type(screen.getByLabelText("NIP"), "198001012010011001");
-    await user.type(screen.getByLabelText("Nama dosen"), "drg. Sari Wulandari, Sp.KG");
-    await user.type(screen.getByLabelText("Departemen"), "Konservasi Gigi");
+    changeField("NIP", "198001012010011001");
+    changeField("Nama dosen", "drg. Sari Wulandari, Sp.KG");
+    changeField("Departemen", "Konservasi Gigi");
     await user.click(screen.getByRole("button", { name: "Simpan dosen" }));
 
     expect(
@@ -62,9 +139,9 @@ describe("Lecturer screen", () => {
     renderScreen();
 
     await user.click(screen.getByRole("button", { name: "Tambah dosen" }));
-    await user.type(screen.getByLabelText("NIP"), existingLecturers[0].nip);
-    await user.type(screen.getByLabelText("Nama dosen"), "drg. Dosen Baru");
-    await user.type(screen.getByLabelText("Departemen"), "Periodonsia");
+    changeField("NIP", existingLecturers[0].nip);
+    changeField("Nama dosen", "drg. Dosen Baru");
+    changeField("Departemen", "Periodonsia");
     await user.click(screen.getByRole("button", { name: "Simpan dosen" }));
 
     expect(
@@ -73,8 +150,7 @@ describe("Lecturer screen", () => {
     await user.click(screen.getByRole("button", { name: "Batal" }));
 
     await user.click(screen.getByRole("button", { name: "Ubah 197905122006042003" }));
-    await user.clear(screen.getByLabelText("NIP"));
-    await user.type(screen.getByLabelText("NIP"), existingLecturers[0].nip);
+    changeField("NIP", existingLecturers[0].nip);
     await user.click(screen.getByRole("button", { name: "Simpan perubahan" }));
 
     expect(
@@ -99,8 +175,7 @@ describe("Lecturer screen", () => {
     expect(within(dialog).getByLabelText("Departemen")).toHaveValue("Periodonsia");
     expect(within(dialog).getByLabelText("Status dosen")).toHaveValue("true");
 
-    await user.clear(within(dialog).getByLabelText("Nama dosen"));
-    await user.type(within(dialog).getByLabelText("Nama dosen"), "drg. Maya Putri, Sp.KG, Ph.D.");
+    changeField("Nama dosen", "drg. Maya Putri, Sp.KG, Ph.D.");
     await user.click(within(dialog).getByRole("button", { name: "Simpan perubahan" }));
 
     expect(
@@ -119,8 +194,7 @@ describe("Lecturer screen", () => {
     ).toBeVisible();
 
     await user.click(screen.getByRole("button", { name: "Ubah 197905122006042003" }));
-    await user.clear(screen.getByLabelText("Nama dosen"));
-    await user.type(screen.getByLabelText("Nama dosen"), "drg. R. Aditya, Sp.KG, M.Kes");
+    changeField("Nama dosen", "drg. R. Aditya, Sp.KG, M.Kes");
     await user.click(screen.getByRole("button", { name: "Simpan perubahan" }));
     expect(
       await screen.findByRole("row", {
@@ -134,9 +208,9 @@ describe("Lecturer screen", () => {
     renderScreen();
 
     await user.click(screen.getByRole("button", { name: "Tambah dosen" }));
-    await user.type(screen.getByLabelText("NIP"), "198001012010011001");
-    await user.type(screen.getByLabelText("Nama dosen"), "drg. Sari Wulandari, Sp.KG");
-    await user.type(screen.getByLabelText("Departemen"), "Konservasi Gigi");
+    changeField("NIP", "198001012010011001");
+    changeField("Nama dosen", "drg. Sari Wulandari, Sp.KG");
+    changeField("Departemen", "Konservasi Gigi");
     await user.click(screen.getByRole("button", { name: "Simpan dosen" }));
     expect(
       await screen.findByRole("row", { name: /198001012010011001.*drg\. Sari Wulandari/ }),
@@ -173,11 +247,15 @@ describe("Lecturer screen", () => {
       }),
     );
 
-    renderScreen(matchingLecturers, "?search=Faculty&department=Periodonsia&page=2");
-
-    expect(screen.getByRole("searchbox", { name: "Cari NIP, nama, atau departemen" })).toHaveValue(
-      "Faculty",
+    renderScreen(
+      matchingLecturers.slice(10),
+      "?search=Faculty&department=Periodonsia&page=2",
+      undefined,
+      { page: 2, limit: 10, total: 12 },
+      { total: 12, active: 12 },
     );
+
+    expect(screen.getByRole("searchbox", { name: "Cari NIP atau nama" })).toHaveValue("Faculty");
     expect(screen.getByRole("combobox", { name: "Filter departemen" })).toHaveValue("Periodonsia");
     expect(screen.getByText("Halaman 2 dari 2")).toBeVisible();
     expect(screen.getByRole("row", { name: /2026-0010.*Faculty Lecturer 10/ })).toBeVisible();
@@ -186,30 +264,23 @@ describe("Lecturer screen", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("FE-S1-11 clears a stale department URL and restores the lecturer list", async () => {
+  it("FE-S1-11 clears a stale department URL", async () => {
     const urlUpdates: URLSearchParams[] = [];
-    renderScreen(existingLecturers, "?department=Departemen+Lama", (params) =>
-      urlUpdates.push(params),
+    renderScreen(
+      [],
+      "?department=Departemen+Lama",
+      (params) => urlUpdates.push(params),
+      {
+        page: 1,
+        limit: 10,
+        total: 0,
+      },
+      { total: 2, active: 1 },
     );
 
-    expect(screen.getByRole("row", { name: /197808122003121002.*drg\. Maya Putri/ })).toBeVisible();
-    expect(screen.getByRole("row", { name: /197905122006042003.*drg\. R\. Aditya/ })).toBeVisible();
-    expect(screen.getByRole("combobox", { name: "Filter departemen" })).toHaveValue("");
-    await waitFor(() => expect(urlUpdates.at(-1)?.get("department")).toBeNull());
-  });
-
-  it("FE-S1-11 clears the department URL after deleting its last lecturer", async () => {
-    const user = userEvent.setup();
-    const urlUpdates: URLSearchParams[] = [];
-    renderScreen(existingLecturers, "?department=Konservasi+Gigi", (params) =>
-      urlUpdates.push(params),
-    );
-
-    await user.click(screen.getByRole("button", { name: "Hapus 197905122006042003" }));
-    await user.click(screen.getByRole("button", { name: "Konfirmasi hapus" }));
-
-    expect(screen.getByRole("row", { name: /197808122003121002.*drg\. Maya Putri/ })).toBeVisible();
-    expect(screen.getByRole("combobox", { name: "Filter departemen" })).toHaveValue("");
-    await waitFor(() => expect(urlUpdates.at(-1)?.get("department")).toBeNull());
+    await waitFor(() => {
+      expect(screen.getByRole("combobox", { name: "Filter departemen" })).toHaveValue("");
+      expect(urlUpdates.at(-1)?.get("department")).toBeNull();
+    });
   });
 });

@@ -51,7 +51,7 @@ describe("eligibleLecturers service", () => {
 
   afterAll(async () => closeDatabase());
 
-  it("filters active lecturers by department and search with stable pagination", async () => {
+  it("AC-MD-006.01 keeps active lecturers available through the selection port", async () => {
     const department = `Departemen ${randomUUID().slice(0, 8)}`;
     const nipPrefix = `D${randomUUID().replaceAll("-", "").slice(0, 12)}`;
     const firstNip = `${nipPrefix}0001`;

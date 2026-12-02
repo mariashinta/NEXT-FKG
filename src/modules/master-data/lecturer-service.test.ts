@@ -12,6 +12,7 @@ function createFailingService(cause: Error) {
 
   const repository: LecturerRepository = {
     list: fail,
+    listSummary: fail,
     eligibleLecturers: fail,
     get: fail,
     create: fail,

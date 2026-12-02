@@ -28,6 +28,7 @@
 | [`list` · Semester](03-master-data.md#semester-list-signature) | `OK` |
 | [`list` · Mahasiswa](03-master-data.md#mahasiswa-list-signature) | `OK` |
 | [`list` · Dosen](03-master-data.md#lecturer-list-signature) | `OK` |
+| [`listSummary` · Dosen](03-master-data.md#lecturer-summary-signature) | `OK` |
 | [`list` · Mata Kuliah](03-master-data.md#course-list-signature) | `OK` |
 | [`get` · Program Studi](03-master-data.md#program-studi-get-signature) | `OK` |
 | [`get` · Semester](03-master-data.md#semester-get-signature) | `OK` |

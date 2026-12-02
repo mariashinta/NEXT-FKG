@@ -12,9 +12,10 @@ export type LecturerDialogState =
 
 type LecturerDialogProps = {
   dialog: LecturerDialogState;
+  isPending: boolean;
   onClose: () => void;
-  onConfirmDelete: () => void;
-  onSave: (input: LecturerInput) => void;
+  onConfirmDelete: () => Promise<void>;
+  onSave: (input: LecturerInput) => Promise<void>;
 };
 
 function dialogTitle(dialog: LecturerDialogState): string {
@@ -25,6 +26,7 @@ function dialogTitle(dialog: LecturerDialogState): string {
 
 export function LecturerDialog({
   dialog,
+  isPending,
   onClose,
   onConfirmDelete,
   onSave,
@@ -144,6 +146,7 @@ export function LecturerDialog({
             {!dialog.error ? (
               <button
                 className="min-h-11 rounded-xl bg-rose-700 px-4 text-sm font-semibold text-white transition hover:bg-rose-800"
+                disabled={isPending}
                 onClick={onConfirmDelete}
                 type="button"
               >
