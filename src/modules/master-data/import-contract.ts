@@ -1,0 +1,1 @@
+export const MAX_IMPORT_SIZE_BYTES = 5_242_880;

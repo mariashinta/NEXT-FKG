@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Plus, Upload } from "lucide-react";
 import { useState } from "react";
 import type {
   ProgramDto,
@@ -95,14 +95,23 @@ export function MahasiswaScreen({
             Kelola NIM, nama, angkatan, Program Studi, dan status mahasiswa.
           </p>
         </div>
-        <button
-          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-teal-800 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
-          onClick={() => setDialog({ kind: "form", mode: "create" })}
-          type="button"
-        >
-          <Plus aria-hidden="true" size={18} />
-          Tambah mahasiswa
-        </button>
+        <div className="flex flex-wrap gap-3">
+          <Link
+            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+            href="/master-data/mahasiswa/impor"
+          >
+            <Upload aria-hidden="true" size={18} />
+            Impor mahasiswa
+          </Link>
+          <button
+            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-teal-800 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+            onClick={() => setDialog({ kind: "form", mode: "create" })}
+            type="button"
+          >
+            <Plus aria-hidden="true" size={18} />
+            Tambah mahasiswa
+          </button>
+        </div>
       </header>
 
       <section
