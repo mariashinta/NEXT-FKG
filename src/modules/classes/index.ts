@@ -1,6 +1,6 @@
 export { createClassesService } from "./service";
 
-export type { ClassesService } from "./types";
+export { classChangesSchema, classInputSchema } from "./schemas";
 
 export { MemoryClassesRepository } from "./memory-repository";
 
@@ -23,6 +23,7 @@ export type {
   ClassInput,
   ClassRecord,
   ClassesRepository,
+  ClassesService,
   RosterMember,
   RosterSnapshot,
   TransactionToken,

@@ -1,7 +1,35 @@
 import { z } from "zod";
 
 const uuid = z.string().uuid();
+const writeUuid = (error: string) => z.uuid({ error }).transform((id) => id.toLowerCase());
 const dateTime = z.string().datetime({ offset: true });
+
+const cohortYear = z
+  .number({ error: "Tahun angkatan wajib berupa angka." })
+  .int("Tahun angkatan harus berupa bilangan bulat.")
+  .min(1000, "Tahun angkatan harus terdiri dari empat digit.")
+  .max(9999, "Tahun angkatan harus terdiri dari empat digit.");
+
+export const classInputSchema = z
+  .object({
+    semesterId: writeUuid("Pilih semester aktif."),
+    programId: writeUuid("Pilih Program Studi."),
+    courseId: writeUuid("Pilih Mata Kuliah."),
+    cohortYear,
+  })
+  .strict();
+
+export const classChangesSchema = z
+  .object({
+    programId: writeUuid("Pilih Program Studi yang sah.").optional(),
+    courseId: writeUuid("Pilih Mata Kuliah yang sah.").optional(),
+    cohortYear: cohortYear.optional(),
+  })
+  .strict()
+  .refine((changes) => Object.values(changes).some((value) => value !== undefined), {
+    path: ["changes"],
+    message: "Ubah setidaknya satu informasi kelas.",
+  });
 
 export const classRecordSchema = z.object({
   id: uuid,
