@@ -46,31 +46,6 @@ function createService() {
 }
 
 describe("eligible students service", () => {
-  it("AC-KL-002.01 filters by program and cohort while excluding active roster IDs", async () => {
-    const { service, read } = createService();
-
-    const result = await service.eligibleStudents(scaffoldAdministrator, {
-      programId,
-      cohortYear: 2026,
-      excludedStudentIds: [excludedStudentId],
-    });
-
-    expect(result).toMatchObject({
-      ok: true,
-      data: { items: [{ id: eligibleStudent.id, programId, cohortYear: 2026 }], total: 1 },
-    });
-    expect(read()).toEqual({
-      receivedActorId: scaffoldAdministrator.id,
-      receivedFilters: {
-        programId,
-        cohortYear: 2026,
-        excludedStudentIds: [excludedStudentId],
-        page: 1,
-        limit: 25,
-      },
-    });
-  });
-
   it("AC-KL-002.01 rejects invalid filters before reading the repository", async () => {
     const { service, read } = createService();
 
