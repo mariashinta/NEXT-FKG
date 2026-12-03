@@ -174,7 +174,10 @@ export function createClassesService<TTransaction>(
 
       return run(
         () => repository.removeAssignment(actor.id, parsed.data.classId, parsed.data.assignmentId),
-        assignmentErrorMessages,
+        {
+          ...assignmentErrorMessages,
+          INVALID_TRANSITION: "Hapus hanya tersedia untuk Dosen Pengampu.",
+        },
       );
     },
     async listActiveRoster(actor: Administrator, classId: UUID): Promise<Result<ActiveRoster>> {
