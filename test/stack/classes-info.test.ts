@@ -111,6 +111,8 @@ describe("class information service", () => {
         cohortYear: 2026,
       });
 
+      if (created.ok) classIds.push(created.data.id);
+
       expect(created).toMatchObject({
         ok: true,
         data: {
@@ -125,7 +127,6 @@ describe("class information service", () => {
 
       if (!created.ok) return;
 
-      classIds.push(created.data.id);
       expect(created.data).not.toHaveProperty("code");
 
       const [stored] = await withIdentityRlsContext(actor.id, (transaction) =>
