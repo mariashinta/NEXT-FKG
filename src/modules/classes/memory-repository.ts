@@ -8,6 +8,7 @@ import {
 import { classContextMock, classRecordMock } from "./mocks";
 import { ClassesRepositoryError } from "./repository";
 import { makeClassName } from "./class-name";
+import { isCourseInProgram } from "./class-rules";
 import { emptyPage } from "@/modules/shared";
 import type { Page } from "@/modules/shared";
 import type { CourseDto, ProgramDto, SemesterDto } from "@/modules/master-data";
@@ -144,7 +145,7 @@ export class MemoryClassesRepository implements ClassesRepository {
 
     if (!course) throw new ClassesRepositoryError("NOT_FOUND");
 
-    if (course.programId !== programId) {
+    if (!isCourseInProgram(programId, course.programId)) {
       throw new ClassesRepositoryError("VALIDATION_ERROR", {
         field: "courseId",
         message: "Mata Kuliah harus berasal dari Program Studi yang dipilih.",

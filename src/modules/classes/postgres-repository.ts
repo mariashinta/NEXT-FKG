@@ -6,6 +6,7 @@ import { kelas, mataKuliah, programStudi, tahunAjaran } from "@/server/db/schema
 import { classRecordSchema } from "./schemas";
 import { ClassesRepositoryError } from "./repository";
 import { makeClassName } from "./class-name";
+import { isCourseInProgram } from "./class-rules";
 import type { ClassesRepository } from "./repository";
 import type { ClassChanges, ClassInput, ClassRecord, UUID } from "./types";
 
@@ -59,7 +60,7 @@ async function requireProgramAndCourse(
 
   if (!course) throw new ClassesRepositoryError("NOT_FOUND");
 
-  if (course.programId !== programId) {
+  if (!isCourseInProgram(programId, course.programId)) {
     throw new ClassesRepositoryError("VALIDATION_ERROR", {
       field: "courseId",
       message: "Mata Kuliah harus berasal dari Program Studi yang dipilih.",
