@@ -3,10 +3,13 @@ import { failure, success } from "@/modules/shared";
 import type { Result } from "@/modules/shared";
 import { z } from "zod";
 import {
+  assignmentTargetSchema,
   addStudentsSchema,
   classChangesSchema,
   classFiltersSchema,
   classInputSchema,
+  lecturerIdsInputSchema,
+  pjmkInputSchema,
   removeStudentSchema,
   rosterClassIdSchema,
 } from "./schemas";
@@ -32,21 +35,35 @@ const classIdSchema = z.object({
 const repositoryErrorMessages: Record<ClassesRepositoryError["code"], string> = {
   NOT_FOUND: "Kelas atau data master yang dipilih tidak ditemukan.",
   SEMESTER_INACTIVE: "Semester yang dipilih sudah tidak aktif. Aktifkan semester terlebih dahulu.",
+  CONFLICT: "Dosen sudah memiliki peran yang sama pada kelas ini.",
   VALIDATION_ERROR: "Periksa kembali data kelas dan kesesuaian Program Studi dengan Mata Kuliah.",
   STUDENT_ALREADY_ENROLLED: "Mahasiswa terpilih sudah terdaftar di kelas. Muat ulang roster.",
   INVALID_TRANSITION: "Mahasiswa sudah tidak aktif sebagai peserta kelas.",
   INTERNAL_ERROR: "Data kelas belum dapat diproses. Coba lagi.",
 };
 
+const assignmentErrorMessages: Record<ClassesRepositoryError["code"], string> = {
+  NOT_FOUND: "Kelas, dosen, atau penugasan tidak ditemukan.",
+  SEMESTER_INACTIVE: "Semester yang dipilih sudah tidak aktif. Aktifkan semester terlebih dahulu.",
+  INVALID_TRANSITION: "Dosen nonaktif tidak dapat ditugaskan.",
+  CONFLICT: "Dosen sudah memiliki peran yang sama pada kelas ini.",
+  VALIDATION_ERROR: "Periksa kembali dosen dan penugasan yang dipilih.",
+  STUDENT_ALREADY_ENROLLED: "Mahasiswa terpilih sudah terdaftar di kelas. Muat ulang roster.",
+  INTERNAL_ERROR: "Penugasan dosen belum dapat diproses. Coba lagi.",
+};
+
 export function createClassesService<TTransaction>(
   repository: ClassesRepository<TTransaction>,
 ): ClassesService<TTransaction> {
-  async function run<T>(operation: () => Promise<T>): Promise<Result<T>> {
+  async function run<T>(
+    operation: () => Promise<T>,
+    errorMessages: Record<ClassesRepositoryError["code"], string> = repositoryErrorMessages,
+  ): Promise<Result<T>> {
     try {
       return success(await operation());
     } catch (error) {
       if (error instanceof ClassesRepositoryError) {
-        const message = repositoryErrorMessages[error.code];
+        const message = errorMessages[error.code];
 
         if (error.issue) {
           return {
@@ -117,6 +134,48 @@ export function createClassesService<TTransaction>(
       if (!parsedId.success) return invalid<ClassContext>(parsedId.error);
 
       return run(() => repository.getClassContext(actor.id, parsedId.data.classId));
+    },
+    async setPjmk(
+      actor: Administrator,
+      classId: UUID,
+      lecturerId: UUID,
+    ): Promise<Result<ClassContext>> {
+      const parsed = pjmkInputSchema.safeParse({ classId, lecturerId });
+
+      if (!parsed.success) return invalid(parsed.error);
+
+      return run(
+        () => repository.setPjmk(actor.id, parsed.data.classId, parsed.data.lecturerId),
+        assignmentErrorMessages,
+      );
+    },
+    async addLecturers(
+      actor: Administrator,
+      classId: UUID,
+      lecturerIds: UUID[],
+    ): Promise<Result<ClassContext>> {
+      const parsed = lecturerIdsInputSchema.safeParse({ classId, lecturerIds });
+
+      if (!parsed.success) return invalid(parsed.error);
+
+      return run(
+        () => repository.addLecturers(actor.id, parsed.data.classId, parsed.data.lecturerIds),
+        assignmentErrorMessages,
+      );
+    },
+    async removeAssignment(
+      actor: Administrator,
+      classId: UUID,
+      assignmentId: UUID,
+    ): Promise<Result<ClassContext>> {
+      const parsed = assignmentTargetSchema.safeParse({ classId, assignmentId });
+
+      if (!parsed.success) return invalid(parsed.error);
+
+      return run(
+        () => repository.removeAssignment(actor.id, parsed.data.classId, parsed.data.assignmentId),
+        assignmentErrorMessages,
+      );
     },
     async listActiveRoster(actor: Administrator, classId: UUID): Promise<Result<ActiveRoster>> {
       const parsedId = rosterClassIdSchema.safeParse({ classId });

@@ -1,14 +1,19 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
+import { z } from "zod";
 import { withIdentityRlsContext } from "@/server/db/identity-context";
 import type { DatabaseTransaction } from "@/server/db/database";
-import { kelas, mataKuliah, programStudi, tahunAjaran } from "@/server/db/schema";
+import { dosen, kelas, kelasDosen, mataKuliah, programStudi, tahunAjaran } from "@/server/db/schema";
 import { classRecordSchema } from "./schemas";
 import { ClassesRepositoryError } from "./repository";
 import { makeClassName } from "./class-name";
 import { isCourseInProgram } from "./class-rules";
 import type { ClassesRepository } from "./repository";
-import { listClassContexts, readClassContext } from "./postgres-read-repository";
+import {
+  listClassContexts,
+  readClassContext,
+  readClassContextInTransaction,
+} from "./postgres-read-repository";
 import type {
   ActiveRoster,
   ClassChanges,
@@ -29,6 +34,28 @@ import {
 } from "./postgres-roster-repository";
 
 type ProgramNameData = { id: UUID; code: string; level: "PPDGS" | "S2" | "S3" };
+
+const databaseErrorEnvelopeSchema = z
+  .object({ code: z.string().optional(), cause: z.unknown().optional() })
+  .passthrough();
+
+function sqlState(cause: unknown): string | null {
+  const envelope = databaseErrorEnvelopeSchema.safeParse(cause);
+
+  if (!envelope.success) return null;
+
+  if (envelope.data.code) return envelope.data.code;
+
+  return sqlState(envelope.data.cause);
+}
+
+function repositoryError(cause: unknown): ClassesRepositoryError {
+  if (cause instanceof ClassesRepositoryError) return cause;
+
+  if (sqlState(cause) === "23505") return new ClassesRepositoryError("CONFLICT");
+
+  return new ClassesRepositoryError("INTERNAL_ERROR");
+}
 
 function mapRecord(row: typeof kelas.$inferSelect): ClassRecord {
   return classRecordSchema.parse({
@@ -51,10 +78,33 @@ async function asAdministrator<T>(
   try {
     return await withIdentityRlsContext(actorId, operation);
   } catch (cause) {
-    if (cause instanceof ClassesRepositoryError) throw cause;
-
-    throw new ClassesRepositoryError("INTERNAL_ERROR");
+    throw repositoryError(cause);
   }
+}
+
+async function lockClass(transaction: DatabaseTransaction, classId: UUID): Promise<void> {
+  const [record] = await transaction
+    .select({ id: kelas.id })
+    .from(kelas)
+    .where(eq(kelas.id, classId))
+    .for("update");
+
+  if (!record) throw new ClassesRepositoryError("NOT_FOUND");
+}
+
+async function lockActiveLecturer(
+  transaction: DatabaseTransaction,
+  lecturerId: UUID,
+): Promise<void> {
+  const [lecturer] = await transaction
+    .select({ active: dosen.isActive })
+    .from(dosen)
+    .where(eq(dosen.id, lecturerId))
+    .for("update");
+
+  if (!lecturer) throw new ClassesRepositoryError("NOT_FOUND");
+
+  if (!lecturer.active) throw new ClassesRepositoryError("INVALID_TRANSITION");
 }
 
 async function requireProgramAndCourse(
@@ -179,6 +229,109 @@ export class PostgresClassesRepository implements ClassesRepository<DatabaseTran
       if (!row) throw new ClassesRepositoryError("NOT_FOUND");
 
       return mapRecord(row);
+    });
+  }
+
+  async setPjmk(actorId: UUID, classId: UUID, lecturerId: UUID): Promise<ClassContext> {
+    return asAdministrator(actorId, async (transaction) => {
+      await lockClass(transaction, classId);
+      await lockActiveLecturer(transaction, lecturerId);
+
+      const [existing] = await transaction
+        .select({ id: kelasDosen.id, lecturerId: kelasDosen.dosenId })
+        .from(kelasDosen)
+        .where(and(eq(kelasDosen.kelasId, classId), eq(kelasDosen.peran, "pjmk")))
+        .for("update");
+
+      if (existing && existing.lecturerId !== lecturerId) {
+        await transaction
+          .update(kelasDosen)
+          .set({ dosenId: lecturerId, updatedAt: new Date() })
+          .where(eq(kelasDosen.id, existing.id));
+      } else if (!existing) {
+        await transaction.insert(kelasDosen).values({
+          kelasId: classId,
+          dosenId: lecturerId,
+          peran: "pjmk",
+        });
+      }
+
+      return readClassContextInTransaction(transaction, classId);
+    });
+  }
+
+  async addLecturers(actorId: UUID, classId: UUID, lecturerIds: UUID[]): Promise<ClassContext> {
+    return asAdministrator(actorId, async (transaction) => {
+      await lockClass(transaction, classId);
+
+      const lecturers = await transaction
+        .select({ id: dosen.id, active: dosen.isActive })
+        .from(dosen)
+        .where(inArray(dosen.id, lecturerIds))
+        .for("update");
+
+      if (lecturers.length !== lecturerIds.length) {
+        throw new ClassesRepositoryError("NOT_FOUND");
+      }
+
+      if (lecturers.some(({ active }) => !active)) {
+        throw new ClassesRepositoryError("INVALID_TRANSITION");
+      }
+
+      const existing = await transaction
+        .select({ lecturerId: kelasDosen.dosenId })
+        .from(kelasDosen)
+        .where(
+          and(
+            eq(kelasDosen.kelasId, classId),
+            eq(kelasDosen.peran, "pengampu"),
+            inArray(kelasDosen.dosenId, lecturerIds),
+          ),
+        )
+        .for("update");
+
+      if (existing.length > 0) throw new ClassesRepositoryError("CONFLICT");
+
+      await transaction.insert(kelasDosen).values(
+        lecturerIds.map((selectedId) => ({
+          kelasId: classId,
+          dosenId: selectedId,
+          peran: "pengampu" as const,
+        })),
+      );
+
+      return readClassContextInTransaction(transaction, classId);
+    });
+  }
+
+  async removeAssignment(
+    actorId: UUID,
+    classId: UUID,
+    assignmentId: UUID,
+  ): Promise<ClassContext> {
+    return asAdministrator(actorId, async (transaction) => {
+      await lockClass(transaction, classId);
+
+      const [assignment] = await transaction
+        .select({ id: kelasDosen.id, role: kelasDosen.peran })
+        .from(kelasDosen)
+        .where(and(eq(kelasDosen.id, assignmentId), eq(kelasDosen.kelasId, classId)))
+        .for("update");
+
+      if (!assignment) throw new ClassesRepositoryError("NOT_FOUND");
+
+      if (assignment.role !== "pengampu") {
+        throw new ClassesRepositoryError("INVALID_TRANSITION", {
+          field: "assignmentId",
+          message: "Hapus hanya tersedia untuk Dosen Pengampu.",
+        });
+      }
+
+      await transaction
+        .delete(kelasDosen)
+        .where(and(eq(kelasDosen.id, assignment.id), eq(kelasDosen.kelasId, classId)));
+
+      return readClassContextInTransaction(transaction, classId);
     });
   }
 

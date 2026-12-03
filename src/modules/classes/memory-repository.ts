@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { classContextSchema, classRecordSchema } from "./schemas";
+import { classRecordSchema } from "./schemas";
 import { classContextMock, classRecordMock } from "./mocks";
 import { ClassesRepositoryError } from "./repository";
 import { makeClassName } from "./class-name";
@@ -8,6 +8,7 @@ import { MemoryClassReadModel } from "./memory-read-repository";
 import type {
   MemoryAssignment,
   MemoryCourse,
+  MemoryLecturer,
   MemoryProgram,
   MemoryRosterMembership,
   MemorySemester,
@@ -34,6 +35,7 @@ export type MemoryClassesRepositorySeed = {
   courses?: MemoryCourse[];
   classes?: ClassRecord[];
   assignments?: MemoryAssignment[];
+  lecturers?: MemoryLecturer[];
   rosterMemberships?: MemoryRosterMembership[];
   students?: MemoryRosterStudent[];
 };
@@ -73,6 +75,8 @@ export class MemoryClassesRepository implements ClassesRepository {
 
   private readonly classes: Map<UUID, ClassRecord>;
 
+  private readonly lecturers: Map<UUID, MemoryLecturer>;
+
   private readonly assignments: MemoryAssignment[];
 
   private readonly rosterMemberships: MemoryRosterMembership[];
@@ -86,6 +90,7 @@ export class MemoryClassesRepository implements ClassesRepository {
     this.semesters = toMap(seed.semesters ?? [defaultSemester]);
     this.courses = toMap(seed.courses ?? [defaultCourse]);
     this.classes = toMap((seed.classes ?? []).map((record) => classRecordSchema.parse(record)));
+    this.lecturers = toMap(seed.lecturers ?? []);
     this.assignments = seed.assignments ?? [];
     this.rosterMemberships = seed.rosterMemberships ?? [];
     this.rosterRepository = new MemoryRosterRepository(
@@ -209,16 +214,113 @@ export class MemoryClassesRepository implements ClassesRepository {
     return this.rosterRepository.removeStudent(classId, studentId);
   }
 
-  setPjmk(_classId: UUID, _lecturerId: UUID): ClassContext {
-    return classContextSchema.parse(classContextMock);
+  async setPjmk(_actorId: UUID, classId: UUID, lecturerId: UUID): Promise<ClassContext> {
+    this.requireClass(classId);
+    const lecturer = this.requireActiveLecturer(lecturerId);
+    const existing = this.assignments.find(
+      (assignment) => assignment.classId === classId && assignment.role === "pjmk",
+    );
+
+    if (existing) {
+      existing.lecturer = this.assignmentLecturer(lecturer);
+    } else {
+      this.assignments.push({
+        classId,
+        assignmentId: randomUUID(),
+        role: "pjmk",
+        lecturer: this.assignmentLecturer(lecturer),
+      });
+    }
+
+    return this.readModel.getClassContext(classId);
   }
 
-  addLecturers(_classId: UUID, _lecturerIds: UUID[]): ClassContext {
-    return classContextSchema.parse(classContextMock);
+  async addLecturers(
+    _actorId: UUID,
+    classId: UUID,
+    lecturerIds: UUID[],
+  ): Promise<ClassContext> {
+    this.requireClass(classId);
+
+    if (lecturerIds.length === 0 || new Set(lecturerIds).size !== lecturerIds.length) {
+      throw new ClassesRepositoryError("VALIDATION_ERROR", {
+        field: "lecturerIds",
+        message: "Pilih setiap dosen satu kali.",
+      });
+    }
+
+    const selected = lecturerIds.map((lecturerId) => this.requireActiveLecturer(lecturerId));
+    const existingIds = new Set(
+      this.assignments
+        .filter((assignment) => assignment.classId === classId && assignment.role === "pengampu")
+        .map((assignment) => assignment.lecturer.id),
+    );
+
+    if (selected.some((lecturer) => existingIds.has(lecturer.id))) {
+      throw new ClassesRepositoryError("CONFLICT");
+    }
+
+    for (const lecturer of selected) {
+      this.assignments.push({
+        classId,
+        assignmentId: randomUUID(),
+        role: "pengampu",
+        lecturer: this.assignmentLecturer(lecturer),
+      });
+    }
+
+    return this.readModel.getClassContext(classId);
   }
 
-  removeAssignment(_classId: UUID, _assignmentId: UUID): ClassContext {
-    return classContextSchema.parse(classContextMock);
+  async removeAssignment(
+    _actorId: UUID,
+    classId: UUID,
+    assignmentId: UUID,
+  ): Promise<ClassContext> {
+    this.requireClass(classId);
+    const assignmentIndex = this.assignments.findIndex(
+      (assignment) => assignment.classId === classId && assignment.assignmentId === assignmentId,
+    );
+
+    if (assignmentIndex < 0) throw new ClassesRepositoryError("NOT_FOUND");
+
+    const assignment = this.assignments[assignmentIndex];
+
+    if (!assignment) throw new ClassesRepositoryError("NOT_FOUND");
+
+    if (assignment.role !== "pengampu") {
+      throw new ClassesRepositoryError("INVALID_TRANSITION", {
+        field: "assignmentId",
+        message: "Hapus hanya tersedia untuk Dosen Pengampu.",
+      });
+    }
+
+    this.assignments.splice(assignmentIndex, 1);
+
+    return this.readModel.getClassContext(classId);
+  }
+
+  private requireClass(classId: UUID): void {
+    if (!this.classes.has(classId)) throw new ClassesRepositoryError("NOT_FOUND");
+  }
+
+  private requireActiveLecturer(lecturerId: UUID): MemoryLecturer {
+    const lecturer = this.lecturers.get(lecturerId);
+
+    if (!lecturer) throw new ClassesRepositoryError("NOT_FOUND");
+
+    if (!lecturer.active) throw new ClassesRepositoryError("INVALID_TRANSITION");
+
+    return lecturer;
+  }
+
+  private assignmentLecturer(lecturer: MemoryLecturer): MemoryAssignment["lecturer"] {
+    return {
+      id: lecturer.id,
+      nip: lecturer.nip,
+      name: lecturer.name,
+      department: lecturer.department,
+    };
   }
 
   countClassesInActiveSemesters(): number {

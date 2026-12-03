@@ -2,7 +2,14 @@ import type { z } from "zod";
 import type { Administrator } from "@/modules/identity";
 import type { Page, Result } from "@/modules/shared";
 import type { UUID } from "@/modules/master-data";
-import type { classChangesSchema, classFiltersSchema, classInputSchema } from "./schemas";
+import type {
+  assignmentTargetSchema,
+  classChangesSchema,
+  classFiltersSchema,
+  classInputSchema,
+  lecturerIdsInputSchema,
+  pjmkInputSchema,
+} from "./schemas";
 
 export type { UUID } from "@/modules/master-data";
 
@@ -52,6 +59,12 @@ export type ClassInput = z.infer<typeof classInputSchema>;
 
 export type ClassChanges = z.infer<typeof classChangesSchema>;
 
+export type PjmkInput = z.infer<typeof pjmkInputSchema>;
+
+export type LecturerIdsInput = z.infer<typeof lecturerIdsInputSchema>;
+
+export type AssignmentTarget = z.infer<typeof assignmentTargetSchema>;
+
 export type TransactionToken = { id: string };
 
 export type ClassesRepository<TTransaction = TransactionToken> = {
@@ -59,6 +72,9 @@ export type ClassesRepository<TTransaction = TransactionToken> = {
   updateClassInfo(actorId: UUID, classId: UUID, changes: ClassChanges): Promise<ClassRecord>;
   listClasses(actorId: UUID, filters: ClassFilterData): Promise<Page<ClassContext>>;
   getClassContext(actorId: UUID, classId: UUID): Promise<ClassContext>;
+  setPjmk(actorId: UUID, classId: UUID, lecturerId: UUID): Promise<ClassContext>;
+  addLecturers(actorId: UUID, classId: UUID, lecturerIds: UUID[]): Promise<ClassContext>;
+  removeAssignment(actorId: UUID, classId: UUID, assignmentId: UUID): Promise<ClassContext>;
   listActiveRoster(actorId: UUID, classId: UUID): Promise<ActiveRoster>;
   lockRosterForGradeWrite(
     actorId: UUID,
@@ -78,6 +94,17 @@ export type ClassesService<TTransaction = TransactionToken> = {
   ): Promise<Result<ClassRecord>>;
   listClasses(actor: Administrator, filters?: ClassFilters): Promise<Result<Page<ClassContext>>>;
   getClassContext(actor: Administrator, classId: UUID): Promise<Result<ClassContext>>;
+  setPjmk(actor: Administrator, classId: UUID, lecturerId: UUID): Promise<Result<ClassContext>>;
+  addLecturers(
+    actor: Administrator,
+    classId: UUID,
+    lecturerIds: UUID[],
+  ): Promise<Result<ClassContext>>;
+  removeAssignment(
+    actor: Administrator,
+    classId: UUID,
+    assignmentId: UUID,
+  ): Promise<Result<ClassContext>>;
   listActiveRoster(actor: Administrator, classId: UUID): Promise<Result<ActiveRoster>>;
   lockRosterForGradeWrite(
     actor: Administrator,

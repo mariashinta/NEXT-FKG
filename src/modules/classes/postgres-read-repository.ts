@@ -238,12 +238,19 @@ export function listClassContexts(
 }
 
 export function readClassContext(actorId: UUID, classId: UUID): Promise<ClassContext> {
-  return asAdministrator(actorId, async (transaction) => {
-    const page = await readPage(transaction, { page: 1, limit: 1 }, classId);
-    const context = page.items[0];
+  return asAdministrator(actorId, (transaction) =>
+    readClassContextInTransaction(transaction, classId),
+  );
+}
 
-    if (!context) throw new ClassesRepositoryError("NOT_FOUND");
+export async function readClassContextInTransaction(
+  transaction: DatabaseTransaction,
+  classId: UUID,
+): Promise<ClassContext> {
+  const page = await readPage(transaction, { page: 1, limit: 1 }, classId);
+  const context = page.items[0];
 
-    return context;
-  });
+  if (!context) throw new ClassesRepositoryError("NOT_FOUND");
+
+  return context;
 }
