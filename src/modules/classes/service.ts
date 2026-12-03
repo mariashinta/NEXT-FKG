@@ -7,7 +7,9 @@ import { ClassesRepositoryError } from "./repository";
 import type { ClassesRepository } from "./repository";
 import type { ClassChanges, ClassInput, ClassRecord, ClassesService, UUID } from "./types";
 
-const classIdSchema = z.object({ classId: z.uuid({ error: "Identitas kelas tidak sah." }) });
+const classIdSchema = z.object({
+  classId: z.uuid({ error: "Identitas kelas tidak sah." }).transform((id) => id.toLowerCase()),
+});
 
 const repositoryErrorMessages: Record<ClassesRepositoryError["code"], string> = {
   NOT_FOUND: "Kelas atau data master yang dipilih tidak ditemukan.",

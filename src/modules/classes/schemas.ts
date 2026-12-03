@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 const uuid = z.string().uuid();
+const writeUuid = (error: string) => z.uuid({ error }).transform((id) => id.toLowerCase());
 const dateTime = z.string().datetime({ offset: true });
 
 const cohortYear = z
@@ -11,17 +12,17 @@ const cohortYear = z
 
 export const classInputSchema = z
   .object({
-    semesterId: z.uuid({ error: "Pilih semester aktif." }),
-    programId: z.uuid({ error: "Pilih Program Studi." }),
-    courseId: z.uuid({ error: "Pilih Mata Kuliah." }),
+    semesterId: writeUuid("Pilih semester aktif."),
+    programId: writeUuid("Pilih Program Studi."),
+    courseId: writeUuid("Pilih Mata Kuliah."),
     cohortYear,
   })
   .strict();
 
 export const classChangesSchema = z
   .object({
-    programId: z.uuid({ error: "Pilih Program Studi yang sah." }).optional(),
-    courseId: z.uuid({ error: "Pilih Mata Kuliah yang sah." }).optional(),
+    programId: writeUuid("Pilih Program Studi yang sah.").optional(),
+    courseId: writeUuid("Pilih Mata Kuliah yang sah.").optional(),
     cohortYear: cohortYear.optional(),
   })
   .strict()

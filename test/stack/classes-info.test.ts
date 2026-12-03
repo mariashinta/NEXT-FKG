@@ -29,6 +29,75 @@ describe("class information service", () => {
 
   afterAll(async () => closeDatabase());
 
+  it("AC-KL-001.01 accepts uppercase UUIDs for existing class references on create", async () => {
+    const actor = requireAdministrator();
+    const fixture = await createClassesInfoFixture(actor);
+    const classIds: string[] = [];
+
+    try {
+      const created = await classesDataService.createClass(actor, {
+        semesterId: fixture.activeSemesterId.toUpperCase(),
+        programId: fixture.programId.toUpperCase(),
+        courseId: fixture.courseId.toUpperCase(),
+        cohortYear: 2026,
+      });
+
+      expect(created).toMatchObject({
+        ok: true,
+        data: {
+          semesterId: fixture.activeSemesterId,
+          programId: fixture.programId,
+          courseId: fixture.courseId,
+        },
+      });
+
+      if (created.ok) classIds.push(created.data.id);
+    } finally {
+      await removeClassesInfoFixture(actor, fixture, classIds);
+    }
+  });
+
+  it("AC-KL-001.04 accepts uppercase UUIDs for existing class references on update", async () => {
+    const actor = requireAdministrator();
+    const fixture = await createClassesInfoFixture(actor);
+    const classIds: string[] = [];
+
+    try {
+      const created = await classesDataService.createClass(actor, {
+        semesterId: fixture.activeSemesterId,
+        programId: fixture.programId,
+        courseId: fixture.courseId,
+        cohortYear: 2026,
+      });
+
+      if (!created.ok) throw new Error("Class fixture must be created.");
+
+      classIds.push(created.data.id);
+
+      const updated = await classesDataService.updateClassInfo(
+        actor,
+        created.data.id.toUpperCase(),
+        {
+          programId: fixture.programId.toUpperCase(),
+          courseId: fixture.courseId.toUpperCase(),
+          cohortYear: 2027,
+        },
+      );
+
+      expect(updated).toMatchObject({
+        ok: true,
+        data: {
+          id: created.data.id,
+          programId: fixture.programId,
+          courseId: fixture.courseId,
+          cohortYear: 2027,
+        },
+      });
+    } finally {
+      await removeClassesInfoFixture(actor, fixture, classIds);
+    }
+  });
+
   it("AC-KL-001.01 saves a class with a name derived from its program and cohort", async () => {
     const actor = requireAdministrator();
     const fixture = await createClassesInfoFixture(actor);
@@ -79,8 +148,14 @@ describe("class information service", () => {
     const classIds: string[] = [];
 
     try {
-      // SAFETY: This intentionally incomplete payload exercises runtime validation.
-      const incomplete = await classesDataService.createClass(actor, {} as ClassInput);
+      const incompleteInput: ClassInput = {
+        semesterId: "",
+        programId: "",
+        courseId: "",
+        cohortYear: 0,
+      };
+
+      const incomplete = await classesDataService.createClass(actor, incompleteInput);
 
       const inactiveSemester = await classesDataService.createClass(actor, {
         semesterId: fixture.inactiveSemesterId,
@@ -111,7 +186,12 @@ describe("class information service", () => {
         ok: false,
         error: {
           code: "VALIDATION_ERROR",
-          issues: expect.arrayContaining([expect.objectContaining({ field: "semesterId" })]),
+          issues: expect.arrayContaining([
+            expect.objectContaining({ field: "semesterId" }),
+            expect.objectContaining({ field: "programId" }),
+            expect.objectContaining({ field: "courseId" }),
+            expect.objectContaining({ field: "cohortYear" }),
+          ]),
         },
       });
       expect(inactiveSemester).toMatchObject({

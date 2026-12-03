@@ -35,6 +35,7 @@ function createService(semesterActive = true) {
 }
 
 const validInput: ClassInput = { semesterId, programId, courseId, cohortYear: 2026 };
+const incompleteInput: ClassInput = { semesterId: "", programId: "", courseId: "", cohortYear: 0 };
 
 describe("class information service", () => {
   it("AC-KL-001.01 creates a class with the server-generated name", async () => {
@@ -58,8 +59,7 @@ describe("class information service", () => {
   });
 
   it("AC-KL-001.02 rejects missing required class data", async () => {
-    // SAFETY: This intentionally incomplete payload exercises runtime validation.
-    const result = await createService().createClass(administrator, {} as ClassInput);
+    const result = await createService().createClass(administrator, incompleteInput);
 
     const invalidYear = await createService().createClass(administrator, {
       ...validInput,
