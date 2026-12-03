@@ -42,6 +42,8 @@ describe("class information service", () => {
         cohortYear: 2026,
       });
 
+      if (created.ok) classIds.push(created.data.id);
+
       expect(created).toMatchObject({
         ok: true,
         data: {
@@ -50,8 +52,6 @@ describe("class information service", () => {
           courseId: fixture.courseId,
         },
       });
-
-      if (created.ok) classIds.push(created.data.id);
     } finally {
       await removeClassesInfoFixture(actor, fixture, classIds);
     }
@@ -111,7 +111,8 @@ describe("class information service", () => {
         cohortYear: 2026,
       });
 
-      if (created.ok) classIds.push(created.data.id);
+      if (!created.ok) throw new Error("Class fixture must be created.");
+      classIds.push(created.data.id);
 
       expect(created).toMatchObject({
         ok: true,
@@ -124,8 +125,6 @@ describe("class information service", () => {
           rosterVersion: 0,
         },
       });
-
-      if (!created.ok) return;
 
       expect(created.data).not.toHaveProperty("code");
 
