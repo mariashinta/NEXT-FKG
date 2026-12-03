@@ -112,9 +112,9 @@ describe("class list and context service", () => {
         activeStudentCount: 2,
       });
 
-      const lecturerNips = context.lecturers.map(({ lecturer }) => lecturer.nip);
-
-      expect(lecturerNips).toEqual([...lecturerNips].sort());
+      expect(context.lecturers.map(({ lecturer }) => lecturer.id)).toEqual(
+        fixture.lecturerIds.slice(1),
+      );
     } finally {
       await removeClassesReadFixture(actor, fixture);
     }
