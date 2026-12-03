@@ -1,8 +1,8 @@
 import type { z } from "zod";
 import type { Administrator } from "@/modules/identity";
-import type { Result } from "@/modules/shared";
+import type { Page, Result } from "@/modules/shared";
 import type { UUID } from "@/modules/master-data";
-import type { classChangesSchema, classInputSchema } from "./schemas";
+import type { classChangesSchema, classFiltersSchema, classInputSchema } from "./schemas";
 
 export type { UUID } from "@/modules/master-data";
 
@@ -44,7 +44,9 @@ export type ActiveRoster = { classId: UUID; rosterVersion: number; students: Ros
 
 export type RosterSnapshot = { rosterVersion: number; studentIds: UUID[] };
 
-export type ClassFilters = { semesterId?: UUID; programId?: UUID; page?: number; limit?: number };
+export type ClassFilters = z.input<typeof classFiltersSchema>;
+
+export type ClassFilterData = z.output<typeof classFiltersSchema>;
 
 export type ClassInput = z.infer<typeof classInputSchema>;
 
@@ -55,6 +57,8 @@ export type TransactionToken = { id: string };
 export type ClassesRepository = {
   createClass(actorId: UUID, input: ClassInput): Promise<ClassRecord>;
   updateClassInfo(actorId: UUID, classId: UUID, changes: ClassChanges): Promise<ClassRecord>;
+  listClasses(actorId: UUID, filters: ClassFilterData): Promise<Page<ClassContext>>;
+  getClassContext(actorId: UUID, classId: UUID): Promise<ClassContext>;
 };
 
 export type ClassesService = {
@@ -64,4 +68,6 @@ export type ClassesService = {
     classId: UUID,
     changes: ClassChanges,
   ): Promise<Result<ClassRecord>>;
+  listClasses(actor: Administrator, filters?: ClassFilters): Promise<Result<Page<ClassContext>>>;
+  getClassContext(actor: Administrator, classId: UUID): Promise<Result<ClassContext>>;
 };

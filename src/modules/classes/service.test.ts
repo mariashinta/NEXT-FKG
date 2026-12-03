@@ -227,6 +227,12 @@ describe("class information service", () => {
       updateClassInfo: async () => {
         throw new Error("private repository detail");
       },
+      listClasses: async () => {
+        throw new Error("private repository detail");
+      },
+      getClassContext: async () => {
+        throw new Error("private repository detail");
+      },
     });
 
     const result = await service.createClass(administrator, validInput);

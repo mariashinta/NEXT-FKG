@@ -1,6 +1,6 @@
 export { createClassesService } from "./service";
 
-export { classChangesSchema, classInputSchema } from "./schemas";
+export { classChangesSchema, classFiltersSchema, classInputSchema } from "./schemas";
 
 export { MemoryClassesRepository } from "./memory-repository";
 
@@ -14,6 +14,8 @@ export {
   rosterSnapshotSchema,
 } from "./schemas";
 
+export type { ClassesRepository } from "./repository";
+
 export type {
   ActiveRoster,
   AssignedLecturer,
@@ -22,7 +24,6 @@ export type {
   ClassFilters,
   ClassInput,
   ClassRecord,
-  ClassesRepository,
   ClassesService,
   RosterMember,
   RosterSnapshot,
