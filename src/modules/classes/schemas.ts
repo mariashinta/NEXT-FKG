@@ -3,6 +3,33 @@ import { z } from "zod";
 const uuid = z.string().uuid();
 const dateTime = z.string().datetime({ offset: true });
 
+const cohortYear = z
+  .number({ error: "Tahun angkatan wajib berupa angka." })
+  .int("Tahun angkatan harus berupa bilangan bulat.")
+  .min(1000, "Tahun angkatan harus terdiri dari empat digit.")
+  .max(9999, "Tahun angkatan harus terdiri dari empat digit.");
+
+export const classInputSchema = z
+  .object({
+    semesterId: z.uuid({ error: "Pilih semester aktif." }),
+    programId: z.uuid({ error: "Pilih Program Studi." }),
+    courseId: z.uuid({ error: "Pilih Mata Kuliah." }),
+    cohortYear,
+  })
+  .strict();
+
+export const classChangesSchema = z
+  .object({
+    programId: z.uuid({ error: "Pilih Program Studi yang sah." }).optional(),
+    courseId: z.uuid({ error: "Pilih Mata Kuliah yang sah." }).optional(),
+    cohortYear: cohortYear.optional(),
+  })
+  .strict()
+  .refine((changes) => Object.values(changes).some((value) => value !== undefined), {
+    path: ["changes"],
+    message: "Ubah setidaknya satu informasi kelas.",
+  });
+
 export const classRecordSchema = z.object({
   id: uuid,
   semesterId: uuid,

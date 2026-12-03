@@ -64,8 +64,8 @@
 
 | Operasi | Status |
 | --- | --- |
-| [`createClass`](04-classes.md#42-createclass) | `SCAFFOLD` |
-| [`updateClassInfo`](04-classes.md#43-updateclassinfo) | `SCAFFOLD` |
+| [`createClass`](04-classes.md#42-createclass) | `OK` |
+| [`updateClassInfo`](04-classes.md#43-updateclassinfo) | `OK` |
 | [`listClasses`](04-classes.md#44-listclasses) | `SCAFFOLD` |
 | [`getClassContext`](04-classes.md#45-getclasscontext) | `SCAFFOLD` |
 | [`listActiveRoster`](04-classes.md#46-listactiveroster) | `SCAFFOLD` |
