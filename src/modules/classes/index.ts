@@ -2,14 +2,7 @@ export { createClassesService } from "./service";
 
 export { makeClassName } from "./class-name";
 
-export {
-  assignmentTargetSchema,
-  classChangesSchema,
-  classFiltersSchema,
-  classInputSchema,
-  lecturerIdsInputSchema,
-  pjmkInputSchema,
-} from "./schemas";
+export { classChangesSchema, classFiltersSchema, classInputSchema } from "./schemas";
 
 export { MemoryClassesRepository } from "./memory-repository";
 
@@ -34,9 +27,6 @@ export type {
   ClassInput,
   ClassRecord,
   ClassesService,
-  AssignmentTarget,
-  LecturerIdsInput,
-  PjmkInput,
   RosterMember,
   RosterSnapshot,
   TransactionToken,

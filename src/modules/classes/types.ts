@@ -2,14 +2,7 @@ import type { z } from "zod";
 import type { Administrator } from "@/modules/identity";
 import type { Page, Result } from "@/modules/shared";
 import type { UUID } from "@/modules/master-data";
-import type {
-  assignmentTargetSchema,
-  classChangesSchema,
-  classFiltersSchema,
-  classInputSchema,
-  lecturerIdsInputSchema,
-  pjmkInputSchema,
-} from "./schemas";
+import type { classChangesSchema, classFiltersSchema, classInputSchema } from "./schemas";
 
 export type { UUID } from "@/modules/master-data";
 
@@ -58,12 +51,6 @@ export type ClassFilterData = z.output<typeof classFiltersSchema>;
 export type ClassInput = z.infer<typeof classInputSchema>;
 
 export type ClassChanges = z.infer<typeof classChangesSchema>;
-
-export type PjmkInput = z.infer<typeof pjmkInputSchema>;
-
-export type LecturerIdsInput = z.infer<typeof lecturerIdsInputSchema>;
-
-export type AssignmentTarget = z.infer<typeof assignmentTargetSchema>;
 
 export type TransactionToken = { id: string };
 
