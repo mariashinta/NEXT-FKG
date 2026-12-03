@@ -3,7 +3,6 @@ name: CI
 on:
   pull_request:
     branches: [dev, test, main]
-    types: [opened, reopened, synchronize, edited]
   push:
     branches: [dev, test, main]
 
@@ -49,7 +48,7 @@ jobs:
     name: quality
     if: github.event_name == 'pull_request' && needs.detect.outputs.docs_only != 'true'
     needs: [detect]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     # Sisakan ruang untuk pemeriksaan lengkap dan browser test.
     timeout-minutes: 60
     steps:
