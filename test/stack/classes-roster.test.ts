@@ -151,7 +151,13 @@ describe("class roster service", () => {
       let adding: Promise<unknown> | undefined;
 
       try {
-        const deletionPid = await deleted;
+        const deletionPid = await Promise.race([
+          deleted,
+          deletion.then(() => {
+            throw new Error("Deletion transaction completed without signaling.");
+          }),
+        ]);
+
         adding = classesDataService.addStudents(actor, fixture.classId, [student.id]);
 
         await withIdentityRlsContext(actor.id, async (transaction) => {
