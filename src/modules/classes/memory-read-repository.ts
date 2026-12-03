@@ -1,5 +1,4 @@
 import { classContextSchema } from "./schemas";
-import { classContextMock } from "./mocks";
 import { ClassesRepositoryError } from "./repository";
 import type { CourseDto, LecturerDto, ProgramDto, SemesterDto } from "@/modules/master-data";
 import type { Page } from "@/modules/shared";
@@ -77,21 +76,21 @@ function makeClassContext(record: ClassRecord, state: MemoryClassReadState): Cla
     ...record,
     semester: {
       id: semester.id,
-      startYear: semester.startYear ?? classContextMock.semester.startYear,
-      endYear: semester.endYear ?? classContextMock.semester.endYear,
-      term: semester.term ?? classContextMock.semester.term,
+      startYear: semester.startYear,
+      endYear: semester.endYear,
+      term: semester.term,
       active: semester.active,
     },
     program: {
       id: program.id,
       code: program.code,
-      name: program.name ?? classContextMock.program.name,
+      name: program.name,
       level: program.level,
     },
     course: {
       id: course.id,
-      code: course.code ?? classContextMock.course.code,
-      name: course.name ?? classContextMock.course.name,
+      code: course.code,
+      name: course.name,
     },
     pjmk: null,
     lecturers: [],
