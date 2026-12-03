@@ -49,7 +49,7 @@ jobs:
     name: quality
     if: github.event_name == 'pull_request' && needs.detect.outputs.docs_only != 'true'
     needs: [detect]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # Sisakan ruang untuk pemeriksaan lengkap dan browser test.
     timeout-minutes: 60
     steps:
