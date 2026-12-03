@@ -1,55 +1,8 @@
 import { sql } from "drizzle-orm";
 import type { DatabaseTransaction } from "@/server/db/database";
-import { studentDtoSchema } from "./schemas";
-import type { EligibleStudentFilters, Page, StudentDto, UUID } from "./types";
-
-type EligibleStudentRow = {
-  total: number;
-  id: UUID | null;
-  nim: string | null;
-  name: string | null;
-  cohortYear: number | null;
-  programId: UUID | null;
-  status: StudentDto["status"] | null;
-  email: string | null;
-  phone: string | null;
-  createdAt: Date | string | null;
-  updatedAt: Date | string | null;
-};
-
-function dateTime(value: Date | string | null): string {
-  const parsed = value instanceof Date ? value : new Date(value ?? "");
-
-  if (Number.isNaN(parsed.getTime())) throw new Error("Invalid student timestamp.");
-
-  return parsed.toISOString();
-}
-
-function mapRow(row: Omit<EligibleStudentRow, "total">): StudentDto {
-  if (
-    row.id === null ||
-    row.nim === null ||
-    row.name === null ||
-    row.cohortYear === null ||
-    row.programId === null ||
-    row.status === null
-  ) {
-    throw new Error("Eligible student query returned an incomplete row.");
-  }
-
-  return studentDtoSchema.parse({
-    id: row.id,
-    nim: row.nim,
-    name: row.name,
-    cohortYear: row.cohortYear,
-    programId: row.programId,
-    status: row.status,
-    email: row.email,
-    phone: row.phone,
-    createdAt: dateTime(row.createdAt),
-    updatedAt: dateTime(row.updatedAt),
-  });
-}
+import { mapListRow } from "./postgres-student-list-mapping";
+import type { StudentListRow } from "./postgres-student-list-mapping";
+import type { EligibleStudentFilters, Page, StudentDto } from "./types";
 
 function whereClause(filters: EligibleStudentFilters) {
   const conditions = [];
@@ -79,7 +32,7 @@ export async function listEligibleStudents(
   const offset = (page - 1) * limit;
   const where = whereClause(filters);
 
-  const rows = await transaction.execute<EligibleStudentRow>(sql`
+  const rows = await transaction.execute<StudentListRow>(sql`
     WITH filtered AS MATERIALIZED (
       SELECT id, nim, nama, angkatan, program_studi_id, status, email, no_telepon,
         created_at, updated_at
@@ -114,7 +67,7 @@ export async function listEligibleStudents(
   if (total === undefined) throw new Error("Eligible student query returned no total.");
 
   return {
-    items: rows.filter((row) => row.id !== null).map(mapRow),
+    items: rows.filter((row) => row.id !== null).map(mapListRow),
     page,
     limit,
     total,
