@@ -7,7 +7,7 @@ import { classesDataService } from "@/server/classes";
 import { studentDataService } from "@/server/master-data";
 import { closeDatabase } from "@/server/db/database";
 import { withIdentityRlsContext } from "@/server/db/identity-context";
-import { createQaAdministratorId } from "./master-data-fixtures";
+import { createQaAdministratorId, expectPostgresError } from "./master-data-fixtures";
 import { createClassesRosterFixture, removeClassesRosterFixture } from "./classes-roster-fixtures";
 import type { ClassesRosterFixture } from "./classes-roster-fixtures";
 
@@ -117,6 +117,82 @@ describe("class roster service", () => {
     });
   });
 
+  it("AC-KL-002.02 returns NOT_FOUND when student deletion wins the row lock", async () => {
+    await withFixture(async (fixture) => {
+      const actor = requireAdministrator();
+      const student = fixture.eligibleStudents[0];
+
+      if (!student) throw new Error("Eligible student fixture is incomplete.");
+
+      let signalDeleted = (_pid: number) => {};
+      let releaseDeletion = () => {};
+
+      const deleted = new Promise<number>((resolve) => {
+        signalDeleted = resolve;
+      });
+
+      const deletionBarrier = new Promise<void>((resolve) => {
+        releaseDeletion = resolve;
+      });
+
+      const deletion = withIdentityRlsContext(actor.id, async (transaction) => {
+        const [backend] = await transaction.execute<{ pid: number }>(sql`
+          SELECT pg_backend_pid() AS pid
+        `);
+
+        await transaction.execute(sql`DELETE FROM academic.mahasiswa WHERE id = ${student.id}`);
+
+        if (!backend) throw new Error("Student deletion transaction has no backend PID.");
+
+        signalDeleted(backend.pid);
+        await deletionBarrier;
+      });
+
+      let adding: Promise<unknown> | undefined;
+
+      try {
+        const deletionPid = await deleted;
+        adding = classesDataService.addStudents(actor, fixture.classId, [student.id]);
+
+        await withIdentityRlsContext(actor.id, async (transaction) => {
+          let waiting = false;
+
+          for (let attempt = 0; attempt < 100 && !waiting; attempt += 1) {
+            const [activity] = await transaction.execute<{ waiting: boolean }>(sql`
+              SELECT EXISTS (
+                SELECT 1 FROM pg_stat_activity AS waiter
+                WHERE ${deletionPid} = ANY(pg_blocking_pids(waiter.pid))
+              ) AS waiting
+            `);
+
+            waiting = activity?.waiting ?? false;
+
+            if (!waiting) await new Promise((resolve) => setTimeout(resolve, 10));
+          }
+
+          expect(waiting).toBe(true);
+        });
+
+        releaseDeletion();
+        await deletion;
+
+        const added = await adding;
+        const roster = await classesDataService.listActiveRoster(actor, fixture.classId);
+
+        expect(added).toMatchObject({ ok: false, error: { code: "NOT_FOUND" } });
+        expect(roster).toMatchObject({
+          ok: true,
+          data: { rosterVersion: 0, students: [] },
+        });
+      } finally {
+        releaseDeletion();
+        await deletion;
+
+        if (adding) await adding.catch(() => undefined);
+      }
+    });
+  });
+
   it("AC-KL-002.03 removes a member while preserving its membership history", async () => {
     await withFixture(async (fixture) => {
       const actor = requireAdministrator();
@@ -177,19 +253,13 @@ describe("class roster service", () => {
       try {
         await locked;
 
-        let competingLockDenied = false;
-
-        try {
-          await withIdentityRlsContext(actor.id, (transaction) =>
-            transaction.execute(sql`
+        await withIdentityRlsContext(actor.id, (transaction) =>
+          expectPostgresError(transaction, "55P03", async (savepoint) => {
+            await savepoint.execute(sql`
               SELECT id FROM academic.kelas WHERE id = ${fixture.classId} FOR UPDATE NOWAIT
-            `),
-          );
-        } catch {
-          competingLockDenied = true;
-        }
-
-        expect(competingLockDenied).toBe(true);
+            `);
+          }),
+        );
       } finally {
         releaseLock();
       }

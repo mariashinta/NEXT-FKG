@@ -105,7 +105,8 @@ export async function addStudents(
   const foundStudents = await transaction
     .select({ id: mahasiswa.id })
     .from(mahasiswa)
-    .where(inArray(mahasiswa.id, studentIds));
+    .where(inArray(mahasiswa.id, studentIds))
+    .for("key share");
 
   if (foundStudents.length !== studentIds.length) throw new ClassesRepositoryError("NOT_FOUND");
 
