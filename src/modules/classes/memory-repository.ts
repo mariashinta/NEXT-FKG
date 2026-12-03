@@ -9,46 +9,57 @@ import { classContextMock, classRecordMock } from "./mocks";
 import { ClassesRepositoryError } from "./repository";
 import { makeClassName } from "./class-name";
 import { isCourseInProgram } from "./class-rules";
-import { emptyPage } from "@/modules/shared";
+import { MemoryClassReadModel } from "./memory-read-repository";
+import type {
+  MemoryAssignment,
+  MemoryCourse,
+  MemoryProgram,
+  MemoryRosterMembership,
+  MemorySemester,
+} from "./memory-read-repository";
 import type { Page } from "@/modules/shared";
-import type { CourseDto, ProgramDto, SemesterDto } from "@/modules/master-data";
 import type {
   ActiveRoster,
   ClassChanges,
   ClassContext,
-  ClassFilters,
+  ClassFilterData,
   ClassInput,
   ClassRecord,
-  ClassesRepository,
   RosterSnapshot,
   TransactionToken,
   UUID,
 } from "./types";
-
-type MemoryProgram = Pick<ProgramDto, "id" | "code" | "level">;
-
-type MemorySemester = Pick<SemesterDto, "id" | "active">;
-
-type MemoryCourse = Pick<CourseDto, "id" | "programId">;
+import type { ClassesRepository } from "./repository";
 
 export type MemoryClassesRepositorySeed = {
   programs?: MemoryProgram[];
   semesters?: MemorySemester[];
   courses?: MemoryCourse[];
   classes?: ClassRecord[];
+  assignments?: MemoryAssignment[];
+  rosterMemberships?: MemoryRosterMembership[];
 };
 
 const defaultProgram: MemoryProgram = {
   id: classRecordMock.programId,
   code: classContextMock.program.code,
+  name: classContextMock.program.name,
   level: classContextMock.program.level,
 };
 
-const defaultSemester: MemorySemester = { id: classRecordMock.semesterId, active: true };
+const defaultSemester: MemorySemester = {
+  id: classRecordMock.semesterId,
+  startYear: classContextMock.semester.startYear,
+  endYear: classContextMock.semester.endYear,
+  term: classContextMock.semester.term,
+  active: true,
+};
 
 const defaultCourse: MemoryCourse = {
   id: classRecordMock.courseId,
   programId: classRecordMock.programId,
+  code: classContextMock.course.code,
+  name: classContextMock.course.name,
 };
 
 function toMap<T extends { id: UUID }>(records: T[]): Map<UUID, T> {
@@ -70,11 +81,27 @@ export class MemoryClassesRepository implements ClassesRepository {
 
   private readonly classes: Map<UUID, ClassRecord>;
 
+  private readonly assignments: MemoryAssignment[];
+
+  private readonly rosterMemberships: MemoryRosterMembership[];
+
+  private readonly readModel: MemoryClassReadModel;
+
   constructor(seed: MemoryClassesRepositorySeed = {}) {
     this.programs = toMap(seed.programs ?? [defaultProgram]);
     this.semesters = toMap(seed.semesters ?? [defaultSemester]);
     this.courses = toMap(seed.courses ?? [defaultCourse]);
     this.classes = toMap((seed.classes ?? []).map((record) => classRecordSchema.parse(record)));
+    this.assignments = seed.assignments ?? [];
+    this.rosterMemberships = seed.rosterMemberships ?? [];
+    this.readModel = new MemoryClassReadModel({
+      programs: this.programs,
+      semesters: this.semesters,
+      courses: this.courses,
+      classes: this.classes,
+      assignments: this.assignments,
+      rosterMemberships: this.rosterMemberships,
+    });
   }
 
   async createClass(_actorId: UUID, input: ClassInput): Promise<ClassRecord> {
@@ -136,6 +163,14 @@ export class MemoryClassesRepository implements ClassesRepository {
     return updated;
   }
 
+  async listClasses(_actorId: UUID, filters: ClassFilterData): Promise<Page<ClassContext>> {
+    return this.readModel.listClasses(filters);
+  }
+
+  async getClassContext(_actorId: UUID, classId: UUID): Promise<ClassContext> {
+    return this.readModel.getClassContext(classId);
+  }
+
   private requireProgramAndCourse(programId: UUID, courseId: UUID): MemoryProgram {
     const program = this.programs.get(programId);
 
@@ -153,14 +188,6 @@ export class MemoryClassesRepository implements ClassesRepository {
     }
 
     return program;
-  }
-
-  listClasses(_filters?: ClassFilters): Page<ClassContext> {
-    return emptyPage<ClassContext>();
-  }
-
-  getClassContext(_classId: UUID): ClassContext {
-    return classContextSchema.parse(classContextMock);
   }
 
   listActiveRoster(_classId: UUID): ActiveRoster {

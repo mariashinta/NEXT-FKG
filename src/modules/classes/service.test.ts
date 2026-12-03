@@ -129,6 +129,17 @@ describe("class information service", () => {
     expect(missingCourse).toMatchObject({ ok: false, error: { code: "NOT_FOUND" } });
   });
 
+  it("AC-KL-001.03 reports incomplete class context as an internal error", async () => {
+    const service = createService();
+    const created = await service.createClass(administrator, validInput);
+
+    if (!created.ok) throw new Error("Class fixture must be created.");
+
+    const result = await service.getClassContext(administrator, created.data.id);
+
+    expect(result).toMatchObject({ ok: false, error: { code: "INTERNAL_ERROR" } });
+  });
+
   it("AC-KL-001.04 recalculates the name when the cohort year changes", async () => {
     const service = createService();
     const created = await service.createClass(administrator, validInput);
@@ -225,6 +236,12 @@ describe("class information service", () => {
         throw new Error("private repository detail");
       },
       updateClassInfo: async () => {
+        throw new Error("private repository detail");
+      },
+      listClasses: async () => {
+        throw new Error("private repository detail");
+      },
+      getClassContext: async () => {
         throw new Error("private repository detail");
       },
     });

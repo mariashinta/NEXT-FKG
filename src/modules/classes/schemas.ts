@@ -31,6 +31,20 @@ export const classChangesSchema = z
     message: "Ubah setidaknya satu informasi kelas.",
   });
 
+export const classFiltersSchema = z
+  .object({
+    semesterId: writeUuid("Identitas semester tidak sah.").optional(),
+    programId: writeUuid("Identitas Program Studi tidak sah.").optional(),
+    page: z.number({ error: "Halaman harus berupa bilangan bulat." }).int().min(1).default(1),
+    limit: z
+      .number({ error: "Jumlah data harus berupa bilangan bulat." })
+      .int()
+      .min(1)
+      .max(100)
+      .default(25),
+  })
+  .strict();
+
 export const classRecordSchema = z.object({
   id: uuid,
   semesterId: uuid,

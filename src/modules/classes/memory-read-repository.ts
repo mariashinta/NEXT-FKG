@@ -1,0 +1,140 @@
+import { classContextSchema } from "./schemas";
+import { ClassesRepositoryError } from "./repository";
+import type { CourseDto, LecturerDto, ProgramDto, SemesterDto } from "@/modules/master-data";
+import type { Page } from "@/modules/shared";
+import type { ClassContext, ClassFilterData, ClassRecord, UUID } from "./types";
+
+export type MemoryProgram = Pick<ProgramDto, "id" | "code" | "level"> &
+  Partial<Pick<ProgramDto, "name">>;
+
+export type MemorySemester = Pick<SemesterDto, "id" | "active"> &
+  Partial<Pick<SemesterDto, "startYear" | "endYear" | "term">>;
+
+export type MemoryCourse = Pick<CourseDto, "id" | "programId"> &
+  Partial<Pick<CourseDto, "code" | "name">>;
+
+export type MemoryAssignment = {
+  classId: UUID;
+  assignmentId: UUID;
+  role: "pjmk" | "pengampu";
+  lecturer: Pick<LecturerDto, "id" | "nip" | "name" | "department">;
+};
+
+export type MemoryRosterMembership = { classId: UUID; studentId: UUID; active: boolean };
+
+export type MemoryClassReadState = {
+  programs: ReadonlyMap<UUID, MemoryProgram>;
+  semesters: ReadonlyMap<UUID, MemorySemester>;
+  courses: ReadonlyMap<UUID, MemoryCourse>;
+  classes: ReadonlyMap<UUID, ClassRecord>;
+  assignments: MemoryAssignment[];
+  rosterMemberships: MemoryRosterMembership[];
+};
+
+function compareText(left: string, right: string): number {
+  if (left < right) return -1;
+
+  if (left > right) return 1;
+
+  return 0;
+}
+
+function requireMasters(record: ClassRecord, state: MemoryClassReadState) {
+  const semester = state.semesters.get(record.semesterId);
+  const program = state.programs.get(record.programId);
+  const course = state.courses.get(record.courseId);
+
+  if (!semester || !program || !course) throw new ClassesRepositoryError("NOT_FOUND");
+
+  return { semester, program, course };
+}
+
+function sortAssignments(assignments: MemoryAssignment[], classId: UUID): MemoryAssignment[] {
+  return assignments
+    .filter((assignment) => assignment.classId === classId)
+    .sort(
+      (left, right) =>
+        compareText(left.lecturer.nip, right.lecturer.nip) ||
+        compareText(left.assignmentId, right.assignmentId),
+    );
+}
+
+function attachAssignments(context: ClassContext, assignments: MemoryAssignment[]): void {
+  for (const assignment of assignments) {
+    const assigned = { assignmentId: assignment.assignmentId, lecturer: assignment.lecturer };
+
+    if (assignment.role === "pjmk") context.pjmk = assigned;
+
+    if (assignment.role === "pengampu") context.lecturers.push(assigned);
+  }
+}
+
+function makeClassContext(record: ClassRecord, state: MemoryClassReadState): ClassContext {
+  const { semester, program, course } = requireMasters(record, state);
+
+  const context: ClassContext = classContextSchema.parse({
+    ...record,
+    semester: {
+      id: semester.id,
+      startYear: semester.startYear,
+      endYear: semester.endYear,
+      term: semester.term,
+      active: semester.active,
+    },
+    program: {
+      id: program.id,
+      code: program.code,
+      name: program.name,
+      level: program.level,
+    },
+    course: {
+      id: course.id,
+      code: course.code,
+      name: course.name,
+    },
+    pjmk: null,
+    lecturers: [],
+    activeStudentCount: state.rosterMemberships.filter(
+      (membership) => membership.classId === record.id && membership.active,
+    ).length,
+  });
+
+  attachAssignments(context, sortAssignments(state.assignments, record.id));
+
+  return classContextSchema.parse(context);
+}
+
+export class MemoryClassReadModel {
+  constructor(private readonly state: MemoryClassReadState) {}
+
+  listClasses(filters: ClassFilterData): Page<ClassContext> {
+    const contexts = [...this.state.classes.values()]
+      .flatMap((record) => {
+        const matchesSemester =
+          filters.semesterId === undefined || record.semesterId === filters.semesterId;
+
+        const matchesProgram =
+          filters.programId === undefined || record.programId === filters.programId;
+
+        return matchesSemester && matchesProgram ? [makeClassContext(record, this.state)] : [];
+      })
+      .sort((left, right) => compareText(left.name, right.name) || compareText(left.id, right.id));
+
+    const offset = (filters.page - 1) * filters.limit;
+
+    return {
+      items: contexts.slice(offset, offset + filters.limit),
+      page: filters.page,
+      limit: filters.limit,
+      total: contexts.length,
+    };
+  }
+
+  getClassContext(classId: UUID): ClassContext {
+    const record = this.state.classes.get(classId);
+
+    if (!record) throw new ClassesRepositoryError("NOT_FOUND");
+
+    return makeClassContext(record, this.state);
+  }
+}

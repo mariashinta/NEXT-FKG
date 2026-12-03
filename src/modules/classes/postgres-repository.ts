@@ -8,7 +8,16 @@ import { ClassesRepositoryError } from "./repository";
 import { makeClassName } from "./class-name";
 import { isCourseInProgram } from "./class-rules";
 import type { ClassesRepository } from "./repository";
-import type { ClassChanges, ClassInput, ClassRecord, UUID } from "./types";
+import { listClassContexts, readClassContext } from "./postgres-read-repository";
+import type {
+  ClassChanges,
+  ClassContext,
+  ClassFilterData,
+  ClassInput,
+  ClassRecord,
+  UUID,
+} from "./types";
+import type { Page } from "@/modules/shared";
 
 type ProgramNameData = { id: UUID; code: string; level: "PPDGS" | "S2" | "S3" };
 
@@ -92,6 +101,14 @@ function classUpdateValues(
 }
 
 export class PostgresClassesRepository implements ClassesRepository {
+  listClasses(actorId: UUID, filters: ClassFilterData): Promise<Page<ClassContext>> {
+    return listClassContexts(actorId, filters);
+  }
+
+  getClassContext(actorId: UUID, classId: UUID): Promise<ClassContext> {
+    return readClassContext(actorId, classId);
+  }
+
   async createClass(actorId: UUID, input: ClassInput): Promise<ClassRecord> {
     return asAdministrator(actorId, async (transaction) => {
       const [semester] = await transaction

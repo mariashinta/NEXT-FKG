@@ -66,8 +66,8 @@
 | --- | --- |
 | [`createClass`](04-classes.md#42-createclass) | `OK` |
 | [`updateClassInfo`](04-classes.md#43-updateclassinfo) | `OK` |
-| [`listClasses`](04-classes.md#44-listclasses) | `SCAFFOLD` |
-| [`getClassContext`](04-classes.md#45-getclasscontext) | `SCAFFOLD` |
+| [`listClasses`](04-classes.md#44-listclasses) | `OK` |
+| [`getClassContext`](04-classes.md#45-getclasscontext) | `OK` |
 | [`listActiveRoster`](04-classes.md#46-listactiveroster) | `SCAFFOLD` |
 | [`lockRosterForGradeWrite`](04-classes.md#47-lockrosterforgradewrite) | `SCAFFOLD` |
 | [`addStudents`](04-classes.md#48-addstudents) | `SCAFFOLD` |

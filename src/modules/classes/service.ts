@@ -2,10 +2,19 @@ import type { Administrator } from "@/modules/identity";
 import { failure, success } from "@/modules/shared";
 import type { Result } from "@/modules/shared";
 import { z } from "zod";
-import { classChangesSchema, classInputSchema } from "./schemas";
+import { classChangesSchema, classFiltersSchema, classInputSchema } from "./schemas";
 import { ClassesRepositoryError } from "./repository";
 import type { ClassesRepository } from "./repository";
-import type { ClassChanges, ClassInput, ClassRecord, ClassesService, UUID } from "./types";
+import type {
+  ClassChanges,
+  ClassContext,
+  ClassFilters,
+  ClassInput,
+  ClassRecord,
+  ClassesService,
+  UUID,
+} from "./types";
+import type { Page } from "@/modules/shared";
 
 const classIdSchema = z.object({
   classId: z.uuid({ error: "Identitas kelas tidak sah." }).transform((id) => id.toLowerCase()),
@@ -78,6 +87,23 @@ export function createClassesService(repository: ClassesRepository): ClassesServ
       return run(() =>
         repository.updateClassInfo(actor.id, parsedId.data.classId, parsedChanges.data),
       );
+    },
+    async listClasses(
+      actor: Administrator,
+      filters?: ClassFilters,
+    ): Promise<Result<Page<ClassContext>>> {
+      const parsed = classFiltersSchema.safeParse(filters ?? {});
+
+      if (!parsed.success) return invalid<Page<ClassContext>>(parsed.error);
+
+      return run(() => repository.listClasses(actor.id, parsed.data));
+    },
+    async getClassContext(actor: Administrator, classId: UUID): Promise<Result<ClassContext>> {
+      const parsedId = classIdSchema.safeParse({ classId });
+
+      if (!parsedId.success) return invalid<ClassContext>(parsedId.error);
+
+      return run(() => repository.getClassContext(actor.id, parsedId.data.classId));
     },
   };
 }
