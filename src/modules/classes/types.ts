@@ -1,6 +1,8 @@
+import type { z } from "zod";
 import type { Administrator } from "@/modules/identity";
 import type { Result } from "@/modules/shared";
 import type { UUID } from "@/modules/master-data";
+import type { classChangesSchema, classInputSchema } from "./schemas";
 
 export type { UUID } from "@/modules/master-data";
 
@@ -44,9 +46,9 @@ export type RosterSnapshot = { rosterVersion: number; studentIds: UUID[] };
 
 export type ClassFilters = { semesterId?: UUID; programId?: UUID; page?: number; limit?: number };
 
-export type ClassInput = { semesterId: UUID; programId: UUID; courseId: UUID; cohortYear: number };
+export type ClassInput = z.infer<typeof classInputSchema>;
 
-export type ClassChanges = Partial<Pick<ClassInput, "programId" | "courseId" | "cohortYear">>;
+export type ClassChanges = z.infer<typeof classChangesSchema>;
 
 export type TransactionToken = { id: string };
 
