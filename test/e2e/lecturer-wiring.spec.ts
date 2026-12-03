@@ -25,8 +25,6 @@ async function addLecturer(page: Page, nip: string, name: string): Promise<void>
 test("AC-MD-006.01 creates an active lecturer that remains available after reload", async ({
   page,
 }) => {
-  test.setTimeout(60_000);
-
   const session = await signInAsQaAdmin(page);
   const { DATABASE_URL } = qaAdminEnvironment();
   const nip = uniqueNip();

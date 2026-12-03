@@ -161,7 +161,7 @@ async function cleanupFixture(
 test("AC-MD-004.01 persists and searches a student; AC-MD-004.02 rejects duplicate NIM; AC-MD-004.03 edits and deletes an unused student; AC-MD-004.04 preserves class history", async ({
   page,
 }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(120_000);
 
   const administratorId = await signInAsQaAdmin(page);
   const environment = studentTestEnvironment.parse(process.env);
