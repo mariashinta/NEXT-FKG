@@ -4,6 +4,8 @@ export type ClassesRepositoryErrorCode =
   | "NOT_FOUND"
   | "SEMESTER_INACTIVE"
   | "VALIDATION_ERROR"
+  | "STUDENT_ALREADY_ENROLLED"
+  | "INVALID_TRANSITION"
   | "INTERNAL_ERROR";
 
 export type ClassesRepositoryIssue = { field: string; message: string };

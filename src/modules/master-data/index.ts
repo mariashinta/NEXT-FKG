@@ -83,6 +83,8 @@ export { semesterChangesSchema, semesterFiltersSchema, semesterInputSchema } fro
 
 export { studentChangesSchema, studentFiltersSchema, studentInputSchema } from "./schemas";
 
+export { eligibleStudentFiltersSchema } from "./eligible-student-schemas";
+
 export {
   eligibleLecturerFiltersSchema,
   lecturerChangesSchema,
@@ -121,6 +123,7 @@ export type {
   CourseDto,
   CreateInput,
   DashboardCounts,
+  EligibleStudentFilters,
   ImportKind,
   ImportReport,
   LecturerDto,

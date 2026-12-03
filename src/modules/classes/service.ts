@@ -2,7 +2,14 @@ import type { Administrator } from "@/modules/identity";
 import { failure, success } from "@/modules/shared";
 import type { Result } from "@/modules/shared";
 import { z } from "zod";
-import { classChangesSchema, classFiltersSchema, classInputSchema } from "./schemas";
+import {
+  addStudentsSchema,
+  classChangesSchema,
+  classFiltersSchema,
+  classInputSchema,
+  removeStudentSchema,
+  rosterClassIdSchema,
+} from "./schemas";
 import { ClassesRepositoryError } from "./repository";
 import type { ClassesRepository } from "./repository";
 import type {
@@ -12,6 +19,8 @@ import type {
   ClassInput,
   ClassRecord,
   ClassesService,
+  ActiveRoster,
+  RosterSnapshot,
   UUID,
 } from "./types";
 import type { Page } from "@/modules/shared";
@@ -24,10 +33,14 @@ const repositoryErrorMessages: Record<ClassesRepositoryError["code"], string> = 
   NOT_FOUND: "Kelas atau data master yang dipilih tidak ditemukan.",
   SEMESTER_INACTIVE: "Semester yang dipilih sudah tidak aktif. Aktifkan semester terlebih dahulu.",
   VALIDATION_ERROR: "Periksa kembali data kelas dan kesesuaian Program Studi dengan Mata Kuliah.",
+  STUDENT_ALREADY_ENROLLED: "Mahasiswa terpilih sudah terdaftar di kelas. Muat ulang roster.",
+  INVALID_TRANSITION: "Mahasiswa sudah tidak aktif sebagai peserta kelas.",
   INTERNAL_ERROR: "Data kelas belum dapat diproses. Coba lagi.",
 };
 
-export function createClassesService(repository: ClassesRepository): ClassesService {
+export function createClassesService<TTransaction>(
+  repository: ClassesRepository<TTransaction>,
+): ClassesService<TTransaction> {
   async function run<T>(operation: () => Promise<T>): Promise<Result<T>> {
     try {
       return success(await operation());
@@ -104,6 +117,52 @@ export function createClassesService(repository: ClassesRepository): ClassesServ
       if (!parsedId.success) return invalid<ClassContext>(parsedId.error);
 
       return run(() => repository.getClassContext(actor.id, parsedId.data.classId));
+    },
+    async listActiveRoster(actor: Administrator, classId: UUID): Promise<Result<ActiveRoster>> {
+      const parsedId = rosterClassIdSchema.safeParse({ classId });
+
+      if (!parsedId.success) return invalid<ActiveRoster>(parsedId.error);
+
+      return run(() => repository.listActiveRoster(actor.id, parsedId.data.classId));
+    },
+    async lockRosterForGradeWrite(
+      actor: Administrator,
+      classId: UUID,
+      transaction: TTransaction,
+    ): Promise<Result<RosterSnapshot>> {
+      const parsedId = rosterClassIdSchema.safeParse({ classId });
+
+      if (!parsedId.success) return invalid<RosterSnapshot>(parsedId.error);
+
+      return run(() =>
+        repository.lockRosterForGradeWrite(actor.id, parsedId.data.classId, transaction),
+      );
+    },
+    async addStudents(
+      actor: Administrator,
+      classId: UUID,
+      studentIds: UUID[],
+    ): Promise<Result<ActiveRoster>> {
+      const parsed = addStudentsSchema.safeParse({ classId, studentIds });
+
+      if (!parsed.success) return invalid<ActiveRoster>(parsed.error);
+
+      return run(() =>
+        repository.addStudents(actor.id, parsed.data.classId, parsed.data.studentIds),
+      );
+    },
+    async removeStudent(
+      actor: Administrator,
+      classId: UUID,
+      studentId: UUID,
+    ): Promise<Result<ActiveRoster>> {
+      const parsed = removeStudentSchema.safeParse({ classId, studentId });
+
+      if (!parsed.success) return invalid<ActiveRoster>(parsed.error);
+
+      return run(() =>
+        repository.removeStudent(actor.id, parsed.data.classId, parsed.data.studentId),
+      );
     },
   };
 }

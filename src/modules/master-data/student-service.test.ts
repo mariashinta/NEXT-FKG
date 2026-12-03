@@ -11,6 +11,7 @@ function createFailingService(cause: Error) {
 
   const repository: StudentRepository = {
     list: fail,
+    eligibleStudents: fail,
     get: fail,
     create: fail,
     update: fail,

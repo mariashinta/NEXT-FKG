@@ -53,7 +53,7 @@
 | [`setSemesterActive`](03-master-data.md#semester-set-active-signature) | `OK` |
 | [`activeSemesters`](03-master-data.md#semester-active-list-signature) | `OK` |
 | [`classCreationOptions`](03-master-data.md#39-classcreationoptions) | `OK` |
-| [`eligibleStudents`](03-master-data.md#310-eligiblestudents) | `SCAFFOLD` |
+| [`eligibleStudents`](03-master-data.md#310-eligiblestudents) | `OK` |
 | [`eligibleLecturers`](03-master-data.md#lecturer-eligible-signature) | `OK` |
 | [`dashboardCounts`](03-master-data.md#312-dashboardcounts) | `SCAFFOLD` |
 | [`getImportTemplate`](03-master-data.md#313-getimporttemplate) | `OK` |
@@ -68,10 +68,10 @@
 | [`updateClassInfo`](04-classes.md#43-updateclassinfo) | `OK` |
 | [`listClasses`](04-classes.md#44-listclasses) | `OK` |
 | [`getClassContext`](04-classes.md#45-getclasscontext) | `OK` |
-| [`listActiveRoster`](04-classes.md#46-listactiveroster) | `SCAFFOLD` |
-| [`lockRosterForGradeWrite`](04-classes.md#47-lockrosterforgradewrite) | `SCAFFOLD` |
-| [`addStudents`](04-classes.md#48-addstudents) | `SCAFFOLD` |
-| [`removeStudent`](04-classes.md#49-removestudent) | `SCAFFOLD` |
+| [`listActiveRoster`](04-classes.md#46-listactiveroster) | `OK` |
+| [`lockRosterForGradeWrite`](04-classes.md#47-lockrosterforgradewrite) | `OK` |
+| [`addStudents`](04-classes.md#48-addstudents) | `OK` |
+| [`removeStudent`](04-classes.md#49-removestudent) | `OK` |
 | [`setPjmk`](04-classes.md#410-setpjmk) | `SCAFFOLD` |
 | [`addLecturers`](04-classes.md#411-addlecturers) | `SCAFFOLD` |
 | [`removeAssignment`](04-classes.md#412-removeassignment) | `SCAFFOLD` |

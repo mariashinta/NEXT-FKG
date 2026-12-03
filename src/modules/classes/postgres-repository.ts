@@ -10,14 +10,23 @@ import { isCourseInProgram } from "./class-rules";
 import type { ClassesRepository } from "./repository";
 import { listClassContexts, readClassContext } from "./postgres-read-repository";
 import type {
+  ActiveRoster,
   ClassChanges,
   ClassContext,
   ClassFilterData,
   ClassInput,
   ClassRecord,
+  RosterSnapshot,
   UUID,
 } from "./types";
 import type { Page } from "@/modules/shared";
+import {
+  addStudents as addRosterStudents,
+  assertTransactionActor,
+  listActiveRoster,
+  lockRosterForGradeWrite,
+  removeStudent as removeRosterStudent,
+} from "./postgres-roster-repository";
 
 type ProgramNameData = { id: UUID; code: string; level: "PPDGS" | "S2" | "S3" };
 
@@ -100,7 +109,7 @@ function classUpdateValues(
   return values;
 }
 
-export class PostgresClassesRepository implements ClassesRepository {
+export class PostgresClassesRepository implements ClassesRepository<DatabaseTransaction> {
   listClasses(actorId: UUID, filters: ClassFilterData): Promise<Page<ClassContext>> {
     return listClassContexts(actorId, filters);
   }
@@ -171,5 +180,31 @@ export class PostgresClassesRepository implements ClassesRepository {
 
       return mapRecord(row);
     });
+  }
+
+  listActiveRoster(actorId: UUID, classId: UUID): Promise<ActiveRoster> {
+    return asAdministrator(actorId, (transaction) => listActiveRoster(transaction, classId));
+  }
+
+  async lockRosterForGradeWrite(
+    actorId: UUID,
+    classId: UUID,
+    transaction: DatabaseTransaction,
+  ): Promise<RosterSnapshot> {
+    await assertTransactionActor(transaction, actorId);
+
+    return lockRosterForGradeWrite(transaction, classId);
+  }
+
+  addStudents(actorId: UUID, classId: UUID, studentIds: UUID[]): Promise<ActiveRoster> {
+    return asAdministrator(actorId, (transaction) =>
+      addRosterStudents(transaction, classId, studentIds),
+    );
+  }
+
+  removeStudent(actorId: UUID, classId: UUID, studentId: UUID): Promise<ActiveRoster> {
+    return asAdministrator(actorId, (transaction) =>
+      removeRosterStudent(transaction, classId, studentId),
+    );
   }
 }

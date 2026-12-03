@@ -244,6 +244,18 @@ describe("class information service", () => {
       getClassContext: async () => {
         throw new Error("private repository detail");
       },
+      listActiveRoster: async () => {
+        throw new Error("private repository detail");
+      },
+      lockRosterForGradeWrite: async () => {
+        throw new Error("private repository detail");
+      },
+      addStudents: async () => {
+        throw new Error("private repository detail");
+      },
+      removeStudent: async () => {
+        throw new Error("private repository detail");
+      },
     });
 
     const result = await service.createClass(administrator, validInput);

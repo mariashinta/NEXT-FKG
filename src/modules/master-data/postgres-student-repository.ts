@@ -13,6 +13,8 @@ import type {
 } from "./student-repository";
 import { StudentRepositoryError } from "./student-repository";
 import type { StudentDto, StudentStatus, UUID } from "./types";
+import type { EligibleStudentFilters } from "./types";
+import { listEligibleStudents } from "./postgres-eligible-students";
 
 type StudentListRow = {
   total: number;
@@ -140,6 +142,10 @@ async function asAdministrator<T>(
 }
 
 export class PostgresStudentRepository implements StudentRepository {
+  eligibleStudents(actorId: UUID, filters: EligibleStudentFilters) {
+    return asAdministrator(actorId, (transaction) => listEligibleStudents(transaction, filters));
+  }
+
   async list(actorId: UUID, filters: StudentFilters) {
     return asAdministrator(actorId, async (transaction) => {
       const conditions = [];
