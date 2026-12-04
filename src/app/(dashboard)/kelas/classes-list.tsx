@@ -3,10 +3,14 @@ import { Plus } from "lucide-react";
 import type { ClassContext } from "@/modules/classes";
 
 type ClassesHeaderProps = {
+  disabled?: boolean;
   onCreate: () => void;
 };
 
-export function ClassesHeader({ onCreate }: ClassesHeaderProps): React.JSX.Element {
+export function ClassesHeader({
+  disabled = false,
+  onCreate,
+}: ClassesHeaderProps): React.JSX.Element {
   return (
     <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
@@ -20,6 +24,7 @@ export function ClassesHeader({ onCreate }: ClassesHeaderProps): React.JSX.Eleme
       </div>
       <button
         className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-teal-800 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+        disabled={disabled}
         onClick={onCreate}
         type="button"
       >
@@ -131,5 +136,52 @@ export function ClassList({ classes, loadError, onEdit }: ClassListProps): React
         <ClassTable classes={classes} onEdit={onEdit} />
       )}
     </section>
+  );
+}
+
+type ClassesPaginationProps = {
+  page: number;
+  limit: number;
+  total: number;
+};
+
+export function ClassesPagination({
+  page,
+  limit,
+  total,
+}: ClassesPaginationProps): React.JSX.Element | null {
+  const pageCount = Math.ceil(total / limit);
+
+  if (pageCount <= 1) return null;
+
+  return (
+    <nav
+      aria-label="Paginasi kelas"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3"
+    >
+      <p aria-live="polite" className="text-sm text-slate-600">
+        Halaman {page} dari {pageCount}
+      </p>
+      <div className="flex gap-2">
+        {page > 1 ? (
+          <Link
+            aria-label="Halaman sebelumnya"
+            className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            href={`/kelas?page=${page - 1}`}
+          >
+            Sebelumnya
+          </Link>
+        ) : null}
+        {page < pageCount ? (
+          <Link
+            aria-label="Halaman berikutnya"
+            className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-teal-800 hover:bg-teal-50"
+            href={`/kelas?page=${page + 1}`}
+          >
+            Berikutnya
+          </Link>
+        ) : null}
+      </div>
+    </nav>
   );
 }

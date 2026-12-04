@@ -74,7 +74,7 @@ type ProgramFieldProps = {
   options: ClassCreationOptions;
   register: UseFormRegister<ClassInput>;
   error?: string;
-  onChange: () => void;
+  onChange: (programId: string) => void;
 };
 
 export function ProgramField({
@@ -93,7 +93,9 @@ export function ProgramField({
         aria-invalid={Boolean(error)}
         className={classFieldClassName}
         id="class-program"
-        {...register("programId", { onChange })}
+        {...register("programId", {
+          onChange: (event) => onChange(event.currentTarget.value),
+        })}
       >
         <option value="">Pilih Program Studi</option>
         {options.programs.map((candidate) => (
@@ -114,16 +116,24 @@ export function ProgramField({
 
 type CourseFieldProps = {
   courses: ClassCreationOptions["courses"];
+  courseId: string;
   programId: string;
   register: UseFormRegister<ClassInput>;
   error?: string;
+  isLoading: boolean;
+  loadError?: string;
+  onRetry: () => void;
 };
 
 export function CourseField({
   courses,
+  courseId,
   programId,
   register,
   error,
+  isLoading,
+  loadError,
+  onRetry,
 }: CourseFieldProps): React.JSX.Element {
   return (
     <div>
@@ -134,9 +144,10 @@ export function CourseField({
         aria-describedby={error ? "class-course-error" : undefined}
         aria-invalid={Boolean(error)}
         className={classFieldClassName}
-        disabled={!programId}
+        disabled={!programId || isLoading || Boolean(loadError)}
         id="class-course"
         {...register("courseId")}
+        value={courseId}
       >
         <option value="">Pilih Mata Kuliah</option>
         {courses.map((course) => (
@@ -146,7 +157,23 @@ export function CourseField({
         ))}
       </select>
       <FieldError id="class-course-error" message={error} />
-      {programId && courses.length === 0 ? (
+      {isLoading ? (
+        <p className="mt-1 text-xs leading-5 text-slate-600" role="status">
+          Memuat Mata Kuliah…
+        </p>
+      ) : null}
+      {loadError ? (
+        <p
+          className="mt-1 flex flex-wrap items-center gap-2 text-xs leading-5 text-rose-700"
+          role="alert"
+        >
+          <span>{loadError}</span>
+          <button className="font-semibold underline" onClick={onRetry} type="button">
+            Coba lagi
+          </button>
+        </p>
+      ) : null}
+      {programId && !isLoading && !loadError && courses.length === 0 ? (
         <p className="mt-1 text-xs leading-5 text-amber-800">
           Belum ada Mata Kuliah untuk Program Studi ini.
         </p>
