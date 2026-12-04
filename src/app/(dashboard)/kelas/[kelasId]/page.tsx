@@ -1,8 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAdministrator } from "@/server/identity";
-import { classContextMock } from "@/modules/classes";
-import { ClassFixtureDetail } from "../class-fixture-detail";
+import { classesDataService } from "@/server/classes";
+import { ClassDetailScreen } from "../class-detail-screen";
 
 type ClassDetailPageProps = {
   params: Promise<{ kelasId: string }>;
@@ -21,7 +21,20 @@ export default async function ClassDetailPage({
 
   const parsedId = z.uuid().safeParse(kelasId);
 
-  if (!parsedId.success && kelasId !== "demo") notFound();
+  if (!parsedId.success) notFound();
 
-  return <ClassFixtureDetail classId={parsedId.success ? parsedId.data : classContextMock.id} />;
+  const result = await classesDataService.getClassContext(identity.data, parsedId.data);
+
+  if (!result.ok && result.error.code === "NOT_FOUND") notFound();
+
+  if (!result.ok) {
+    return (
+      <main className="rounded-xl border border-rose-200 bg-rose-50 px-5 py-8" role="alert">
+        <h1 className="text-lg font-semibold text-rose-900">Rincian kelas belum dapat dimuat.</h1>
+        <p className="mt-1 text-sm text-rose-800">{result.error.message}</p>
+      </main>
+    );
+  }
+
+  return <ClassDetailScreen classItem={result.data} />;
 }

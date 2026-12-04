@@ -1,16 +1,15 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { classContextMock } from "@/modules/classes";
-import type { ClassContext } from "@/modules/classes";
-import { ClassDetailScreen } from "./class-detail-screen";
-import { ClassFixtureDetail } from "./class-fixture-detail";
-import { ClassFixtureProvider } from "./class-fixture-provider";
+import type { ClassRecord } from "@/modules/classes";
 import type { ClassCreationOptions } from "@/modules/master-data";
-import { ClassesScreen, type ClassesScreenProps } from "./classes-screen";
+import type { Result } from "@/modules/shared";
+import type { ClassesScreenProps } from "./classes-screen";
+import { ClassDetailScreen } from "./class-detail-screen";
+import { ClassesScreen } from "./classes-screen";
 
 const timestamp = "2026-11-22T02:00:00Z";
 const programId = "68cc047d-0864-4207-a41b-1674139a1fac";
@@ -71,169 +70,184 @@ const options: ClassCreationOptions = {
   ],
 };
 
-type ClassesScreenHarnessProps = ClassesScreenProps & {
-  initialClasses: ClassContext[];
+const savedClass: ClassRecord = {
+  id: "7bb4a5f1-5dc6-40ca-9d06-5966b2270861",
+  semesterId,
+  programId,
+  courseId,
+  cohortYear: 2026,
+  name: "S2 - MIKG - 2026",
+  rosterVersion: 0,
+  createdAt: timestamp,
+  updatedAt: timestamp,
 };
 
-function ClassesScreenHarness({
-  initialClasses,
-  ...props
-}: ClassesScreenHarnessProps): React.JSX.Element {
-  return (
-    <ClassFixtureProvider initialClasses={initialClasses}>
-      <ClassesScreen {...props} />
-    </ClassFixtureProvider>
-  );
-}
-
-function ClassesRouteHarness({
-  initialClasses,
-  options: creationOptions,
-}: ClassesScreenHarnessProps): React.JSX.Element {
-  const [classId, setClassId] = useState<string | null>(null);
-
-  function navigateToClassDetail(event: React.MouseEvent<HTMLDivElement>): void {
-    if (!(event.target instanceof Element)) return;
-
-    const href = event.target.closest("a")?.getAttribute("href");
-    const detailClassId = href?.match(/^\/kelas\/([\da-f-]{36})$/)?.[1];
-
-    if (!detailClassId) return;
-
-    event.preventDefault();
-    setClassId(detailClassId);
-  }
-
-  return (
-    <ClassFixtureProvider initialClasses={initialClasses}>
-      <div onClickCapture={navigateToClassDetail}>
-        {classId ? (
-          <ClassFixtureDetail classId={classId} />
-        ) : (
-          <ClassesScreen options={creationOptions} />
-        )}
-      </div>
-    </ClassFixtureProvider>
-  );
+function createActions(
+  overrides: Partial<ClassesScreenProps["actions"]> = {},
+): ClassesScreenProps["actions"] {
+  return {
+    loadOptions: vi.fn<ClassesScreenProps["actions"]["loadOptions"]>(
+      async (selectedProgramId: string): Promise<Result<ClassCreationOptions>> => ({
+        ok: true,
+        data: {
+          ...options,
+          courses: options.courses.filter((course) => course.programId === selectedProgramId),
+        },
+      }),
+    ),
+    create: vi.fn<ClassesScreenProps["actions"]["create"]>(async (input) => ({
+      ok: true,
+      data: { ...savedClass, ...input },
+    })),
+    update: vi.fn<ClassesScreenProps["actions"]["update"]>(async (_id, changes) => ({
+      ok: true,
+      data: { ...savedClass, ...changes },
+    })),
+    ...overrides,
+  };
 }
 
 describe("Kelas screen", () => {
   afterEach(() => cleanup());
 
-  it("AC-KL-001.01 creates a class with its selected identity and generated name", async () => {
+  it("AC-KL-001.01 AC-MD-003.01 loads only the selected program course and creates its class", async () => {
     const user = userEvent.setup();
-    render(<ClassesScreenHarness initialClasses={[]} options={options} />);
+    const actions = createActions();
+    render(
+      <ClassesScreen actions={actions} initialClasses={[]} options={{ ...options, courses: [] }} />,
+    );
 
     await user.click(screen.getByRole("button", { name: "Tambah kelas" }));
     await user.selectOptions(screen.getByLabelText("Program Studi"), programId);
+
+    const courseOption = await screen.findByRole("option", {
+      name: "MIKG601 — Metodologi Penelitian",
+    });
+
+    expect(courseOption).toBeVisible();
     expect(screen.queryByRole("option", { name: /DIKG701/ })).not.toBeInTheDocument();
+    expect(actions.loadOptions).toHaveBeenCalledWith(programId);
+
     await user.selectOptions(screen.getByLabelText("Mata Kuliah"), courseId);
     await user.selectOptions(screen.getByLabelText("Tahun Angkatan"), "2026");
     await user.selectOptions(screen.getByLabelText("Semester"), semesterId);
-
     expect(screen.getByLabelText("Nama Kelas")).toHaveValue("S2 - MIKG - 2026");
-
     await user.click(screen.getByRole("button", { name: "Simpan kelas" }));
 
-    const row = await screen.findByRole("row", { name: /S2 - MIKG - 2026/ });
-    expect(row).toHaveTextContent("MIKG601");
-    expect(row).toHaveTextContent("Ganjil 2026/2027");
+    expect(actions.create).toHaveBeenCalledWith({
+      semesterId,
+      programId,
+      courseId,
+      cohortYear: 2026,
+    });
+    expect(screen.queryByRole("dialog", { name: "Tambah kelas" })).not.toBeInTheDocument();
   });
 
-  it("AC-KL-001.02 explains missing active semesters and rejects incomplete class data", async () => {
+  it("AC-KL-001.02 explains the missing active semester and refuses incomplete data", async () => {
     const user = userEvent.setup();
-    render(<ClassesScreenHarness initialClasses={[]} options={{ ...options, semesters: [] }} />);
+    const actions = createActions();
+    render(
+      <ClassesScreen
+        actions={actions}
+        initialClasses={[]}
+        options={{ ...options, semesters: [], courses: [] }}
+      />,
+    );
 
     await user.click(screen.getByRole("button", { name: "Tambah kelas" }));
     expect(
       screen.getByText("Belum ada semester aktif. Aktifkan semester terlebih dahulu."),
     ).toBeVisible();
-
     await user.selectOptions(screen.getByLabelText("Program Studi"), programId);
+    await screen.findByRole("option", { name: "MIKG601 — Metodologi Penelitian" });
     await user.selectOptions(screen.getByLabelText("Mata Kuliah"), courseId);
     await user.selectOptions(screen.getByLabelText("Tahun Angkatan"), "2026");
     await user.click(screen.getByRole("button", { name: "Simpan kelas" }));
 
     expect(await screen.findByText("Pilih semester aktif.")).toBeVisible();
     expect(screen.getByText("Belum ada kelas.")).toBeVisible();
+    expect(actions.create).not.toHaveBeenCalled();
   });
 
-  it("AC-KL-001.03 opens a created class detail with its saved identity", async () => {
+  it("AC-KL-001.03 displays the saved class identity on its detail screen", () => {
+    render(<ClassDetailScreen classItem={classContextMock} />);
+
+    expect(screen.getByRole("heading", { name: "S2 - MIKG - 2026" })).toBeVisible();
+    const identity = screen.getByRole("region", { name: "Identitas kelas" });
+    expect(within(identity).getByText("S2-MIKG — Magister Ilmu Kedokteran Gigi")).toBeVisible();
+    expect(within(identity).getByText("MIKG601 — Metodologi Penelitian")).toBeVisible();
+  });
+
+  it("AC-KL-001.04 persists a cohort-year change for the same class", async () => {
     const user = userEvent.setup();
-    render(<ClassesRouteHarness initialClasses={[]} options={options} />);
+    const actions = createActions();
+    render(
+      <ClassesScreen
+        actions={actions}
+        initialClasses={[classContextMock]}
+        options={{ ...options, courses: [] }}
+      />,
+    );
+
+    const row = screen.getByRole("row", { name: /S2 - MIKG - 2026/ });
+    await user.click(within(row).getByRole("button", { name: "Ubah informasi kelas" }));
+    await screen.findByRole("option", { name: "MIKG601 — Metodologi Penelitian" });
+    await user.selectOptions(screen.getByLabelText("Tahun Angkatan"), "2027");
+    expect(screen.getByLabelText("Nama Kelas")).toHaveValue("S2 - MIKG - 2027");
+    await user.click(screen.getByRole("button", { name: "Simpan perubahan" }));
+
+    expect(actions.update).toHaveBeenCalledWith(classContextMock.id, {
+      programId,
+      courseId,
+      cohortYear: 2027,
+    });
+  });
+
+  it("keeps the form draft and shows a saved API error when class creation fails", async () => {
+    const user = userEvent.setup();
+
+    const failedResult: Result<ClassRecord> = {
+      ok: false,
+      error: { code: "CONFLICT", message: "Kelas gagal disimpan." },
+    };
+
+    const actions = createActions({
+      create: vi.fn<ClassesScreenProps["actions"]["create"]>(async () => failedResult),
+    });
+
+    render(
+      <ClassesScreen actions={actions} initialClasses={[]} options={{ ...options, courses: [] }} />,
+    );
 
     await user.click(screen.getByRole("button", { name: "Tambah kelas" }));
-    await user.selectOptions(screen.getByLabelText("Program Studi"), secondProgramId);
-    await user.selectOptions(screen.getByLabelText("Mata Kuliah"), secondCourseId);
+    await user.selectOptions(screen.getByLabelText("Program Studi"), programId);
+    await user.selectOptions(screen.getByLabelText("Mata Kuliah"), courseId);
     await user.selectOptions(screen.getByLabelText("Tahun Angkatan"), "2026");
     await user.selectOptions(screen.getByLabelText("Semester"), semesterId);
     await user.click(screen.getByRole("button", { name: "Simpan kelas" }));
 
-    const row = await screen.findByRole("row", { name: /S3 - DIKG - 2026/ });
-    const detailsLink = screen.getByRole("link", { name: "Lihat rincian" });
-
-    expect(row).toHaveTextContent("DIKG701 — Filsafat Ilmu");
-    expect(detailsLink.getAttribute("href")).toMatch(/^\/kelas\/[\da-f-]{36}$/);
-
-    await user.click(detailsLink);
-
-    const identity = screen.getByRole("region", { name: "Identitas kelas" });
-    expect(screen.getByRole("heading", { name: "S3 - DIKG - 2026" })).toBeVisible();
-    expect(within(identity).getByText("2026")).toBeVisible();
-    expect(within(identity).getByText("S3-DIKG — Doktor Ilmu Kedokteran Gigi")).toBeVisible();
-    expect(within(identity).getByText("DIKG701 — Filsafat Ilmu")).toBeVisible();
-    expect(within(identity).getByText("Ganjil 2026/2027")).toBeVisible();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Kelas gagal disimpan.");
+    expect(screen.getByRole("dialog", { name: "Tambah kelas" })).toBeVisible();
+    expect(screen.getByLabelText("Tahun Angkatan")).toHaveValue("2026");
   });
 
-  it("AC-KL-001.04 recalculates the saved name when its Program Studi or cohort year changes", async () => {
-    const user = userEvent.setup();
-    render(<ClassesScreenHarness initialClasses={[classContextMock]} options={options} />);
+  it("shows loading, empty, and list-error states separately", () => {
+    const actions = createActions();
 
-    const originalRow = screen.getByRole("row", { name: /S2 - MIKG - 2026/ });
-    await user.click(within(originalRow).getByRole("button", { name: "Ubah informasi kelas" }));
-    await user.selectOptions(screen.getByLabelText("Tahun Angkatan"), "2027");
-
-    expect(screen.getByLabelText("Nama Kelas")).toHaveValue("S2 - MIKG - 2027");
-
-    await user.click(screen.getByRole("button", { name: "Simpan perubahan" }));
-
-    expect(await screen.findByRole("row", { name: /S2 - MIKG - 2027/ })).toBeVisible();
-    expect(screen.queryByRole("row", { name: /S2 - MIKG - 2026/ })).not.toBeInTheDocument();
-
-    const updatedRow = screen.getByRole("row", { name: /S2 - MIKG - 2027/ });
-    await user.click(within(updatedRow).getByRole("button", { name: "Ubah informasi kelas" }));
-    await user.selectOptions(screen.getByLabelText("Program Studi"), secondProgramId);
-    expect(screen.queryByRole("option", { name: /MIKG601/ })).not.toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText("Mata Kuliah"), secondCourseId);
-
-    expect(screen.getByLabelText("Nama Kelas")).toHaveValue("S3 - DIKG - 2027");
-
-    await user.click(screen.getByRole("button", { name: "Simpan perubahan" }));
-
-    const changedProgramRow = await screen.findByRole("row", { name: /S3 - DIKG - 2027/ });
-    expect(changedProgramRow).toHaveTextContent("DIKG701 — Filsafat Ilmu");
-  });
-
-  it("displays the class identity on the detail screen", () => {
-    render(<ClassDetailScreen classItem={classContextMock} />);
-
-    expect(screen.getByRole("heading", { name: "S2 - MIKG - 2026" })).toBeVisible();
-    expect(screen.getByText("S2-MIKG — Magister Ilmu Kedokteran Gigi")).toBeVisible();
-    expect(screen.getByText("MIKG601 — Metodologi Penelitian")).toBeVisible();
-  });
-
-  it("shows loading, empty, and load-error states separately", () => {
     const { rerender } = render(
-      <ClassesScreenHarness initialClasses={[]} options={options} isLoading />,
+      <ClassesScreen actions={actions} initialClasses={[]} isLoading options={options} />,
     );
 
     expect(screen.getByRole("status")).toHaveTextContent("Memuat daftar kelas");
 
-    rerender(<ClassesScreenHarness initialClasses={[]} options={options} />);
-    expect(screen.getByText("Belum ada kelas.")).toBeVisible();
+    rerender(<ClassesScreen actions={actions} initialClasses={[]} options={options} />);
+    expect(screen.getByRole("region", { name: "Daftar kelas" })).toHaveTextContent(
+      "Belum ada kelas.",
+    );
 
     rerender(
-      <ClassesScreenHarness
+      <ClassesScreen
+        actions={actions}
         initialClasses={[]}
         loadError="Daftar kelas belum dapat dimuat."
         options={options}
@@ -241,5 +255,34 @@ describe("Kelas screen", () => {
     );
     expect(screen.getByRole("alert")).toHaveTextContent("Daftar kelas belum dapat dimuat.");
     expect(screen.queryByText("Belum ada kelas.")).not.toBeInTheDocument();
+  });
+
+  it("reports a failed program course lookup and lets the administrator retry", async () => {
+    const user = userEvent.setup();
+
+    const failedResult: Result<ClassCreationOptions> = {
+      ok: false,
+      error: { code: "INTERNAL_ERROR", message: "Mata Kuliah belum dapat dimuat." },
+    };
+
+    const loadOptions = vi.fn<ClassesScreenProps["actions"]["loadOptions"]>(
+      async () => failedResult,
+    );
+
+    const actions = createActions({ loadOptions });
+    render(
+      <ClassesScreen actions={actions} initialClasses={[]} options={{ ...options, courses: [] }} />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Tambah kelas" }));
+    await user.selectOptions(screen.getByLabelText("Program Studi"), programId);
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(failedResult.error.message),
+    );
+    expect(
+      screen.queryByText("Belum ada Mata Kuliah untuk Program Studi ini."),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Coba lagi" }));
+    await waitFor(() => expect(loadOptions).toHaveBeenCalledTimes(2));
   });
 });

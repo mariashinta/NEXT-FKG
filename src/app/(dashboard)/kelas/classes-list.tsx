@@ -3,10 +3,14 @@ import { Plus } from "lucide-react";
 import type { ClassContext } from "@/modules/classes";
 
 type ClassesHeaderProps = {
+  disabled?: boolean;
   onCreate: () => void;
 };
 
-export function ClassesHeader({ onCreate }: ClassesHeaderProps): React.JSX.Element {
+export function ClassesHeader({
+  disabled = false,
+  onCreate,
+}: ClassesHeaderProps): React.JSX.Element {
   return (
     <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
@@ -20,6 +24,7 @@ export function ClassesHeader({ onCreate }: ClassesHeaderProps): React.JSX.Eleme
       </div>
       <button
         className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-teal-800 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+        disabled={disabled}
         onClick={onCreate}
         type="button"
       >
