@@ -1,7 +1,5 @@
 export { createClassesService } from "./service";
 
-export { makeClassName } from "./class-name";
-
 export { classChangesSchema, classFiltersSchema, classInputSchema } from "./schemas";
 
 export { MemoryClassesRepository } from "./memory-repository";
