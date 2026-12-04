@@ -4,6 +4,8 @@ import { z } from "zod";
 import { withIdentityRlsContext } from "@/server/db/identity-context";
 import type { DatabaseTransaction } from "@/server/db/database";
 import { mahasiswa, programStudi } from "@/server/db/schema";
+import { mapListRow } from "./postgres-student-list-mapping";
+import type { StudentListRow } from "./postgres-student-list-mapping";
 import { studentDtoSchema } from "./schemas";
 import type {
   StudentRepository,
@@ -12,21 +14,9 @@ import type {
   StudentChanges,
 } from "./student-repository";
 import { StudentRepositoryError } from "./student-repository";
-import type { StudentDto, StudentStatus, UUID } from "./types";
-
-type StudentListRow = {
-  total: number;
-  id: string | null;
-  nim: string | null;
-  name: string | null;
-  cohortYear: number | null;
-  programId: string | null;
-  status: StudentStatus | null;
-  email: string | null;
-  phone: string | null;
-  createdAt: Date | string | null;
-  updatedAt: Date | string | null;
-};
+import type { StudentDto, UUID } from "./types";
+import type { EligibleStudentFilters } from "./types";
+import { listEligibleStudents } from "./postgres-eligible-students";
 
 const databaseErrorEnvelopeSchema = z
   .object({
@@ -75,44 +65,6 @@ function databaseError(cause: unknown): StudentRepositoryError {
   return new StudentRepositoryError("INTERNAL_ERROR");
 }
 
-function isoDate(value: Date | string | null): string {
-  if (value instanceof Date) return value.toISOString();
-
-  if (value) {
-    const date = new Date(value);
-
-    if (!Number.isNaN(date.getTime())) return date.toISOString();
-  }
-
-  throw new StudentRepositoryError("INTERNAL_ERROR");
-}
-
-function mapListRow(row: Omit<StudentListRow, "total">): StudentDto {
-  if (
-    row.id === null ||
-    row.nim === null ||
-    row.name === null ||
-    row.cohortYear === null ||
-    row.programId === null ||
-    row.status === null
-  ) {
-    throw new StudentRepositoryError("INTERNAL_ERROR");
-  }
-
-  return studentDtoSchema.parse({
-    id: row.id,
-    nim: row.nim,
-    name: row.name,
-    cohortYear: row.cohortYear,
-    programId: row.programId,
-    status: row.status,
-    email: row.email,
-    phone: row.phone,
-    createdAt: isoDate(row.createdAt),
-    updatedAt: isoDate(row.updatedAt),
-  });
-}
-
 function mapRecord(row: typeof mahasiswa.$inferSelect): StudentDto {
   return studentDtoSchema.parse({
     id: row.id,
@@ -140,6 +92,10 @@ async function asAdministrator<T>(
 }
 
 export class PostgresStudentRepository implements StudentRepository {
+  eligibleStudents(actorId: UUID, filters: EligibleStudentFilters) {
+    return asAdministrator(actorId, (transaction) => listEligibleStudents(transaction, filters));
+  }
+
   async list(actorId: UUID, filters: StudentFilters) {
     return asAdministrator(actorId, async (transaction) => {
       const conditions = [];

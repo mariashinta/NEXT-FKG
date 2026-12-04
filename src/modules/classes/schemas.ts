@@ -87,15 +87,11 @@ export const classContextSchema = classRecordSchema.extend({
   activeStudentCount: z.number().int().nonnegative(),
 });
 
-export const rosterMemberSchema = z.object({ studentId: uuid, nim: z.string(), name: z.string() });
-
-export const activeRosterSchema = z.object({
-  classId: uuid,
-  rosterVersion: z.number().int().nonnegative(),
-  students: z.array(rosterMemberSchema),
-});
-
-export const rosterSnapshotSchema = z.object({
-  rosterVersion: z.number().int().nonnegative(),
-  studentIds: z.array(uuid),
-});
+export {
+  activeRosterSchema,
+  addStudentsSchema,
+  removeStudentSchema,
+  rosterClassIdSchema,
+  rosterMemberSchema,
+  rosterSnapshotSchema,
+} from "./roster-schemas";

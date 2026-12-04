@@ -114,7 +114,12 @@ export type CreateInput =
 
 export type UpdateInput = Partial<CreateInput>;
 
-export type EligibleStudentFilters = MasterFilters & { excludedStudentIds: UUID[] };
+export type EligibleStudentFilters = Pick<
+  MasterFilters,
+  "page" | "limit" | "programId" | "cohortYear"
+> & {
+  excludedStudentIds: UUID[];
+};
 
 export type ClassCreationOptions = {
   semesters: SemesterDto[];

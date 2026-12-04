@@ -1,10 +1,5 @@
 import { randomUUID } from "node:crypto";
-import {
-  activeRosterSchema,
-  classContextSchema,
-  classRecordSchema,
-  rosterSnapshotSchema,
-} from "./schemas";
+import { classContextSchema, classRecordSchema } from "./schemas";
 import { classContextMock, classRecordMock } from "./mocks";
 import { ClassesRepositoryError } from "./repository";
 import { makeClassName } from "./class-name";
@@ -30,6 +25,8 @@ import type {
   UUID,
 } from "./types";
 import type { ClassesRepository } from "./repository";
+import { MemoryRosterRepository } from "./memory-roster-repository";
+import type { MemoryRosterStudent } from "./memory-roster-repository";
 
 export type MemoryClassesRepositorySeed = {
   programs?: MemoryProgram[];
@@ -38,6 +35,7 @@ export type MemoryClassesRepositorySeed = {
   classes?: ClassRecord[];
   assignments?: MemoryAssignment[];
   rosterMemberships?: MemoryRosterMembership[];
+  students?: MemoryRosterStudent[];
 };
 
 const defaultProgram: MemoryProgram = {
@@ -66,12 +64,6 @@ function toMap<T extends { id: UUID }>(records: T[]): Map<UUID, T> {
   return new Map(records.map((record) => [record.id, record]));
 }
 
-const emptyRoster: ActiveRoster = activeRosterSchema.parse({
-  classId: classRecordMock.id,
-  rosterVersion: 0,
-  students: [],
-});
-
 export class MemoryClassesRepository implements ClassesRepository {
   private readonly programs: Map<UUID, MemoryProgram>;
 
@@ -87,6 +79,8 @@ export class MemoryClassesRepository implements ClassesRepository {
 
   private readonly readModel: MemoryClassReadModel;
 
+  private readonly rosterRepository: MemoryRosterRepository;
+
   constructor(seed: MemoryClassesRepositorySeed = {}) {
     this.programs = toMap(seed.programs ?? [defaultProgram]);
     this.semesters = toMap(seed.semesters ?? [defaultSemester]);
@@ -94,6 +88,11 @@ export class MemoryClassesRepository implements ClassesRepository {
     this.classes = toMap((seed.classes ?? []).map((record) => classRecordSchema.parse(record)));
     this.assignments = seed.assignments ?? [];
     this.rosterMemberships = seed.rosterMemberships ?? [];
+    this.rosterRepository = new MemoryRosterRepository(
+      this.classes,
+      this.rosterMemberships,
+      toMap(seed.students ?? []),
+    );
     this.readModel = new MemoryClassReadModel({
       programs: this.programs,
       semesters: this.semesters,
@@ -190,20 +189,24 @@ export class MemoryClassesRepository implements ClassesRepository {
     return program;
   }
 
-  listActiveRoster(_classId: UUID): ActiveRoster {
-    return activeRosterSchema.parse(emptyRoster);
+  async listActiveRoster(_actorId: UUID, classId: UUID): Promise<ActiveRoster> {
+    return this.rosterRepository.listActiveRoster(classId);
   }
 
-  lockRosterForGradeWrite(_classId: UUID, _tx: TransactionToken): RosterSnapshot {
-    return rosterSnapshotSchema.parse({ rosterVersion: 0, studentIds: [] });
+  async lockRosterForGradeWrite(
+    _actorId: UUID,
+    classId: UUID,
+    _tx: TransactionToken,
+  ): Promise<RosterSnapshot> {
+    return this.rosterRepository.lockRosterForGradeWrite(classId, _tx);
   }
 
-  addStudents(_classId: UUID, _studentIds: UUID[]): ActiveRoster {
-    return activeRosterSchema.parse(emptyRoster);
+  async addStudents(_actorId: UUID, classId: UUID, studentIds: UUID[]): Promise<ActiveRoster> {
+    return this.rosterRepository.addStudents(classId, studentIds);
   }
 
-  removeStudent(_classId: UUID, _studentId: UUID): ActiveRoster {
-    return activeRosterSchema.parse(emptyRoster);
+  async removeStudent(_actorId: UUID, classId: UUID, studentId: UUID): Promise<ActiveRoster> {
+    return this.rosterRepository.removeStudent(classId, studentId);
   }
 
   setPjmk(_classId: UUID, _lecturerId: UUID): ClassContext {

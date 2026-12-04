@@ -2,8 +2,9 @@ import type { Administrator } from "@/modules/identity";
 import { failure, success } from "@/modules/shared";
 import type { Page, Result } from "@/modules/shared";
 import { z } from "zod";
+import { eligibleStudentFiltersSchema } from "./eligible-student-schemas";
 import { studentChangesSchema, studentFiltersSchema, studentInputSchema } from "./schemas";
-import type { StudentDto, UUID } from "./types";
+import type { EligibleStudentFilters, StudentDto, UUID } from "./types";
 import type {
   StudentChanges,
   StudentFilters,
@@ -14,6 +15,10 @@ import { StudentRepositoryError } from "./student-repository";
 
 export type StudentService = {
   list(actor: Administrator, filters?: StudentFilters): Promise<Result<Page<StudentDto>>>;
+  eligibleStudents(
+    actor: Administrator,
+    filters: EligibleStudentFilters,
+  ): Promise<Result<Page<StudentDto>>>;
   get(actor: Administrator, id: UUID): Promise<Result<StudentDto>>;
   create(actor: Administrator, input: StudentInput): Promise<Result<StudentDto>>;
   update(actor: Administrator, id: UUID, changes: StudentChanges): Promise<Result<StudentDto>>;
@@ -73,6 +78,13 @@ export function createStudentService(repository: StudentRepository): StudentServ
       if (!parsed.success) return invalid<Page<StudentDto>>(parsed.error);
 
       return run(() => repository.list(actor.id, parsed.data));
+    },
+    async eligibleStudents(actor, filters) {
+      const parsed = eligibleStudentFiltersSchema.safeParse(filters);
+
+      if (!parsed.success) return invalid<Page<StudentDto>>(parsed.error);
+
+      return run(() => repository.eligibleStudents(actor.id, parsed.data));
     },
     async get(actor, id) {
       const parsedId = z.uuid().safeParse(id);

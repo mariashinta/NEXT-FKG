@@ -54,14 +54,22 @@ export type ClassChanges = z.infer<typeof classChangesSchema>;
 
 export type TransactionToken = { id: string };
 
-export type ClassesRepository = {
+export type ClassesRepository<TTransaction = TransactionToken> = {
   createClass(actorId: UUID, input: ClassInput): Promise<ClassRecord>;
   updateClassInfo(actorId: UUID, classId: UUID, changes: ClassChanges): Promise<ClassRecord>;
   listClasses(actorId: UUID, filters: ClassFilterData): Promise<Page<ClassContext>>;
   getClassContext(actorId: UUID, classId: UUID): Promise<ClassContext>;
+  listActiveRoster(actorId: UUID, classId: UUID): Promise<ActiveRoster>;
+  lockRosterForGradeWrite(
+    actorId: UUID,
+    classId: UUID,
+    transaction: TTransaction,
+  ): Promise<RosterSnapshot>;
+  addStudents(actorId: UUID, classId: UUID, studentIds: UUID[]): Promise<ActiveRoster>;
+  removeStudent(actorId: UUID, classId: UUID, studentId: UUID): Promise<ActiveRoster>;
 };
 
-export type ClassesService = {
+export type ClassesService<TTransaction = TransactionToken> = {
   createClass(actor: Administrator, input: ClassInput): Promise<Result<ClassRecord>>;
   updateClassInfo(
     actor: Administrator,
@@ -70,4 +78,20 @@ export type ClassesService = {
   ): Promise<Result<ClassRecord>>;
   listClasses(actor: Administrator, filters?: ClassFilters): Promise<Result<Page<ClassContext>>>;
   getClassContext(actor: Administrator, classId: UUID): Promise<Result<ClassContext>>;
+  listActiveRoster(actor: Administrator, classId: UUID): Promise<Result<ActiveRoster>>;
+  lockRosterForGradeWrite(
+    actor: Administrator,
+    classId: UUID,
+    transaction: TTransaction,
+  ): Promise<Result<RosterSnapshot>>;
+  addStudents(
+    actor: Administrator,
+    classId: UUID,
+    studentIds: UUID[],
+  ): Promise<Result<ActiveRoster>>;
+  removeStudent(
+    actor: Administrator,
+    classId: UUID,
+    studentId: UUID,
+  ): Promise<Result<ActiveRoster>>;
 };
