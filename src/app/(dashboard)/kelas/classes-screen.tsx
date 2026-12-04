@@ -4,11 +4,11 @@ import { useState } from "react";
 import type { ClassContext, ClassInput } from "@/modules/classes";
 import { makeClassName } from "@/modules/classes/class-name";
 import type { ClassCreationOptions } from "@/modules/master-data";
+import { useClassFixtures } from "./class-fixture-provider";
 import { ClassForm } from "./class-form";
 import { ClassList, ClassesHeader } from "./classes-list";
 
 export type ClassesScreenProps = {
-  initialClasses: ClassContext[];
   options: ClassCreationOptions;
   isLoading?: boolean;
   loadError?: string | null;
@@ -71,12 +71,11 @@ function updateClassContext(
 }
 
 export function ClassesScreen({
-  initialClasses,
   options,
   isLoading = false,
   loadError = null,
 }: ClassesScreenProps): React.JSX.Element {
-  const [classes, setClasses] = useState(initialClasses);
+  const { classes, setClasses } = useClassFixtures();
   const [isCreating, setIsCreating] = useState(false);
   const [editingClass, setEditingClass] = useState<ClassContext | null>(null);
 

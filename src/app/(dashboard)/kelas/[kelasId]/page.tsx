@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAdministrator } from "@/server/identity";
 import { classContextMock } from "@/modules/classes";
-import { ClassDetailScreen } from "../class-detail-screen";
+import { ClassFixtureDetail } from "../class-fixture-detail";
 
 type ClassDetailPageProps = {
   params: Promise<{ kelasId: string }>;
@@ -23,9 +23,5 @@ export default async function ClassDetailPage({
 
   if (!parsedId.success && kelasId !== "demo") notFound();
 
-  return (
-    <ClassDetailScreen
-      classItem={parsedId.success ? { ...classContextMock, id: parsedId.data } : classContextMock}
-    />
-  );
+  return <ClassFixtureDetail classId={parsedId.success ? parsedId.data : classContextMock.id} />;
 }

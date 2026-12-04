@@ -2,11 +2,15 @@
 
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { classContextMock } from "@/modules/classes";
+import type { ClassContext } from "@/modules/classes";
 import { ClassDetailScreen } from "./class-detail-screen";
+import { ClassFixtureDetail } from "./class-fixture-detail";
+import { ClassFixtureProvider } from "./class-fixture-provider";
 import type { ClassCreationOptions } from "@/modules/master-data";
-import { ClassesScreen } from "./classes-screen";
+import { ClassesScreen, type ClassesScreenProps } from "./classes-screen";
 
 const timestamp = "2026-11-22T02:00:00Z";
 const programId = "68cc047d-0864-4207-a41b-1674139a1fac";
@@ -67,12 +71,58 @@ const options: ClassCreationOptions = {
   ],
 };
 
+type ClassesScreenHarnessProps = ClassesScreenProps & {
+  initialClasses: ClassContext[];
+};
+
+function ClassesScreenHarness({
+  initialClasses,
+  ...props
+}: ClassesScreenHarnessProps): React.JSX.Element {
+  return (
+    <ClassFixtureProvider initialClasses={initialClasses}>
+      <ClassesScreen {...props} />
+    </ClassFixtureProvider>
+  );
+}
+
+function ClassesRouteHarness({
+  initialClasses,
+  options: creationOptions,
+}: ClassesScreenHarnessProps): React.JSX.Element {
+  const [classId, setClassId] = useState<string | null>(null);
+
+  function navigateToClassDetail(event: React.MouseEvent<HTMLDivElement>): void {
+    if (!(event.target instanceof Element)) return;
+
+    const href = event.target.closest("a")?.getAttribute("href");
+    const detailClassId = href?.match(/^\/kelas\/([\da-f-]{36})$/)?.[1];
+
+    if (!detailClassId) return;
+
+    event.preventDefault();
+    setClassId(detailClassId);
+  }
+
+  return (
+    <ClassFixtureProvider initialClasses={initialClasses}>
+      <div onClickCapture={navigateToClassDetail}>
+        {classId ? (
+          <ClassFixtureDetail classId={classId} />
+        ) : (
+          <ClassesScreen options={creationOptions} />
+        )}
+      </div>
+    </ClassFixtureProvider>
+  );
+}
+
 describe("Kelas screen", () => {
   afterEach(() => cleanup());
 
   it("AC-KL-001.01 creates a class with its selected identity and generated name", async () => {
     const user = userEvent.setup();
-    render(<ClassesScreen initialClasses={[]} options={options} />);
+    render(<ClassesScreenHarness initialClasses={[]} options={options} />);
 
     await user.click(screen.getByRole("button", { name: "Tambah kelas" }));
     await user.selectOptions(screen.getByLabelText("Program Studi"), programId);
@@ -92,7 +142,7 @@ describe("Kelas screen", () => {
 
   it("AC-KL-001.02 explains missing active semesters and rejects incomplete class data", async () => {
     const user = userEvent.setup();
-    render(<ClassesScreen initialClasses={[]} options={{ ...options, semesters: [] }} />);
+    render(<ClassesScreenHarness initialClasses={[]} options={{ ...options, semesters: [] }} />);
 
     await user.click(screen.getByRole("button", { name: "Tambah kelas" }));
     expect(
@@ -108,27 +158,36 @@ describe("Kelas screen", () => {
     expect(screen.getByText("Belum ada kelas.")).toBeVisible();
   });
 
-  it("AC-KL-001.03 shows a created class in the list with a detail link", async () => {
+  it("AC-KL-001.03 opens a created class detail with its saved identity", async () => {
     const user = userEvent.setup();
-    render(<ClassesScreen initialClasses={[]} options={options} />);
+    render(<ClassesRouteHarness initialClasses={[]} options={options} />);
 
     await user.click(screen.getByRole("button", { name: "Tambah kelas" }));
-    await user.selectOptions(screen.getByLabelText("Program Studi"), programId);
-    await user.selectOptions(screen.getByLabelText("Mata Kuliah"), courseId);
+    await user.selectOptions(screen.getByLabelText("Program Studi"), secondProgramId);
+    await user.selectOptions(screen.getByLabelText("Mata Kuliah"), secondCourseId);
     await user.selectOptions(screen.getByLabelText("Tahun Angkatan"), "2026");
     await user.selectOptions(screen.getByLabelText("Semester"), semesterId);
     await user.click(screen.getByRole("button", { name: "Simpan kelas" }));
 
-    const row = await screen.findByRole("row", { name: /S2 - MIKG - 2026/ });
+    const row = await screen.findByRole("row", { name: /S3 - DIKG - 2026/ });
     const detailsLink = screen.getByRole("link", { name: "Lihat rincian" });
 
-    expect(row).toHaveTextContent("MIKG601 — Metodologi Penelitian");
+    expect(row).toHaveTextContent("DIKG701 — Filsafat Ilmu");
     expect(detailsLink.getAttribute("href")).toMatch(/^\/kelas\/[\da-f-]{36}$/);
+
+    await user.click(detailsLink);
+
+    const identity = screen.getByRole("region", { name: "Identitas kelas" });
+    expect(screen.getByRole("heading", { name: "S3 - DIKG - 2026" })).toBeVisible();
+    expect(within(identity).getByText("2026")).toBeVisible();
+    expect(within(identity).getByText("S3-DIKG — Doktor Ilmu Kedokteran Gigi")).toBeVisible();
+    expect(within(identity).getByText("DIKG701 — Filsafat Ilmu")).toBeVisible();
+    expect(within(identity).getByText("Ganjil 2026/2027")).toBeVisible();
   });
 
   it("AC-KL-001.04 recalculates the saved name when its Program Studi or cohort year changes", async () => {
     const user = userEvent.setup();
-    render(<ClassesScreen initialClasses={[classContextMock]} options={options} />);
+    render(<ClassesScreenHarness initialClasses={[classContextMock]} options={options} />);
 
     const originalRow = screen.getByRole("row", { name: /S2 - MIKG - 2026/ });
     await user.click(within(originalRow).getByRole("button", { name: "Ubah informasi kelas" }));
@@ -155,7 +214,7 @@ describe("Kelas screen", () => {
     expect(changedProgramRow).toHaveTextContent("DIKG701 — Filsafat Ilmu");
   });
 
-  it("AC-KL-001.03 displays saved class identity on the detail page", () => {
+  it("displays the class identity on the detail screen", () => {
     render(<ClassDetailScreen classItem={classContextMock} />);
 
     expect(screen.getByRole("heading", { name: "S2 - MIKG - 2026" })).toBeVisible();
@@ -164,15 +223,17 @@ describe("Kelas screen", () => {
   });
 
   it("shows loading, empty, and load-error states separately", () => {
-    const { rerender } = render(<ClassesScreen initialClasses={[]} options={options} isLoading />);
+    const { rerender } = render(
+      <ClassesScreenHarness initialClasses={[]} options={options} isLoading />,
+    );
 
     expect(screen.getByRole("status")).toHaveTextContent("Memuat daftar kelas");
 
-    rerender(<ClassesScreen initialClasses={[]} options={options} />);
+    rerender(<ClassesScreenHarness initialClasses={[]} options={options} />);
     expect(screen.getByText("Belum ada kelas.")).toBeVisible();
 
     rerender(
-      <ClassesScreen
+      <ClassesScreenHarness
         initialClasses={[]}
         loadError="Daftar kelas belum dapat dimuat."
         options={options}
