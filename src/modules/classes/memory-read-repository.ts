@@ -13,6 +13,8 @@ export type MemorySemester = Pick<SemesterDto, "id" | "active"> &
 export type MemoryCourse = Pick<CourseDto, "id" | "programId"> &
   Partial<Pick<CourseDto, "code" | "name">>;
 
+export type MemoryLecturer = Pick<LecturerDto, "id" | "nip" | "name" | "department" | "active">;
+
 export type MemoryAssignment = {
   classId: UUID;
   assignmentId: UUID;

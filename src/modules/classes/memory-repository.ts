@@ -1,13 +1,15 @@
 import { randomUUID } from "node:crypto";
-import { classContextSchema, classRecordSchema } from "./schemas";
+import { classRecordSchema } from "./schemas";
 import { classContextMock, classRecordMock } from "./mocks";
 import { ClassesRepositoryError } from "./repository";
+import { MemoryClassAssignmentRepository } from "./memory-assignment-repository";
 import { makeClassName } from "./class-name";
 import { isCourseInProgram } from "./class-rules";
 import { MemoryClassReadModel } from "./memory-read-repository";
 import type {
   MemoryAssignment,
   MemoryCourse,
+  MemoryLecturer,
   MemoryProgram,
   MemoryRosterMembership,
   MemorySemester,
@@ -34,6 +36,7 @@ export type MemoryClassesRepositorySeed = {
   courses?: MemoryCourse[];
   classes?: ClassRecord[];
   assignments?: MemoryAssignment[];
+  lecturers?: MemoryLecturer[];
   rosterMemberships?: MemoryRosterMembership[];
   students?: MemoryRosterStudent[];
 };
@@ -73,6 +76,8 @@ export class MemoryClassesRepository implements ClassesRepository {
 
   private readonly classes: Map<UUID, ClassRecord>;
 
+  private readonly lecturers: Map<UUID, MemoryLecturer>;
+
   private readonly assignments: MemoryAssignment[];
 
   private readonly rosterMemberships: MemoryRosterMembership[];
@@ -81,11 +86,14 @@ export class MemoryClassesRepository implements ClassesRepository {
 
   private readonly rosterRepository: MemoryRosterRepository;
 
+  private readonly assignmentRepository: MemoryClassAssignmentRepository;
+
   constructor(seed: MemoryClassesRepositorySeed = {}) {
     this.programs = toMap(seed.programs ?? [defaultProgram]);
     this.semesters = toMap(seed.semesters ?? [defaultSemester]);
     this.courses = toMap(seed.courses ?? [defaultCourse]);
     this.classes = toMap((seed.classes ?? []).map((record) => classRecordSchema.parse(record)));
+    this.lecturers = toMap(seed.lecturers ?? []);
     this.assignments = seed.assignments ?? [];
     this.rosterMemberships = seed.rosterMemberships ?? [];
     this.rosterRepository = new MemoryRosterRepository(
@@ -101,6 +109,12 @@ export class MemoryClassesRepository implements ClassesRepository {
       assignments: this.assignments,
       rosterMemberships: this.rosterMemberships,
     });
+    this.assignmentRepository = new MemoryClassAssignmentRepository(
+      this.classes,
+      this.lecturers,
+      this.assignments,
+      this.readModel,
+    );
   }
 
   async createClass(_actorId: UUID, input: ClassInput): Promise<ClassRecord> {
@@ -209,16 +223,16 @@ export class MemoryClassesRepository implements ClassesRepository {
     return this.rosterRepository.removeStudent(classId, studentId);
   }
 
-  setPjmk(_classId: UUID, _lecturerId: UUID): ClassContext {
-    return classContextSchema.parse(classContextMock);
+  setPjmk(actorId: UUID, classId: UUID, lecturerId: UUID): Promise<ClassContext> {
+    return this.assignmentRepository.setPjmk(actorId, classId, lecturerId);
   }
 
-  addLecturers(_classId: UUID, _lecturerIds: UUID[]): ClassContext {
-    return classContextSchema.parse(classContextMock);
+  addLecturers(actorId: UUID, classId: UUID, lecturerIds: UUID[]): Promise<ClassContext> {
+    return this.assignmentRepository.addLecturers(actorId, classId, lecturerIds);
   }
 
-  removeAssignment(_classId: UUID, _assignmentId: UUID): ClassContext {
-    return classContextSchema.parse(classContextMock);
+  removeAssignment(actorId: UUID, classId: UUID, assignmentId: UUID): Promise<ClassContext> {
+    return this.assignmentRepository.removeAssignment(actorId, classId, assignmentId);
   }
 
   countClassesInActiveSemesters(): number {

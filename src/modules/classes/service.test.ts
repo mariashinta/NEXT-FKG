@@ -244,6 +244,15 @@ describe("class information service", () => {
       getClassContext: async () => {
         throw new Error("private repository detail");
       },
+      setPjmk: async () => {
+        throw new Error("private repository detail");
+      },
+      addLecturers: async () => {
+        throw new Error("private repository detail");
+      },
+      removeAssignment: async () => {
+        throw new Error("private repository detail");
+      },
       listActiveRoster: async () => {
         throw new Error("private repository detail");
       },

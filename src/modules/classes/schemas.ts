@@ -45,6 +45,29 @@ export const classFiltersSchema = z
   })
   .strict();
 
+const assignmentClassId = writeUuid("Identitas kelas tidak sah.");
+const assignmentLecturerId = writeUuid("Identitas dosen tidak sah.");
+const assignmentId = writeUuid("Identitas penugasan tidak sah.");
+
+export const pjmkInputSchema = z
+  .object({ classId: assignmentClassId, lecturerId: assignmentLecturerId })
+  .strict();
+
+export const lecturerIdsInputSchema = z
+  .object({
+    classId: assignmentClassId,
+    lecturerIds: z.array(assignmentLecturerId).min(1, "Pilih setidaknya satu dosen pengampu."),
+  })
+  .strict()
+  .refine((input) => new Set(input.lecturerIds).size === input.lecturerIds.length, {
+    path: ["lecturerIds"],
+    message: "Setiap dosen hanya boleh dipilih satu kali.",
+  });
+
+export const assignmentTargetSchema = z
+  .object({ classId: assignmentClassId, assignmentId })
+  .strict();
+
 export const classRecordSchema = z.object({
   id: uuid,
   semesterId: uuid,

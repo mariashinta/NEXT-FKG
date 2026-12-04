@@ -3,6 +3,7 @@ export type { ClassesRepository } from "./types";
 export type ClassesRepositoryErrorCode =
   | "NOT_FOUND"
   | "SEMESTER_INACTIVE"
+  | "CONFLICT"
   | "VALIDATION_ERROR"
   | "STUDENT_ALREADY_ENROLLED"
   | "INVALID_TRANSITION"

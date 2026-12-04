@@ -1,6 +1,11 @@
 import "server-only";
 import { eq } from "drizzle-orm";
-import { withIdentityRlsContext } from "@/server/db/identity-context";
+import { asAdministrator } from "./postgres-repository-common";
+import {
+  addLecturers as addClassLecturers,
+  removeAssignment as removeClassAssignment,
+  setPjmk as setClassPjmk,
+} from "./postgres-assignment-repository";
 import type { DatabaseTransaction } from "@/server/db/database";
 import { kelas, mataKuliah, programStudi, tahunAjaran } from "@/server/db/schema";
 import { classRecordSchema } from "./schemas";
@@ -42,19 +47,6 @@ function mapRecord(row: typeof kelas.$inferSelect): ClassRecord {
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   });
-}
-
-async function asAdministrator<T>(
-  actorId: UUID,
-  operation: (transaction: DatabaseTransaction) => Promise<T>,
-): Promise<T> {
-  try {
-    return await withIdentityRlsContext(actorId, operation);
-  } catch (cause) {
-    if (cause instanceof ClassesRepositoryError) throw cause;
-
-    throw new ClassesRepositoryError("INTERNAL_ERROR");
-  }
 }
 
 async function requireProgramAndCourse(
@@ -180,6 +172,18 @@ export class PostgresClassesRepository implements ClassesRepository<DatabaseTran
 
       return mapRecord(row);
     });
+  }
+
+  setPjmk(actorId: UUID, classId: UUID, lecturerId: UUID): Promise<ClassContext> {
+    return setClassPjmk(actorId, classId, lecturerId);
+  }
+
+  addLecturers(actorId: UUID, classId: UUID, lecturerIds: UUID[]): Promise<ClassContext> {
+    return addClassLecturers(actorId, classId, lecturerIds);
+  }
+
+  removeAssignment(actorId: UUID, classId: UUID, assignmentId: UUID): Promise<ClassContext> {
+    return removeClassAssignment(actorId, classId, assignmentId);
   }
 
   listActiveRoster(actorId: UUID, classId: UUID): Promise<ActiveRoster> {

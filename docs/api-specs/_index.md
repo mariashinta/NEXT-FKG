@@ -72,9 +72,9 @@
 | [`lockRosterForGradeWrite`](04-classes.md#47-lockrosterforgradewrite) | `OK` |
 | [`addStudents`](04-classes.md#48-addstudents) | `OK` |
 | [`removeStudent`](04-classes.md#49-removestudent) | `OK` |
-| [`setPjmk`](04-classes.md#410-setpjmk) | `SCAFFOLD` |
-| [`addLecturers`](04-classes.md#411-addlecturers) | `SCAFFOLD` |
-| [`removeAssignment`](04-classes.md#412-removeassignment) | `SCAFFOLD` |
+| [`setPjmk`](04-classes.md#410-setpjmk) | `OK` |
+| [`addLecturers`](04-classes.md#411-addlecturers) | `OK` |
+| [`removeAssignment`](04-classes.md#412-removeassignment) | `OK` |
 | [`countClassesInActiveSemesters`](04-classes.md#413-countclassesinactivesemesters) | `SCAFFOLD` |
 
 ### Nilai
