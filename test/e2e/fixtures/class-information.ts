@@ -12,6 +12,13 @@ export type ClassInformationFixture = {
   priorActiveSemesterIds: string[];
 };
 
+export type ClassPaginationSeed = {
+  classesBeforeTarget: number;
+  classesAfterTarget: number;
+};
+
+export const CLASS_PAGE_SIZE = 25;
+
 export async function createClassInformationFixture(
   databaseUrl: string,
   administratorId: string,
@@ -90,12 +97,12 @@ export async function createClassInformationFixture(
   }
 }
 
-export async function seedClassesBeforeTarget(
+export async function seedClassesAroundTarget(
   databaseUrl: string,
   administratorId: string,
   fixture: ClassInformationFixture,
   courseId: string,
-): Promise<number> {
+): Promise<ClassPaginationSeed> {
   const database = postgres(databaseUrl, { max: 1 });
   const targetName = `S2 - ${fixture.programCode.slice(3)} - 2026`;
 
@@ -103,19 +110,7 @@ export async function seedClassesBeforeTarget(
     return await database.begin(async (transaction) => {
       await transaction`SELECT set_config('app.user_id', ${administratorId}, true)`;
 
-      const [summary] = await transaction`
-        SELECT count(*)::int AS count FROM academic.kelas WHERE nama_kelas < ${targetName}
-      `;
-
-      const existingBeforeTarget = Number(summary.count);
-
-      if (existingBeforeTarget >= 50) {
-        throw new Error("The class pagination fixture cannot place its target on page two.");
-      }
-
-      const seededCount = Math.max(25 - existingBeforeTarget, 0);
-
-      for (let index = 0; index < seededCount; index += 1) {
+      for (let index = 0; index < CLASS_PAGE_SIZE * 2; index += 1) {
         const name = `!FE-S2-02-${fixture.programCode.slice(3)}-${String(index + 1).padStart(2, "0")}`;
 
         await transaction`
@@ -128,7 +123,36 @@ export async function seedClassesBeforeTarget(
         `;
       }
 
-      return existingBeforeTarget + seededCount;
+      const [summary] = await transaction`
+        SELECT count(*)::int AS count FROM academic.kelas WHERE nama_kelas < ${targetName}
+      `;
+
+      const [afterSummary] = await transaction`
+        SELECT count(*)::int AS count FROM academic.kelas WHERE nama_kelas > ${targetName}
+      `;
+
+      const existingBeforeTarget = Number(summary.count);
+      const existingAfterTarget = Number(afterSummary.count);
+
+      const seededAfterCount = Math.max(CLASS_PAGE_SIZE - existingAfterTarget, 0);
+
+      for (let index = 0; index < seededAfterCount; index += 1) {
+        const name = `ZZZ-FE-S2-02-${fixture.programCode.slice(3)}-${String(index + 1).padStart(2, "0")}`;
+
+        await transaction`
+          INSERT INTO academic.kelas (
+            mata_kuliah_id, tahun_ajaran_id, program_studi_id,
+            tahun_angkatan, nama_kelas
+          ) VALUES (
+            ${courseId}, ${fixture.semesterId}, ${fixture.programId}, 2026, ${name}
+          )
+        `;
+      }
+
+      return {
+        classesBeforeTarget: existingBeforeTarget,
+        classesAfterTarget: existingAfterTarget + seededAfterCount,
+      };
     });
   } finally {
     await database.end({ timeout: 5 });

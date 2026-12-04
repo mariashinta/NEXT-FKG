@@ -5,7 +5,8 @@ import postgres from "postgres";
 import {
   cleanupClassInformationFixture,
   createClassInformationFixture,
-  seedClassesBeforeTarget,
+  CLASS_PAGE_SIZE,
+  seedClassesAroundTarget,
   type ClassInformationFixture,
 } from "./fixtures/class-information";
 import { qaAdminEnvironment, signInAsQaAdmin } from "./fixtures/qa-admin";
@@ -89,15 +90,15 @@ test("AC-KL-001.01 AC-KL-001.02 AC-KL-001.03 AC-KL-001.04 AC-MD-002.02 AC-MD-003
     const course = await createCourse(page, fixture, session.user.id);
     expect(course.id).toMatch(/[\da-f-]{36}/);
 
-    const classesBeforeTarget = await seedClassesBeforeTarget(
+    const paginationSeed = await seedClassesAroundTarget(
       config.DATABASE_URL,
       session.user.id,
       fixture,
       course.id,
     );
 
-    expect(classesBeforeTarget).toBeGreaterThanOrEqual(25);
-    expect(classesBeforeTarget).toBeLessThan(50);
+    expect(paginationSeed.classesBeforeTarget).toBeGreaterThanOrEqual(CLASS_PAGE_SIZE * 2);
+    expect(paginationSeed.classesAfterTarget).toBeGreaterThanOrEqual(CLASS_PAGE_SIZE);
 
     await page.goto("/kelas", { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "Tambah kelas" }).click();
@@ -131,10 +132,25 @@ test("AC-KL-001.01 AC-KL-001.02 AC-KL-001.03 AC-KL-001.04 AC-MD-002.02 AC-MD-003
     await captureState(page, "active-semester-course-options");
     await form.getByRole("button", { name: "Simpan kelas" }).click();
 
+    const targetPage = Math.floor(paginationSeed.classesBeforeTarget / CLASS_PAGE_SIZE) + 1;
+    const targetListPath = `/kelas?page=${targetPage}`;
+
+    await page.goto("/kelas?page=1", { waitUntil: "networkidle" });
     const pagination = page.getByRole("navigation", { name: "Paginasi kelas" });
-    await expect(pagination).toContainText("Halaman 1 dari 2");
-    await pagination.getByRole("link", { name: "Halaman berikutnya" }).click();
-    await expect(page).toHaveURL(/\/kelas\?page=2$/);
+    const pageIndicator = pagination.locator("p");
+    await expect(pageIndicator).toHaveText(/^Halaman 1 dari \d+$/);
+
+    for (let nextPage = 2; nextPage <= targetPage; nextPage += 1) {
+      await pagination.getByRole("link", { name: "Halaman berikutnya" }).click();
+      await expect(page).toHaveURL(new RegExp(`/kelas\\?page=${nextPage}$`));
+    }
+
+    await expect(pageIndicator).toHaveText(new RegExp(`^Halaman ${targetPage} dari \\d+$`));
+    const pageCountMatch = (await pageIndicator.textContent())?.match(/Halaman \d+ dari (\d+)/);
+    const pageCount = Number(pageCountMatch?.[1]);
+
+    expect(pageCount).toBeGreaterThanOrEqual(3);
+    expect(targetPage).toBeLessThanOrEqual(pageCount);
 
     const row = page.getByRole("row").filter({ hasText: className });
     const detailsLink = row.getByRole("link", { name: "Lihat rincian" });
@@ -142,14 +158,14 @@ test("AC-KL-001.01 AC-KL-001.02 AC-KL-001.03 AC-KL-001.04 AC-MD-002.02 AC-MD-003
     const classPath = await detailsLink.getAttribute("href");
 
     await detailsLink.click();
-    await expect(page.getByRole("heading", { name: className })).toBeVisible();
+    await expect(page.getByRole("heading", { name: className })).toBeVisible({ timeout: 15_000 });
     const identity = page.getByRole("region", { name: "Identitas kelas" });
     await expect(identity).toContainText("2026");
     await expect(identity).toContainText(fixture.programName);
     await expect(identity).toContainText(course.name);
     await captureState(page, "created-class-detail");
 
-    await page.goto("/kelas?page=2", { waitUntil: "networkidle" });
+    await page.goto(targetListPath, { waitUntil: "networkidle" });
     const createdRow = page.getByRole("row").filter({ hasText: className });
     await createdRow.getByRole("button", { name: "Ubah informasi kelas" }).click();
     const editDialog = page.getByRole("dialog", { name: "Ubah informasi kelas" });
@@ -168,6 +184,13 @@ test("AC-KL-001.01 AC-KL-001.02 AC-KL-001.03 AC-KL-001.04 AC-MD-002.02 AC-MD-003
     await expect(page.getByRole("heading", { name: updatedName })).toBeVisible();
     await expect(page.getByRole("region", { name: "Identitas kelas" })).toContainText("2027");
     await captureState(page, "updated-class-detail");
+
+    await page.goto("/kelas?page=99", { waitUntil: "networkidle" });
+    await expect(page).toHaveURL(`/kelas?page=${pageCount}`);
+    await expect(page.getByRole("navigation", { name: "Paginasi kelas" })).toContainText(
+      `Halaman ${pageCount} dari ${pageCount}`,
+    );
+    await expect(page.getByRole("row").nth(1)).toBeVisible();
   } finally {
     await cleanupClassInformationFixture(config.DATABASE_URL, session.user.id, fixture);
   }

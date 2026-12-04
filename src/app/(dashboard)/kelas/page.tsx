@@ -11,6 +11,14 @@ import { ClassesScreen } from "./classes-screen";
 
 const emptyCreationOptions = { semesters: [], programs: [], courses: [] };
 
+function redirectToLastClassPage(page: number, total: number, limit: number): void {
+  const lastPage = Math.max(1, Math.ceil(total / limit));
+
+  if (page > lastPage) {
+    redirect(`/kelas?page=${lastPage}`);
+  }
+}
+
 type ClassesPageProps = {
   searchParams: Promise<{ page?: string | string[] }>;
 };
@@ -31,6 +39,14 @@ export default async function ClassesPage({
     courseDataService.classCreationOptions(identity.data),
     classesDataService.listClasses(identity.data, { page }),
   ]);
+
+  if (classesResult.ok) {
+    redirectToLastClassPage(
+      classesResult.data.page,
+      classesResult.data.total,
+      classesResult.data.limit,
+    );
+  }
 
   return (
     <ClassesScreen
