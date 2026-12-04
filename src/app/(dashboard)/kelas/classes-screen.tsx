@@ -5,7 +5,13 @@ import type { ClassChanges, ClassContext, ClassInput, ClassRecord, UUID } from "
 import type { ClassCreationOptions } from "@/modules/master-data";
 import type { Result } from "@/modules/shared";
 import { ClassForm } from "./class-form";
-import { ClassList, ClassesHeader } from "./classes-list";
+import { ClassList, ClassesHeader, ClassesPagination } from "./classes-list";
+
+type ClassesPaginationInfo = {
+  page: number;
+  limit: number;
+  total: number;
+};
 
 export type ClassesScreenProps = {
   actions: {
@@ -15,8 +21,8 @@ export type ClassesScreenProps = {
   };
   initialClasses: ClassContext[];
   options: ClassCreationOptions;
+  pagination?: ClassesPaginationInfo | null;
   optionsError?: string | null;
-  isLoading?: boolean;
   loadError?: string | null;
 };
 
@@ -88,8 +94,8 @@ export function ClassesScreen({
   actions,
   initialClasses,
   options,
+  pagination = null,
   optionsError = null,
-  isLoading = false,
   loadError = null,
 }: ClassesScreenProps): React.JSX.Element {
   const [isCreating, setIsCreating] = useState(false);
@@ -102,22 +108,12 @@ export function ClassesScreen({
 
   const saveClass = createSaveHandler(actions, editingClass, cancelForm);
 
-  if (isLoading) {
-    return (
-      <p
-        className="rounded-xl border border-slate-200 bg-white px-5 py-8 text-sm text-slate-600"
-        role="status"
-      >
-        Memuat daftar kelas…
-      </p>
-    );
-  }
-
   return (
     <main className="space-y-6">
       <ClassesHeader disabled={Boolean(optionsError)} onCreate={() => setIsCreating(true)} />
       <OptionsLoadError message={optionsError} />
       <ClassList classes={initialClasses} loadError={loadError} onEdit={setEditingClass} />
+      {pagination ? <ClassesPagination {...pagination} /> : null}
       <ClassFormDialog
         classItem={editingClass ?? undefined}
         isOpen={isCreating || Boolean(editingClass)}

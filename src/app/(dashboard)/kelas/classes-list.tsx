@@ -138,3 +138,50 @@ export function ClassList({ classes, loadError, onEdit }: ClassListProps): React
     </section>
   );
 }
+
+type ClassesPaginationProps = {
+  page: number;
+  limit: number;
+  total: number;
+};
+
+export function ClassesPagination({
+  page,
+  limit,
+  total,
+}: ClassesPaginationProps): React.JSX.Element | null {
+  const pageCount = Math.ceil(total / limit);
+
+  if (pageCount <= 1) return null;
+
+  return (
+    <nav
+      aria-label="Paginasi kelas"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3"
+    >
+      <p aria-live="polite" className="text-sm text-slate-600">
+        Halaman {page} dari {pageCount}
+      </p>
+      <div className="flex gap-2">
+        {page > 1 ? (
+          <Link
+            aria-label="Halaman sebelumnya"
+            className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            href={`/kelas?page=${page - 1}`}
+          >
+            Sebelumnya
+          </Link>
+        ) : null}
+        {page < pageCount ? (
+          <Link
+            aria-label="Halaman berikutnya"
+            className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-teal-800 hover:bg-teal-50"
+            href={`/kelas?page=${page + 1}`}
+          >
+            Berikutnya
+          </Link>
+        ) : null}
+      </div>
+    </nav>
+  );
+}

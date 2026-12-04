@@ -7,6 +7,7 @@ export type ClassInformationFixture = {
   programName: string;
   otherProgramId: string;
   otherCourseCode: string;
+  semesterId: string;
   semesterStartYear: number;
   priorActiveSemesterIds: string[];
 };
@@ -24,6 +25,7 @@ export async function createClassInformationFixture(
     programName: `Program Studi FE ${suffix}`,
     otherProgramId: randomUUID(),
     otherCourseCode: `OTHER-${suffix}`,
+    semesterId: randomUUID(),
     semesterStartYear: 0,
     priorActiveSemesterIds: [],
   };
@@ -73,14 +75,61 @@ export async function createClassInformationFixture(
       `;
       await transaction`
         INSERT INTO academic.tahun_ajaran (
-          tahun_mulai, tahun_selesai, semester, is_active
+          id, tahun_mulai, tahun_selesai, semester, is_active
         ) VALUES
-          (${fixture.semesterStartYear}, ${fixture.semesterStartYear + 1}, 'Ganjil', false),
-          (${fixture.semesterStartYear}, ${fixture.semesterStartYear + 1}, 'Genap', false)
+          (${fixture.semesterId}, ${fixture.semesterStartYear},
+            ${fixture.semesterStartYear + 1}, 'Ganjil', false),
+          (${randomUUID()}, ${fixture.semesterStartYear},
+            ${fixture.semesterStartYear + 1}, 'Genap', false)
       `;
     });
 
     return fixture;
+  } finally {
+    await database.end({ timeout: 5 });
+  }
+}
+
+export async function seedClassesBeforeTarget(
+  databaseUrl: string,
+  administratorId: string,
+  fixture: ClassInformationFixture,
+  courseId: string,
+): Promise<number> {
+  const database = postgres(databaseUrl, { max: 1 });
+  const targetName = `S2 - ${fixture.programCode.slice(3)} - 2026`;
+
+  try {
+    return await database.begin(async (transaction) => {
+      await transaction`SELECT set_config('app.user_id', ${administratorId}, true)`;
+
+      const [summary] = await transaction`
+        SELECT count(*)::int AS count FROM academic.kelas WHERE nama_kelas < ${targetName}
+      `;
+
+      const existingBeforeTarget = Number(summary.count);
+
+      if (existingBeforeTarget >= 50) {
+        throw new Error("The class pagination fixture cannot place its target on page two.");
+      }
+
+      const seededCount = Math.max(25 - existingBeforeTarget, 0);
+
+      for (let index = 0; index < seededCount; index += 1) {
+        const name = `!FE-S2-02-${fixture.programCode.slice(3)}-${String(index + 1).padStart(2, "0")}`;
+
+        await transaction`
+          INSERT INTO academic.kelas (
+            mata_kuliah_id, tahun_ajaran_id, program_studi_id,
+            tahun_angkatan, nama_kelas
+          ) VALUES (
+            ${courseId}, ${fixture.semesterId}, ${fixture.programId}, 2026, ${name}
+          )
+        `;
+      }
+
+      return existingBeforeTarget + seededCount;
+    });
   } finally {
     await database.end({ timeout: 5 });
   }

@@ -213,6 +213,7 @@ export function ClassForm({
   });
 
   const programId = useWatch({ control, name: "programId" });
+  const courseId = useWatch({ control, name: "courseId" });
   const cohortYear = useWatch({ control, name: "cohortYear" });
   const program = options.programs.find((candidate) => candidate.id === programId);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -263,6 +264,7 @@ export function ClassForm({
         />
         <CourseField
           courses={courseOptions.courses}
+          courseId={courseId}
           error={errors.courseId?.message}
           isLoading={courseOptions.isLoading}
           loadError={courseOptions.error}

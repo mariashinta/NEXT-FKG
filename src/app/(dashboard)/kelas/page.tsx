@@ -11,16 +11,25 @@ import { ClassesScreen } from "./classes-screen";
 
 const emptyCreationOptions = { semesters: [], programs: [], courses: [] };
 
-export default async function ClassesPage(): Promise<React.JSX.Element> {
+type ClassesPageProps = {
+  searchParams: Promise<{ page?: string | string[] }>;
+};
+
+export default async function ClassesPage({
+  searchParams,
+}: ClassesPageProps): Promise<React.JSX.Element> {
   const identity = await requireAdministrator();
 
   if (!identity.ok) {
     redirect("/login");
   }
 
+  const requestedPage = Number((await searchParams).page);
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+
   const [optionsResult, classesResult] = await Promise.all([
     courseDataService.classCreationOptions(identity.data),
-    classesDataService.listClasses(identity.data),
+    classesDataService.listClasses(identity.data, { page }),
   ]);
 
   return (
@@ -34,6 +43,15 @@ export default async function ClassesPage(): Promise<React.JSX.Element> {
       loadError={classesResult.ok ? null : classesResult.error.message}
       options={optionsResult.ok ? optionsResult.data : emptyCreationOptions}
       optionsError={optionsResult.ok ? null : optionsResult.error.message}
+      pagination={
+        classesResult.ok
+          ? {
+              page: classesResult.data.page,
+              limit: classesResult.data.limit,
+              total: classesResult.data.total,
+            }
+          : null
+      }
     />
   );
 }

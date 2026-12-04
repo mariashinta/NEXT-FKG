@@ -9,6 +9,7 @@ import type { ClassCreationOptions } from "@/modules/master-data";
 import type { Result } from "@/modules/shared";
 import type { ClassesScreenProps } from "./classes-screen";
 import { ClassDetailScreen } from "./class-detail-screen";
+import ClassesLoading from "./loading";
 import { ClassesScreen } from "./classes-screen";
 
 const timestamp = "2026-11-22T02:00:00Z";
@@ -192,6 +193,7 @@ describe("Kelas screen", () => {
     const row = screen.getByRole("row", { name: /S2 - MIKG - 2026/ });
     await user.click(within(row).getByRole("button", { name: "Ubah informasi kelas" }));
     await screen.findByRole("option", { name: "MIKG601 — Metodologi Penelitian" });
+    expect(screen.getByLabelText("Mata Kuliah")).toHaveValue(courseId);
     await user.selectOptions(screen.getByLabelText("Tahun Angkatan"), "2027");
     expect(screen.getByLabelText("Nama Kelas")).toHaveValue("S2 - MIKG - 2027");
     await user.click(screen.getByRole("button", { name: "Simpan perubahan" }));
@@ -231,16 +233,19 @@ describe("Kelas screen", () => {
     expect(screen.getByLabelText("Tahun Angkatan")).toHaveValue("2026");
   });
 
-  it("shows loading, empty, and list-error states separately", () => {
+  it("announces loading while the class route is pending", () => {
+    render(<ClassesLoading />);
+
+    expect(screen.getByRole("status")).toHaveTextContent("Memuat daftar kelas");
+  });
+
+  it("distinguishes empty results from a list error", () => {
     const actions = createActions();
 
     const { rerender } = render(
-      <ClassesScreen actions={actions} initialClasses={[]} isLoading options={options} />,
+      <ClassesScreen actions={actions} initialClasses={[]} options={options} />,
     );
 
-    expect(screen.getByRole("status")).toHaveTextContent("Memuat daftar kelas");
-
-    rerender(<ClassesScreen actions={actions} initialClasses={[]} options={options} />);
     expect(screen.getByRole("region", { name: "Daftar kelas" })).toHaveTextContent(
       "Belum ada kelas.",
     );

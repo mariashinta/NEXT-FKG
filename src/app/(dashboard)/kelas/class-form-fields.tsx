@@ -116,6 +116,7 @@ export function ProgramField({
 
 type CourseFieldProps = {
   courses: ClassCreationOptions["courses"];
+  courseId: string;
   programId: string;
   register: UseFormRegister<ClassInput>;
   error?: string;
@@ -126,6 +127,7 @@ type CourseFieldProps = {
 
 export function CourseField({
   courses,
+  courseId,
   programId,
   register,
   error,
@@ -145,6 +147,7 @@ export function CourseField({
         disabled={!programId || isLoading || Boolean(loadError)}
         id="class-course"
         {...register("courseId")}
+        value={courseId}
       >
         <option value="">Pilih Mata Kuliah</option>
         {courses.map((course) => (

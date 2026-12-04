@@ -5,6 +5,7 @@ import postgres from "postgres";
 import {
   cleanupClassInformationFixture,
   createClassInformationFixture,
+  seedClassesBeforeTarget,
   type ClassInformationFixture,
 } from "./fixtures/class-information";
 import { qaAdminEnvironment, signInAsQaAdmin } from "./fixtures/qa-admin";
@@ -88,6 +89,16 @@ test("AC-KL-001.01 AC-KL-001.02 AC-KL-001.03 AC-KL-001.04 AC-MD-002.02 AC-MD-003
     const course = await createCourse(page, fixture, session.user.id);
     expect(course.id).toMatch(/[\da-f-]{36}/);
 
+    const classesBeforeTarget = await seedClassesBeforeTarget(
+      config.DATABASE_URL,
+      session.user.id,
+      fixture,
+      course.id,
+    );
+
+    expect(classesBeforeTarget).toBeGreaterThanOrEqual(25);
+    expect(classesBeforeTarget).toBeLessThan(50);
+
     await page.goto("/kelas", { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "Tambah kelas" }).click();
     const form = page.getByRole("dialog", { name: "Tambah kelas" });
@@ -120,6 +131,11 @@ test("AC-KL-001.01 AC-KL-001.02 AC-KL-001.03 AC-KL-001.04 AC-MD-002.02 AC-MD-003
     await captureState(page, "active-semester-course-options");
     await form.getByRole("button", { name: "Simpan kelas" }).click();
 
+    const pagination = page.getByRole("navigation", { name: "Paginasi kelas" });
+    await expect(pagination).toContainText("Halaman 1 dari 2");
+    await pagination.getByRole("link", { name: "Halaman berikutnya" }).click();
+    await expect(page).toHaveURL(/\/kelas\?page=2$/);
+
     const row = page.getByRole("row").filter({ hasText: className });
     const detailsLink = row.getByRole("link", { name: "Lihat rincian" });
     await expect(detailsLink).toBeVisible();
@@ -133,10 +149,7 @@ test("AC-KL-001.01 AC-KL-001.02 AC-KL-001.03 AC-KL-001.04 AC-MD-002.02 AC-MD-003
     await expect(identity).toContainText(course.name);
     await captureState(page, "created-class-detail");
 
-    await page
-      .getByRole("navigation", { name: "Breadcrumb" })
-      .getByRole("link", { name: "Kelas", exact: true })
-      .click();
+    await page.goto("/kelas?page=2", { waitUntil: "networkidle" });
     const createdRow = page.getByRole("row").filter({ hasText: className });
     await createdRow.getByRole("button", { name: "Ubah informasi kelas" }).click();
     const editDialog = page.getByRole("dialog", { name: "Ubah informasi kelas" });
