@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { ClassContext, ClassInput } from "@/modules/classes";
-import { makeClassName } from "@/modules/classes/class-name";
+import { makeClassName } from "@/modules/classes/client";
 import type { ClassCreationOptions } from "@/modules/master-data";
 import { useClassFixtures } from "./class-fixture-provider";
 import { ClassForm } from "./class-form";

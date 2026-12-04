@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useRef } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import type { ClassContext, ClassInput } from "@/modules/classes";
-import { classInputSchema } from "@/modules/classes/schemas";
+import { classInputSchema } from "@/modules/classes/client";
 import type { ClassCreationOptions } from "@/modules/master-data";
 import {
   ClassFormHeading,

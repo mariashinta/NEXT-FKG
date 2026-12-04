@@ -1,6 +1,6 @@
 import type { UseFormRegister } from "react-hook-form";
 import type { ClassContext, ClassInput } from "@/modules/classes";
-import { makeClassName } from "@/modules/classes/class-name";
+import { makeClassName } from "@/modules/classes/client";
 import type { ClassCreationOptions } from "@/modules/master-data";
 
 const classFieldClassName =
