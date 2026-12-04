@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ClassContext } from "@/modules/classes";
+import { ClassDetailTabs } from "./class-detail-tabs";
 
 type ClassDetailScreenProps = {
   classItem: ClassContext;
@@ -20,8 +21,6 @@ function ClassDetailField({ label, value }: ClassDetailFieldProps): React.JSX.El
 }
 
 export function ClassDetailScreen({ classItem }: ClassDetailScreenProps): React.JSX.Element {
-  const classPath = "/kelas/" + classItem.id;
-
   const semester =
     classItem.semester.term + " " + classItem.semester.startYear + "/" + classItem.semester.endYear;
 
@@ -52,42 +51,7 @@ export function ClassDetailScreen({ classItem }: ClassDetailScreenProps): React.
         </p>
       </header>
 
-      <nav
-        aria-label="Navigasi detail kelas"
-        className="flex flex-wrap gap-2 border-b border-slate-200"
-      >
-        <Link
-          aria-current="page"
-          className="border-b-2 border-teal-800 px-4 py-3 text-sm font-semibold text-teal-900"
-          href={classPath}
-        >
-          Informasi Kelas
-        </Link>
-        <Link
-          className="px-4 py-3 text-sm font-semibold text-slate-600 hover:text-teal-800"
-          href={classPath + "/mahasiswa"}
-        >
-          Mahasiswa
-        </Link>
-        <Link
-          className="px-4 py-3 text-sm font-semibold text-slate-600 hover:text-teal-800"
-          href={classPath + "/dosen"}
-        >
-          Dosen
-        </Link>
-        <Link
-          className="px-4 py-3 text-sm font-semibold text-slate-600 hover:text-teal-800"
-          href={classPath + "/nilai"}
-        >
-          Nilai
-        </Link>
-        <Link
-          className="px-4 py-3 text-sm font-semibold text-slate-600 hover:text-teal-800"
-          href={classPath + "/arsip"}
-        >
-          Arsip
-        </Link>
-      </nav>
+      <ClassDetailTabs activeTab="information" classId={classItem.id} />
 
       <section
         aria-labelledby="class-identity-title"
