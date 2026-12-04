@@ -20,6 +20,7 @@ async function addLecturer(page: Page, nip: string, name: string): Promise<void>
   await dialog.getByLabel("Nama dosen").fill(name);
   await dialog.getByLabel("Departemen").fill("Departemen E2E");
   await dialog.getByRole("button", { name: "Simpan dosen" }).click();
+  await expect(dialog).toBeHidden();
 }
 
 test("AC-MD-006.01 creates an active lecturer that remains available after reload", async ({
