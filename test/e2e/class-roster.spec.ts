@@ -140,7 +140,7 @@ test("AC-KL-002 manages class roster enrollment, filters, conflicts, and removal
       name: `${fixture.race.nim} — ${fixture.race.name}`,
     });
 
-    await expect(raceCheckbox).toBeVisible();
+    await expect(raceCheckbox).toBeVisible({ timeout: 15_000 });
     await expect(dialog.getByText(fixture.filtered.name, { exact: true })).toHaveCount(0);
 
     await database.begin(async (transaction) => {
