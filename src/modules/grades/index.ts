@@ -1,6 +1,8 @@
-export { createGradesService } from "./service";
+export { createGradeSheetService, createGradesService } from "./service";
 
 export { MemoryGradesRepository } from "./memory-repository";
+
+export { convertNumericGrade } from "./grade-conversion";
 
 export {
   gradeEditSchema,
@@ -12,6 +14,7 @@ export {
 } from "./schemas";
 
 export type {
+  GradeSheetRepository,
   GradeEdit,
   GradeEdits,
   GradeRow,
