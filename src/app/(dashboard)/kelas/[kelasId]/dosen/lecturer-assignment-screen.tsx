@@ -55,6 +55,7 @@ export function LecturerAssignmentScreen({
 
   const assignedLecturerIds = new Set(lecturers.map(({ lecturer }) => lecturer.id));
   const availableForAssignment = eligibleLecturers.filter(({ id }) => !assignedLecturerIds.has(id));
+  const selectedPjmk = eligibleLecturers.find(({ id }) => id === selectedPjmkId);
 
   function filterPjmkDepartment(department: string): void {
     setPjmkDepartment(department);
@@ -66,11 +67,9 @@ export function LecturerAssignmentScreen({
   }
 
   function saveAssignments(): void {
-    const selected = eligibleLecturers.find(({ id }) => id === selectedPjmkId);
+    if (!selectedPjmk) return;
 
-    if (!selected) return;
-
-    setPjmk(toAssignment(selected, pjmk?.assignmentId ?? `draft-pjmk-${selected.id}`));
+    setPjmk(toAssignment(selectedPjmk, pjmk?.assignmentId ?? `draft-pjmk-${selectedPjmk.id}`));
     setAnnouncement("Dosen tampil sebagai PJMK pada rincian kelas.");
   }
 
@@ -132,6 +131,7 @@ export function LecturerAssignmentScreen({
       </div>
 
       <AssignmentSummary
+        canSave={Boolean(selectedPjmk)}
         lecturerCount={lecturers.length}
         onSave={saveAssignments}
         pjmkCount={selectedPjmkId || pjmk ? 1 : 0}

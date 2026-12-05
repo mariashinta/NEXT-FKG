@@ -6,6 +6,7 @@ type ClassAssignmentHeaderProps = {
 };
 
 type AssignmentSummaryProps = {
+  canSave: boolean;
   lecturerCount: number;
   pjmkCount: number;
   onSave: () => void;
@@ -87,6 +88,7 @@ export function ClassAssignmentHeader({
 }
 
 export function AssignmentSummary({
+  canSave,
   lecturerCount,
   pjmkCount,
   onSave,
@@ -111,7 +113,8 @@ export function AssignmentSummary({
       </dl>
       <div className="flex justify-end border-t border-slate-100 pt-4">
         <button
-          className="min-h-11 rounded-xl bg-teal-800 px-4 text-sm font-semibold text-white transition hover:bg-teal-900"
+          className="min-h-11 rounded-xl bg-teal-800 px-4 text-sm font-semibold text-white transition hover:bg-teal-900 disabled:cursor-not-allowed disabled:bg-slate-300"
+          disabled={!canSave}
           onClick={onSave}
           type="button"
         >

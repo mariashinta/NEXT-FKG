@@ -78,6 +78,11 @@ describe("LecturerAssignmentScreen", () => {
     renderScreen();
 
     await user.selectOptions(screen.getByLabelText("Filter departemen PJMK"), "Ortodonsia");
+    expect(
+      within(screen.getByLabelText("Pilih dosen PJMK")).queryByRole("option", {
+        name: /Dr\. Sari/,
+      }),
+    ).toBeNull();
     await user.selectOptions(screen.getByLabelText("Pilih dosen PJMK"), "lecturer-2");
     await user.click(screen.getByRole("button", { name: "Simpan penugasan" }));
 
@@ -87,6 +92,18 @@ describe("LecturerAssignmentScreen", () => {
 
     expect(within(pjmkSection).getByText("Dr. Budi")).toBeTruthy();
     expect(screen.getByRole("status").textContent).toContain("PJMK");
+  });
+
+  it("AC-KL-003.01 disables saving until an eligible PJMK is selected", async () => {
+    const user = userEvent.setup();
+    renderScreen();
+
+    const saveButton = screen.getByRole("button", { name: "Simpan penugasan" });
+    expect(saveButton.hasAttribute("disabled")).toBe(true);
+
+    await user.selectOptions(screen.getByLabelText("Pilih dosen PJMK"), "lecturer-1");
+
+    expect(saveButton.hasAttribute("disabled")).toBe(false);
   });
 
   it("AC-KL-003.02 adds multiple Pengampu selected from a department", async () => {
@@ -107,6 +124,7 @@ describe("LecturerAssignmentScreen", () => {
 
     await user.click(screen.getByRole("button", { name: "Tambah Dosen Pengampu" }));
     await user.selectOptions(screen.getByLabelText("Filter departemen pengampu"), "Ortodonsia");
+    expect(screen.queryByRole("checkbox", { name: /Dr\. Sari/ })).toBeNull();
     await user.click(screen.getByRole("checkbox", { name: /Dr\. Budi/ }));
     await user.click(screen.getByRole("checkbox", { name: /Dr\. Maya/ }));
     await user.click(screen.getByRole("button", { name: "Tambahkan pilihan" }));
