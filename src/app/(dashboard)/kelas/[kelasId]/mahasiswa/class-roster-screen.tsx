@@ -13,25 +13,8 @@ export type ClassRosterScreenProps = {
   actions: ClassRosterActions;
   classItem: ClassContext;
   initialRoster: ActiveRoster;
-  loadError?: string | null;
-  onRetry?: () => void;
   programs: ProgramDto[];
 };
-
-function RosterLoadingError({ onRetry }: { onRetry?: () => void }): React.JSX.Element {
-  return (
-    <div className="rounded-xl border border-rose-200 bg-rose-50 px-5 py-6" role="alert">
-      <p className="text-sm font-medium text-rose-800">Roster kelas belum dapat dimuat.</p>
-      <button
-        className="mt-3 text-sm font-semibold text-rose-900 underline underline-offset-2"
-        onClick={onRetry ?? (() => window.location.reload())}
-        type="button"
-      >
-        Coba lagi
-      </button>
-    </div>
-  );
-}
 
 function ActiveRosterTable({
   onRemove,
@@ -77,8 +60,6 @@ export function ClassRosterScreen({
   actions,
   classItem,
   initialRoster,
-  loadError = null,
-  onRetry,
   programs,
 }: ClassRosterScreenProps): React.JSX.Element {
   const [roster, setRoster] = useState(initialRoster);
@@ -145,9 +126,7 @@ export function ClassRosterScreen({
           </div>
         </div>
 
-        {loadError ? (
-          <RosterLoadingError onRetry={onRetry} />
-        ) : roster.students.length ? (
+        {roster.students.length ? (
           <ActiveRosterTable onRemove={setStudentToRemove} students={roster.students} />
         ) : (
           <p className="rounded-xl bg-slate-50 px-4 py-8 text-center text-sm text-slate-600">

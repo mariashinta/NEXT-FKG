@@ -85,12 +85,10 @@ function createActions(
 function renderScreen({
   actions = createActions(),
   initialRoster = roster([activeStudent]),
-  loadError = null,
   programs = [program],
 }: {
   actions?: ClassRosterScreenProps["actions"];
   initialRoster?: ActiveRoster;
-  loadError?: string | null;
   programs?: ProgramDto[];
 } = {}): void {
   render(
@@ -98,7 +96,6 @@ function renderScreen({
       actions={actions}
       classItem={classContextMock}
       initialRoster={initialRoster}
-      loadError={loadError}
       programs={programs}
     />,
   );
@@ -201,27 +198,5 @@ describe("Class roster screen", () => {
     expect(screen.getByRole("row", { name: /042111001.*Sarah Amanda/ })).toBeVisible();
     expect(screen.getByRole("row", { name: /042111002.*Rani Putri/ })).toBeVisible();
     expect(screen.getByText("Jumlah peserta aktif: 2")).toBeVisible();
-  });
-
-  it("shows a loading error with a retry action instead of an empty roster", async () => {
-    const user = userEvent.setup();
-
-    const retry = vi.fn<() => void>();
-
-    render(
-      <ClassRosterScreen
-        actions={createActions()}
-        classItem={classContextMock}
-        initialRoster={roster([])}
-        loadError="Roster kelas belum dapat dimuat."
-        onRetry={retry}
-        programs={[program]}
-      />,
-    );
-
-    expect(screen.getByRole("alert")).toHaveTextContent("Roster kelas belum dapat dimuat.");
-    expect(screen.queryByText("Belum ada peserta kelas.")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Coba lagi" }));
-    expect(retry).toHaveBeenCalledOnce();
   });
 });
