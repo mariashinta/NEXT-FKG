@@ -152,6 +152,42 @@ describe("Student enrollment dialog", () => {
     });
   });
 
+  it("AC-KL-002.01 retries page one when new filters fail from page two", async () => {
+    const user = userEvent.setup();
+
+    const loadEligibleStudents = vi
+      .fn<ClassRosterScreenProps["actions"]["loadEligibleStudents"]>()
+      .mockResolvedValueOnce(success({ ...eligiblePage, page: 1, total: 26 }))
+      .mockResolvedValueOnce(success({ ...eligiblePage, page: 2, total: 26 }))
+      .mockResolvedValueOnce(
+        failure<Page<StudentDto>>("INTERNAL_ERROR", "Pilihan mahasiswa belum dapat dimuat."),
+      )
+      .mockResolvedValueOnce(success({ ...eligiblePage, page: 1, total: 26 }));
+
+    renderScreen(createActions(loadEligibleStudents));
+    await user.click(screen.getByRole("button", { name: "Tambah Peserta" }));
+    await screen.findByRole("checkbox", { name: /042111002.*Rani Putri/ });
+    await user.click(screen.getByRole("button", { name: "Selanjutnya" }));
+    expect(await screen.findByText("Halaman 2 dari 2")).toBeVisible();
+
+    await user.selectOptions(screen.getByLabelText("Program Studi"), secondProgram.id);
+    await user.clear(screen.getByLabelText("Tahun Angkatan"));
+    await user.type(screen.getByLabelText("Tahun Angkatan"), "2025");
+    await user.click(screen.getByRole("button", { name: "Terapkan filter" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Pilihan mahasiswa belum dapat dimuat.",
+    );
+
+    await user.click(screen.getByRole("button", { name: "Coba lagi" }));
+    expect(await screen.findByRole("checkbox", { name: /042111002.*Rani Putri/ })).toBeVisible();
+    expect(loadEligibleStudents).toHaveBeenLastCalledWith({
+      programId: secondProgram.id,
+      cohortYear: 2025,
+      page: 1,
+      limit: 25,
+    });
+  });
+
   it("announces loading while eligible students are being fetched", async () => {
     const user = userEvent.setup();
 

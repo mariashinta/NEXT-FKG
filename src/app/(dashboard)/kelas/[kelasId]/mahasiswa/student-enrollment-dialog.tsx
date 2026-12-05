@@ -86,6 +86,7 @@ export function StudentEnrollmentDialog({
   });
 
   const [page, setPage] = useState(1);
+  const [requestedPage, setRequestedPage] = useState(1);
   const [eligiblePage, setEligiblePage] = useState<Page<StudentDto> | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<UUID>>(() => new Set());
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -97,6 +98,7 @@ export function StudentEnrollmentDialog({
 
   const loadPage = useCallback(
     async (nextPage: number, filters: FilterValues): Promise<void> => {
+      setRequestedPage(nextPage);
       const requestId = latestRequest.current + 1;
       latestRequest.current = requestId;
       setIsLoading(true);
@@ -256,7 +258,7 @@ export function StudentEnrollmentDialog({
             isLoading={isLoading}
             isSaving={isSaving}
             loadError={loadError}
-            onRetry={() => void loadPage(page, appliedFilters)}
+            onRetry={() => void loadPage(requestedPage, appliedFilters)}
             onToggle={toggleStudent}
             selectedIds={selectedIds}
           />
