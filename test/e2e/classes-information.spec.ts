@@ -131,6 +131,7 @@ test("AC-KL-001.01 AC-KL-001.02 AC-KL-001.03 AC-KL-001.04 AC-MD-002.02 AC-MD-003
     await expect(form.getByLabel("Nama Kelas")).toHaveValue(className);
     await captureState(page, "active-semester-course-options");
     await form.getByRole("button", { name: "Simpan kelas" }).click();
+    await expect(form).not.toBeVisible();
 
     const targetPage = Math.floor(paginationSeed.classesBeforeTarget / CLASS_PAGE_SIZE) + 1;
     const targetListPath = `/kelas?page=${targetPage}`;
