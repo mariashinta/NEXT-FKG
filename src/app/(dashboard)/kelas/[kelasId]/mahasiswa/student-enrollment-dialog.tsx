@@ -79,6 +79,12 @@ export function StudentEnrollmentDialog({
   const loadEligibleStudents = actions.loadEligibleStudents;
   const [programId, setProgramId] = useState(currentProgramId);
   const [cohortYearValue, setCohortYearValue] = useState(String(cohortYear));
+
+  const [appliedFilters, setAppliedFilters] = useState<FilterValues>({
+    programId: currentProgramId,
+    cohortYear: String(cohortYear),
+  });
+
   const [page, setPage] = useState(1);
   const [eligiblePage, setEligiblePage] = useState<Page<StudentDto> | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<UUID>>(() => new Set());
@@ -168,7 +174,9 @@ export function StudentEnrollmentDialog({
 
   function applyFilters(event: React.FormEvent<HTMLFormElement>): void {
     event.preventDefault();
-    void loadPage(1, { programId, cohortYear: cohortYearValue });
+    const nextFilters = { programId, cohortYear: cohortYearValue };
+    setAppliedFilters(nextFilters);
+    void loadPage(1, nextFilters);
   }
 
   function toggleStudent(studentId: UUID, checked: boolean): void {
@@ -213,7 +221,6 @@ export function StudentEnrollmentDialog({
   }
 
   const pageCount = eligiblePage ? Math.ceil(eligiblePage.total / eligiblePage.limit) : 0;
-  const filters = { programId, cohortYear: cohortYearValue };
 
   return (
     <dialog
@@ -249,7 +256,7 @@ export function StudentEnrollmentDialog({
             isLoading={isLoading}
             isSaving={isSaving}
             loadError={loadError}
-            onRetry={() => void loadPage(page, filters)}
+            onRetry={() => void loadPage(page, appliedFilters)}
             onToggle={toggleStudent}
             selectedIds={selectedIds}
           />
@@ -258,7 +265,7 @@ export function StudentEnrollmentDialog({
         {eligiblePage && pageCount > 1 ? (
           <StudentResultsPagination
             isLoading={isLoading}
-            onPageChange={(nextPage) => void loadPage(nextPage, filters)}
+            onPageChange={(nextPage) => void loadPage(nextPage, appliedFilters)}
             page={page}
             pageCount={pageCount}
           />

@@ -125,6 +125,33 @@ describe("Student enrollment dialog", () => {
     });
   });
 
+  it("AC-KL-002.01 keeps the last submitted filters when paginating after editing filters", async () => {
+    const user = userEvent.setup();
+
+    const loadEligibleStudents = vi.fn<ClassRosterScreenProps["actions"]["loadEligibleStudents"]>(
+      async (filters: EligibleStudentQuery) =>
+        success({ ...eligiblePage, page: filters.page ?? 1, total: 26 }),
+    );
+
+    renderScreen(createActions(loadEligibleStudents));
+    await user.click(screen.getByRole("button", { name: "Tambah Peserta" }));
+    await screen.findByRole("checkbox", { name: /042111002.*Rani Putri/ });
+    await user.selectOptions(screen.getByLabelText("Program Studi"), secondProgram.id);
+    await user.clear(screen.getByLabelText("Tahun Angkatan"));
+    await user.type(screen.getByLabelText("Tahun Angkatan"), "2025");
+    await user.click(screen.getByRole("button", { name: "Terapkan filter" }));
+    await user.selectOptions(screen.getByLabelText("Program Studi"), "");
+    await user.clear(screen.getByLabelText("Tahun Angkatan"));
+    await user.click(screen.getByRole("button", { name: "Selanjutnya" }));
+
+    expect(loadEligibleStudents).toHaveBeenLastCalledWith({
+      programId: secondProgram.id,
+      cohortYear: 2025,
+      page: 2,
+      limit: 25,
+    });
+  });
+
   it("announces loading while eligible students are being fetched", async () => {
     const user = userEvent.setup();
 
