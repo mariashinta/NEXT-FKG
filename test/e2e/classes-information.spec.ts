@@ -131,6 +131,7 @@ test("AC-KL-001.01 AC-KL-001.02 AC-KL-001.03 AC-KL-001.04 AC-MD-002.02 AC-MD-003
     await expect(form.getByLabel("Nama Kelas")).toHaveValue(className);
     await captureState(page, "active-semester-course-options");
     await form.getByRole("button", { name: "Simpan kelas" }).click();
+    await expect(createDialog).toBeHidden({ timeout: 15_000 });
 
     const targetPage = Math.floor(paginationSeed.classesBeforeTarget / CLASS_PAGE_SIZE) + 1;
     const targetListPath = `/kelas?page=${targetPage}`;
@@ -174,6 +175,7 @@ test("AC-KL-001.01 AC-KL-001.02 AC-KL-001.03 AC-KL-001.04 AC-MD-002.02 AC-MD-003
       className.replace("2026", "2027"),
     );
     await editDialog.getByRole("button", { name: "Simpan perubahan" }).click();
+    await expect(editDialog).toBeHidden({ timeout: 15_000 });
 
     const updatedName = className.replace("2026", "2027");
     const updatedRow = page.getByRole("row").filter({ hasText: updatedName });
