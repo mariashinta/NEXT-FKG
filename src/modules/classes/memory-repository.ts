@@ -19,6 +19,7 @@ import type {
   ActiveRoster,
   ClassChanges,
   ClassContext,
+  ClassDocumentSnapshot,
   ClassFilterData,
   ClassInput,
   ClassRecord,
@@ -182,6 +183,13 @@ export class MemoryClassesRepository implements ClassesRepository {
 
   async getClassContext(_actorId: UUID, classId: UUID): Promise<ClassContext> {
     return this.readModel.getClassContext(classId);
+  }
+
+  async getClassDocumentSnapshot(_actorId: UUID, classId: UUID): Promise<ClassDocumentSnapshot> {
+    const context = this.readModel.getClassContext(classId);
+    const roster = await this.rosterRepository.listActiveRoster(classId);
+
+    return { context, roster };
   }
 
   private requireProgramAndCourse(programId: UUID, courseId: UUID): MemoryProgram {

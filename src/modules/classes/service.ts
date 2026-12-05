@@ -18,6 +18,7 @@ import type { ClassesRepository } from "./repository";
 import type {
   ClassChanges,
   ClassContext,
+  ClassDocumentSnapshot,
   ClassFilters,
   ClassInput,
   ClassRecord,
@@ -134,6 +135,16 @@ export function createClassesService<TTransaction>(
       if (!parsedId.success) return invalid<ClassContext>(parsedId.error);
 
       return run(() => repository.getClassContext(actor.id, parsedId.data.classId));
+    },
+    async getClassDocumentSnapshot(
+      actor: Administrator,
+      classId: UUID,
+    ): Promise<Result<ClassDocumentSnapshot>> {
+      const parsedId = rosterClassIdSchema.safeParse({ classId });
+
+      if (!parsedId.success) return invalid<ClassDocumentSnapshot>(parsedId.error);
+
+      return run(() => repository.getClassDocumentSnapshot(actor.id, parsedId.data.classId));
     },
     async setPjmk(
       actor: Administrator,

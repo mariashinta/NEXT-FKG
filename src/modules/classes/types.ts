@@ -42,6 +42,15 @@ export type RosterMember = { studentId: UUID; nim: string; name: string };
 
 export type ActiveRoster = { classId: UUID; rosterVersion: number; students: RosterMember[] };
 
+export type ClassDocumentSnapshot = { context: ClassContext; roster: ActiveRoster };
+
+export type ClassDocumentSnapshotReader = {
+  getClassDocumentSnapshot(
+    actor: Administrator,
+    classId: UUID,
+  ): Promise<Result<ClassDocumentSnapshot>>;
+};
+
 export type RosterSnapshot = { rosterVersion: number; studentIds: UUID[] };
 
 export type ClassFilters = z.input<typeof classFiltersSchema>;
@@ -59,6 +68,7 @@ export type ClassesRepository<TTransaction = TransactionToken> = {
   updateClassInfo(actorId: UUID, classId: UUID, changes: ClassChanges): Promise<ClassRecord>;
   listClasses(actorId: UUID, filters: ClassFilterData): Promise<Page<ClassContext>>;
   getClassContext(actorId: UUID, classId: UUID): Promise<ClassContext>;
+  getClassDocumentSnapshot(actorId: UUID, classId: UUID): Promise<ClassDocumentSnapshot>;
   setPjmk(actorId: UUID, classId: UUID, lecturerId: UUID): Promise<ClassContext>;
   addLecturers(actorId: UUID, classId: UUID, lecturerIds: UUID[]): Promise<ClassContext>;
   removeAssignment(actorId: UUID, classId: UUID, assignmentId: UUID): Promise<ClassContext>;
@@ -81,6 +91,10 @@ export type ClassesService<TTransaction = TransactionToken> = {
   ): Promise<Result<ClassRecord>>;
   listClasses(actor: Administrator, filters?: ClassFilters): Promise<Result<Page<ClassContext>>>;
   getClassContext(actor: Administrator, classId: UUID): Promise<Result<ClassContext>>;
+  getClassDocumentSnapshot(
+    actor: Administrator,
+    classId: UUID,
+  ): Promise<Result<ClassDocumentSnapshot>>;
   setPjmk(actor: Administrator, classId: UUID, lecturerId: UUID): Promise<Result<ClassContext>>;
   addLecturers(
     actor: Administrator,

@@ -2,15 +2,24 @@ import { classContextMock } from "@/modules/classes";
 import { documentModelSchema } from "./schemas";
 import type { DocumentRequest, OperationalDocumentModel } from "./types";
 
-const context = { ...classContextMock, activeStudentCount: 1 };
-
 const student = {
   studentId: "19840597-731b-4ed2-b025-34e449ae334a",
   nim: "042111001",
   name: "Sarah Amanda",
 };
 
+export function mockClassDocumentSnapshot(classId: string) {
+  const context = { ...classContextMock, id: classId, activeStudentCount: 1 };
+
+  return {
+    context,
+    roster: { classId, rosterVersion: 0, students: [student] },
+  };
+}
+
 export function mockDocumentModel(request: DocumentRequest): OperationalDocumentModel {
+  const context = { ...classContextMock, id: request.classId, activeStudentCount: 1 };
+
   if (request.kind === "dhk") {
     return documentModelSchema.parse({
       context,

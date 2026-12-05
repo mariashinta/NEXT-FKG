@@ -1,13 +1,11 @@
+import type { z } from "zod";
 import type { Administrator } from "@/modules/identity";
-import type { ClassContext, RosterMember } from "@/modules/classes";
+import type { ClassContext, ClassDocumentSnapshotReader, RosterMember } from "@/modules/classes";
 import type { LetterGrade } from "@/modules/grades";
 import type { Download, Result } from "@/modules/shared";
-import type { UUID } from "@/modules/master-data";
+import type { documentRequestSchema } from "./schemas";
 
-export type DocumentRequest =
-  | { classId: UUID; kind: "dhk" }
-  | { classId: UUID; kind: "dhun"; examType: "uas" | "uts" }
-  | { classId: UUID; kind: "filled-grade-form" };
+export type DocumentRequest = z.infer<typeof documentRequestSchema>;
 
 export type DownloadFormat = "pdf" | "xlsx";
 
@@ -27,7 +25,11 @@ export type OperationalDocumentModel =
 
 export type OperationalDocumentsRepository = {
   getDocumentModel(request: DocumentRequest): OperationalDocumentModel;
-  renderDownload(request: DocumentRequest, format: DownloadFormat): Promise<Download>;
+  renderDownload(
+    request: DocumentRequest,
+    format: DownloadFormat,
+    model: OperationalDocumentModel,
+  ): Promise<Download>;
 };
 
 export type OperationalDocumentsService = {
@@ -40,4 +42,9 @@ export type OperationalDocumentsService = {
     request: DocumentRequest,
     format: DownloadFormat,
   ): Promise<Result<Download>>;
+};
+
+export type OperationalDocumentsDependencies = {
+  repository: OperationalDocumentsRepository;
+  classSnapshots: ClassDocumentSnapshotReader;
 };

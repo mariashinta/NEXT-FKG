@@ -13,11 +13,16 @@ import { ClassesRepositoryError } from "./repository";
 import { makeClassName } from "./class-name";
 import { isCourseInProgram } from "./class-rules";
 import type { ClassesRepository } from "./repository";
-import { listClassContexts, readClassContext } from "./postgres-read-repository";
+import {
+  listClassContexts,
+  readClassContext,
+  readClassDocumentSnapshot,
+} from "./postgres-read-repository";
 import type {
   ActiveRoster,
   ClassChanges,
   ClassContext,
+  ClassDocumentSnapshot,
   ClassFilterData,
   ClassInput,
   ClassRecord,
@@ -108,6 +113,10 @@ export class PostgresClassesRepository implements ClassesRepository<DatabaseTran
 
   getClassContext(actorId: UUID, classId: UUID): Promise<ClassContext> {
     return readClassContext(actorId, classId);
+  }
+
+  getClassDocumentSnapshot(actorId: UUID, classId: UUID): Promise<ClassDocumentSnapshot> {
+    return readClassDocumentSnapshot(actorId, classId);
   }
 
   async createClass(actorId: UUID, input: ClassInput): Promise<ClassRecord> {
