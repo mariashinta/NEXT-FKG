@@ -1,13 +1,18 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
+import type { ComponentProps } from "react";
 import type { ClassContext } from "@/modules/classes";
 import type { LecturerDto } from "@/modules/master-data";
 import type { Result } from "@/modules/shared";
 import ClassLecturersLoading from "./loading";
 import { LecturerAssignmentScreen } from "./lecturer-assignment-screen";
+
+type AssignmentActions = ComponentProps<typeof LecturerAssignmentScreen>["actions"];
+
+type Deferred<T> = { promise: Promise<T>; resolve: (value: T) => void };
 
 afterEach(cleanup);
 
@@ -80,58 +85,72 @@ function renderScreen(
   classItem = createClassContext(),
   eligibleLecturers = [firstLecturer, secondLecturer, thirdLecturer],
   eligibleLecturersError?: string,
+  actionOverrides: Partial<AssignmentActions> = {},
 ): void {
+  const actions: AssignmentActions = {
+    setPjmk: async (_classId, lecturerId): Promise<Result<ClassContext>> => {
+      const lecturer = eligibleLecturers.find(({ id }) => id === lecturerId);
+
+      if (!lecturer) {
+        return {
+          ok: false,
+          error: {
+            code: "NOT_FOUND",
+            message: "Kelas, dosen, atau penugasan tidak ditemukan.",
+          },
+        };
+      }
+
+      return {
+        ok: true,
+        data: {
+          ...classItem,
+          pjmk: toAssignment(lecturer, classItem.pjmk?.assignmentId ?? "assignment-pjmk"),
+        },
+      };
+    },
+    addLecturers: async (_classId, lecturerIds): Promise<Result<ClassContext>> => ({
+      ok: true,
+      data: {
+        ...classItem,
+        lecturers: [
+          ...classItem.lecturers,
+          ...eligibleLecturers
+            .filter(({ id }) => lecturerIds.includes(id))
+            .map((lecturer) => toAssignment(lecturer, `assignment-${lecturer.id}`)),
+        ],
+      },
+    }),
+    removeAssignment: async (_classId, assignmentId): Promise<Result<ClassContext>> => ({
+      ok: true,
+      data: {
+        ...classItem,
+        lecturers: classItem.lecturers.filter(
+          ({ assignmentId: currentAssignmentId }) => currentAssignmentId !== assignmentId,
+        ),
+      },
+    }),
+    ...actionOverrides,
+  };
+
   render(
     <LecturerAssignmentScreen
       classItem={classItem}
       eligibleLecturers={eligibleLecturers}
       eligibleLecturersError={eligibleLecturersError}
-      actions={{
-        setPjmk: async (_classId, lecturerId): Promise<Result<ClassContext>> => {
-          const lecturer = eligibleLecturers.find(({ id }) => id === lecturerId);
-
-          if (!lecturer) {
-            return {
-              ok: false,
-              error: {
-                code: "NOT_FOUND",
-                message: "Kelas, dosen, atau penugasan tidak ditemukan.",
-              },
-            };
-          }
-
-          return {
-            ok: true,
-            data: {
-              ...classItem,
-              pjmk: toAssignment(lecturer, classItem.pjmk?.assignmentId ?? "assignment-pjmk"),
-            },
-          };
-        },
-        addLecturers: async (_classId, lecturerIds): Promise<Result<ClassContext>> => ({
-          ok: true,
-          data: {
-            ...classItem,
-            lecturers: [
-              ...classItem.lecturers,
-              ...eligibleLecturers
-                .filter(({ id }) => lecturerIds.includes(id))
-                .map((lecturer) => toAssignment(lecturer, `assignment-${lecturer.id}`)),
-            ],
-          },
-        }),
-        removeAssignment: async (_classId, assignmentId): Promise<Result<ClassContext>> => ({
-          ok: true,
-          data: {
-            ...classItem,
-            lecturers: classItem.lecturers.filter(
-              ({ assignmentId: currentAssignmentId }) => currentAssignmentId !== assignmentId,
-            ),
-          },
-        }),
-      }}
+      actions={actions}
     />,
   );
+}
+
+function createDeferred<T>(): Deferred<T> {
+  let resolveDeferred: (value: T) => void = () => {};
+
+  const promise = new Promise<T>((resolve) => {
+    resolveDeferred = resolve;
+  });
+
+  return { promise, resolve: resolveDeferred };
 }
 
 describe("LecturerAssignmentScreen", () => {
@@ -166,6 +185,54 @@ describe("LecturerAssignmentScreen", () => {
     await user.selectOptions(screen.getByLabelText("Pilih dosen PJMK"), "lecturer-1");
 
     expect(saveButton.hasAttribute("disabled")).toBe(false);
+  });
+
+  it("disables PJMK selectors while a save is pending", async () => {
+    const user = userEvent.setup();
+    const delayedSave = createDeferred<Result<ClassContext>>();
+
+    const classItem = createClassContext({
+      pjmk: toAssignment(firstLecturer, "assignment-pjmk"),
+    });
+
+    renderScreen(classItem, [firstLecturer, secondLecturer], undefined, {
+      setPjmk: async () => delayedSave.promise,
+    });
+
+    await user.selectOptions(screen.getByLabelText("Pilih dosen PJMK"), "lecturer-2");
+    await user.click(screen.getByRole("button", { name: "Simpan penugasan" }));
+
+    const departmentSelector = screen.getByLabelText("Filter departemen PJMK");
+    const lecturerSelector = screen.getByLabelText("Pilih dosen PJMK");
+    expect(departmentSelector.hasAttribute("disabled")).toBe(true);
+    expect(lecturerSelector.hasAttribute("disabled")).toBe(true);
+
+    delayedSave.resolve({ ok: true, data: classItem });
+    await waitFor(() => {
+      expect(departmentSelector.hasAttribute("disabled")).toBe(false);
+      expect(lecturerSelector.hasAttribute("disabled")).toBe(false);
+    });
+  });
+
+  it("disables Pengampu checkboxes while an add action is pending", async () => {
+    const user = userEvent.setup();
+    const delayedAdd = createDeferred<Result<ClassContext>>();
+    renderScreen(createClassContext(), [firstLecturer], undefined, {
+      addLecturers: async () => delayedAdd.promise,
+    });
+
+    await user.click(screen.getByRole("button", { name: "Tambah Dosen Pengampu" }));
+    const checkbox = screen.getByRole("checkbox", { name: /Dr\. Sari/ });
+    await user.click(checkbox);
+    await user.click(screen.getByRole("button", { name: "Tambahkan pilihan" }));
+
+    expect(checkbox.hasAttribute("disabled")).toBe(true);
+
+    delayedAdd.resolve({
+      ok: false,
+      error: { code: "VALIDATION_ERROR", message: "Permintaan tidak valid." },
+    });
+    await waitFor(() => expect(checkbox.hasAttribute("disabled")).toBe(false));
   });
 
   it("AC-KL-003.02 adds multiple Pengampu selected from a department", async () => {

@@ -150,6 +150,7 @@ export function LecturerAssignmentDialog({
                 <input
                   checked={selectedIds.has(lecturer.id)}
                   className="size-4 shrink-0 accent-teal-800"
+                  disabled={isPending}
                   id={`lecturer-${lecturer.id}`}
                   onChange={() => toggleLecturer(lecturer.id)}
                   type="checkbox"

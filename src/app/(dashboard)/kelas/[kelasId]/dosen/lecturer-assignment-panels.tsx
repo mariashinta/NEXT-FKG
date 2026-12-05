@@ -22,6 +22,7 @@ function CurrentPjmk({ assignment }: { assignment: AssignedLecturer }): React.JS
 
 export function PjmkPanel({
   departments,
+  disabled,
   eligibleLecturers,
   pjmk,
   pjmkDepartment,
@@ -31,6 +32,7 @@ export function PjmkPanel({
   visiblePjmk,
 }: {
   departments: string[];
+  disabled: boolean;
   eligibleLecturers: LecturerDto[];
   pjmk: AssignedLecturer | null;
   pjmkDepartment: string;
@@ -65,6 +67,7 @@ export function PjmkPanel({
           Filter departemen PJMK
           <select
             className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-base font-normal text-slate-900"
+            disabled={disabled}
             onChange={(event) => setPjmkDepartment(event.currentTarget.value)}
             value={pjmkDepartment}
           >
@@ -81,6 +84,7 @@ export function PjmkPanel({
           Pilih dosen PJMK
           <select
             className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-base font-normal text-slate-900"
+            disabled={disabled}
             onChange={(event) => setSelectedPjmkId(event.currentTarget.value)}
             value={selectedPjmkId}
           >

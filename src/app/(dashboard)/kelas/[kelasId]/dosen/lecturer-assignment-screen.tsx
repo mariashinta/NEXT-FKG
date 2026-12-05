@@ -182,6 +182,7 @@ export function LecturerAssignmentScreen({
       <div className="grid gap-4 lg:grid-cols-2">
         <PjmkPanel
           departments={departments}
+          disabled={pendingMutation === "pjmk"}
           eligibleLecturers={eligibleLecturers}
           pjmk={pjmk}
           pjmkDepartment={pjmkDepartment}
