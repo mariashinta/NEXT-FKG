@@ -263,6 +263,10 @@ export const nilai = academicSchema
         "nilai_metode_nilai_angka_consistent",
         sql`(${table.metodeInput} = 'angka' AND ${table.nilaiAngka} IS NOT NULL) OR (${table.metodeInput} = 'huruf' AND ${table.nilaiAngka} IS NULL)`,
       ),
+      check(
+        "nilai_angka_huruf_consistent",
+        sql`${table.metodeInput} <> 'angka' OR ${table.nilaiHuruf} = (CASE WHEN ${table.nilaiAngka} >= 85 THEN 'A' WHEN ${table.nilaiAngka} >= 75 THEN 'B+' WHEN ${table.nilaiAngka} >= 65 THEN 'B' WHEN ${table.nilaiAngka} >= 55 THEN 'C+' WHEN ${table.nilaiAngka} >= 45 THEN 'C' WHEN ${table.nilaiAngka} >= 35 THEN 'D' ELSE 'E' END)::academic.nilai_huruf`,
+      ),
       check("nilai_revision_positive", sql`${table.revision} > 0`),
     ],
   )

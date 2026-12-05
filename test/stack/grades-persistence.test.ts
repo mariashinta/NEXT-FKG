@@ -120,7 +120,7 @@ describe("grade database persistence", () => {
       await insertGrade(transaction, ids, { method: "angka", numeric: 85, letter: "A" });
 
       await expectPostgresError(transaction, "23505", async (savepoint) => {
-        await insertGrade(savepoint, ids, { method: "angka", numeric: 84, letter: "B" });
+        await insertGrade(savepoint, ids, { method: "angka", numeric: 84, letter: "B+" });
       });
 
       await transaction.execute(sql`
@@ -153,10 +153,13 @@ describe("grade database persistence", () => {
     });
   });
 
-  it("enforces grade ranges, method consistency, revisions, and roster membership", async () => {
-    expect.assertions(6);
+  it("AC-OP-003.04 enforces grade constraints and roster membership", async () => {
+    expect.assertions(7);
 
     await withGradeFixture(async (transaction, ids) => {
+      await expectPostgresError(transaction, "23514", async (savepoint) => {
+        await insertGrade(savepoint, ids, { method: "angka", numeric: 0, letter: "A" });
+      });
       await expectPostgresError(transaction, "23514", async (savepoint) => {
         await insertGrade(savepoint, ids, { method: "angka", numeric: 100.01, letter: "A" });
       });

@@ -24,7 +24,20 @@ CREATE TABLE academic.nilai (
     (metode_input = 'angka' AND nilai_angka IS NOT NULL)
     OR (metode_input = 'huruf' AND nilai_angka IS NULL)
   ),
-  CONSTRAINT nilai_revision_positive CHECK (revision > 0)
+  CONSTRAINT nilai_revision_positive CHECK (revision > 0),
+  CONSTRAINT nilai_angka_huruf_consistent CHECK (
+    metode_input <> 'angka' OR nilai_huruf = (
+      CASE
+        WHEN nilai_angka >= 85 THEN 'A'
+        WHEN nilai_angka >= 75 THEN 'B+'
+        WHEN nilai_angka >= 65 THEN 'B'
+        WHEN nilai_angka >= 55 THEN 'C+'
+        WHEN nilai_angka >= 45 THEN 'C'
+        WHEN nilai_angka >= 35 THEN 'D'
+        ELSE 'E'
+      END
+    )::academic.nilai_huruf
+  )
 );
 --> statement-breakpoint
 REVOKE ALL ON TYPE academic.metode_nilai, academic.nilai_huruf FROM PUBLIC;
