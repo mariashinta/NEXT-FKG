@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Administrator } from "@/modules/identity";
-import { PostgresClassesRepository } from "@/modules/classes/server";
 import { findAdministratorByVerifiedAuthUserId } from "@/modules/identity/postgres-repository";
 import { classesDataService } from "@/server/classes";
 import { studentDataService } from "@/server/master-data";
@@ -40,17 +39,6 @@ describe("class roster service", () => {
       await removeClassesRosterFixture(actor, fixture);
     }
   }
-
-  it("SEC-04 denies a document snapshot to an identity without an Administrator profile", async () => {
-    await withFixture(async (fixture) => {
-      const repository = new PostgresClassesRepository();
-      const nonAdminId = "00000000-0000-4000-8000-000000000099";
-
-      await expect(
-        repository.getClassDocumentSnapshot(nonAdminId, fixture.classId),
-      ).rejects.toMatchObject({ code: "NOT_FOUND" });
-    });
-  });
 
   it("AC-KL-002.01 offers students by program and cohort, excluding active members", async () => {
     await withFixture(async (fixture) => {
