@@ -1,12 +1,17 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { ClassChanges, ClassInput, ClassRecord, UUID } from "@/modules/classes";
-import type { ClassCreationOptions } from "@/modules/master-data";
+import type { ActiveRoster, ClassChanges, ClassInput, ClassRecord, UUID } from "@/modules/classes";
+import type {
+  ClassCreationOptions,
+  EligibleStudentFilters,
+  StudentDto,
+} from "@/modules/master-data";
 import type { Administrator } from "@/modules/identity";
 import type { Result } from "@/modules/shared";
+import type { Page } from "@/modules/shared";
 import { classesDataService } from "@/server/classes";
-import { courseDataService } from "@/server/master-data";
+import { courseDataService, studentDataService } from "@/server/master-data";
 import { requireAdministrator } from "@/server/identity";
 
 async function withAdministrator<T>(
@@ -43,6 +48,54 @@ export async function updateClassInfoAction(
 ): Promise<Result<ClassRecord>> {
   const result = await withAdministrator((administrator) =>
     classesDataService.updateClassInfo(administrator, classId, changes),
+  );
+
+  if (result.ok) {
+    revalidatePath("/kelas");
+    revalidatePath(`/kelas/${classId}`);
+  }
+
+  return result;
+}
+
+export async function loadEligibleClassStudentsAction(
+  classId: UUID,
+  filters: Omit<EligibleStudentFilters, "excludedStudentIds">,
+): Promise<Result<Page<StudentDto>>> {
+  return withAdministrator(async (administrator) => {
+    const roster = await classesDataService.listActiveRoster(administrator, classId);
+
+    if (!roster.ok) return { ok: false, error: roster.error };
+
+    return studentDataService.eligibleStudents(administrator, {
+      ...filters,
+      excludedStudentIds: roster.data.students.map((student) => student.studentId),
+    });
+  });
+}
+
+export async function addClassStudentsAction(
+  classId: UUID,
+  studentIds: UUID[],
+): Promise<Result<ActiveRoster>> {
+  const result = await withAdministrator((administrator) =>
+    classesDataService.addStudents(administrator, classId, studentIds),
+  );
+
+  if (result.ok) {
+    revalidatePath("/kelas");
+    revalidatePath(`/kelas/${classId}`);
+  }
+
+  return result;
+}
+
+export async function removeClassStudentAction(
+  classId: UUID,
+  studentId: UUID,
+): Promise<Result<ActiveRoster>> {
+  const result = await withAdministrator((administrator) =>
+    classesDataService.removeStudent(administrator, classId, studentId),
   );
 
   if (result.ok) {
