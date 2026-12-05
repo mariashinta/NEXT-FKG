@@ -42,7 +42,8 @@ function createRoute(withRoster: boolean) {
   );
 
   const repository = new MemoryOperationalDocumentsRepository();
-  const service = createOperationalDocumentsService({ repository, classSnapshots: classes });
+  const service = createOperationalDocumentsService({ repository, classSnapshots: repository });
+  const dhkService = createOperationalDocumentsService({ repository, classSnapshots: classes });
 
   let authorizationCount = 0;
 
@@ -54,7 +55,7 @@ function createRoute(withRoster: boolean) {
       return { ok: true, administrator: scaffoldAdministrator };
     },
     service,
-    dhkService: service,
+    dhkService,
   });
 
   return { handler, authorizationCount: () => authorizationCount };
