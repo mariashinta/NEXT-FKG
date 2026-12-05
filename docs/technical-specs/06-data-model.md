@@ -143,8 +143,8 @@ Penggantian PJMK dan penghapusan penugasan terjadi dalam transaksi. Pemilihan do
 
 | Kolom | Tipe | Null | Default | Kunci | Contoh dan aturan |
 | --- | --- | --- | --- | --- | --- |
-| `kelas_id` | uuid | Tidak | ∅ | FK gabungan dan UNIQUE bersama mahasiswa | Pasangan menunjuk `kelas_mahasiswa` |
-| `mahasiswa_id` | uuid | Tidak | ∅ | FK gabungan dengan kelas | Mahasiswa peserta terdaftar |
+| `kelas_id` | uuid | Tidak | ∅ | PK gabungan dan FK ke `kelas_mahasiswa` | Pasangan menunjuk roster kelas |
+| `mahasiswa_id` | uuid | Tidak | ∅ | PK gabungan dan FK ke `kelas_mahasiswa` | Mahasiswa peserta terdaftar |
 | `metode_input` | enum `metode_nilai` | Tidak | ∅ | CHECK lintas kolom | `angka` atau `huruf` |
 | `nilai_angka` | numeric(5,2) | Ya | NULL | CHECK 0–100 | `84.50` ketika metode angka, NULL ketika huruf |
 | `nilai_huruf` | enum `nilai_huruf` | Tidak | ∅ | CHECK lintas kolom | `B+`, mengikuti konversi jika metode angka |
