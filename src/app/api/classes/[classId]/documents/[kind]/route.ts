@@ -2,24 +2,28 @@ import {
   createOperationalDocumentsService,
   MemoryOperationalDocumentsRepository,
 } from "@/modules/operational-documents";
+import { classesDataService } from "@/server/classes";
 import { isScaffoldEnvironment } from "@/server/config";
 import { authorizeAdministrator } from "@/server/identity";
-import { createDocumentDownloadGetHandler } from "./download-handler";
+import { createClassDocumentRouteGetHandler } from "./download-handler";
 
 const repository = new MemoryOperationalDocumentsRepository();
 const service = createOperationalDocumentsService({ repository, classSnapshots: repository });
 
-const handleGet = createDocumentDownloadGetHandler({
+const dhkService = createOperationalDocumentsService({
+  repository,
+  classSnapshots: classesDataService,
+});
+
+const handleRouteGet = createClassDocumentRouteGetHandler({
+  isScaffoldEnvironment,
   authorize: authorizeAdministrator,
   service,
+  dhkService,
 });
 
 type RouteContext = { params: Promise<{ classId: string; kind: string }> };
 
 export async function GET(request: Request, context: RouteContext): Promise<Response> {
-  if (!isScaffoldEnvironment()) {
-    return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
-  }
-
-  return handleGet(request, context);
+  return handleRouteGet(request, context);
 }

@@ -110,3 +110,36 @@ export function createDocumentDownloadGetHandler({
     });
   };
 }
+
+type ClassDocumentRouteDependencies = {
+  isScaffoldEnvironment: () => boolean;
+  authorize: () => Promise<AdministratorAuthorization>;
+  service: Pick<OperationalDocumentsService, "renderDownload">;
+  dhkService: Pick<OperationalDocumentsService, "renderDownload">;
+};
+
+export function createClassDocumentRouteGetHandler({
+  isScaffoldEnvironment,
+  authorize,
+  service,
+  dhkService,
+}: ClassDocumentRouteDependencies) {
+  const handleScaffoldDownload = createDocumentDownloadGetHandler({ authorize, service });
+
+  const handleDhkDownload = createDocumentDownloadGetHandler({
+    authorize,
+    service: dhkService,
+  });
+
+  return async function handleRouteGet(request: Request, context: RouteContext): Promise<Response> {
+    if (!isScaffoldEnvironment()) {
+      return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
+    }
+
+    const { kind } = await context.params;
+
+    return kind === "dhk"
+      ? handleDhkDownload(request, context)
+      : handleScaffoldDownload(request, context);
+  };
+}

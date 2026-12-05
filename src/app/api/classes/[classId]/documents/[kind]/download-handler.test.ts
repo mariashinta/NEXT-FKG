@@ -1,3 +1,4 @@
+import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
 import { MemoryClassesRepository, classRecordMock, createClassesService } from "@/modules/classes";
 import { scaffoldAdministrator } from "@/modules/identity";
@@ -5,7 +6,10 @@ import {
   createOperationalDocumentsService,
   MemoryOperationalDocumentsRepository,
 } from "@/modules/operational-documents";
-import { createDocumentDownloadGetHandler } from "./download-handler";
+import {
+  createClassDocumentRouteGetHandler,
+  createDocumentDownloadGetHandler,
+} from "./download-handler";
 
 const classId = classRecordMock.id;
 const studentId = "50000000-0000-4000-8000-000000000001";
@@ -28,7 +32,78 @@ function createHandler(withRoster: boolean) {
   });
 }
 
+function createRoute(withRoster: boolean) {
+  const classes = createClassesService(
+    new MemoryClassesRepository({
+      classes: [classRecordMock],
+      students: [{ id: studentId, nim: "042111998", name: "Mahasiswa roster terbaru" }],
+      rosterMemberships: withRoster ? [{ classId, studentId, active: true }] : [],
+    }),
+  );
+
+  const repository = new MemoryOperationalDocumentsRepository();
+  const service = createOperationalDocumentsService({ repository, classSnapshots: classes });
+
+  let authorizationCount = 0;
+
+  const handler = createClassDocumentRouteGetHandler({
+    isScaffoldEnvironment: () => true,
+    authorize: async () => {
+      authorizationCount += 1;
+
+      return { ok: true, administrator: scaffoldAdministrator };
+    },
+    service,
+    dhkService: service,
+  });
+
+  return { handler, authorizationCount: () => authorizationCount };
+}
+
 describe("operational document download handler", () => {
+  it("AC-OP-001.02 serves the requested roster at the authenticated route", async () => {
+    const { handler, authorizationCount } = createRoute(true);
+
+    const response = await handler(
+      new Request(`http://localhost/api/classes/${classId}/documents/dhk?format=xlsx`),
+      { params: Promise.resolve({ classId, kind: "dhk" }) },
+    );
+
+    expect(response.status).toBe(200);
+    expect(authorizationCount()).toBe(1);
+
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(await response.arrayBuffer());
+    const worksheet = workbook.getWorksheet("DHK");
+
+    expect(worksheet?.getRow(2).getCell(1).value).toBe("042111998");
+    expect(worksheet?.getRow(2).getCell(2).value).toBe("Mahasiswa roster terbaru");
+
+    const emptyRoute = createRoute(false).handler;
+
+    const emptyResponse = await emptyRoute(
+      new Request(`http://localhost/api/classes/${classId}/documents/dhk?format=xlsx`),
+      { params: Promise.resolve({ classId, kind: "dhk" }) },
+    );
+
+    expect(emptyResponse.status).toBe(422);
+    expect(await emptyResponse.json()).toMatchObject({
+      error: { code: "EMPTY_ROSTER" },
+    });
+
+    const missingClassId = "50000000-0000-4000-8000-000000000099";
+
+    const missingResponse = await handler(
+      new Request(`http://localhost/api/classes/${missingClassId}/documents/dhk?format=xlsx`),
+      { params: Promise.resolve({ classId: missingClassId, kind: "dhk" }) },
+    );
+
+    expect(missingResponse.status).toBe(404);
+    expect(await missingResponse.json()).toMatchObject({
+      error: { code: "NOT_FOUND" },
+    });
+  });
+
   it("AC-OP-001.02 validates format and returns a private attachment", async () => {
     const handler = createHandler(true);
     const context = { params: Promise.resolve({ classId, kind: "dhk" }) };
