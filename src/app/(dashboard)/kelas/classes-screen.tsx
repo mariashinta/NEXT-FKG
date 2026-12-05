@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import type { ClassChanges, ClassContext, ClassInput, ClassRecord, UUID } from "@/modules/classes";
-import type { ClassCreationOptions } from "@/modules/master-data";
+import type { ClassCreationOptions, SemesterDto } from "@/modules/master-data";
 import type { Result } from "@/modules/shared";
 import { ClassForm } from "./class-form";
 import { ClassList, ClassesHeader, ClassesPagination } from "./classes-list";
+import type { ClassListFilters } from "./class-list-filters";
 
 type ClassesPaginationInfo = {
   page: number;
@@ -24,6 +25,9 @@ export type ClassesScreenProps = {
   pagination?: ClassesPaginationInfo | null;
   optionsError?: string | null;
   loadError?: string | null;
+  filters?: ClassListFilters;
+  filterSemesters?: SemesterDto[];
+  filterOptionsError?: string | null;
 };
 
 type ClassFormDialogProps = {
@@ -97,6 +101,9 @@ export function ClassesScreen({
   pagination = null,
   optionsError = null,
   loadError = null,
+  filters = {},
+  filterSemesters,
+  filterOptionsError = null,
 }: ClassesScreenProps): React.JSX.Element {
   const [isCreating, setIsCreating] = useState(false);
   const [editingClass, setEditingClass] = useState<ClassContext | null>(null);
@@ -112,8 +119,16 @@ export function ClassesScreen({
     <main className="space-y-6">
       <ClassesHeader disabled={Boolean(optionsError)} onCreate={() => setIsCreating(true)} />
       <OptionsLoadError message={optionsError} />
-      <ClassList classes={initialClasses} loadError={loadError} onEdit={setEditingClass} />
-      {pagination ? <ClassesPagination {...pagination} /> : null}
+      <OptionsLoadError message={filterOptionsError} />
+      <ClassList
+        classes={initialClasses}
+        filterPrograms={options.programs}
+        filterSemesters={filterSemesters ?? options.semesters}
+        filters={filters}
+        loadError={loadError}
+        onEdit={setEditingClass}
+      />
+      {pagination ? <ClassesPagination {...pagination} filters={filters} /> : null}
       <ClassFormDialog
         classItem={editingClass ?? undefined}
         isOpen={isCreating || Boolean(editingClass)}
