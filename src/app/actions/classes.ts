@@ -1,7 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { ActiveRoster, ClassChanges, ClassInput, ClassRecord, UUID } from "@/modules/classes";
+import type {
+  ActiveRoster,
+  ClassChanges,
+  ClassContext,
+  ClassInput,
+  ClassRecord,
+  UUID,
+} from "@/modules/classes";
 import type {
   ClassCreationOptions,
   EligibleStudentFilters,
@@ -48,6 +55,54 @@ export async function updateClassInfoAction(
 ): Promise<Result<ClassRecord>> {
   const result = await withAdministrator((administrator) =>
     classesDataService.updateClassInfo(administrator, classId, changes),
+  );
+
+  if (result.ok) {
+    revalidatePath("/kelas");
+    revalidatePath(`/kelas/${classId}`);
+  }
+
+  return result;
+}
+
+export async function setClassPjmkAction(
+  classId: UUID,
+  lecturerId: UUID,
+): Promise<Result<ClassContext>> {
+  const result = await withAdministrator((administrator) =>
+    classesDataService.setPjmk(administrator, classId, lecturerId),
+  );
+
+  if (result.ok) {
+    revalidatePath("/kelas");
+    revalidatePath(`/kelas/${classId}`);
+  }
+
+  return result;
+}
+
+export async function addClassLecturersAction(
+  classId: UUID,
+  lecturerIds: UUID[],
+): Promise<Result<ClassContext>> {
+  const result = await withAdministrator((administrator) =>
+    classesDataService.addLecturers(administrator, classId, lecturerIds),
+  );
+
+  if (result.ok) {
+    revalidatePath("/kelas");
+    revalidatePath(`/kelas/${classId}`);
+  }
+
+  return result;
+}
+
+export async function removeClassAssignmentAction(
+  classId: UUID,
+  assignmentId: UUID,
+): Promise<Result<ClassContext>> {
+  const result = await withAdministrator((administrator) =>
+    classesDataService.removeAssignment(administrator, classId, assignmentId),
   );
 
   if (result.ok) {

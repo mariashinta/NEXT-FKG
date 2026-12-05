@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ClassContext } from "@/modules/classes";
 import type { LecturerDto } from "@/modules/master-data";
+import type { Result } from "@/modules/shared";
 import ClassLecturersLoading from "./loading";
 import { LecturerAssignmentScreen } from "./lecturer-assignment-screen";
 
@@ -63,11 +64,72 @@ function createClassContext(overrides: Partial<ClassContext> = {}): ClassContext
   };
 }
 
-function renderScreen(classItem = createClassContext()): void {
+function toAssignment(lecturer: LecturerDto, assignmentId: string) {
+  return {
+    assignmentId,
+    lecturer: {
+      id: lecturer.id,
+      nip: lecturer.nip,
+      name: lecturer.name,
+      department: lecturer.department,
+    },
+  };
+}
+
+function renderScreen(
+  classItem = createClassContext(),
+  eligibleLecturers = [firstLecturer, secondLecturer, thirdLecturer],
+  eligibleLecturersError?: string,
+): void {
   render(
     <LecturerAssignmentScreen
       classItem={classItem}
-      eligibleLecturers={[firstLecturer, secondLecturer, thirdLecturer]}
+      eligibleLecturers={eligibleLecturers}
+      eligibleLecturersError={eligibleLecturersError}
+      actions={{
+        setPjmk: async (_classId, lecturerId): Promise<Result<ClassContext>> => {
+          const lecturer = eligibleLecturers.find(({ id }) => id === lecturerId);
+
+          if (!lecturer) {
+            return {
+              ok: false,
+              error: {
+                code: "NOT_FOUND",
+                message: "Kelas, dosen, atau penugasan tidak ditemukan.",
+              },
+            };
+          }
+
+          return {
+            ok: true,
+            data: {
+              ...classItem,
+              pjmk: toAssignment(lecturer, classItem.pjmk?.assignmentId ?? "assignment-pjmk"),
+            },
+          };
+        },
+        addLecturers: async (_classId, lecturerIds): Promise<Result<ClassContext>> => ({
+          ok: true,
+          data: {
+            ...classItem,
+            lecturers: [
+              ...classItem.lecturers,
+              ...eligibleLecturers
+                .filter(({ id }) => lecturerIds.includes(id))
+                .map((lecturer) => toAssignment(lecturer, `assignment-${lecturer.id}`)),
+            ],
+          },
+        }),
+        removeAssignment: async (_classId, assignmentId): Promise<Result<ClassContext>> => ({
+          ok: true,
+          data: {
+            ...classItem,
+            lecturers: classItem.lecturers.filter(
+              ({ assignmentId: currentAssignmentId }) => currentAssignmentId !== assignmentId,
+            ),
+          },
+        }),
+      }}
     />,
   );
 }
@@ -202,7 +264,7 @@ describe("LecturerAssignmentScreen", () => {
 
   it("shows an empty choice state when no active lecturer matches the department", async () => {
     const user = userEvent.setup();
-    render(<LecturerAssignmentScreen classItem={createClassContext()} eligibleLecturers={[]} />);
+    renderScreen(createClassContext(), []);
 
     await user.click(screen.getByRole("button", { name: "Tambah Dosen Pengampu" }));
 
@@ -215,13 +277,7 @@ describe("LecturerAssignmentScreen", () => {
   });
 
   it("shows an error when the eligible lecturer list cannot load", () => {
-    render(
-      <LecturerAssignmentScreen
-        classItem={createClassContext()}
-        eligibleLecturers={[]}
-        eligibleLecturersError="Koneksi layanan gagal."
-      />,
-    );
+    renderScreen(createClassContext(), [], "Koneksi layanan gagal.");
 
     expect(screen.getByRole("alert").textContent).toContain(
       "Daftar dosen aktif belum dapat dimuat.",

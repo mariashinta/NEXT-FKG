@@ -164,6 +164,7 @@ export function LecturerPanel({
               <button
                 aria-label={`Hapus ${lecturer.name} dari penugasan`}
                 className="min-h-11 rounded-lg border border-rose-200 px-3 text-sm font-semibold text-rose-800 transition hover:bg-rose-50"
+                disabled={disabled}
                 onClick={() => onRemove(assignmentId)}
                 type="button"
               >

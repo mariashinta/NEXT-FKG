@@ -7,6 +7,8 @@ import { sortLecturers } from "./lecturer-assignment-utils";
 type AssignmentDialogProps = {
   departments: string[];
   lecturers: LecturerDto[];
+  error?: string;
+  isPending: boolean;
   onAdd: (lecturers: LecturerDto[]) => void;
   onClose: () => void;
 };
@@ -52,6 +54,8 @@ function keepDialogFocusInside(event: React.KeyboardEvent<HTMLDialogElement>): v
 export function LecturerAssignmentDialog({
   departments,
   lecturers,
+  error,
+  isPending,
   onAdd,
   onClose,
 }: AssignmentDialogProps): React.JSX.Element {
@@ -79,6 +83,7 @@ export function LecturerAssignmentDialog({
   return (
     <dialog
       aria-labelledby="lecturer-assignment-dialog-title"
+      aria-busy={isPending}
       className="m-auto max-h-[min(90vh,48rem)] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-2xl border-0 bg-white p-0 shadow-2xl backdrop:bg-slate-950/45"
       onCancel={(event) => {
         event.preventDefault();
@@ -126,6 +131,15 @@ export function LecturerAssignmentDialog({
           </select>
         </label>
 
+        {error ? (
+          <p
+            className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+            role="alert"
+          >
+            {error}
+          </p>
+        ) : null}
+
         {visibleLecturers.length > 0 ? (
           <ul
             aria-label="Pilihan dosen pengampu"
@@ -163,6 +177,7 @@ export function LecturerAssignmentDialog({
         <footer className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
           <button
             className="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+            disabled={isPending}
             onClick={onClose}
             type="button"
           >
@@ -170,11 +185,11 @@ export function LecturerAssignmentDialog({
           </button>
           <button
             className="min-h-11 rounded-xl bg-teal-800 px-4 text-sm font-semibold text-white transition hover:bg-teal-900 disabled:cursor-not-allowed disabled:bg-slate-300"
-            disabled={selectedIds.size === 0}
+            disabled={selectedIds.size === 0 || isPending}
             onClick={() => onAdd(lecturers.filter(({ id }) => selectedIds.has(id)))}
             type="button"
           >
-            Tambahkan pilihan
+            {isPending ? "Menambahkan pilihan..." : "Tambahkan pilihan"}
           </button>
         </footer>
       </div>
