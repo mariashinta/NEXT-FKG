@@ -99,6 +99,15 @@ describe("operational documents service", () => {
 
   it("AC-OP-001.04 and AC-KL-002.04 rereads roster and PJMK before exporting", async () => {
     const { classes, documents } = createServices(true);
+
+    const firstDownload = await documents.renderDownload(
+      scaffoldAdministrator,
+      { classId, kind: "dhk" },
+      "xlsx",
+    );
+
+    expect(firstDownload.ok).toBe(true);
+
     const removed = await classes.removeStudent(scaffoldAdministrator, classId, firstStudentId);
     const added = await classes.addStudents(scaffoldAdministrator, classId, [secondStudentId]);
     const assigned = await classes.setPjmk(scaffoldAdministrator, classId, secondLecturerId);
