@@ -1,6 +1,11 @@
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
-import { MemoryClassesRepository, classRecordMock, createClassesService } from "@/modules/classes";
+import {
+  MemoryClassesRepository,
+  classContextMock,
+  classRecordMock,
+  createClassesService,
+} from "@/modules/classes";
 import { scaffoldAdministrator } from "@/modules/identity";
 import { MemoryOperationalDocumentsRepository } from "./memory-repository";
 import { createOperationalDocumentsService } from "./service";
@@ -33,9 +38,17 @@ const lecturers = [
   },
 ];
 
-function createServices(withRoster: boolean) {
+function createServices(withRoster: boolean, courseName = classContextMock.course.name) {
   const classes = createClassesService(
     new MemoryClassesRepository({
+      courses: [
+        {
+          id: classRecordMock.courseId,
+          programId: classRecordMock.programId,
+          code: classContextMock.course.code,
+          name: courseName,
+        },
+      ],
       classes: [classRecordMock],
       students,
       lecturers,
@@ -159,6 +172,48 @@ describe("operational documents service", () => {
     expect(result).toMatchObject({
       ok: false,
       error: { code: "EMPTY_ROSTER", message: "Kelas belum memiliki peserta aktif." },
+    });
+  });
+
+  it("AC-OP-001.02 writes UTF-8 byte lengths and offsets for an accented course name", async () => {
+    const { documents } = createServices(true, "Klinik Résumé");
+
+    const result = await documents.renderDownload(
+      scaffoldAdministrator,
+      { classId, kind: "dhk" },
+      "pdf",
+    );
+
+    expect(result.ok).toBe(true);
+
+    if (!result.ok) return;
+
+    const bytes = result.data.bytes;
+    const pdf = new TextDecoder().decode(bytes);
+    const encoder = new TextEncoder();
+    const streamStart = pdf.indexOf("stream\n") + "stream\n".length;
+    const streamEnd = pdf.indexOf("endstream", streamStart);
+    const declaredStreamLength = Number(pdf.match(/<<\/Length (\d+)>>\nstream\n/)?.[1]);
+    const actualStreamLength = encoder.encode(pdf.slice(streamStart, streamEnd)).byteLength;
+    const crossReferenceOffset = Number(pdf.match(/startxref\n(\d+)\n%%EOF/)?.[1]);
+    const crossReferenceStart = pdf.lastIndexOf("\nxref\n") + 1;
+    const objectOffsets = [...pdf.slice(crossReferenceStart).matchAll(/^(\d{10}) 00000 n $/gm)];
+
+    expect(declaredStreamLength).toBe(actualStreamLength);
+    expect(
+      new TextDecoder().decode(bytes.subarray(crossReferenceOffset, crossReferenceOffset + 5)),
+    ).toBe("xref\n");
+    expect(objectOffsets).toHaveLength(5);
+
+    objectOffsets.forEach((match, index) => {
+      const objectOffset = Number(match[1]);
+      const objectHeader = `${index + 1} 0 obj\n`;
+
+      expect(
+        new TextDecoder().decode(
+          bytes.subarray(objectOffset, objectOffset + encoder.encode(objectHeader).byteLength),
+        ),
+      ).toBe(objectHeader);
     });
   });
 });
