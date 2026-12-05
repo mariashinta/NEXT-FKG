@@ -2,9 +2,12 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  foreignKey,
   index,
   integer,
+  numeric,
   pgSchema,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -35,6 +38,8 @@ export const statusMahasiswa = academicSchema.enum("status_mahasiswa", [
 ]);
 
 export const peranDosenKelas = academicSchema.enum("peran_dosen_kelas", ["pjmk", "pengampu"]);
+export const metodeNilai = academicSchema.enum("metode_nilai", ["angka", "huruf"]);
+export const nilaiHuruf = academicSchema.enum("nilai_huruf", ["A", "B+", "B", "C+", "C", "D", "E"]);
 
 export const authUsers = authSchema.table("users", {
   id: uuid("id").primaryKey(),
@@ -230,6 +235,35 @@ export const kelasDosen = academicSchema
         .on(table.kelasId)
         .where(sql`${table.peran} = 'pjmk'`),
       index("kelas_dosen_dosen_idx").on(table.dosenId),
+    ],
+  )
+  .enableRLS();
+
+export const nilai = academicSchema
+  .table(
+    "nilai",
+    {
+      kelasId: uuid("kelas_id").notNull(),
+      mahasiswaId: uuid("mahasiswa_id").notNull(),
+      metodeInput: metodeNilai("metode_input").notNull(),
+      nilaiAngka: numeric("nilai_angka", { precision: 5, scale: 2 }),
+      nilaiHuruf: nilaiHuruf("nilai_huruf").notNull(),
+      inputBy: uuid("input_by").references(() => profiles.id, { onDelete: "set null" }),
+      revision: integer("revision").notNull().default(1),
+    },
+    (table) => [
+      primaryKey({ columns: [table.kelasId, table.mahasiswaId], name: "nilai_pkey" }),
+      foreignKey({
+        columns: [table.kelasId, table.mahasiswaId],
+        foreignColumns: [kelasMahasiswa.kelasId, kelasMahasiswa.mahasiswaId],
+        name: "nilai_kelas_mahasiswa_fk",
+      }).onDelete("restrict"),
+      check("nilai_nilai_angka_range", sql`${table.nilaiAngka} BETWEEN 0 AND 100`),
+      check(
+        "nilai_metode_nilai_angka_consistent",
+        sql`(${table.metodeInput} = 'angka' AND ${table.nilaiAngka} IS NOT NULL) OR (${table.metodeInput} = 'huruf' AND ${table.nilaiAngka} IS NULL)`,
+      ),
+      check("nilai_revision_positive", sql`${table.revision} > 0`),
     ],
   )
   .enableRLS();
