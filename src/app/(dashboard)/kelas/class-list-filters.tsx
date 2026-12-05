@@ -31,6 +31,9 @@ export function ClassFiltersForm({
           name="semesterId"
         >
           <option value="">Semua semester</option>
+          {filters.semesterId && !semesters.some(({ id }) => id === filters.semesterId) ? (
+            <option value={filters.semesterId}>Semester tidak tersedia</option>
+          ) : null}
           {semesters.map((semester) => (
             <option key={semester.id} value={semester.id}>
               {semester.term} {semester.startYear}/{semester.endYear}
@@ -47,6 +50,9 @@ export function ClassFiltersForm({
           name="programId"
         >
           <option value="">Semua Program Studi</option>
+          {filters.programId && !programs.some(({ id }) => id === filters.programId) ? (
+            <option value={filters.programId}>Program Studi tidak tersedia</option>
+          ) : null}
           {programs.map((program) => (
             <option key={program.id} value={program.id}>
               {program.code} — {program.name}

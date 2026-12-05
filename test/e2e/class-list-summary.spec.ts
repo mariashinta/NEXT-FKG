@@ -88,6 +88,17 @@ test("AC-KL-004.01 AC-KL-004.02 AC-KL-004.03 AC-KL-004.04 filters and displays c
     await expect(row).toContainText("Belum ditetapkan");
     await expect(row).toContainText("0");
 
+    await semesterFilter.selectOption({
+      label: `Genap ${fixture.semesterStartYear}/${fixture.semesterStartYear + 1} (nonaktif)`,
+    });
+    await page.getByRole("button", { name: "Terapkan filter" }).click();
+    await expect(row).toHaveCount(0);
+    await expect(page.getByText("Tidak ada kelas yang sesuai dengan penyaring.")).toBeVisible();
+
+    await semesterFilter.selectOption(fixture.semesterId);
+    await page.getByRole("button", { name: "Terapkan filter" }).click();
+    await expect(row).toBeVisible();
+
     await programFilter.selectOption(fixture.otherProgramId);
     await page.getByRole("button", { name: "Terapkan filter" }).click();
 
