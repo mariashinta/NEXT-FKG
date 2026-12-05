@@ -50,6 +50,39 @@ async function addFirstStudent(
   return student;
 }
 
+async function seedGradeInOtherClass(
+  fixture: ClassesRosterFixture,
+  actor: Administrator,
+  studentId: string,
+): Promise<string> {
+  const otherClassId = randomUUID();
+
+  await withIdentityRlsContext(actor.id, async (transaction) => {
+    await transaction.execute(sql`
+      INSERT INTO academic.kelas (
+        id, mata_kuliah_id, tahun_ajaran_id, program_studi_id, tahun_angkatan, nama_kelas
+      ) VALUES (
+        ${otherClassId}, ${fixture.info.courseId}, ${fixture.info.inactiveSemesterId},
+        ${fixture.programId}, ${fixture.cohortYear}, 'Kelas Pembanding'
+      )
+    `);
+    await transaction.execute(sql`
+      INSERT INTO academic.kelas_mahasiswa (kelas_id, mahasiswa_id)
+      VALUES (${otherClassId}, ${studentId})
+    `);
+    await transaction.execute(sql`
+      INSERT INTO academic.nilai (
+        kelas_id, mahasiswa_id, metode_input, nilai_huruf, input_by, revision
+      ) VALUES (
+        ${otherClassId}, ${studentId}, 'huruf'::academic.metode_nilai,
+        'D'::academic.nilai_huruf, ${actor.id}, 1
+      )
+    `);
+  });
+
+  return otherClassId;
+}
+
 describe("grade sheet PostgreSQL repository", () => {
   beforeAll(async () => {
     const verifiedId = await createQaAdministratorId();
@@ -60,45 +93,59 @@ describe("grade sheet PostgreSQL repository", () => {
 
   afterAll(async () => closeDatabase());
 
-  it("AC-OP-003.01 reads the roster version and paired stored method and revision in one snapshot", async () => {
+  it("AC-OP-003.01 AC-OP-003.06 reads only grades from the requested class", async () => {
     await withRosterFixture(async (fixture, actor) => {
       const student = await addFirstStudent(fixture, actor);
-      const unsaved = await grades.getGradeSheet(actor, fixture.classId);
+      const otherClassId = await seedGradeInOtherClass(fixture, actor, student.id);
 
-      expect(unsaved).toMatchObject({
-        ok: true,
-        data: {
-          rosterVersion: 1,
-          rows: [{ studentId: student.id, nim: student.nim, grade: null }],
-        },
-      });
+      try {
+        const unsaved = await grades.getGradeSheet(actor, fixture.classId);
 
-      await withIdentityRlsContext(actor.id, (transaction) =>
-        transaction.execute(sql`
-          INSERT INTO academic.nilai (
-            kelas_id, mahasiswa_id, metode_input, nilai_angka, nilai_huruf, input_by, revision
-          ) VALUES (
-            ${fixture.classId}, ${student.id}, 'angka'::academic.metode_nilai,
-            85, 'A'::academic.nilai_huruf, ${actor.id}, 3
-          )
-        `),
-      );
+        expect(unsaved).toMatchObject({
+          ok: true,
+          data: {
+            rosterVersion: 1,
+            rows: [{ studentId: student.id, nim: student.nim, grade: null }],
+          },
+        });
 
-      const saved = await grades.getGradeSheet(actor, fixture.classId);
+        await withIdentityRlsContext(actor.id, (transaction) =>
+          transaction.execute(sql`
+            INSERT INTO academic.nilai (
+              kelas_id, mahasiswa_id, metode_input, nilai_angka, nilai_huruf, input_by, revision
+            ) VALUES (
+              ${fixture.classId}, ${student.id}, 'angka'::academic.metode_nilai,
+              85, 'A'::academic.nilai_huruf, ${actor.id}, 3
+            )
+          `),
+        );
 
-      expect(saved).toMatchObject({
-        ok: true,
-        data: {
-          classId: fixture.classId,
-          rosterVersion: 1,
-          rows: [
-            {
-              studentId: student.id,
-              grade: { method: "angka", numericGrade: 85, letterGrade: "A", revision: 3 },
-            },
-          ],
-        },
-      });
+        const saved = await grades.getGradeSheet(actor, fixture.classId);
+
+        expect(saved).toMatchObject({
+          ok: true,
+          data: {
+            classId: fixture.classId,
+            rosterVersion: 1,
+            rows: [
+              {
+                studentId: student.id,
+                grade: { method: "angka", numericGrade: 85, letterGrade: "A", revision: 3 },
+              },
+            ],
+          },
+        });
+      } finally {
+        await withIdentityRlsContext(actor.id, async (transaction) => {
+          await transaction.execute(
+            sql`DELETE FROM academic.nilai WHERE kelas_id = ${otherClassId}`,
+          );
+          await transaction.execute(
+            sql`DELETE FROM academic.kelas_mahasiswa WHERE kelas_id = ${otherClassId}`,
+          );
+          await transaction.execute(sql`DELETE FROM academic.kelas WHERE id = ${otherClassId}`);
+        });
+      }
     });
   });
 
