@@ -23,7 +23,7 @@ export type SavedGradeCount = { savedCount: number };
 
 export type GradesRepository = {
   getGradeSheet(actorId: UUID, classId: UUID): Promise<GradeSheet>;
-  saveGradeEdits(classId: UUID, input: GradeEdits): SavedGradeCount;
+  saveGradeEdits(actorId: UUID, classId: UUID, input: GradeEdits): Promise<SavedGradeCount>;
 };
 
 export type GradeSheetRepository = Pick<GradesRepository, "getGradeSheet">;
