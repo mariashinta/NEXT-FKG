@@ -195,7 +195,7 @@ describe("operational document download handler", () => {
     expect(response.headers.get("Cache-Control")).toBe("no-store");
   });
 
-  it("AC-OP-001.02 AC-OP-002.01 serves DHK and DHUN outside scaffold mode while keeping filled-grade-form hidden", async () => {
+  it("AC-OP-001.02 AC-OP-002.01 AC-OP-004.01 serves DHK, DHUN, and filled forms outside scaffold mode", async () => {
     const { handler } = createRoute(true, false);
 
     const dhkResponse = await handler(
@@ -270,7 +270,7 @@ describe("operational document download handler", () => {
       { params: Promise.resolve({ classId, kind: "filled-grade-form" }) },
     );
 
-    expect(gradeFormResponse.status).toBe(404);
+    expect(gradeFormResponse.status).toBe(200);
     expect(gradeFormResponse.headers.get("Cache-Control")).toBe("no-store");
   });
 });

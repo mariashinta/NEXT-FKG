@@ -6,12 +6,13 @@ import {
 } from "@/modules/classes";
 import type { ClassesService } from "@/modules/classes";
 import { MemoryGradesRepository, createGradesService } from "@/modules/grades";
+import type { StoredGrade } from "@/modules/grades";
 import type { GradesService } from "@/modules/grades";
 import { scaffoldAdministrator } from "@/modules/identity";
 import { success } from "@/modules/shared";
 import { MemoryOperationalDocumentsRepository } from "./memory-repository";
 import { createOperationalDocumentsService } from "./service";
-import type { GradedDocumentSnapshotReader } from "./types";
+import type { GradedDocumentSnapshotReader, OperationalDocumentsRepository } from "./types";
 
 export const dhunClassId = classRecordMock.id;
 export const firstStudentId = "50000000-0000-4000-8000-000000000001";
@@ -66,6 +67,12 @@ function buildFixtureStudents(extraCount: number, secondStudentName: string) {
   return [...baseStudents, ...extraStudents];
 }
 
+function buildActiveStudents(withRoster: boolean, extraCount: number, secondStudentName: string) {
+  if (!withRoster) return [];
+
+  return buildFixtureStudents(extraCount, secondStudentName);
+}
+
 function createGradedSnapshotReader(
   classes: ClassesService,
   grades: GradesService,
@@ -97,12 +104,34 @@ function createGradedSnapshotReader(
   };
 }
 
+function createFixtureGradeRows(
+  withRoster: boolean,
+  withSavedGrades: boolean,
+): { classId: string; studentId: string; grade: StoredGrade }[] {
+  if (!withRoster || !withSavedGrades) return [];
+
+  return [
+    {
+      classId: dhunClassId,
+      studentId: firstStudentId,
+      grade: { method: "angka", numericGrade: 0, letterGrade: "E", revision: 1 },
+    },
+    {
+      classId: dhunClassId,
+      studentId: secondStudentId,
+      grade: { method: "huruf", numericGrade: null, letterGrade: "B+", revision: 1 },
+    },
+  ];
+}
+
 export async function createDhunTestServices(options?: {
   withRoster?: boolean;
   withAssignments?: boolean;
   extraStudentsCount?: number;
   courseName?: string;
   secondStudentName?: string;
+  withSavedGrades?: boolean;
+  repository?: OperationalDocumentsRepository;
 }) {
   const {
     withRoster = true,
@@ -110,11 +139,11 @@ export async function createDhunTestServices(options?: {
     extraStudentsCount = 0,
     courseName = classContextMock.course.name,
     secondStudentName = "Bima Pratama",
+    withSavedGrades = true,
+    repository = new MemoryOperationalDocumentsRepository(),
   } = options ?? {};
 
-  const activeStudents = withRoster
-    ? buildFixtureStudents(extraStudentsCount, secondStudentName)
-    : [];
+  const activeStudents = buildActiveStudents(withRoster, extraStudentsCount, secondStudentName);
 
   const classes = createClassesService(
     new MemoryClassesRepository({
@@ -150,20 +179,7 @@ export async function createDhunTestServices(options?: {
         active: true,
         student: { studentId: student.id, nim: student.nim, name: student.name },
       })),
-      grades: withRoster
-        ? [
-            {
-              classId: dhunClassId,
-              studentId: firstStudentId,
-              grade: { method: "angka", numericGrade: 0, letterGrade: "E", revision: 1 },
-            },
-            {
-              classId: dhunClassId,
-              studentId: secondStudentId,
-              grade: { method: "huruf", numericGrade: null, letterGrade: "B+", revision: 1 },
-            },
-          ]
-        : [],
+      grades: createFixtureGradeRows(withRoster, withSavedGrades),
     }),
   );
 
@@ -171,7 +187,7 @@ export async function createDhunTestServices(options?: {
     classes,
     grades,
     documents: createOperationalDocumentsService({
-      repository: new MemoryOperationalDocumentsRepository(),
+      repository,
       classSnapshots: classes,
       gradedSnapshots: createGradedSnapshotReader(classes, grades),
     }),

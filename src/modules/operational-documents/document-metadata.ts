@@ -10,6 +10,8 @@ export const DHK_DOCUMENT_TITLE = "DOKUMEN: DAFTAR HADIR KULIAH (DHK)";
 
 export const DHUN_DOCUMENT_TITLE = "DOKUMEN: DAFTAR HADIR UJIAN DAN NILAI (DHUN)";
 
+export const FILLED_GRADE_FORM_DOCUMENT_TITLE = "DOKUMEN: FORMULIR NILAI TERISI";
+
 export const XLSX_CONTENT_TYPE =
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -32,7 +34,11 @@ export function buildDocumentFileName(
   format: DownloadFormat,
 ): string {
   const documentType =
-    model.kind === "dhun" ? `DHUN-${model.examType.toUpperCase()}` : model.kind.toUpperCase();
+    model.kind === "dhun"
+      ? `DHUN-${model.examType.toUpperCase()}`
+      : model.kind === "filled-grade-form"
+        ? "NILAI"
+        : "DHK";
 
   const tokens = [
     documentType,

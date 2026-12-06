@@ -28,6 +28,11 @@ export type DhkDocumentModel = Extract<OperationalDocumentModel, { kind: "dhk" }
 
 export type DhunDocumentModel = Extract<OperationalDocumentModel, { kind: "dhun" }>;
 
+export type FilledGradeFormDocumentModel = Extract<
+  OperationalDocumentModel,
+  { kind: "filled-grade-form" }
+>;
+
 export type GradedDocumentSnapshot = {
   context: ClassContext;
   gradeSheet: GradeSheet;

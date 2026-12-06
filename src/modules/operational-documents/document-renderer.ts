@@ -1,5 +1,6 @@
 import { renderDhkDownload } from "./dhk-renderer";
 import { renderDhunDownload } from "./dhun-renderer";
+import { renderFilledGradeFormDownload } from "./filled-grade-form-renderer";
 import type {
   DocumentRequest,
   DownloadFormat,
@@ -26,6 +27,6 @@ export class LiveOperationalDocumentsRepository implements OperationalDocumentsR
       return renderDhunDownload(model, format);
     }
 
-    throw new Error("Filled grade form rendering is not implemented on this repository.");
+    return renderFilledGradeFormDownload(model, format);
   }
 }
