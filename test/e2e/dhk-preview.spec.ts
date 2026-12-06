@@ -1,5 +1,6 @@
 import { mkdir } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { cleanupDhkFixture, createDhkFixture, seedDhkFixture } from "./fixtures/class-dhk";
 import { qaAdminEnvironment, signInAsQaAdmin } from "./fixtures/qa-admin";
 
@@ -54,7 +55,7 @@ test("AC-OP-001.03 shows the roster, sixteen meetings, recap, and signature area
 }) => {
   const session = await signInAsQaAdmin(page);
   const environment = qaAdminEnvironment();
-  const fixture = createDhkFixture();
+  const fixture = createDhkFixture(30);
 
   await seedDhkFixture(environment.DATABASE_URL, session.user.id, fixture);
 
@@ -98,6 +99,37 @@ test("AC-OP-001.03 shows the roster, sixteen meetings, recap, and signature area
     await expect(signature).toContainText(fixture.lecturerNames[0]);
     await page.emulateMedia({ media: "print" });
     await captureState(page, "print", false);
+
+    const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
+    const pdfLoadingTask = getDocument({ data: new Uint8Array(pdf) });
+    const parsedPdf = await pdfLoadingTask.promise;
+
+    try {
+      expect(parsedPdf.numPages).toBeGreaterThan(1);
+
+      const pageTexts: string[] = [];
+
+      for (let pageNumber = 1; pageNumber <= parsedPdf.numPages; pageNumber += 1) {
+        const printedPage = await parsedPdf.getPage(pageNumber);
+        const viewport = printedPage.getViewport({ scale: 1 });
+        const content = await printedPage.getTextContent();
+
+        expect(viewport.width).toBeGreaterThan(viewport.height);
+        pageTexts.push(content.items.map((item) => ("str" in item ? item.str : "")).join(" "));
+      }
+
+      const printedText = pageTexts.join(" ");
+
+      for (const studentName of fixture.studentNames) {
+        expect(printedText).toContain(studentName);
+      }
+
+      expect(printedText).toContain("Tanggal Pelaksanaan");
+      expect(printedText).toContain("Paraf Dosen Pengampu");
+      expect(printedText).toContain(fixture.lecturerNames[0]);
+    } finally {
+      await pdfLoadingTask.destroy();
+    }
   } finally {
     await cleanupDhkFixture(environment.DATABASE_URL, session.user.id, fixture);
   }
@@ -134,7 +166,7 @@ test("AC-OP-001.02 downloads the selected XLSX format", async ({ page }) => {
   }
 });
 
-test("AC-OP-001.02 Print opens the browser print dialog", async ({ page }) => {
+test("AC-OP-001.02 Print calls the browser print API", async ({ page }) => {
   const session = await signInAsQaAdmin(page);
   const environment = qaAdminEnvironment();
   const fixture = createDhkFixture();

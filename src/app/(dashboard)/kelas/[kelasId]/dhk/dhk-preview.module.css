@@ -135,22 +135,23 @@
   :global(body):has(.printRoot) {
     background: white !important;
     min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
 
-  :global(body):has(.printRoot) * {
-    visibility: hidden !important;
+  :global(body):has(.printRoot) :not(:has(.printRoot), .printRoot, .printRoot *) {
+    display: none !important;
   }
 
-  :global(body):has(.printRoot) .printRoot,
-  :global(body):has(.printRoot) .printRoot * {
-    visibility: visible !important;
+  :global(body):has(.printRoot) :has(.printRoot) {
+    display: block !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
 
   .printRoot {
-    left: 0 !important;
     min-width: 0 !important;
-    position: fixed !important;
-    top: 0 !important;
     width: 100% !important;
   }
 

@@ -7,15 +7,15 @@ export type DhkFixture = {
   programId: string;
   semesterId: string;
   courseId: string;
-  studentIds: [string, string];
-  studentNames: [string, string];
-  studentNims: [string, string];
+  studentIds: string[];
+  studentNames: string[];
+  studentNims: string[];
   lecturerIds: [string, string];
   lecturerNames: [string, string];
   suffix: string;
 };
 
-export function createDhkFixture(): DhkFixture {
+export function createDhkFixture(studentCount = 2): DhkFixture {
   const suffix = randomUUID().replaceAll("-", "").slice(0, 10).toUpperCase();
 
   return {
@@ -24,9 +24,15 @@ export function createDhkFixture(): DhkFixture {
     programId: randomUUID(),
     semesterId: randomUUID(),
     courseId: randomUUID(),
-    studentIds: [randomUUID(), randomUUID()],
-    studentNames: [`Ayu DHK ${suffix}`, `Bima DHK ${suffix}`],
-    studentNims: [`DHK${suffix}001`, `DHK${suffix}002`],
+    studentIds: Array.from({ length: studentCount }, () => randomUUID()),
+    studentNames: Array.from(
+      { length: studentCount },
+      (_, index) => `Mahasiswa DHK ${suffix} ${String(index + 1).padStart(2, "0")}`,
+    ),
+    studentNims: Array.from(
+      { length: studentCount },
+      (_, index) => `DHK${suffix}${String(index + 1).padStart(3, "0")}`,
+    ),
     lecturerIds: [randomUUID(), randomUUID()],
     lecturerNames: [`Dosen PJMK ${suffix}`, `Dosen Pengampu ${suffix}`],
     suffix,
