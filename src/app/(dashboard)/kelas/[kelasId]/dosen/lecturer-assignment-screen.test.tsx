@@ -219,8 +219,19 @@ describe("LecturerAssignmentScreen", () => {
     );
   });
 
-  it("shows an error when the eligible lecturer list cannot load", () => {
-    renderScreen(createClassContext(), [], "Koneksi layanan gagal.");
+  it("AC-KL-003.03 keeps removing an assigned Pengampu available when lookup fails", async () => {
+    const user = userEvent.setup();
+
+    const classItem = createClassContext({
+      lecturers: [toAssignment(secondLecturer, "assignment-budi")],
+    });
+
+    renderScreen(classItem, [], "Koneksi layanan gagal.", {
+      removeAssignment: async () => ({
+        ok: true,
+        data: { ...classItem, lecturers: [] },
+      }),
+    });
 
     expect(screen.getByRole("alert").textContent).toContain(
       "Daftar dosen aktif belum dapat dimuat.",
@@ -228,6 +239,14 @@ describe("LecturerAssignmentScreen", () => {
     expect(
       screen.getByRole("button", { name: "Tambah Dosen Pengampu" }).hasAttribute("disabled"),
     ).toBe(true);
+
+    const lecturersSection = screen.getByRole("region", { name: "Dosen Pengampu" });
+    const removeButton = screen.getByRole("button", { name: "Hapus Dr. Budi dari penugasan" });
+
+    expect(removeButton.hasAttribute("disabled")).toBe(false);
+    await user.click(removeButton);
+    await waitFor(() => expect(within(lecturersSection).queryByText("Dr. Budi")).toBeNull());
+    expect(screen.getByRole("status").textContent).toContain("dihapus");
   });
 
   it("shows a loading state while class and lecturer choices are fetched", () => {

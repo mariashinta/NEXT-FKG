@@ -195,13 +195,14 @@ export function LecturerAssignmentScreen({
           visiblePjmk={visiblePjmk}
         />
         <LecturerPanel
-          disabled={Boolean(eligibleLecturersError) || isMutating}
+          addDisabled={Boolean(eligibleLecturersError) || isMutating}
           lecturers={lecturers}
           onAdd={() => {
             setActionError("");
             setIsDialogOpen(true);
           }}
           onRemove={(assignmentId) => void removeLecturer(assignmentId)}
+          removeDisabled={isMutating}
         />
       </div>
 
