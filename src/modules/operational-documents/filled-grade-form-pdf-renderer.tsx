@@ -100,7 +100,7 @@ type SignatureSlot = { role: string; lecturer: AssignedLecturer | null };
 
 function SignatureSlotView({ slot }: { slot: SignatureSlot }) {
   return (
-    <View style={styles.signatureSlot}>
+    <View wrap={false} style={styles.signatureSlot}>
       <Text>{slot.role}</Text>
       <View style={commonStyles.signatureGap} />
       <Text style={commonStyles.signatureName}>{formatSignatureName(slot.lecturer)}</Text>

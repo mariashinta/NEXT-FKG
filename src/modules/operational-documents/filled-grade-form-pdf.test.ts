@@ -129,4 +129,61 @@ describe("filled grade form PDF renderer", () => {
       await loadingTask.destroy();
     }
   });
+
+  it("AC-OP-004.01 keeps every signature slot together with an 18-student roster", async () => {
+    const { documents } = await createDhunTestServices({
+      extraStudentsCount: 15,
+      repository: new LiveOperationalDocumentsRepository(),
+    });
+
+    const result = await documents.renderDownload(
+      scaffoldAdministrator,
+      { classId, kind: "filled-grade-form" },
+      "pdf",
+    );
+
+    if (!result.ok) throw new Error(result.error.message);
+
+    const loadingTask = getDocument({ data: result.data.bytes, standardFontDataUrl });
+
+    try {
+      const pdf = await loadingTask.promise;
+
+      const pages = await Promise.all(
+        Array.from({ length: pdf.numPages }, async (_, index) => {
+          const page = await pdf.getPage(index + 1);
+          const content = await page.getTextContent();
+
+          return content.items.flatMap((item) => ("str" in item ? [item] : []));
+        }),
+      );
+
+      expect(pdf.numPages).toBeGreaterThan(1);
+
+      for (const [role, name, nip] of [
+        ["Dosen Pengampu,", "drg. Maya Putri, Sp.KG", "NIP: 19800002"],
+        ["Dosen PJMK,", "drg. R. Aditya, Sp.KG", "NIP: 19800001"],
+      ]) {
+        const pageItems = pages.find(
+          (items) =>
+            items.some((item) => item.str === role) &&
+            items.some((item) => item.str.includes(name)) &&
+            items.some((item) => item.str === nip),
+        );
+
+        expect(pageItems, `${role} and its signer should stay on one page`).toBeDefined();
+
+        const roleItem = pageItems?.find((item) => item.str === role);
+        const nameItem = pageItems?.find((item) => item.str.includes(name));
+
+        expect(roleItem).toBeDefined();
+        expect(nameItem).toBeDefined();
+        expect(
+          Math.abs((roleItem?.transform[5] ?? 0) - (nameItem?.transform[5] ?? 0)),
+        ).toBeGreaterThan(30);
+      }
+    } finally {
+      await loadingTask.destroy();
+    }
+  });
 });
