@@ -1,3 +1,4 @@
+import path from "node:path";
 import ExcelJS from "exceljs";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { describe, expect, it } from "vitest";
@@ -8,8 +9,11 @@ import {
   createClassesService,
 } from "@/modules/classes";
 import { scaffoldAdministrator } from "@/modules/identity";
-import { MemoryOperationalDocumentsRepository } from "./memory-repository";
-import { createOperationalDocumentsService } from "./service";
+import {
+  DhkOperationalDocumentsRepository,
+  MemoryOperationalDocumentsRepository,
+  createOperationalDocumentsService,
+} from "./index";
 
 const classId = classRecordMock.id;
 const firstStudentId = "50000000-0000-4000-8000-000000000001";
@@ -105,10 +109,19 @@ describe("operational documents service", () => {
     await workbook.xlsx.load(workbookBytes);
     const worksheet = workbook.getWorksheet("DHK");
 
-    expect(worksheet?.getRow(1).getCell(3).value).toBe("Pertemuan 1");
-    expect(worksheet?.getRow(1).getCell(18).value).toBe("Pertemuan 16");
-    expect(worksheet?.getRow(1).getCell(19).value).toBe("Rekapitulasi Kehadiran");
-    expect(worksheet?.getRow(1).getCell(20).value).toBe("Tanda Tangan PJMK");
+    if (!worksheet) throw new Error("DHK worksheet missing.");
+
+    const headerRow = worksheet.getRow(8);
+    const subHeaderRow = worksheet.getRow(9);
+
+    expect(headerRow.getCell(1).value).toBe("No");
+    expect(headerRow.getCell(2).value).toBe("NIM");
+    expect(headerRow.getCell(3).value).toBe("Nama Mahasiswa");
+    expect(headerRow.getCell(4).value).toBe("Pertemuan 1 s/d 16");
+    expect(subHeaderRow.getCell(4).value).toBe(1);
+    expect(subHeaderRow.getCell(19).value).toBe(16);
+    expect(headerRow.getCell(20).value).toBe("Total Hadir");
+    expect(headerRow.getCell(21).value).toBe("Persentase (%)");
   });
 
   it("AC-OP-001.04 and AC-KL-002.04 rereads roster and PJMK before exporting", async () => {
@@ -143,12 +156,13 @@ describe("operational documents service", () => {
     new Uint8Array(workbookBytes).set(result.data.bytes);
     await workbook.xlsx.load(workbookBytes);
     const worksheet = workbook.getWorksheet("DHK");
-    const studentNameCell = worksheet?.getRow(2).getCell(2);
+    const studentRow = worksheet?.getRow(10);
+    const studentNameCell = studentRow?.getCell(3);
 
-    expect(worksheet?.getRow(2).getCell(1).value).toBe("042111002");
+    expect(studentRow?.getCell(2).value).toBe("042111002");
     expect(studentNameCell?.value).toBe('=HYPERLINK("https://example.invalid")');
     expect(studentNameCell?.type).toBe(ExcelJS.ValueType.String);
-    expect(worksheet?.getRow(3).getCell(2).value).toBe("Dosen Kedua");
+    expect(worksheet?.getRow(6).getCell(1).value).toContain("Dosen Kedua");
     expect(result.data.fileName).toBe("DHK_S2-MIKG-2026_Metodologi-Penelitian_Ganjil-2026.xlsx");
 
     const model = await documents.getDocumentModel(scaffoldAdministrator, { classId, kind: "dhk" });
@@ -190,17 +204,53 @@ describe("operational documents service", () => {
 
     if (!result.ok) return;
 
-    const loadingTask = getDocument({ data: result.data.bytes });
+    const standardFontDataUrl = `${path.resolve(process.cwd(), "node_modules/pdfjs-dist/standard_fonts")}${path.sep}`;
+    const loadingTask = getDocument({ data: result.data.bytes, standardFontDataUrl });
 
     try {
       const pdf = await loadingTask.promise;
       const page = await pdf.getPage(1);
       const { items } = await page.getTextContent();
-      const extractedTitle = items.map((item) => ("str" in item ? item.str : "")).join("");
+      const extractedText = items.map((item) => ("str" in item ? item.str : "")).join("");
 
-      expect(extractedTitle).toBe(`dhk ${classContextMock.name} ${courseName} Ganjil 2026`);
+      expect(extractedText).toContain(
+        `Mata Kuliah: ${classContextMock.course.code} - ${courseName}`,
+      );
     } finally {
       await loadingTask.destroy();
     }
+  });
+
+  it("AC-OP-001.02 renders DHK via the production repository and maps non-DHK calls to INTERNAL_ERROR", async () => {
+    const { classes } = createServices(true);
+
+    const dhkDocuments = createOperationalDocumentsService({
+      repository: new DhkOperationalDocumentsRepository(),
+      classSnapshots: classes,
+    });
+
+    const pdf = await dhkDocuments.renderDownload(
+      scaffoldAdministrator,
+      { classId, kind: "dhk" },
+      "pdf",
+    );
+
+    const xlsx = await dhkDocuments.renderDownload(
+      scaffoldAdministrator,
+      { classId, kind: "dhk" },
+      "xlsx",
+    );
+
+    const nonDhk = await dhkDocuments.getDocumentModel(scaffoldAdministrator, {
+      classId,
+      kind: "dhun",
+      examType: "uts",
+    });
+
+    expect(pdf.ok && xlsx.ok).toBe(true);
+    expect(nonDhk).toMatchObject({
+      ok: false,
+      error: { code: "INTERNAL_ERROR" },
+    });
   });
 });

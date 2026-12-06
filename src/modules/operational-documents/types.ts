@@ -23,6 +23,8 @@ export type OperationalDocumentModel =
   | { context: DocumentContext; kind: "dhun"; examType: "uas" | "uts"; students: DocumentStudent[] }
   | { context: DocumentContext; kind: "filled-grade-form"; students: DocumentStudent[] };
 
+export type DhkDocumentModel = Extract<OperationalDocumentModel, { kind: "dhk" }>;
+
 export type OperationalDocumentsRepository = {
   getDocumentModel(request: DocumentRequest): OperationalDocumentModel;
   renderDownload(

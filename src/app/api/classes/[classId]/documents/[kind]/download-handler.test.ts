@@ -32,7 +32,7 @@ function createHandler(withRoster: boolean) {
   });
 }
 
-function createRoute(withRoster: boolean) {
+function createRoute(withRoster: boolean, isScaffoldEnvironment = true) {
   const classes = createClassesService(
     new MemoryClassesRepository({
       classes: [classRecordMock],
@@ -48,7 +48,7 @@ function createRoute(withRoster: boolean) {
   let authorizationCount = 0;
 
   const handler = createClassDocumentRouteGetHandler({
-    isScaffoldEnvironment: () => true,
+    isScaffoldEnvironment: () => isScaffoldEnvironment,
     authorize: async () => {
       authorizationCount += 1;
 
@@ -77,8 +77,8 @@ describe("operational document download handler", () => {
     await workbook.xlsx.load(await response.arrayBuffer());
     const worksheet = workbook.getWorksheet("DHK");
 
-    expect(worksheet?.getRow(2).getCell(1).value).toBe("042111998");
-    expect(worksheet?.getRow(2).getCell(2).value).toBe("Mahasiswa roster terbaru");
+    expect(worksheet?.getRow(10).getCell(2).value).toBe("042111998");
+    expect(worksheet?.getRow(10).getCell(3).value).toBe("Mahasiswa roster terbaru");
 
     const emptyRoute = createRoute(false).handler;
 
@@ -156,5 +156,31 @@ describe("operational document download handler", () => {
       error: { code: "EMPTY_ROSTER", message: "Kelas belum memiliki peserta aktif." },
     });
     expect(response.headers.get("Cache-Control")).toBe("no-store");
+  });
+
+  it("AC-OP-001.02 serves DHK outside scaffold mode while keeping scaffold variants hidden", async () => {
+    const { handler } = createRoute(true, false);
+
+    const dhkResponse = await handler(
+      new Request(`http://localhost/api/classes/${classId}/documents/dhk?format=pdf`),
+      { params: Promise.resolve({ classId, kind: "dhk" }) },
+    );
+
+    expect(dhkResponse.status).toBe(200);
+    expect(dhkResponse.headers.get("Content-Type")).toBe("application/pdf");
+
+    const pdfPrefix = new TextDecoder().decode(
+      new Uint8Array(await dhkResponse.arrayBuffer()).slice(0, 5),
+    );
+
+    expect(pdfPrefix).toBe("%PDF-");
+
+    const dhunResponse = await handler(
+      new Request(`http://localhost/api/classes/${classId}/documents/dhun?examType=uts&format=pdf`),
+      { params: Promise.resolve({ classId, kind: "dhun" }) },
+    );
+
+    expect(dhunResponse.status).toBe(404);
+    expect(dhunResponse.headers.get("Cache-Control")).toBe("no-store");
   });
 });

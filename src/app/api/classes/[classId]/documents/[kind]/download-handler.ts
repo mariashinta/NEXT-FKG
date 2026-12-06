@@ -132,14 +132,16 @@ export function createClassDocumentRouteGetHandler({
   });
 
   return async function handleRouteGet(request: Request, context: RouteContext): Promise<Response> {
+    const { kind } = await context.params;
+
+    if (kind === "dhk") {
+      return handleDhkDownload(request, context);
+    }
+
     if (!isScaffoldEnvironment()) {
       return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
     }
 
-    const { kind } = await context.params;
-
-    return kind === "dhk"
-      ? handleDhkDownload(request, context)
-      : handleScaffoldDownload(request, context);
+    return handleScaffoldDownload(request, context);
   };
 }
