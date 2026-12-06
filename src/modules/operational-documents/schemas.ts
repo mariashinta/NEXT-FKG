@@ -18,6 +18,25 @@ const documentStudentSchema = rosterMemberSchema.extend({
   letterGrade: letterGradeSchema.nullable(),
 });
 
+const documentClassIdSchema = z
+  .string()
+  .uuid()
+  .transform((id) => id.toLowerCase());
+
+export const documentRequestSchema = z.discriminatedUnion("kind", [
+  z.object({ classId: documentClassIdSchema, kind: z.literal("dhk") }).strict(),
+  z
+    .object({
+      classId: documentClassIdSchema,
+      kind: z.literal("dhun"),
+      examType: z.enum(["uas", "uts"]),
+    })
+    .strict(),
+  z.object({ classId: documentClassIdSchema, kind: z.literal("filled-grade-form") }).strict(),
+]);
+
+export const downloadFormatSchema = z.enum(["pdf", "xlsx"]);
+
 export const documentModelSchema = z.discriminatedUnion("kind", [
   z.object({
     context: documentContextSchema,

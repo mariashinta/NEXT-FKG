@@ -2,9 +2,10 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import { withIdentityRlsContext } from "@/server/db/identity-context";
 import type { DatabaseTransaction } from "@/server/db/database";
+import { listActiveRoster } from "./postgres-roster-repository";
 import { classContextSchema } from "./schemas";
 import { ClassesRepositoryError } from "./repository";
-import type { ClassContext, ClassFilterData, UUID } from "./types";
+import type { ClassContext, ClassDocumentSnapshot, ClassFilterData, UUID } from "./types";
 import type { Page } from "@/modules/shared";
 
 type ClassContextRow = {
@@ -220,9 +221,10 @@ async function readPage(
 async function asAdministrator<T>(
   actorId: UUID,
   operation: (transaction: DatabaseTransaction) => Promise<T>,
+  options?: { isolationLevel?: "repeatable read"; accessMode?: "read only" },
 ): Promise<T> {
   try {
-    return await withIdentityRlsContext(actorId, operation);
+    return await withIdentityRlsContext(actorId, operation, options);
   } catch (cause) {
     if (cause instanceof ClassesRepositoryError) throw cause;
 
@@ -253,4 +255,20 @@ export async function readClassContextInTransaction(
   if (!context) throw new ClassesRepositoryError("NOT_FOUND");
 
   return context;
+}
+
+export function readClassDocumentSnapshot(
+  actorId: UUID,
+  classId: UUID,
+): Promise<ClassDocumentSnapshot> {
+  return asAdministrator(
+    actorId,
+    async (transaction) => {
+      const context = await readClassContextInTransaction(transaction, classId);
+      const roster = await listActiveRoster(transaction, classId);
+
+      return { context, roster };
+    },
+    { isolationLevel: "repeatable read", accessMode: "read only" },
+  );
 }

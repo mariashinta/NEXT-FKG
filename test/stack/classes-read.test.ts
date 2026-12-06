@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Administrator } from "@/modules/identity";
+import { PostgresClassesRepository } from "@/modules/classes/server";
 import { findAdministratorByVerifiedAuthUserId } from "@/modules/identity/postgres-repository";
 import { closeDatabase } from "@/server/db/database";
 import { classesDataService } from "@/server/classes";
@@ -47,6 +48,23 @@ describe("class list and context service", () => {
   });
 
   afterAll(async () => closeDatabase());
+
+  it("SEC-04 denies a document snapshot to an identity without an Administrator profile", async () => {
+    const actor = requireAdministrator();
+    const fixture = await createClassesReadFixture(actor);
+
+    try {
+      const created = await createClass(fixture);
+      const repository = new PostgresClassesRepository();
+      const nonAdminId = "00000000-0000-4000-8000-000000000099";
+
+      await expect(
+        repository.getClassDocumentSnapshot(nonAdminId, created.id),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    } finally {
+      await removeClassesReadFixture(actor, fixture);
+    }
+  });
 
   it("AC-KL-001.03 lists a newly created class and returns its context", async () => {
     const actor = requireAdministrator();

@@ -244,6 +244,9 @@ describe("class information service", () => {
       getClassContext: async () => {
         throw new Error("private repository detail");
       },
+      getClassDocumentSnapshot: async () => {
+        throw new Error("private repository detail");
+      },
       setPjmk: async () => {
         throw new Error("private repository detail");
       },

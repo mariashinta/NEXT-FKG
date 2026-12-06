@@ -21,6 +21,8 @@ export type {
   AssignedLecturer,
   ClassChanges,
   ClassContext,
+  ClassDocumentSnapshot,
+  ClassDocumentSnapshotReader,
   ClassFilters,
   ClassInput,
   ClassRecord,
