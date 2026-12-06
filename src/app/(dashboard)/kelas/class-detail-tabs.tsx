@@ -1,14 +1,23 @@
 import Link from "next/link";
 import type { UUID } from "@/modules/classes";
 
-export type ClassDetailTab = "information" | "students" | "lecturers" | "grades" | "archives";
+export type ClassDetailTab =
+  | "information"
+  | "students"
+  | "lecturers"
+  | "dhk"
+  | "dhu"
+  | "grades"
+  | "archives";
 
 const tabs: { id: ClassDetailTab; label: string; href: string }[] = [
-  { id: "information", label: "Informasi Kelas", href: "" },
+  { id: "information", label: "Info", href: "" },
   { id: "students", label: "Mahasiswa", href: "/mahasiswa" },
   { id: "lecturers", label: "Dosen", href: "/dosen" },
-  { id: "grades", label: "Nilai", href: "/nilai" },
-  { id: "archives", label: "Arsip", href: "/arsip" },
+  { id: "dhk", label: "Daftar Hadir Kuliah", href: "/dhk" },
+  { id: "dhu", label: "Daftar Hadir Ujian & Nilai", href: "/dhu" },
+  { id: "grades", label: "Input Nilai", href: "/nilai" },
+  { id: "archives", label: "Arsip Digital", href: "/arsip" },
 ];
 
 export function ClassDetailTabs({
