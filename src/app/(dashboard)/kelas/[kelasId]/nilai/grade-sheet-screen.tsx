@@ -1,7 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { applyServerIssues, commitSavedEdits, validateAndBuildEdits } from "./grade-sheet-batch";
+import type { GradeEdit } from "@/modules/grades";
+import {
+  applyServerIssues,
+  commitSavedEdits,
+  mergeReloadedSheetWithDrafts,
+  validateAndBuildEdits,
+} from "./grade-sheet-batch";
 import { GradeSheetHeader } from "./grade-sheet-header";
 import { applyLetterInput, applyNumericInput, createRowDraft } from "./grade-sheet-state";
 import { GradeSheetTable } from "./grade-sheet-table";
@@ -19,8 +25,10 @@ export function GradeSheetScreen({
   classItem,
   initialSheet,
   onSave,
+  onReload,
 }: GradeSheetScreenProps): React.JSX.Element {
   const [mode, setMode] = useState<GradeInputMethod>("angka");
+  const [rosterVersion, setRosterVersion] = useState(initialSheet.rosterVersion);
   const [rows, setRows] = useState<GradeRowDraft[]>(() => initialSheet.rows.map(createRowDraft));
   const [isSaving, setIsSaving] = useState(false);
   const [formMessage, setFormMessage] = useState<string | null>(null);
@@ -42,6 +50,66 @@ export function GradeSheetScreen({
     setRows((current) =>
       current.map((row) => (row.studentId === studentId ? applyLetterInput(row, value) : row)),
     );
+  }
+
+  async function applySavedResult(edits: GradeEdit[], savedCount: number): Promise<void> {
+    if (!onReload) {
+      setRows((current) => commitSavedEdits(current, edits));
+      setFormMessage(`${savedCount} perubahan nilai berhasil disimpan.`);
+
+      return;
+    }
+
+    try {
+      const reloaded = await onReload();
+
+      if (reloaded.ok) {
+        setRosterVersion(reloaded.data.rosterVersion);
+        setRows(reloaded.data.rows.map(createRowDraft));
+        setFormMessage(`${savedCount} perubahan nilai berhasil disimpan.`);
+
+        return;
+      }
+
+      setRows((current) => commitSavedEdits(current, edits));
+      setFormMessage(`${savedCount} perubahan nilai berhasil disimpan.`);
+      setFormError(reloaded.error.message);
+    } catch {
+      setRows((current) => commitSavedEdits(current, edits));
+      setFormMessage(`${savedCount} perubahan nilai berhasil disimpan.`);
+      setFormError("Lembar terbaru belum dapat dimuat ulang.");
+    }
+  }
+
+  async function handleConflict(conflictMessage: string): Promise<void> {
+    if (!onReload) {
+      setFormError(conflictMessage);
+
+      return;
+    }
+
+    try {
+      const reloaded = await onReload();
+
+      if (!reloaded.ok) {
+        setFormError(conflictMessage);
+
+        return;
+      }
+
+      const merged = mergeReloadedSheetWithDrafts(rows, reloaded.data.rows);
+      setRosterVersion(reloaded.data.rosterVersion);
+      setRows(merged.mergedRows);
+
+      const removalNote =
+        merged.removedDraftNames.length > 0
+          ? ` Peserta tidak lagi aktif di roster: ${merged.removedDraftNames.join(", ")}.`
+          : "";
+
+      setFormError(conflictMessage + removalNote);
+    } catch {
+      setFormError(conflictMessage);
+    }
   }
 
   async function handleSave(): Promise<void> {
@@ -76,17 +144,22 @@ export function GradeSheetScreen({
     setIsSaving(true);
 
     try {
-      const result = await onSave({ rosterVersion: initialSheet.rosterVersion, edits });
+      const result = await onSave({ rosterVersion, edits });
 
       if (!result.ok) {
+        if (result.error.code === "GRADE_SHEET_CONFLICT") {
+          await handleConflict(result.error.message);
+
+          return;
+        }
+
         setRows((current) => applyServerIssues(current, edits, result.error.issues));
         setFormError(result.error.message);
 
         return;
       }
 
-      setRows((current) => commitSavedEdits(current, edits));
-      setFormMessage(`${result.data.savedCount} perubahan nilai berhasil disimpan.`);
+      await applySavedResult(edits, result.data.savedCount);
     } catch {
       setFormError("Nilai belum dapat diproses. Coba lagi.");
     } finally {
