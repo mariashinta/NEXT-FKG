@@ -3,15 +3,19 @@ import { failure, success } from "@/modules/shared";
 import type { Result } from "@/modules/shared";
 import type { UUID } from "@/modules/master-data";
 import { z } from "zod";
-import { gradeSheetSchema } from "./schemas";
+import { convertNumericGrade } from "./grade-conversion";
+import { gradeEditsSchema, gradeSheetSchema, savedGradeCountSchema } from "./schemas";
 import { GradesRepositoryError } from "./repository";
 import type {
-  GradeSheetRepository,
+  GradeEdit,
   GradeEdits,
+  GradeSheetRepository,
   GradeSheet,
   GradesRepository,
   GradesService,
+  PreparedGradeEdits,
   SavedGradeCount,
+  StoredGrade,
 } from "./types";
 
 const gradeSheetInputSchema = z.object({
@@ -20,20 +24,46 @@ const gradeSheetInputSchema = z.object({
 
 const repositoryErrorMessages: Record<GradesRepositoryError["code"], string> = {
   NOT_FOUND: "Kelas tidak ditemukan.",
-  INTERNAL_ERROR: "Lembar nilai belum dapat dimuat. Coba lagi.",
+  GRADE_SHEET_CONFLICT: "Lembar nilai berubah. Muat ulang dan tinjau perubahan.",
+  INTERNAL_ERROR: "Nilai belum dapat diproses. Coba lagi.",
 };
 
-function invalidInput(error: z.ZodError): Result<GradeSheet> {
+function invalidInput<T>(error: z.ZodError, message = "Identitas kelas tidak sah."): Result<T> {
   return {
     ok: false,
     error: {
       code: "VALIDATION_ERROR",
-      message: "Identitas kelas tidak sah.",
+      message,
       issues: error.issues.map((issue) => ({
         field: issue.path.map(String).join(".") || "input",
-        message: issue.message,
+        message: "Periksa kembali nilai yang diisi.",
       })),
     },
+  };
+}
+
+function prepareGrade(edit: GradeEdit): StoredGrade {
+  const revision = edit.revision === null ? 1 : edit.revision + 1;
+
+  if (edit.method === "huruf") {
+    return { method: "huruf", numericGrade: null, letterGrade: edit.letterGrade, revision };
+  }
+
+  const letterGrade = convertNumericGrade(edit.numericGrade);
+
+  if (letterGrade === null) throw new GradesRepositoryError("INTERNAL_ERROR");
+
+  return { method: "angka", numericGrade: edit.numericGrade, letterGrade, revision };
+}
+
+function prepareGradeEdits(input: GradeEdits): PreparedGradeEdits {
+  return {
+    rosterVersion: input.rosterVersion,
+    edits: input.edits.map((edit) => ({
+      studentId: edit.studentId,
+      revision: edit.revision,
+      grade: prepareGrade(edit),
+    })),
   };
 }
 
@@ -65,11 +95,38 @@ export function createGradesService(repository: GradesRepository): GradesService
   return {
     ...gradeSheetService,
     async saveGradeEdits(
-      _actor: Administrator,
+      actor: Administrator,
       classId: UUID,
       input: GradeEdits,
     ): Promise<Result<SavedGradeCount>> {
-      return success(repository.saveGradeEdits(classId, input));
+      const parsedClassId = gradeSheetInputSchema.safeParse({ classId });
+
+      if (!parsedClassId.success) {
+        return invalidInput<SavedGradeCount>(parsedClassId.error);
+      }
+
+      const parsedEdits = gradeEditsSchema.safeParse(input);
+
+      if (!parsedEdits.success) {
+        return invalidInput<SavedGradeCount>(
+          parsedEdits.error,
+          "Periksa kembali nilai yang diisi.",
+        );
+      }
+
+      try {
+        const saved = await repository.saveGradeEdits(
+          actor.id,
+          parsedClassId.data.classId,
+          prepareGradeEdits(parsedEdits.data),
+        );
+
+        return success(savedGradeCountSchema.parse(saved));
+      } catch (error) {
+        const code = error instanceof GradesRepositoryError ? error.code : "INTERNAL_ERROR";
+
+        return failure(code, repositoryErrorMessages[code]);
+      }
     },
   };
 }
