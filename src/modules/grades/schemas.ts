@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { rosterMemberSchema } from "@/modules/classes";
+import { letterGradeSchema, numericGradeInputSchema } from "./grade-rules";
 
-export const letterGradeSchema = z.enum(["A", "B+", "B", "C+", "C", "D", "E"]);
+export { letterGradeSchema };
 
 export const storedGradeSchema = z.discriminatedUnion("method", [
   z.object({
@@ -17,16 +18,6 @@ export const storedGradeSchema = z.discriminatedUnion("method", [
     revision: z.number().int().positive(),
   }),
 ]);
-
-const numericGradeInputSchema = z
-  .number({ error: "Nilai angka harus berupa angka." })
-  .min(0, { error: "Nilai angka minimal 0." })
-  .max(100, { error: "Nilai angka maksimal 100." })
-  .refine(
-    (value) =>
-      !value.toString().includes("e") && (value.toString().split(".")[1]?.length ?? 0) <= 2,
-    { error: "Nilai angka maksimal dua angka desimal." },
-  );
 
 export const gradeSheetSchema = z.object({
   classId: z.string().uuid(),
