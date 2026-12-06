@@ -164,6 +164,10 @@ describe("grade batch persistence", () => {
         ],
       });
 
+      const afterBatch = await gradesDataService.getGradeSheet(actor, classId);
+
+      expect(afterBatch).toEqual(beforeConflict);
+
       const rosterChange = await classesDataService.removeStudent(actor, classId, studentIds[1]);
 
       const staleRoster = await gradesDataService.saveGradeEdits(actor, classId, {
