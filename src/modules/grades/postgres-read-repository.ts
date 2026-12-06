@@ -123,4 +123,22 @@ export class PostgresGradeSheetRepository implements GradeSheetRepository {
       throw internalError();
     }
   }
+
+  async getGradeSheetInTransaction(actorId: UUID, classId: UUID, transaction: DatabaseTransaction) {
+    try {
+      const rows = await transaction.execute<{ actorId: UUID | null }>(sql`
+        SELECT NULLIF(current_setting('app.user_id', true), '')::text AS "actorId"
+      `);
+
+      if (rows[0]?.actorId?.toLowerCase() !== actorId.toLowerCase()) {
+        throw internalError();
+      }
+
+      return await readGradeSheet(transaction, classId);
+    } catch (error) {
+      if (error instanceof GradesRepositoryError) throw error;
+
+      throw internalError();
+    }
+  }
 }
