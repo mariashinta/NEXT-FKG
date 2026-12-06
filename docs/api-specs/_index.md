@@ -88,12 +88,10 @@
 
 | Operasi | Status |
 | --- | --- |
-| [`getDocumentModel` (DHK)](06-operational-documents.md#62-getdocumentmodel) | `WIP` |
-| [`renderDownload` (DHK)](06-operational-documents.md#63-renderdownload) | `WIP` |
+| [`getDocumentModel` (DHK)](06-operational-documents.md#62-getdocumentmodel) | `OK` |
+| [`renderDownload` (DHK)](06-operational-documents.md#63-renderdownload) | `OK` |
 | [`getDocumentModel` (DHUN, Formulir Nilai Terisi)](06-operational-documents.md#62-getdocumentmodel) | `SCAFFOLD` |
 | [`renderDownload` (DHUN, Formulir Nilai Terisi)](06-operational-documents.md#63-renderdownload) | `SCAFFOLD` |
-
-Renderer PDF/XLSX DHK dilanjutkan pada [BE-S3-04](../task-breakdown/sprint-3.md#backend).
 
 ### Arsip
 

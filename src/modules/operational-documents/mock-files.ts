@@ -2,6 +2,7 @@ import { Document, Page, Text, renderToBuffer } from "@react-pdf/renderer";
 import ExcelJS from "exceljs";
 import { createElement } from "react";
 import type { Download } from "@/modules/shared";
+import { PDF_CONTENT_TYPE, XLSX_CONTENT_TYPE, buildDocumentFileName } from "./document-metadata";
 import type {
   DocumentRequest,
   DocumentStudent,
@@ -29,16 +30,6 @@ async function createPdf(title: string): Promise<Uint8Array> {
 }
 
 function documentHeaders(request: DocumentRequest): string[] {
-  if (request.kind === "dhk") {
-    return [
-      "NIM",
-      "Nama Mahasiswa",
-      ...Array.from({ length: 16 }, (_, index) => `Pertemuan ${index + 1}`),
-      "Rekapitulasi Kehadiran",
-      "Tanda Tangan PJMK",
-    ];
-  }
-
   if (request.kind === "dhun") {
     return ["NIM", "Nama Mahasiswa", `Nilai ${request.examType.toUpperCase()}`, "Tanda Tangan"];
   }
@@ -47,16 +38,6 @@ function documentHeaders(request: DocumentRequest): string[] {
 }
 
 function studentRows(model: OperationalDocumentModel): (string | number | null)[][] {
-  if (model.kind === "dhk") {
-    return model.students.map((student) => [
-      student.nim,
-      student.name,
-      ...Array.from({ length: model.meetingCount }, () => ""),
-      "",
-      "",
-    ]);
-  }
-
   if (model.kind === "dhun") {
     return model.students.map((student) => [
       student.nim,
@@ -66,40 +47,18 @@ function studentRows(model: OperationalDocumentModel): (string | number | null)[
     ]);
   }
 
-  const gradeRow = (student: DocumentStudent): (string | number | null)[] => [
-    student.nim,
-    student.name,
-    student.numericGrade,
-    student.letterGrade,
-  ];
+  if (model.kind === "filled-grade-form") {
+    const gradeRow = (student: DocumentStudent): (string | number | null)[] => [
+      student.nim,
+      student.name,
+      student.numericGrade,
+      student.letterGrade,
+    ];
 
-  return model.students.map(gradeRow);
-}
+    return model.students.map(gradeRow);
+  }
 
-function fileNameToken(value: string): string {
-  return (
-    value
-      .normalize("NFKD")
-      .replace(/\p{Diacritic}/gu, "")
-      .trim()
-      .replace(/[^A-Za-z0-9._-]+/g, "-")
-      .replace(/-+/g, "-")
-      .replace(/^-+|-+$/g, "") || "document"
-  );
-}
-
-function documentFileName(model: OperationalDocumentModel, format: DownloadFormat): string {
-  const documentType =
-    model.kind === "dhun" ? `DHUN-${model.examType.toUpperCase()}` : model.kind.toUpperCase();
-
-  const tokens = [
-    documentType,
-    model.context.name,
-    model.context.course.name,
-    `${model.context.semester.term}-${model.context.semester.startYear}`,
-  ];
-
-  return `${tokens.map(fileNameToken).join("_")}.${format}`;
+  return [];
 }
 
 export async function createMockDocumentDownload(
@@ -108,29 +67,25 @@ export async function createMockDocumentDownload(
   model: OperationalDocumentModel,
 ): Promise<Download> {
   const title = documentTitle(model);
-  const fileName = documentFileName(model, format);
+  const fileName = buildDocumentFileName(model, format);
 
   if (format === "pdf") {
     return {
-      contentType: "application/pdf",
+      contentType: PDF_CONTENT_TYPE,
       fileName,
       bytes: await createPdf(title),
     };
   }
 
   const workbook = new ExcelJS.Workbook();
-  const worksheet = workbook.addWorksheet(request.kind === "dhk" ? "DHK" : title.slice(0, 31));
+  const worksheet = workbook.addWorksheet(title.slice(0, 31));
   worksheet.addRow(documentHeaders(request));
   studentRows(model).forEach((row) => worksheet.addRow(row));
-
-  if (model.kind === "dhk") {
-    worksheet.addRow(["Dosen PJMK", model.context.pjmk?.lecturer.name ?? ""]);
-  }
 
   const buffer = await workbook.xlsx.writeBuffer();
 
   return {
-    contentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    contentType: XLSX_CONTENT_TYPE,
     fileName,
     bytes: new Uint8Array(buffer),
   };
