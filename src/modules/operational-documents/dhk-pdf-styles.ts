@@ -1,4 +1,5 @@
 import { StyleSheet } from "@react-pdf/renderer";
+import { DOCUMENT_BORDER_COLOR } from "./document-pdf-shared";
 
 export const DHK_COLUMN_WIDTHS = {
   no: 24,
@@ -16,75 +17,11 @@ export const DHK_MEETINGS_SPAN_WIDTH = DHK_COLUMN_WIDTHS.meeting * 16;
 
 export const DHK_RECAP_SPAN_WIDTH = DHK_COLUMN_WIDTHS.total + DHK_COLUMN_WIDTHS.percent;
 
-const BORDER_COLOR = "#94a3b8";
-
 export const dhkPdfStyles = StyleSheet.create({
-  page: {
-    fontFamily: "Helvetica",
-    fontSize: 8,
-    paddingTop: 34,
-    paddingBottom: 32,
-    paddingHorizontal: 24,
-    color: "#0f172a",
-  },
-  runningHeader: {
-    position: "absolute",
-    top: 12,
-    left: 24,
-    right: 24,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    gap: 12,
-    fontSize: 7,
-    color: "#475569",
-    borderBottomWidth: 0.5,
-    borderBottomColor: "#cbd5e1",
-    paddingBottom: 3,
-  },
-  runningHeaderTitle: {
-    flex: 1,
-  },
-  runningHeaderPage: {
-    flexShrink: 0,
-  },
-  kopContainer: {
-    marginBottom: 8,
-    paddingBottom: 6,
-    borderBottomWidth: 1.5,
-    borderBottomColor: "#1e3a5f",
-  },
-  kopInstitution: {
-    fontSize: 10,
-    fontFamily: "Helvetica-Bold",
-    textAlign: "center",
-    color: "#1e3a5f",
-  },
-  kopSubtitle: {
-    fontSize: 8,
-    textAlign: "center",
-    color: "#334155",
-    marginTop: 1,
-  },
-  kopDocTitle: {
-    fontSize: 9,
-    fontFamily: "Helvetica-Bold",
-    textAlign: "center",
-    marginTop: 4,
-    marginBottom: 5,
-  },
-  metaRow: {
-    flexDirection: "row",
-    gap: 12,
-    marginTop: 2,
-  },
-  metaCol: {
-    flex: 1,
-    fontSize: 7.5,
-  },
   table: {
     borderTopWidth: 0.75,
     borderLeftWidth: 0.75,
-    borderColor: BORDER_COLOR,
+    borderColor: DOCUMENT_BORDER_COLOR,
   },
   tableHeader: {
     flexDirection: "row",
@@ -96,7 +33,7 @@ export const dhkPdfStyles = StyleSheet.create({
   cellBase: {
     borderRightWidth: 0.75,
     borderBottomWidth: 0.75,
-    borderColor: BORDER_COLOR,
+    borderColor: DOCUMENT_BORDER_COLOR,
     paddingHorizontal: 3,
     paddingVertical: 3,
     justifyContent: "center",
@@ -110,7 +47,7 @@ export const dhkPdfStyles = StyleSheet.create({
     width: DHK_MEETINGS_SPAN_WIDTH,
     borderRightWidth: 0.75,
     borderBottomWidth: 0.75,
-    borderColor: BORDER_COLOR,
+    borderColor: DOCUMENT_BORDER_COLOR,
     paddingVertical: 2,
     justifyContent: "center",
   },
@@ -121,7 +58,7 @@ export const dhkPdfStyles = StyleSheet.create({
     width: DHK_COLUMN_WIDTHS.meeting,
     borderRightWidth: 0.75,
     borderBottomWidth: 0.75,
-    borderColor: BORDER_COLOR,
+    borderColor: DOCUMENT_BORDER_COLOR,
     paddingVertical: 2,
     justifyContent: "center",
   },
@@ -133,7 +70,7 @@ export const dhkPdfStyles = StyleSheet.create({
     width: DHK_LEFT_SPAN_WIDTH,
     borderRightWidth: 0.75,
     borderBottomWidth: 0.75,
-    borderColor: BORDER_COLOR,
+    borderColor: DOCUMENT_BORDER_COLOR,
     paddingHorizontal: 4,
     paddingVertical: 4,
     justifyContent: "center",
@@ -147,21 +84,5 @@ export const dhkPdfStyles = StyleSheet.create({
     alignSelf: "flex-end",
     width: 220,
     fontSize: 8,
-  },
-  signatureGap: {
-    height: 32,
-  },
-  signatureName: {
-    fontFamily: "Helvetica-Bold",
-  },
-  pageFooter: {
-    position: "absolute",
-    bottom: 14,
-    left: 24,
-    right: 24,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    fontSize: 7,
-    color: "#64748b",
   },
 });

@@ -4,7 +4,7 @@ import {
 } from "@/modules/operational-documents";
 import { isScaffoldEnvironment } from "@/server/config";
 import { authorizeAdministrator } from "@/server/identity";
-import { dhkDocumentsService } from "@/server/operational-documents";
+import { operationalDocumentsService } from "@/server/operational-documents";
 import { createClassDocumentRouteGetHandler } from "./download-handler";
 
 const repository = new MemoryOperationalDocumentsRepository();
@@ -14,7 +14,7 @@ const handleRouteGet = createClassDocumentRouteGetHandler({
   isScaffoldEnvironment,
   authorize: authorizeAdministrator,
   service,
-  dhkService: dhkDocumentsService,
+  liveService: operationalDocumentsService,
 });
 
 type RouteContext = { params: Promise<{ classId: string; kind: string }> };

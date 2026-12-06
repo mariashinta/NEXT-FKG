@@ -1,16 +1,19 @@
 export { createOperationalDocumentsService } from "./service";
 
-export { DhkOperationalDocumentsRepository } from "./dhk-renderer";
+export { LiveOperationalDocumentsRepository } from "./document-renderer";
 
 export { MemoryOperationalDocumentsRepository } from "./memory-repository";
 
 export { documentModelSchema, documentRequestSchema, downloadFormatSchema } from "./schemas";
 
 export type {
+  DhunDocumentModel,
   DocumentContext,
   DocumentGrade,
   DocumentRequest,
   DownloadFormat,
+  GradedDocumentSnapshot,
+  GradedDocumentSnapshotReader,
   OperationalDocumentModel,
   OperationalDocumentsDependencies,
   OperationalDocumentsRepository,

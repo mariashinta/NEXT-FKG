@@ -115,27 +115,27 @@ type ClassDocumentRouteDependencies = {
   isScaffoldEnvironment: () => boolean;
   authorize: () => Promise<AdministratorAuthorization>;
   service: Pick<OperationalDocumentsService, "renderDownload">;
-  dhkService: Pick<OperationalDocumentsService, "renderDownload">;
+  liveService: Pick<OperationalDocumentsService, "renderDownload">;
 };
 
 export function createClassDocumentRouteGetHandler({
   isScaffoldEnvironment,
   authorize,
   service,
-  dhkService,
+  liveService,
 }: ClassDocumentRouteDependencies) {
   const handleScaffoldDownload = createDocumentDownloadGetHandler({ authorize, service });
 
-  const handleDhkDownload = createDocumentDownloadGetHandler({
+  const handleLiveDownload = createDocumentDownloadGetHandler({
     authorize,
-    service: dhkService,
+    service: liveService,
   });
 
   return async function handleRouteGet(request: Request, context: RouteContext): Promise<Response> {
     const { kind } = await context.params;
 
-    if (kind === "dhk") {
-      return handleDhkDownload(request, context);
+    if (kind === "dhk" || kind === "dhun") {
+      return handleLiveDownload(request, context);
     }
 
     if (!isScaffoldEnvironment()) {

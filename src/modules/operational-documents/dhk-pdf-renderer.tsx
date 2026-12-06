@@ -8,8 +8,6 @@ import {
 } from "./dhk-pdf-styles";
 import {
   DHK_DOCUMENT_TITLE,
-  DHK_INSTITUTION_TITLE,
-  DHK_SYSTEM_SUBTITLE,
   formatCourseLabel,
   formatLecturersSummary,
   formatPjmkSummary,
@@ -17,6 +15,12 @@ import {
   formatSignatureName,
   formatSignatureNip,
 } from "./document-metadata";
+import {
+  DocumentKopShell,
+  DocumentPageFooter,
+  DocumentRunningHeader,
+  documentPdfCommonStyles as commonStyles,
+} from "./document-pdf-shared";
 import type { DhkDocumentModel } from "./types";
 
 const meetingNumbers = Array.from({ length: 16 }, (_, index) => index + 1);
@@ -25,23 +29,20 @@ function KopSection({ model }: { model: DhkDocumentModel }) {
   const { context } = model;
 
   return (
-    <View style={styles.kopContainer}>
-      <Text style={styles.kopInstitution}>{DHK_INSTITUTION_TITLE}</Text>
-      <Text style={styles.kopSubtitle}>{DHK_SYSTEM_SUBTITLE}</Text>
-      <Text style={styles.kopDocTitle}>{DHK_DOCUMENT_TITLE}</Text>
-      <View style={styles.metaRow}>
-        <Text style={styles.metaCol}>Semester: {formatSemesterLabel(context)}</Text>
-        <Text style={styles.metaCol}>Program Studi: {context.program.name}</Text>
+    <DocumentKopShell documentTitle={DHK_DOCUMENT_TITLE}>
+      <View style={commonStyles.metaRow}>
+        <Text style={commonStyles.metaCol}>Semester: {formatSemesterLabel(context)}</Text>
+        <Text style={commonStyles.metaCol}>Program Studi: {context.program.name}</Text>
       </View>
-      <View style={styles.metaRow}>
-        <Text style={styles.metaCol}>Mata Kuliah: {formatCourseLabel(context)}</Text>
-        <Text style={styles.metaCol}>Nama Kelas &amp; Angkatan: {context.name}</Text>
+      <View style={commonStyles.metaRow}>
+        <Text style={commonStyles.metaCol}>Mata Kuliah: {formatCourseLabel(context)}</Text>
+        <Text style={commonStyles.metaCol}>Nama Kelas &amp; Angkatan: {context.name}</Text>
       </View>
-      <View style={styles.metaRow}>
-        <Text style={styles.metaCol}>Dosen PJMK: {formatPjmkSummary(context)}</Text>
-        <Text style={styles.metaCol}>Pengampu: {formatLecturersSummary(context)}</Text>
+      <View style={commonStyles.metaRow}>
+        <Text style={commonStyles.metaCol}>Dosen PJMK: {formatPjmkSummary(context)}</Text>
+        <Text style={commonStyles.metaCol}>Pengampu: {formatLecturersSummary(context)}</Text>
       </View>
-    </View>
+    </DocumentKopShell>
   );
 }
 
@@ -122,8 +123,8 @@ function SignatureSection({ model }: { model: DhkDocumentModel }) {
     <View wrap={false} style={styles.signatureBlock}>
       <Text>Mengetahui / Mengesahkan,</Text>
       <Text>Dosen PJMK,</Text>
-      <View style={styles.signatureGap} />
-      <Text style={styles.signatureName}>{formatSignatureName(model.context.pjmk)}</Text>
+      <View style={commonStyles.signatureGap} />
+      <Text style={commonStyles.signatureName}>{formatSignatureName(model.context.pjmk)}</Text>
       <Text>{formatSignatureNip(model.context.pjmk)}</Text>
     </View>
   );
@@ -132,16 +133,10 @@ function SignatureSection({ model }: { model: DhkDocumentModel }) {
 function DhkDocument({ model }: { model: DhkDocumentModel }) {
   return (
     <Document title={`DHK - ${model.context.name} - ${model.context.course.name}`}>
-      <Page size="A4" orientation="landscape" style={styles.page}>
-        <View fixed style={styles.runningHeader}>
-          <Text style={styles.runningHeaderTitle}>
-            DAFTAR HADIR KULIAH (DHK) · {model.context.name} · {formatCourseLabel(model.context)}
-          </Text>
-          <Text
-            style={styles.runningHeaderPage}
-            render={({ pageNumber, totalPages }) => `Halaman ${pageNumber} dari ${totalPages}`}
-          />
-        </View>
+      <Page size="A4" orientation="landscape" style={commonStyles.page}>
+        <DocumentRunningHeader
+          title={`DAFTAR HADIR KULIAH (DHK) · ${model.context.name} · ${formatCourseLabel(model.context)}`}
+        />
         <KopSection model={model} />
         <View style={styles.table}>
           <TableHeaderRow />
@@ -157,10 +152,7 @@ function DhkDocument({ model }: { model: DhkDocumentModel }) {
           <ManualFooterRow label="Paraf Dosen Pengampu" />
         </View>
         <SignatureSection model={model} />
-        <View fixed style={styles.pageFooter}>
-          <Text>Semester {formatSemesterLabel(model.context)}</Text>
-          <Text>{model.context.program.name}</Text>
-        </View>
+        <DocumentPageFooter context={model.context} />
       </Page>
     </Document>
   );

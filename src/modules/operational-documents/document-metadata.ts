@@ -1,4 +1,5 @@
 import type { AssignedLecturer } from "@/modules/classes";
+import type { LetterGrade } from "@/modules/grades";
 import type { DocumentContext, DownloadFormat, OperationalDocumentModel } from "./types";
 
 export const DHK_INSTITUTION_TITLE = "FAKULTAS KEDOKTERAN GIGI — PROGRAM PASCASARJANA & SPESIALIS";
@@ -6,6 +7,8 @@ export const DHK_INSTITUTION_TITLE = "FAKULTAS KEDOKTERAN GIGI — PROGRAM PASCA
 export const DHK_SYSTEM_SUBTITLE = "SISTEM INFORMASI OPERASIONAL AKADEMIK";
 
 export const DHK_DOCUMENT_TITLE = "DOKUMEN: DAFTAR HADIR KULIAH (DHK)";
+
+export const DHUN_DOCUMENT_TITLE = "DOKUMEN: DAFTAR HADIR UJIAN DAN NILAI (DHUN)";
 
 export const XLSX_CONTENT_TYPE =
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -71,4 +74,24 @@ export function formatSignatureNip(lecturer: AssignedLecturer | null): string {
   if (!lecturer) return "NIP: ...............................................";
 
   return `NIP: ${lecturer.lecturer.nip}`;
+}
+
+export function formatExamTypeLabel(examType: "uas" | "uts"): string {
+  return examType === "uas" ? "Ujian Akhir Semester (UAS)" : "Ujian Tengah Semester (UTS)";
+}
+
+export function formatExamTypeShort(examType: "uas" | "uts"): string {
+  return examType.toUpperCase();
+}
+
+export function formatNumericGrade(numericGrade: number | null): string {
+  return numericGrade === null ? "—" : String(numericGrade);
+}
+
+export function formatLetterGrade(letterGrade: LetterGrade | null): string {
+  return letterGrade ?? "—";
+}
+
+export function escapeHeaderFooterText(value: string): string {
+  return value.replaceAll("&", "&&");
 }
