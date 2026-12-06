@@ -77,7 +77,7 @@ describe("GradeSheetScreen conflict edge cases", () => {
     ).toHaveTextContent("—");
   });
 
-  it("AC-OP-003.05 keeps existing drafts when reload fails after conflict or save", async () => {
+  it("AC-OP-003.05 keeps existing drafts when reload fails after conflict", async () => {
     const user = userEvent.setup();
 
     const onSave = vi.fn<NonNullable<GradeSheetScreenProps["onSave"]>>(async () =>
