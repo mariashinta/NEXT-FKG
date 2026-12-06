@@ -159,6 +159,7 @@ Entri nilai hanya ada setelah nilai pertama disimpan. Entri tetap ada ketika ros
 
 | Kolom | Tipe | Null | Default | Kunci | Contoh dan aturan |
 | --- | --- | --- | --- | --- | --- |
+| `id` | uuid | Tidak | `gen_random_uuid()` | PK | Identitas satu versi arsip |
 | `kelas_id` | uuid | Tidak | ∅ | FK Kelas | Kelas pemilik |
 | `jenis_dokumen` | enum `jenis_arsip` | Tidak | ∅ | | `dhk`, `dhun` |
 | `object_key` | text | Tidak | ∅ | UNIQUE | `archive/<kelas-uuid>/<operasi-uuid>` |
@@ -166,6 +167,7 @@ Entri nilai hanya ada setelah nilai pertama disimpan. Entri tetap ada ketika ros
 | `file_size` | integer | Tidak | ∅ | CHECK 1–5.242.880 | `145200` byte |
 | `file_type` | text | Tidak | ∅ | CHECK | `application/pdf`, `image/jpeg`, `image/png` |
 | `uploaded_by` | uuid | Ya | NULL | FK Profil | Administrator pengunggah |
+| `created_at` | timestamptz | Tidak | `now()` | | Waktu publikasi entri |
 
 `created_at` adalah waktu publikasi entri. Setiap unggahan punya entri sendiri. Hapus menghilangkan hanya entri terpilih. Rujukan AC-AR-001.01–04, AC-AR-002.01–04, dan AC-AR-004.01–04.
 
@@ -187,6 +189,8 @@ Entri nilai hanya ada setelah nilai pertama disimpan. Entri tetap ada ketika ros
 | `state` | enum `status_operasi_arsip` | Tidak | `pending` | | `pending`, `succeeded`, `failed` |
 | `last_error_code` | text | Ya | NULL | | `STORAGE_UNAVAILABLE` |
 | `next_attempt_at` | timestamptz | Ya | NULL | | Waktu pemulihan berikutnya |
+| `created_at` | timestamptz | Tidak | `now()` | | Waktu jurnal dibuat |
+| `updated_at` | timestamptz | Tidak | `now()` | | Waktu jurnal terakhir diperbarui |
 
 Maksimal satu operasi hapus `pending` per `archive_id` dengan indeks unik parsial. `archive_id` adalah identitas logis agar hasil idempoten tetap dapat ditemukan setelah penghapusan. Rujukan AC-AR-001.03, AC-AR-004.04, dan AC-UMUM.03. Transisi lengkap ada di [Arsip](12-archive-storage.md).
 
@@ -223,7 +227,7 @@ Indeks daftar mencakup semester dan prodi kelas, prodi dan angkatan mahasiswa, d
 
 ## 6.8 Migrasi dan seed
 
-`bun run db:provision` menyiapkan role `app_runtime` dan `app_migrator` pada stack lokal/uji dari `DATABASE_BOOTSTRAP_URL`. `bun run db:migrate` menjalankan runner Drizzle pada Node dan memakai `DATABASE_MIGRATION_URL`; role migrasi memiliki kepemilikan DDL dan tidak dipakai oleh aplikasi saat melayani request. Migrasi versioned dikomit bersama ledger. Lokasi migrasi diselesaikan relatif pada modul runner. `bun run db:seed -- --profile dev` dan `bun run db:seed -- --profile qa` memakai skrip seed terpisah, deterministik, dan idempoten. Akun Administrator sintetis dibuat melalui Auth Admin API pada proyek yang dipilih, lalu profil disimpan di skema privat `academic`. Dataset QA lainnya ditambahkan oleh kartu data terkait. Bucket seed mulai kosong. Reset memakai runner yang sama. SQL starter adalah referensi pemetaan awal untuk migrasi versioned.
+`bun run db:provision` menyiapkan role `app_runtime`, `app_migrator`, dan `app_archive_reconciler` pada stack lokal/uji dari `DATABASE_BOOTSTRAP_URL`. Role rekonsiliasi memakai kredensial terpisah di `ARCHIVE_RECONCILER_DATABASE_URL` dan hanya memiliki izin tabel yang diperlukan pada Arsip. `bun run db:migrate` menjalankan runner Drizzle pada Node dan memakai `DATABASE_MIGRATION_URL`; role migrasi memiliki kepemilikan DDL dan tidak dipakai oleh aplikasi saat melayani request. Migrasi versioned dikomit bersama ledger. Lokasi migrasi diselesaikan relatif pada modul runner. `bun run db:seed -- --profile dev` dan `bun run db:seed -- --profile qa` memakai skrip seed terpisah, deterministik, dan idempoten. Akun Administrator sintetis dibuat melalui Auth Admin API pada proyek yang dipilih, lalu profil disimpan di skema privat `academic`. Dataset QA lainnya ditambahkan oleh kartu data terkait. Bucket seed mulai kosong. Reset memakai runner yang sama. SQL starter adalah referensi pemetaan awal untuk migrasi versioned.
 
 ```ts
 import { fileURLToPath } from "node:url";

@@ -32,6 +32,7 @@ Untuk migrasi dan seed profil Administrator, `.env.local` dan `.env.test.local` 
 | `DATABASE_URL` | Koneksi aplikasi sebagai `app_runtime` |
 | `DATABASE_MIGRATION_URL` | Koneksi migrasi dan seed sebagai `app_migrator` |
 | `DATABASE_BOOTSTRAP_URL` | Koneksi lokal untuk membuat role aplikasi |
+| `ARCHIVE_RECONCILER_DATABASE_URL` | Koneksi worker pemulih dengan izin terbatas pada tabel Arsip |
 | `SUPABASE_AUTH_ADMIN_KEY` | Kunci server lokal untuk membuat pengguna seed |
 | `DEV_SEED_ADMIN_EMAIL`, `DEV_SEED_ADMIN_PASSWORD` | Kredensial Administrator sintetis pada stack kerja |
 | `QA_SEED_ADMIN_EMAIL`, `QA_SEED_ADMIN_PASSWORD` | Kredensial Administrator sintetis pada stack uji |
@@ -68,7 +69,7 @@ Supabase dan SeaweedFS mengikat published ports ke loopback. Konfigurasi S3 yang
 
 ## 4. PostgreSQL, Auth, dan profil Administrator
 
-Konfigurasikan `DATABASE_BOOTSTRAP_URL`, `DATABASE_URL`, `DATABASE_MIGRATION_URL`, `SUPABASE_AUTH_ADMIN_KEY`, dan kredensial seed pada file env stack yang sesuai. Untuk stack uji, siapkan skema dan akun QA setelah layanan hidup:
+Konfigurasikan `DATABASE_BOOTSTRAP_URL`, `DATABASE_URL`, `DATABASE_MIGRATION_URL`, `ARCHIVE_RECONCILER_DATABASE_URL`, `SUPABASE_AUTH_ADMIN_KEY`, dan kredensial seed pada file env stack yang sesuai. Untuk stack uji, siapkan skema dan akun QA setelah layanan hidup:
 
 ```bash
 bun --env-file=.env.test.local run db:provision
@@ -78,7 +79,7 @@ bun --env-file=.env.test.local run db:seed -- --profile qa
 bun run test:stack:run
 ```
 
-Migrasi dan seed memakai role `app_migrator`; aplikasi memakai `app_runtime`. Simpan seluruh kunci dan kata sandi hanya di file env lokal yang diabaikan Git.
+Migrasi dan seed memakai role `app_migrator`; aplikasi memakai `app_runtime`; pemulihan Arsip memakai `app_archive_reconciler`. Simpan seluruh URL koneksi dan kata sandi hanya di file env lokal yang diabaikan Git.
 
 Untuk menjalankan aplikasi pada port loopback uji `3100`, gunakan:
 
