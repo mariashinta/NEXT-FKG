@@ -1,75 +1,32 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ClassContext } from "@/modules/classes";
-import type { LecturerDto } from "@/modules/master-data";
+import type { Result } from "@/modules/shared";
 import ClassLecturersLoading from "./loading";
-import { LecturerAssignmentScreen } from "./lecturer-assignment-screen";
+import {
+  createClassContext,
+  firstLecturer,
+  renderScreen,
+  secondLecturer,
+  thirdLecturer,
+  toAssignment,
+} from "./lecturer-assignment-test-fixtures";
+
+type Deferred<T> = { promise: Promise<T>; resolve: (value: T) => void };
 
 afterEach(cleanup);
 
-const firstLecturer: LecturerDto = {
-  id: "lecturer-1",
-  createdAt: "2026-01-01T00:00:00.000Z",
-  updatedAt: "2026-01-01T00:00:00.000Z",
-  nip: "19800001",
-  name: "Dr. Sari",
-  department: "Konservasi Gigi",
-  active: true,
-};
+function createDeferred<T>(): Deferred<T> {
+  let resolveDeferred: (value: T) => void = () => {};
 
-const secondLecturer: LecturerDto = {
-  ...firstLecturer,
-  id: "lecturer-2",
-  nip: "19800002",
-  name: "Dr. Budi",
-  department: "Ortodonsia",
-};
+  const promise = new Promise<T>((resolve) => {
+    resolveDeferred = resolve;
+  });
 
-const thirdLecturer: LecturerDto = {
-  ...firstLecturer,
-  id: "lecturer-3",
-  nip: "19800003",
-  name: "Dr. Maya",
-  department: "Ortodonsia",
-};
-
-function createClassContext(overrides: Partial<ClassContext> = {}): ClassContext {
-  return {
-    id: "class-1",
-    semesterId: "semester-1",
-    programId: "program-1",
-    courseId: "course-1",
-    cohortYear: 2026,
-    name: "S2 - MIKG - 2026",
-    rosterVersion: 0,
-    createdAt: "2026-01-01T00:00:00.000Z",
-    updatedAt: "2026-01-01T00:00:00.000Z",
-    semester: {
-      id: "semester-1",
-      startYear: 2026,
-      endYear: 2027,
-      term: "Ganjil",
-      active: true,
-    },
-    program: { id: "program-1", code: "MIKG", name: "Ilmu Kedokteran Gigi", level: "S2" },
-    course: { id: "course-1", code: "KONS", name: "Konservasi" },
-    pjmk: null,
-    lecturers: [],
-    activeStudentCount: 0,
-    ...overrides,
-  };
-}
-
-function renderScreen(classItem = createClassContext()): void {
-  render(
-    <LecturerAssignmentScreen
-      classItem={classItem}
-      eligibleLecturers={[firstLecturer, secondLecturer, thirdLecturer]}
-    />,
-  );
+  return { promise, resolve: resolveDeferred };
 }
 
 describe("LecturerAssignmentScreen", () => {
@@ -104,6 +61,54 @@ describe("LecturerAssignmentScreen", () => {
     await user.selectOptions(screen.getByLabelText("Pilih dosen PJMK"), "lecturer-1");
 
     expect(saveButton.hasAttribute("disabled")).toBe(false);
+  });
+
+  it("disables PJMK selectors while a save is pending", async () => {
+    const user = userEvent.setup();
+    const delayedSave = createDeferred<Result<ClassContext>>();
+
+    const classItem = createClassContext({
+      pjmk: toAssignment(firstLecturer, "assignment-pjmk"),
+    });
+
+    renderScreen(classItem, [firstLecturer, secondLecturer], undefined, {
+      setPjmk: async () => delayedSave.promise,
+    });
+
+    await user.selectOptions(screen.getByLabelText("Pilih dosen PJMK"), "lecturer-2");
+    await user.click(screen.getByRole("button", { name: "Simpan penugasan" }));
+
+    const departmentSelector = screen.getByLabelText("Filter departemen PJMK");
+    const lecturerSelector = screen.getByLabelText("Pilih dosen PJMK");
+    expect(departmentSelector.hasAttribute("disabled")).toBe(true);
+    expect(lecturerSelector.hasAttribute("disabled")).toBe(true);
+
+    delayedSave.resolve({ ok: true, data: classItem });
+    await waitFor(() => {
+      expect(departmentSelector.hasAttribute("disabled")).toBe(false);
+      expect(lecturerSelector.hasAttribute("disabled")).toBe(false);
+    });
+  });
+
+  it("disables Pengampu checkboxes while an add action is pending", async () => {
+    const user = userEvent.setup();
+    const delayedAdd = createDeferred<Result<ClassContext>>();
+    renderScreen(createClassContext(), [firstLecturer], undefined, {
+      addLecturers: async () => delayedAdd.promise,
+    });
+
+    await user.click(screen.getByRole("button", { name: "Tambah Dosen Pengampu" }));
+    const checkbox = screen.getByRole("checkbox", { name: /Dr\. Sari/ });
+    await user.click(checkbox);
+    await user.click(screen.getByRole("button", { name: "Tambahkan pilihan" }));
+
+    expect(checkbox.hasAttribute("disabled")).toBe(true);
+
+    delayedAdd.resolve({
+      ok: false,
+      error: { code: "VALIDATION_ERROR", message: "Permintaan tidak valid." },
+    });
+    await waitFor(() => expect(checkbox.hasAttribute("disabled")).toBe(false));
   });
 
   it("AC-KL-003.02 adds multiple Pengampu selected from a department", async () => {
@@ -202,7 +207,7 @@ describe("LecturerAssignmentScreen", () => {
 
   it("shows an empty choice state when no active lecturer matches the department", async () => {
     const user = userEvent.setup();
-    render(<LecturerAssignmentScreen classItem={createClassContext()} eligibleLecturers={[]} />);
+    renderScreen(createClassContext(), []);
 
     await user.click(screen.getByRole("button", { name: "Tambah Dosen Pengampu" }));
 
@@ -214,14 +219,19 @@ describe("LecturerAssignmentScreen", () => {
     );
   });
 
-  it("shows an error when the eligible lecturer list cannot load", () => {
-    render(
-      <LecturerAssignmentScreen
-        classItem={createClassContext()}
-        eligibleLecturers={[]}
-        eligibleLecturersError="Koneksi layanan gagal."
-      />,
-    );
+  it("AC-KL-003.03 keeps removing an assigned Pengampu available when lookup fails", async () => {
+    const user = userEvent.setup();
+
+    const classItem = createClassContext({
+      lecturers: [toAssignment(secondLecturer, "assignment-budi")],
+    });
+
+    renderScreen(classItem, [], "Koneksi layanan gagal.", {
+      removeAssignment: async () => ({
+        ok: true,
+        data: { ...classItem, lecturers: [] },
+      }),
+    });
 
     expect(screen.getByRole("alert").textContent).toContain(
       "Daftar dosen aktif belum dapat dimuat.",
@@ -229,6 +239,14 @@ describe("LecturerAssignmentScreen", () => {
     expect(
       screen.getByRole("button", { name: "Tambah Dosen Pengampu" }).hasAttribute("disabled"),
     ).toBe(true);
+
+    const lecturersSection = screen.getByRole("region", { name: "Dosen Pengampu" });
+    const removeButton = screen.getByRole("button", { name: "Hapus Dr. Budi dari penugasan" });
+
+    expect(removeButton.hasAttribute("disabled")).toBe(false);
+    await user.click(removeButton);
+    await waitFor(() => expect(within(lecturersSection).queryByText("Dr. Budi")).toBeNull());
+    expect(screen.getByRole("status").textContent).toContain("dihapus");
   });
 
   it("shows a loading state while class and lecturer choices are fetched", () => {

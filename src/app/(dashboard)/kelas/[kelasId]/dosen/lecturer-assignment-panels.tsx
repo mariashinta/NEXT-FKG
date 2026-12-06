@@ -22,6 +22,7 @@ function CurrentPjmk({ assignment }: { assignment: AssignedLecturer }): React.JS
 
 export function PjmkPanel({
   departments,
+  disabled,
   eligibleLecturers,
   pjmk,
   pjmkDepartment,
@@ -31,6 +32,7 @@ export function PjmkPanel({
   visiblePjmk,
 }: {
   departments: string[];
+  disabled: boolean;
   eligibleLecturers: LecturerDto[];
   pjmk: AssignedLecturer | null;
   pjmkDepartment: string;
@@ -65,6 +67,7 @@ export function PjmkPanel({
           Filter departemen PJMK
           <select
             className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-base font-normal text-slate-900"
+            disabled={disabled}
             onChange={(event) => setPjmkDepartment(event.currentTarget.value)}
             value={pjmkDepartment}
           >
@@ -81,6 +84,7 @@ export function PjmkPanel({
           Pilih dosen PJMK
           <select
             className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-base font-normal text-slate-900"
+            disabled={disabled}
             onChange={(event) => setSelectedPjmkId(event.currentTarget.value)}
             value={selectedPjmkId}
           >
@@ -114,12 +118,14 @@ export function LecturerPanel({
   lecturers,
   onAdd,
   onRemove,
-  disabled,
+  addDisabled,
+  removeDisabled,
 }: {
   lecturers: AssignedLecturer[];
   onAdd: () => void;
   onRemove: (assignmentId: string) => void;
-  disabled: boolean;
+  addDisabled: boolean;
+  removeDisabled: boolean;
 }): React.JSX.Element {
   return (
     <section
@@ -137,7 +143,7 @@ export function LecturerPanel({
         </div>
         <button
           className="min-h-11 rounded-xl bg-teal-800 px-4 text-sm font-semibold text-white transition hover:bg-teal-900 disabled:cursor-not-allowed disabled:bg-slate-300"
-          disabled={disabled}
+          disabled={addDisabled}
           onClick={onAdd}
           type="button"
         >
@@ -164,6 +170,7 @@ export function LecturerPanel({
               <button
                 aria-label={`Hapus ${lecturer.name} dari penugasan`}
                 className="min-h-11 rounded-lg border border-rose-200 px-3 text-sm font-semibold text-rose-800 transition hover:bg-rose-50"
+                disabled={removeDisabled}
                 onClick={() => onRemove(assignmentId)}
                 type="button"
               >

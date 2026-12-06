@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import type { AssignedLecturer, ClassContext } from "@/modules/classes";
+import type { AssignedLecturer, ClassContext, UUID } from "@/modules/classes";
 import type { LecturerDto } from "@/modules/master-data";
+import type { Result } from "@/modules/shared";
 import { LecturerAssignmentDialog } from "./lecturer-assignment-dialog";
 import { AssignmentSummary, ClassAssignmentHeader } from "./lecturer-assignment-layout";
 import { LecturerPanel, PjmkPanel } from "./lecturer-assignment-panels";
@@ -12,6 +13,11 @@ type LecturerAssignmentScreenProps = {
   classItem: ClassContext;
   eligibleLecturers: LecturerDto[];
   eligibleLecturersError?: string;
+  actions: {
+    setPjmk: (classId: UUID, lecturerId: UUID) => Promise<Result<ClassContext>>;
+    addLecturers: (classId: UUID, lecturerIds: UUID[]) => Promise<Result<ClassContext>>;
+    removeAssignment: (classId: UUID, assignmentId: UUID) => Promise<Result<ClassContext>>;
+  };
 };
 
 function sortAssignments(assignments: AssignedLecturer[]): AssignedLecturer[] {
@@ -22,22 +28,11 @@ function sortAssignments(assignments: AssignedLecturer[]): AssignedLecturer[] {
   );
 }
 
-function toAssignment(lecturer: LecturerDto, assignmentId: string): AssignedLecturer {
-  return {
-    assignmentId,
-    lecturer: {
-      id: lecturer.id,
-      nip: lecturer.nip,
-      name: lecturer.name,
-      department: lecturer.department,
-    },
-  };
-}
-
 export function LecturerAssignmentScreen({
   classItem,
   eligibleLecturers,
   eligibleLecturersError,
+  actions,
 }: LecturerAssignmentScreenProps): React.JSX.Element {
   const [pjmk, setPjmk] = useState(classItem.pjmk);
   const [selectedPjmkId, setSelectedPjmkId] = useState(classItem.pjmk?.lecturer.id ?? "");
@@ -45,6 +40,9 @@ export function LecturerAssignmentScreen({
   const [lecturers, setLecturers] = useState(() => sortAssignments(classItem.lecturers));
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [announcement, setAnnouncement] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [pendingMutation, setPendingMutation] = useState<"pjmk" | "add" | "remove" | null>(null);
+  const isMutating = pendingMutation !== null;
   const departments = getDepartments(eligibleLecturers);
 
   const visiblePjmk = sortLecturers(
@@ -58,6 +56,7 @@ export function LecturerAssignmentScreen({
   const selectedPjmk = eligibleLecturers.find(({ id }) => id === selectedPjmkId);
 
   function filterPjmkDepartment(department: string): void {
+    setActionError("");
     setPjmkDepartment(department);
     const selectedLecturer = eligibleLecturers.find(({ id }) => id === selectedPjmkId);
 
@@ -66,31 +65,91 @@ export function LecturerAssignmentScreen({
     }
   }
 
-  function saveAssignments(): void {
-    if (!selectedPjmk) return;
+  async function saveAssignments(): Promise<void> {
+    if (!selectedPjmk || isMutating) return;
 
-    setPjmk(toAssignment(selectedPjmk, pjmk?.assignmentId ?? `draft-pjmk-${selectedPjmk.id}`));
-    setAnnouncement("Dosen tampil sebagai PJMK pada rincian kelas.");
+    setActionError("");
+    setPendingMutation("pjmk");
+
+    try {
+      const result = await actions.setPjmk(classItem.id, selectedPjmk.id);
+
+      if (!result.ok) {
+        setActionError(result.error.message);
+
+        return;
+      }
+
+      setPjmk(result.data.pjmk);
+      setLecturers(sortAssignments(result.data.lecturers));
+      setSelectedPjmkId(result.data.pjmk?.lecturer.id ?? "");
+      setAnnouncement("Dosen tampil sebagai PJMK pada rincian kelas.");
+    } catch {
+      setActionError("Penugasan dosen belum dapat diproses. Coba lagi.");
+    } finally {
+      setPendingMutation(null);
+    }
   }
 
-  function addLecturers(selected: LecturerDto[]): void {
-    setLecturers((current) =>
-      sortAssignments([
-        ...current,
-        ...selected.map((lecturer) => toAssignment(lecturer, `draft-${lecturer.id}`)),
-      ]),
-    );
-    setAnnouncement(
-      "Semua dosen pengampu terpilih ditampilkan pada daftar penugasan kelas bersama Dosen PJMK.",
-    );
-    setIsDialogOpen(false);
+  function applyAssignmentContext(context: ClassContext): void {
+    setPjmk(context.pjmk);
+    setLecturers(sortAssignments(context.lecturers));
   }
 
-  function removeLecturer(assignmentId: string): void {
-    setLecturers((current) =>
-      current.filter((assignment) => assignment.assignmentId !== assignmentId),
-    );
-    setAnnouncement("Dosen pengampu dihapus dari penugasan kelas dan daftar langsung diperbarui.");
+  async function addLecturers(selected: LecturerDto[]): Promise<void> {
+    if (selected.length === 0 || isMutating) return;
+
+    setActionError("");
+    setPendingMutation("add");
+
+    try {
+      const result = await actions.addLecturers(
+        classItem.id,
+        selected.map(({ id }) => id),
+      );
+
+      if (!result.ok) {
+        setActionError(result.error.message);
+
+        return;
+      }
+
+      applyAssignmentContext(result.data);
+      setAnnouncement(
+        "Semua dosen pengampu terpilih ditampilkan pada daftar penugasan kelas bersama Dosen PJMK.",
+      );
+      setIsDialogOpen(false);
+    } catch {
+      setActionError("Penugasan dosen belum dapat diproses. Coba lagi.");
+    } finally {
+      setPendingMutation(null);
+    }
+  }
+
+  async function removeLecturer(assignmentId: string): Promise<void> {
+    if (isMutating) return;
+
+    setActionError("");
+    setPendingMutation("remove");
+
+    try {
+      const result = await actions.removeAssignment(classItem.id, assignmentId);
+
+      if (!result.ok) {
+        setActionError(result.error.message);
+
+        return;
+      }
+
+      applyAssignmentContext(result.data);
+      setAnnouncement(
+        "Dosen pengampu dihapus dari penugasan kelas dan daftar langsung diperbarui.",
+      );
+    } catch {
+      setActionError("Penugasan dosen belum dapat diproses. Coba lagi.");
+    } finally {
+      setPendingMutation(null);
+    }
   }
 
   return (
@@ -111,29 +170,48 @@ export function LecturerAssignmentScreen({
         </p>
       ) : null}
 
+      {actionError && !isDialogOpen ? (
+        <p
+          className="rounded-xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-800"
+          role="alert"
+        >
+          {actionError}
+        </p>
+      ) : null}
+
       <div className="grid gap-4 lg:grid-cols-2">
         <PjmkPanel
           departments={departments}
+          disabled={pendingMutation === "pjmk"}
           eligibleLecturers={eligibleLecturers}
           pjmk={pjmk}
           pjmkDepartment={pjmkDepartment}
           selectedPjmkId={selectedPjmkId}
           setPjmkDepartment={filterPjmkDepartment}
-          setSelectedPjmkId={setSelectedPjmkId}
+          setSelectedPjmkId={(lecturerId) => {
+            setActionError("");
+            setSelectedPjmkId(lecturerId);
+          }}
           visiblePjmk={visiblePjmk}
         />
         <LecturerPanel
-          disabled={Boolean(eligibleLecturersError)}
+          addDisabled={Boolean(eligibleLecturersError) || isMutating}
           lecturers={lecturers}
-          onAdd={() => setIsDialogOpen(true)}
-          onRemove={removeLecturer}
+          onAdd={() => {
+            setActionError("");
+            setIsDialogOpen(true);
+          }}
+          onRemove={(assignmentId) => void removeLecturer(assignmentId)}
+          removeDisabled={isMutating}
         />
       </div>
 
       <AssignmentSummary
         canSave={Boolean(selectedPjmk)}
+        disabled={isMutating}
+        isSaving={pendingMutation === "pjmk"}
         lecturerCount={lecturers.length}
-        onSave={saveAssignments}
+        onSave={() => void saveAssignments()}
         pjmkCount={selectedPjmkId || pjmk ? 1 : 0}
       />
 
@@ -145,8 +223,14 @@ export function LecturerAssignmentScreen({
         <LecturerAssignmentDialog
           departments={departments}
           lecturers={availableForAssignment}
-          onAdd={addLecturers}
-          onClose={() => setIsDialogOpen(false)}
+          error={actionError}
+          isPending={pendingMutation === "add"}
+          onAdd={(selected) => void addLecturers(selected)}
+          onClose={() => {
+            if (isMutating) return;
+            setIsDialogOpen(false);
+            setActionError("");
+          }}
         />
       ) : null}
     </main>

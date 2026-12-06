@@ -2,6 +2,11 @@ import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import type { Administrator } from "@/modules/identity";
 import type { LecturerDto } from "@/modules/master-data";
+import {
+  addClassLecturersAction,
+  removeClassAssignmentAction,
+  setClassPjmkAction,
+} from "@/app/actions/classes";
 import { requireAdministrator } from "@/server/identity";
 import { classesDataService } from "@/server/classes";
 import { lecturerDataService } from "@/server/master-data";
@@ -75,6 +80,11 @@ export default async function ClassLecturersPage({
       classItem={classResult.data}
       eligibleLecturers={lecturerResult.ok ? lecturerResult.data : []}
       eligibleLecturersError={lecturerResult.ok ? undefined : lecturerResult.error.message}
+      actions={{
+        setPjmk: setClassPjmkAction,
+        addLecturers: addClassLecturersAction,
+        removeAssignment: removeClassAssignmentAction,
+      }}
     />
   );
 }
