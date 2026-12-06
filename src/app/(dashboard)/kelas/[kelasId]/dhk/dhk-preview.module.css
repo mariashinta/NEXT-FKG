@@ -1,0 +1,218 @@
+.printRoot {
+  min-width: 1040px;
+}
+
+.paper {
+  background: white;
+  border-radius: 0.5rem;
+  color: #0f172a;
+  margin-inline: auto;
+  max-width: 1280px;
+  padding: 1.5rem;
+}
+
+.paperHeader {
+  border-bottom: 2px solid #0f172a;
+  line-height: 1.5;
+  padding-bottom: 0.75rem;
+  text-align: center;
+}
+
+.paperHeader p {
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.paperHeader h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  margin: 0.5rem 0 0;
+}
+
+.metadata {
+  display: grid;
+  gap: 0.5rem 1.5rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 1rem 0 0;
+}
+
+.metadata div {
+  min-width: 0;
+}
+
+.metadata dt {
+  color: #475569;
+  display: inline;
+  font-size: 0.7rem;
+  font-weight: 600;
+  margin-right: 0.25rem;
+}
+
+.metadata dd {
+  display: inline;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+
+.tableViewport {
+  margin-top: 1rem;
+  overflow-x: auto;
+}
+
+.table {
+  border-collapse: collapse;
+  font-size: 0.65rem;
+  min-width: 1040px;
+  table-layout: fixed;
+  width: 100%;
+}
+
+.table th,
+.table td {
+  border: 1px solid #64748b;
+  overflow-wrap: anywhere;
+  padding: 0.3rem 0.15rem;
+  text-align: center;
+}
+
+.table th {
+  background: #e2e8f0;
+  font-weight: 700;
+}
+
+.table tbody td {
+  height: 1.8rem;
+}
+
+.numberColumn {
+  width: 2.5%;
+}
+
+.nimColumn {
+  width: 7%;
+}
+
+.nameColumn {
+  width: 16%;
+}
+
+.meetingColumn {
+  width: 2.7%;
+}
+
+.totalColumn {
+  width: 5%;
+}
+
+.percentColumn {
+  width: 6%;
+}
+
+.signature {
+  font-family: Georgia, serif;
+  font-size: 0.7rem;
+  margin: 1.5rem 0 0 auto;
+  max-width: 15rem;
+  min-height: 9rem;
+}
+
+.signature p {
+  margin: 0;
+}
+
+.signatureGap {
+  height: 4rem;
+}
+
+@page {
+  margin: 9mm;
+  size: A4 landscape;
+}
+
+@media print {
+  :global(body):has(.printRoot) {
+    background: white !important;
+    min-width: 0 !important;
+  }
+
+  :global(body):has(.printRoot) * {
+    visibility: hidden !important;
+  }
+
+  :global(body):has(.printRoot) .printRoot,
+  :global(body):has(.printRoot) .printRoot * {
+    visibility: visible !important;
+  }
+
+  .printRoot {
+    left: 0 !important;
+    min-width: 0 !important;
+    position: fixed !important;
+    top: 0 !important;
+    width: 100% !important;
+  }
+
+  .paper {
+    border-radius: 0;
+    max-width: none;
+    padding: 0;
+  }
+
+  .tableViewport {
+    margin-top: 8pt;
+    overflow: visible;
+  }
+
+  .table {
+    font-size: 6.5pt;
+    min-width: 0;
+  }
+
+  .table th,
+  .table td {
+    padding: 2pt 1pt;
+  }
+
+  .table tbody td {
+    height: 16pt;
+  }
+
+  .signature {
+    font-size: 7pt;
+    margin-top: 12pt;
+    min-height: 85pt;
+    width: 150pt;
+  }
+
+  .signatureGap {
+    height: 45pt;
+  }
+
+  .table thead {
+    display: table-header-group;
+  }
+
+  .table tr {
+    break-inside: avoid;
+  }
+
+  .paperHeader p {
+    font-size: 8pt;
+  }
+
+  .paperHeader h3 {
+    font-size: 10pt;
+  }
+
+  .metadata {
+    gap: 3pt 12pt;
+    margin-top: 8pt;
+  }
+
+  .metadata dt,
+  .metadata dd {
+    font-size: 7pt;
+  }
+}
