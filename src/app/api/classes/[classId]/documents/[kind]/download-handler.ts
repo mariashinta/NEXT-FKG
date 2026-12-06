@@ -139,6 +139,8 @@ export function createClassDocumentRouteGetHandler({
     }
 
     if (!isScaffoldEnvironment()) {
+      if (kind === "filled-grade-form") return handleLiveDownload(request, context);
+
       return new Response(null, { status: 404, headers: { "Cache-Control": "no-store" } });
     }
 

@@ -1,4 +1,5 @@
 import type { AssignedLecturer } from "@/modules/classes";
+import { gradeBands } from "@/modules/grades";
 import type { LetterGrade } from "@/modules/grades";
 import type { DocumentContext, DownloadFormat, OperationalDocumentModel } from "./types";
 
@@ -9,6 +10,20 @@ export const DHK_SYSTEM_SUBTITLE = "SISTEM INFORMASI OPERASIONAL AKADEMIK";
 export const DHK_DOCUMENT_TITLE = "DOKUMEN: DAFTAR HADIR KULIAH (DHK)";
 
 export const DHUN_DOCUMENT_TITLE = "DOKUMEN: DAFTAR HADIR UJIAN DAN NILAI (DHUN)";
+
+export const FILLED_GRADE_FORM_DOCUMENT_TITLE = "DOKUMEN: FORMULIR NILAI TERISI";
+
+export function formatGradeScale(comparison: ">=" | "≥"): string {
+  return gradeBands
+    .map(([minimum, letter], index) => {
+      const previousBand = gradeBands[index - 1];
+
+      return minimum === 0 && previousBand
+        ? `${letter} < ${previousBand[0]}`
+        : `${letter} ${comparison} ${minimum}`;
+    })
+    .join(" | ");
+}
 
 export const XLSX_CONTENT_TYPE =
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -32,7 +47,11 @@ export function buildDocumentFileName(
   format: DownloadFormat,
 ): string {
   const documentType =
-    model.kind === "dhun" ? `DHUN-${model.examType.toUpperCase()}` : model.kind.toUpperCase();
+    model.kind === "dhun"
+      ? `DHUN-${model.examType.toUpperCase()}`
+      : model.kind === "filled-grade-form"
+        ? "NILAI"
+        : "DHK";
 
   const tokens = [
     documentType,

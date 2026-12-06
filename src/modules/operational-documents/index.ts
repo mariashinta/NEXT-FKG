@@ -12,6 +12,7 @@ export type {
   DocumentGrade,
   DocumentRequest,
   DownloadFormat,
+  FilledGradeFormDocumentModel,
   GradedDocumentSnapshot,
   GradedDocumentSnapshotReader,
   OperationalDocumentModel,

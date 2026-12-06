@@ -1,6 +1,6 @@
 import type { LetterGrade } from "./types";
 
-const gradeBands: readonly (readonly [number, LetterGrade])[] = [
+export const gradeBands: readonly (readonly [number, LetterGrade])[] = [
   [85, "A"],
   [75, "B+"],
   [65, "B"],

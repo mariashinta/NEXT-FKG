@@ -16,6 +16,7 @@ const invalidRequestMessage = "Periksa kembali jenis dokumen dan identitas kelas
 const internalErrorMessage = "Dokumen belum dapat dibuat. Coba lagi.";
 const snapshotUnavailableMessage = "Data kelas belum dapat dibaca. Coba lagi.";
 const emptyRosterMessage = "Kelas belum memiliki peserta aktif.";
+const noSavedGradesMessage = "Belum ada nilai tersimpan untuk peserta aktif.";
 
 function pickDocumentContext(context: ClassContext): DocumentContext {
   return {
@@ -108,6 +109,47 @@ export function createOperationalDocumentsService({
     });
   }
 
+  async function getFilledGradeFormModel(
+    actor: Administrator,
+    classId: string,
+  ): Promise<Result<OperationalDocumentModel>> {
+    if (!gradedSnapshots) {
+      return failure("INTERNAL_ERROR", internalErrorMessage);
+    }
+
+    const snapshot = await gradedSnapshots.getGradedDocumentSnapshot(actor, classId);
+
+    if (!snapshot.ok) {
+      if (snapshot.error.code === "INTERNAL_ERROR") {
+        return failure("DEPENDENCY_UNAVAILABLE", snapshotUnavailableMessage);
+      }
+
+      return snapshot;
+    }
+
+    const { rows } = snapshot.data.gradeSheet;
+
+    if (rows.length === 0) {
+      return failure("EMPTY_ROSTER", emptyRosterMessage);
+    }
+
+    if (!rows.some((row) => row.grade !== null)) {
+      return failure("NO_SAVED_GRADES", noSavedGradesMessage);
+    }
+
+    return validateModel({
+      context: pickDocumentContext(snapshot.data.context),
+      kind: "filled-grade-form",
+      students: rows.map((row) => ({
+        studentId: row.studentId,
+        nim: row.nim,
+        name: row.name,
+        numericGrade: row.grade ? row.grade.numericGrade : null,
+        letterGrade: row.grade ? row.grade.letterGrade : null,
+      })),
+    });
+  }
+
   async function getDocumentModel(
     actor: Administrator,
     request: DocumentRequest,
@@ -124,6 +166,10 @@ export function createOperationalDocumentsService({
 
     if (parsedRequest.data.kind === "dhun") {
       return getDhunModel(actor, parsedRequest.data.classId, parsedRequest.data.examType);
+    }
+
+    if (parsedRequest.data.kind === "filled-grade-form" && gradedSnapshots) {
+      return getFilledGradeFormModel(actor, parsedRequest.data.classId);
     }
 
     try {

@@ -90,8 +90,8 @@
 | --- | --- |
 | [`getDocumentModel` (DHK, DHUN)](06-operational-documents.md#62-getdocumentmodel) | `OK` |
 | [`renderDownload` (DHK, DHUN)](06-operational-documents.md#63-renderdownload) | `OK` |
-| [`getDocumentModel` (Formulir Nilai Terisi)](06-operational-documents.md#62-getdocumentmodel) | `SCAFFOLD` |
-| [`renderDownload` (Formulir Nilai Terisi)](06-operational-documents.md#63-renderdownload) | `SCAFFOLD` |
+| [`getDocumentModel` (Formulir Nilai Terisi)](06-operational-documents.md#62-getdocumentmodel) | `OK` |
+| [`renderDownload` (Formulir Nilai Terisi)](06-operational-documents.md#63-renderdownload) | `OK` |
 
 ### Arsip
 
