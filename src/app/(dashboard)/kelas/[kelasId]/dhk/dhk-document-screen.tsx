@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { UUID } from "@/modules/classes";
-import type { OperationalDocumentModel } from "@/modules/operational-documents";
+import type { DocumentRequest, OperationalDocumentModel } from "@/modules/operational-documents";
 import { ClassDetailTabs } from "../../class-detail-tabs";
 import { DocumentExportControls } from "../documents/document-export-controls";
 import { DhkPreview } from "./dhk-preview";
@@ -21,6 +21,8 @@ export function DhkDocumentScreen({
   const semesterLabel = context
     ? `${context.semester.term} ${context.semester.startYear}/${context.semester.endYear}`
     : null;
+
+  const request: DocumentRequest = { classId, kind: "dhk" };
 
   return (
     <main className="space-y-6">
@@ -79,7 +81,7 @@ export function DhkDocumentScreen({
               Pratinjau mengikuti kelas yang sedang dibuka.
             </p>
           </div>
-          <DocumentExportControls classId={classId} disabled={!model} kind="dhk" />
+          <DocumentExportControls disabled={!model} request={request} />
         </div>
 
         {model ? (
