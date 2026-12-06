@@ -1,11 +1,12 @@
 import "server-only";
-import {
-  DhkOperationalDocumentsRepository,
-  createOperationalDocumentsService,
-} from "@/modules/operational-documents";
+import { createOperationalDocumentsService } from "@/modules/operational-documents";
+import { PostgresOperationalDocumentsRepository } from "@/modules/operational-documents/server";
 import { classesDataService } from "@/server/classes";
 
-export const dhkDocumentsService = createOperationalDocumentsService({
-  repository: new DhkOperationalDocumentsRepository(),
+const repository = new PostgresOperationalDocumentsRepository();
+
+export const operationalDocumentsService = createOperationalDocumentsService({
+  repository,
   classSnapshots: classesDataService,
+  gradedSnapshots: repository,
 });

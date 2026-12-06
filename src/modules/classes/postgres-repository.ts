@@ -16,6 +16,7 @@ import type { ClassesRepository } from "./repository";
 import {
   listClassContexts,
   readClassContext,
+  readClassContextInTransaction,
   readClassDocumentSnapshot,
 } from "./postgres-read-repository";
 import type {
@@ -113,6 +114,22 @@ export class PostgresClassesRepository implements ClassesRepository<DatabaseTran
 
   getClassContext(actorId: UUID, classId: UUID): Promise<ClassContext> {
     return readClassContext(actorId, classId);
+  }
+
+  async getClassContextInTransaction(
+    actorId: UUID,
+    classId: UUID,
+    transaction: DatabaseTransaction,
+  ): Promise<ClassContext> {
+    await assertTransactionActor(transaction, actorId);
+
+    try {
+      return await readClassContextInTransaction(transaction, classId);
+    } catch (cause) {
+      if (cause instanceof ClassesRepositoryError) throw cause;
+
+      throw new ClassesRepositoryError("INTERNAL_ERROR");
+    }
   }
 
   getClassDocumentSnapshot(actorId: UUID, classId: UUID): Promise<ClassDocumentSnapshot> {

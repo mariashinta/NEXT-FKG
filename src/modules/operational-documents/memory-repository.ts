@@ -4,6 +4,7 @@ import type { Administrator } from "@/modules/identity";
 import { mockClassDocumentSnapshot, mockDocumentModel } from "./mocks";
 import { createMockDocumentDownload } from "./mock-files";
 import { renderDhkDownload } from "./dhk-renderer";
+import { renderDhunDownload } from "./dhun-renderer";
 import type {
   DocumentRequest,
   DownloadFormat,
@@ -30,6 +31,10 @@ export class MemoryOperationalDocumentsRepository
   ): Promise<Download> {
     if (model.kind === "dhk") {
       return renderDhkDownload(model, format);
+    }
+
+    if (model.kind === "dhun") {
+      return renderDhunDownload(model, format);
     }
 
     return createMockDocumentDownload(request, format, model);

@@ -10,7 +10,7 @@ import {
 } from "@/modules/classes";
 import { scaffoldAdministrator } from "@/modules/identity";
 import {
-  DhkOperationalDocumentsRepository,
+  LiveOperationalDocumentsRepository,
   MemoryOperationalDocumentsRepository,
   createOperationalDocumentsService,
 } from "./index";
@@ -221,34 +221,33 @@ describe("operational documents service", () => {
     }
   });
 
-  it("AC-OP-001.02 renders DHK via the production repository and maps non-DHK calls to INTERNAL_ERROR", async () => {
+  it("AC-OP-001.02 renders DHK via the live repository and maps unimplemented filled-grade-form calls to INTERNAL_ERROR", async () => {
     const { classes } = createServices(true);
 
-    const dhkDocuments = createOperationalDocumentsService({
-      repository: new DhkOperationalDocumentsRepository(),
+    const liveDocuments = createOperationalDocumentsService({
+      repository: new LiveOperationalDocumentsRepository(),
       classSnapshots: classes,
     });
 
-    const pdf = await dhkDocuments.renderDownload(
+    const pdf = await liveDocuments.renderDownload(
       scaffoldAdministrator,
       { classId, kind: "dhk" },
       "pdf",
     );
 
-    const xlsx = await dhkDocuments.renderDownload(
+    const xlsx = await liveDocuments.renderDownload(
       scaffoldAdministrator,
       { classId, kind: "dhk" },
       "xlsx",
     );
 
-    const nonDhk = await dhkDocuments.getDocumentModel(scaffoldAdministrator, {
+    const unimplemented = await liveDocuments.getDocumentModel(scaffoldAdministrator, {
       classId,
-      kind: "dhun",
-      examType: "uts",
+      kind: "filled-grade-form",
     });
 
     expect(pdf.ok && xlsx.ok).toBe(true);
-    expect(nonDhk).toMatchObject({
+    expect(unimplemented).toMatchObject({
       ok: false,
       error: { code: "INTERNAL_ERROR" },
     });

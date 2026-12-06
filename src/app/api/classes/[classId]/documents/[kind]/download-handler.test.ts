@@ -1,11 +1,13 @@
 import ExcelJS from "exceljs";
 import { describe, expect, it } from "vitest";
 import { MemoryClassesRepository, classRecordMock, createClassesService } from "@/modules/classes";
+import { MemoryGradesRepository, createGradesService } from "@/modules/grades";
 import { scaffoldAdministrator } from "@/modules/identity";
 import {
   createOperationalDocumentsService,
   MemoryOperationalDocumentsRepository,
 } from "@/modules/operational-documents";
+import { success } from "@/modules/shared";
 import {
   createClassDocumentRouteGetHandler,
   createDocumentDownloadGetHandler,
@@ -33,17 +35,52 @@ function createHandler(withRoster: boolean) {
 }
 
 function createRoute(withRoster: boolean, isScaffoldEnvironment = true) {
+  const student = { id: studentId, nim: "042111998", name: "Mahasiswa roster terbaru" };
+
   const classes = createClassesService(
     new MemoryClassesRepository({
       classes: [classRecordMock],
-      students: [{ id: studentId, nim: "042111998", name: "Mahasiswa roster terbaru" }],
+      students: [student],
       rosterMemberships: withRoster ? [{ classId, studentId, active: true }] : [],
+    }),
+  );
+
+  const grades = createGradesService(
+    new MemoryGradesRepository({
+      classes: [{ id: classId, rosterVersion: 1 }],
+      roster: withRoster
+        ? [{ classId, active: true, student: { studentId, nim: student.nim, name: student.name } }]
+        : [],
+      grades: [
+        {
+          classId,
+          studentId,
+          grade: { method: "angka", numericGrade: 0, letterGrade: "E", revision: 1 },
+        },
+      ],
     }),
   );
 
   const repository = new MemoryOperationalDocumentsRepository();
   const service = createOperationalDocumentsService({ repository, classSnapshots: repository });
-  const dhkService = createOperationalDocumentsService({ repository, classSnapshots: classes });
+
+  const liveService = createOperationalDocumentsService({
+    repository,
+    classSnapshots: classes,
+    gradedSnapshots: {
+      async getGradedDocumentSnapshot(actor, requestedClassId) {
+        const classSnapshot = await classes.getClassDocumentSnapshot(actor, requestedClassId);
+
+        if (!classSnapshot.ok) return classSnapshot;
+
+        const sheet = await grades.getGradeSheet(actor, requestedClassId);
+
+        if (!sheet.ok) return sheet;
+
+        return success({ context: classSnapshot.data.context, gradeSheet: sheet.data });
+      },
+    },
+  });
 
   let authorizationCount = 0;
 
@@ -55,7 +92,7 @@ function createRoute(withRoster: boolean, isScaffoldEnvironment = true) {
       return { ok: true, administrator: scaffoldAdministrator };
     },
     service,
-    dhkService,
+    liveService,
   });
 
   return { handler, authorizationCount: () => authorizationCount };
@@ -158,7 +195,7 @@ describe("operational document download handler", () => {
     expect(response.headers.get("Cache-Control")).toBe("no-store");
   });
 
-  it("AC-OP-001.02 serves DHK outside scaffold mode while keeping scaffold variants hidden", async () => {
+  it("AC-OP-001.02 AC-OP-002.01 serves DHK and DHUN outside scaffold mode while keeping filled-grade-form hidden", async () => {
     const { handler } = createRoute(true, false);
 
     const dhkResponse = await handler(
@@ -180,7 +217,60 @@ describe("operational document download handler", () => {
       { params: Promise.resolve({ classId, kind: "dhun" }) },
     );
 
-    expect(dhunResponse.status).toBe(404);
+    expect(dhunResponse.status).toBe(200);
+    expect(dhunResponse.headers.get("Content-Type")).toBe("application/pdf");
+    expect(dhunResponse.headers.get("Content-Disposition")).toContain("DHUN-UTS_");
     expect(dhunResponse.headers.get("Cache-Control")).toBe("no-store");
+    expect(dhunResponse.headers.get("X-Content-Type-Options")).toBe("nosniff");
+
+    const dhunXlsxResponse = await handler(
+      new Request(
+        `http://localhost/api/classes/${classId}/documents/dhun?examType=uas&format=xlsx`,
+      ),
+      { params: Promise.resolve({ classId, kind: "dhun" }) },
+    );
+
+    expect(dhunXlsxResponse.status).toBe(200);
+    expect(dhunXlsxResponse.headers.get("Content-Disposition")).toContain("DHUN-UAS_");
+
+    const dhunWorkbook = new ExcelJS.Workbook();
+    await dhunWorkbook.xlsx.load(await dhunXlsxResponse.arrayBuffer());
+    const dhunSheet = dhunWorkbook.getWorksheet("DHUN");
+
+    expect(dhunSheet?.getRow(10).getCell(2).value).toBe("042111998");
+    expect(dhunSheet?.getRow(10).getCell(5).value).toBe(0);
+    expect(dhunSheet?.getRow(10).getCell(6).value).toBe("E");
+
+    const emptyDhunHandler = createRoute(false, false).handler;
+
+    const emptyDhunResponse = await emptyDhunHandler(
+      new Request(`http://localhost/api/classes/${classId}/documents/dhun?examType=uts&format=pdf`),
+      { params: Promise.resolve({ classId, kind: "dhun" }) },
+    );
+
+    expect(emptyDhunResponse.status).toBe(422);
+    expect(await emptyDhunResponse.json()).toMatchObject({
+      error: { code: "EMPTY_ROSTER" },
+    });
+
+    const invalidExamResponse = await handler(
+      new Request(
+        `http://localhost/api/classes/${classId}/documents/dhun?examType=quiz&format=pdf`,
+      ),
+      { params: Promise.resolve({ classId, kind: "dhun" }) },
+    );
+
+    expect(invalidExamResponse.status).toBe(400);
+    expect(await invalidExamResponse.json()).toMatchObject({
+      error: { code: "VALIDATION_ERROR" },
+    });
+
+    const gradeFormResponse = await handler(
+      new Request(`http://localhost/api/classes/${classId}/documents/filled-grade-form?format=pdf`),
+      { params: Promise.resolve({ classId, kind: "filled-grade-form" }) },
+    );
+
+    expect(gradeFormResponse.status).toBe(404);
+    expect(gradeFormResponse.headers.get("Cache-Control")).toBe("no-store");
   });
 });

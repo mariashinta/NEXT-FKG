@@ -6,7 +6,7 @@ import type { Administrator } from "@/modules/identity";
 import { findAdministratorByVerifiedAuthUserId } from "@/modules/identity/postgres-repository";
 import { classesDataService } from "@/server/classes";
 import { closeDatabase } from "@/server/db/database";
-import { dhkDocumentsService } from "@/server/operational-documents";
+import { operationalDocumentsService } from "@/server/operational-documents";
 import {
   addClassSummaryRows,
   createClassesReadFixture,
@@ -90,7 +90,7 @@ describe("DHK operational documents PostgreSQL integration", () => {
 
       fixture.classIds.push(created.data.id);
 
-      const emptyExport = await dhkDocumentsService.renderDownload(
+      const emptyExport = await operationalDocumentsService.renderDownload(
         actor,
         { classId: created.data.id, kind: "dhk" },
         "pdf",
@@ -100,13 +100,13 @@ describe("DHK operational documents PostgreSQL integration", () => {
 
       await addClassSummaryRows(actor, fixture, created.data.id);
 
-      const initialPdf = await dhkDocumentsService.renderDownload(
+      const initialPdf = await operationalDocumentsService.renderDownload(
         actor,
         { classId: created.data.id, kind: "dhk" },
         "pdf",
       );
 
-      const initialXlsx = await dhkDocumentsService.renderDownload(
+      const initialXlsx = await operationalDocumentsService.renderDownload(
         actor,
         { classId: created.data.id, kind: "dhk" },
         "xlsx",
@@ -134,13 +134,13 @@ describe("DHK operational documents PostgreSQL integration", () => {
 
       if (!removed.ok || !reassigned.ok) throw new Error("Class mutation failed.");
 
-      const updatedPdf = await dhkDocumentsService.renderDownload(
+      const updatedPdf = await operationalDocumentsService.renderDownload(
         actor,
         { classId: created.data.id, kind: "dhk" },
         "pdf",
       );
 
-      const updatedXlsx = await dhkDocumentsService.renderDownload(
+      const updatedXlsx = await operationalDocumentsService.renderDownload(
         actor,
         { classId: created.data.id, kind: "dhk" },
         "xlsx",
