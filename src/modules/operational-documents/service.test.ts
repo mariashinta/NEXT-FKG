@@ -1,4 +1,5 @@
 import ExcelJS from "exceljs";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { describe, expect, it } from "vitest";
 import {
   MemoryClassesRepository,
@@ -175,8 +176,9 @@ describe("operational documents service", () => {
     });
   });
 
-  it("AC-OP-001.02 writes UTF-8 byte lengths and offsets for an accented course name", async () => {
-    const { documents } = createServices(true, "Klinik Résumé");
+  it("AC-OP-001.02 preserves accents and unmatched parentheses in a DHK PDF title", async () => {
+    const courseName = "Klinik Résumé (Lanjutan";
+    const { documents } = createServices(true, courseName);
 
     const result = await documents.renderDownload(
       scaffoldAdministrator,
@@ -188,32 +190,17 @@ describe("operational documents service", () => {
 
     if (!result.ok) return;
 
-    const bytes = result.data.bytes;
-    const pdf = new TextDecoder().decode(bytes);
-    const encoder = new TextEncoder();
-    const streamStart = pdf.indexOf("stream\n") + "stream\n".length;
-    const streamEnd = pdf.indexOf("endstream", streamStart);
-    const declaredStreamLength = Number(pdf.match(/<<\/Length (\d+)>>\nstream\n/)?.[1]);
-    const actualStreamLength = encoder.encode(pdf.slice(streamStart, streamEnd)).byteLength;
-    const crossReferenceOffset = Number(pdf.match(/startxref\n(\d+)\n%%EOF/)?.[1]);
-    const crossReferenceStart = pdf.lastIndexOf("\nxref\n") + 1;
-    const objectOffsets = [...pdf.slice(crossReferenceStart).matchAll(/^(\d{10}) 00000 n $/gm)];
+    const loadingTask = getDocument({ data: result.data.bytes });
 
-    expect(declaredStreamLength).toBe(actualStreamLength);
-    expect(
-      new TextDecoder().decode(bytes.subarray(crossReferenceOffset, crossReferenceOffset + 5)),
-    ).toBe("xref\n");
-    expect(objectOffsets).toHaveLength(5);
+    try {
+      const pdf = await loadingTask.promise;
+      const page = await pdf.getPage(1);
+      const { items } = await page.getTextContent();
+      const extractedTitle = items.map((item) => ("str" in item ? item.str : "")).join("");
 
-    objectOffsets.forEach((match, index) => {
-      const objectOffset = Number(match[1]);
-      const objectHeader = `${index + 1} 0 obj\n`;
-
-      expect(
-        new TextDecoder().decode(
-          bytes.subarray(objectOffset, objectOffset + encoder.encode(objectHeader).byteLength),
-        ),
-      ).toBe(objectHeader);
-    });
+      expect(extractedTitle).toBe(`dhk ${classContextMock.name} ${courseName} Ganjil 2026`);
+    } finally {
+      await loadingTask.destroy();
+    }
   });
 });

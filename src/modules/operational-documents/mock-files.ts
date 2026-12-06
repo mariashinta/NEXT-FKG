@@ -1,4 +1,6 @@
+import { Document, Page, Text, renderToBuffer } from "@react-pdf/renderer";
 import ExcelJS from "exceljs";
+import { createElement } from "react";
 import type { Download } from "@/modules/shared";
 import type {
   DocumentRequest,
@@ -13,32 +15,17 @@ function documentTitle(model: OperationalDocumentModel): string {
   return `${label} ${model.context.name} ${model.context.course.name} ${model.context.semester.term} ${model.context.semester.startYear}`;
 }
 
-function createPdf(title: string): Uint8Array {
-  const encoder = new TextEncoder();
-  const text = `BT /F1 12 Tf 72 720 Td (${title}) Tj ET\n`;
+async function createPdf(title: string): Promise<Uint8Array> {
+  const text = createElement(
+    Text,
+    { style: { fontSize: 12, marginTop: 60, marginLeft: 72 } },
+    title,
+  );
 
-  const objects = [
-    "<</Type /Catalog /Pages 2 0 R>>",
-    "<</Type /Pages /Kids [3 0 R] /Count 1>>",
-    "<</Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources <</Font <</F1 5 0 R>>>>>>",
-    `<</Length ${encoder.encode(text).byteLength}>>\nstream\n${text}endstream`,
-    "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica>>",
-  ];
+  const page = createElement(Page, { size: "LETTER" }, text);
+  const document = createElement(Document, {}, page);
 
-  let pdf = "%PDF-1.4\n";
-  const offsets: number[] = [];
-  objects.forEach((object, index) => {
-    offsets.push(encoder.encode(pdf).byteLength);
-    pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
-  });
-  const crossReferenceOffset = encoder.encode(pdf).byteLength;
-  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-  offsets.forEach((offset) => {
-    pdf += `${String(offset).padStart(10, "0")} 00000 n \n`;
-  });
-  pdf += `trailer\n<</Size ${objects.length + 1} /Root 1 0 R>>\nstartxref\n${crossReferenceOffset}\n%%EOF`;
-
-  return encoder.encode(pdf);
+  return new Uint8Array(await renderToBuffer(document));
 }
 
 function documentHeaders(request: DocumentRequest): string[] {
@@ -127,7 +114,7 @@ export async function createMockDocumentDownload(
     return {
       contentType: "application/pdf",
       fileName,
-      bytes: createPdf(title),
+      bytes: await createPdf(title),
     };
   }
 
