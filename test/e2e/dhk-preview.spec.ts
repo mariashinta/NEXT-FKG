@@ -114,6 +114,8 @@ test("AC-OP-001.03 shows the roster, sixteen meetings, recap, and signature area
         const viewport = printedPage.getViewport({ scale: 1 });
         const content = await printedPage.getTextContent();
 
+        expect(viewport.width).toBeCloseTo(841.89, 0);
+        expect(viewport.height).toBeCloseTo(595.28, 0);
         expect(viewport.width).toBeGreaterThan(viewport.height);
         pageTexts.push(content.items.map((item) => ("str" in item ? item.str : "")).join(" "));
       }
