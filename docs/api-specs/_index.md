@@ -81,7 +81,7 @@
 
 | Operasi | Status |
 | --- | --- |
-| [`getGradeSheet`](05-grades.md#51-getgradesheet) | `SCAFFOLD` |
+| [`getGradeSheet`](05-grades.md#51-getgradesheet) | `OK` |
 | [`saveGradeEdits`](05-grades.md#52-savegradeedits) | `SCAFFOLD` |
 
 ### Dokumen Operasional
