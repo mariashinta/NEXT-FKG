@@ -2,6 +2,7 @@ import ExcelJS from "exceljs";
 import type { AssignedLecturer } from "@/modules/classes";
 import {
   FILLED_GRADE_FORM_DOCUMENT_TITLE,
+  formatGradeScale,
   formatCourseLabel,
   formatLecturersSummary,
   formatLetterGrade,
@@ -24,7 +25,7 @@ import type { FilledGradeFormDocumentModel } from "./types";
 
 const TOTAL_COLUMNS = 6;
 const HEADER_ROW = 8;
-const GRADE_SCALE = "A ≥ 85 | B+ ≥ 75 | B ≥ 65 | C+ ≥ 55 | C ≥ 45 | D ≥ 35 | E < 35";
+const GRADE_SCALE = formatGradeScale("≥");
 
 function addMetadataRows(worksheet: ExcelJS.Worksheet, model: FilledGradeFormDocumentModel): void {
   const { context } = model;

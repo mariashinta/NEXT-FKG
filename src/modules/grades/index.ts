@@ -2,7 +2,7 @@ export { createGradeSheetService, createGradesService } from "./service";
 
 export { MemoryGradesRepository } from "./memory-repository";
 
-export { convertNumericGrade } from "./grade-conversion";
+export { convertNumericGrade, gradeBands } from "./grade-conversion";
 
 export {
   gradeEditSchema,

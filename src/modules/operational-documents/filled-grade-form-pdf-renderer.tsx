@@ -2,6 +2,7 @@ import { Document, Page, Text, View, renderToBuffer } from "@react-pdf/renderer"
 import type { AssignedLecturer } from "@/modules/classes";
 import {
   FILLED_GRADE_FORM_DOCUMENT_TITLE,
+  formatGradeScale,
   formatCourseLabel,
   formatLecturersSummary,
   formatLetterGrade,
@@ -23,7 +24,7 @@ import {
 } from "./filled-grade-form-pdf-styles";
 import type { FilledGradeFormDocumentModel } from "./types";
 
-const GRADE_SCALE = "A >= 85 | B+ >= 75 | B >= 65 | C+ >= 55 | C >= 45 | D >= 35 | E < 35";
+const GRADE_SCALE = formatGradeScale(">=");
 
 function KopSection({ model }: { model: FilledGradeFormDocumentModel }) {
   const { context } = model;
