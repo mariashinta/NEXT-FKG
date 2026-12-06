@@ -19,11 +19,15 @@ export type GradeEdit =
 
 export type GradeEdits = { rosterVersion: number; edits: GradeEdit[] };
 
+export type PreparedGradeEdit = { studentId: UUID; revision: number | null; grade: StoredGrade };
+
+export type PreparedGradeEdits = { rosterVersion: number; edits: PreparedGradeEdit[] };
+
 export type SavedGradeCount = { savedCount: number };
 
 export type GradesRepository = {
   getGradeSheet(actorId: UUID, classId: UUID): Promise<GradeSheet>;
-  saveGradeEdits(actorId: UUID, classId: UUID, input: GradeEdits): Promise<SavedGradeCount>;
+  saveGradeEdits(actorId: UUID, classId: UUID, input: PreparedGradeEdits): Promise<SavedGradeCount>;
 };
 
 export type GradeSheetRepository = Pick<GradesRepository, "getGradeSheet">;

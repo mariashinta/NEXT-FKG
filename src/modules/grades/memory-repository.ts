@@ -1,13 +1,6 @@
 import { gradeSheetSchema } from "./schemas";
 import { GradesRepositoryError } from "./repository";
-import { convertNumericGrade } from "./grade-conversion";
-import type {
-  GradeEdit,
-  GradeEdits,
-  GradesRepository,
-  SavedGradeCount,
-  StoredGrade,
-} from "./types";
+import type { GradesRepository, PreparedGradeEdits, SavedGradeCount, StoredGrade } from "./types";
 import type { UUID } from "@/modules/master-data";
 import type { RosterMember } from "@/modules/classes";
 
@@ -51,7 +44,11 @@ export class MemoryGradesRepository implements GradesRepository {
     return gradeSheetSchema.parse({ classId, rosterVersion: classRecord.rosterVersion, rows });
   }
 
-  async saveGradeEdits(_actorId: UUID, classId: UUID, input: GradeEdits): Promise<SavedGradeCount> {
+  async saveGradeEdits(
+    _actorId: UUID,
+    classId: UUID,
+    input: PreparedGradeEdits,
+  ): Promise<SavedGradeCount> {
     const classRecord = this.classes.find((record) => record.id === classId);
 
     if (!classRecord) throw new GradesRepositoryError("NOT_FOUND");
@@ -85,7 +82,7 @@ export class MemoryGradesRepository implements GradesRepository {
     const updatedGrades = input.edits.map((edit) => ({
       classId,
       studentId: edit.studentId,
-      grade: gradeFromEdit(edit),
+      grade: edit.grade,
     }));
 
     const editedIds = new Set(input.edits.map((edit) => edit.studentId));
@@ -99,18 +96,4 @@ export class MemoryGradesRepository implements GradesRepository {
 
     return { savedCount: input.edits.length };
   }
-}
-
-function gradeFromEdit(edit: GradeEdit): StoredGrade {
-  const revision = edit.revision === null ? 1 : edit.revision + 1;
-
-  if (edit.method === "huruf") {
-    return { method: "huruf", numericGrade: null, letterGrade: edit.letterGrade, revision };
-  }
-
-  const letterGrade = convertNumericGrade(edit.numericGrade);
-
-  if (letterGrade === null) throw new GradesRepositoryError("INTERNAL_ERROR");
-
-  return { method: "angka", numericGrade: edit.numericGrade, letterGrade, revision };
 }

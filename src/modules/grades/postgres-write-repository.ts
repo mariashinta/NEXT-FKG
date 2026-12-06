@@ -5,10 +5,9 @@ import type { DatabaseTransaction } from "@/server/db/database";
 import { withIdentityRlsContext } from "@/server/db/identity-context";
 import { nilai } from "@/server/db/schema";
 import { z } from "zod";
-import { convertNumericGrade } from "./grade-conversion";
 import { GradesRepositoryError } from "./repository";
 import { PostgresGradeSheetRepository } from "./postgres-read-repository";
-import type { GradeEdit, GradeEdits, GradesRepository, SavedGradeCount } from "./types";
+import type { PreparedGradeEdits, GradesRepository, SavedGradeCount } from "./types";
 import type { UUID } from "@/modules/master-data";
 
 const databaseErrorEnvelopeSchema = z
@@ -39,33 +38,11 @@ function repositoryError(cause: unknown): GradesRepositoryError {
   return new GradesRepositoryError("INTERNAL_ERROR");
 }
 
-function gradeValues(edit: GradeEdit) {
-  if (edit.method === "huruf") {
-    return {
-      metodeInput: edit.method,
-      nilaiAngka: null,
-      nilaiHuruf: edit.letterGrade,
-      revision: edit.revision === null ? 1 : edit.revision + 1,
-    };
-  }
-
-  const letterGrade = convertNumericGrade(edit.numericGrade);
-
-  if (letterGrade === null) throw new GradesRepositoryError("INTERNAL_ERROR");
-
-  return {
-    metodeInput: edit.method,
-    nilaiAngka: String(edit.numericGrade),
-    nilaiHuruf: letterGrade,
-    revision: edit.revision === null ? 1 : edit.revision + 1,
-  };
-}
-
 async function writeGradeEdits(
   transaction: DatabaseTransaction,
   actorId: UUID,
   classId: UUID,
-  input: GradeEdits,
+  input: PreparedGradeEdits,
 ): Promise<SavedGradeCount> {
   const classes = new PostgresClassesRepository();
   const roster = await classes.lockRosterForGradeWrite(actorId, classId, transaction);
@@ -100,7 +77,12 @@ async function writeGradeEdits(
   }
 
   for (const edit of input.edits) {
-    const values = gradeValues(edit);
+    const values = {
+      metodeInput: edit.grade.method,
+      nilaiAngka: edit.grade.numericGrade === null ? null : String(edit.grade.numericGrade),
+      nilaiHuruf: edit.grade.letterGrade,
+      revision: edit.grade.revision,
+    };
 
     if (edit.revision === null) {
       const [inserted] = await transaction
@@ -141,7 +123,11 @@ export class PostgresGradesRepository
   extends PostgresGradeSheetRepository
   implements GradesRepository
 {
-  async saveGradeEdits(actorId: UUID, classId: UUID, input: GradeEdits): Promise<SavedGradeCount> {
+  async saveGradeEdits(
+    actorId: UUID,
+    classId: UUID,
+    input: PreparedGradeEdits,
+  ): Promise<SavedGradeCount> {
     try {
       return await withIdentityRlsContext(actorId, (transaction) =>
         writeGradeEdits(transaction, actorId, classId, input),

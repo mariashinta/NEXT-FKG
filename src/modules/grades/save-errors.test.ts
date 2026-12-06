@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { scaffoldAdministrator } from "@/modules/identity";
 import { MemoryGradesRepository } from "./memory-repository";
 import { createGradesService } from "./service";
-import type { GradeEdits, SavedGradeCount } from "./types";
+import type { PreparedGradeEdits, SavedGradeCount } from "./types";
 
 const classId = "bcd15fab-903c-4a44-9d90-bef74919953c";
 const studentId = "19840597-731b-4ed2-b025-34e449ae334a";
@@ -11,7 +11,7 @@ class FailingGradesRepository extends MemoryGradesRepository {
   override async saveGradeEdits(
     _actorId: string,
     _classId: string,
-    _input: GradeEdits,
+    _input: PreparedGradeEdits,
   ): Promise<SavedGradeCount> {
     throw new Error("private database detail");
   }

@@ -3,15 +3,19 @@ import { failure, success } from "@/modules/shared";
 import type { Result } from "@/modules/shared";
 import type { UUID } from "@/modules/master-data";
 import { z } from "zod";
+import { convertNumericGrade } from "./grade-conversion";
 import { gradeEditsSchema, gradeSheetSchema, savedGradeCountSchema } from "./schemas";
 import { GradesRepositoryError } from "./repository";
 import type {
-  GradeSheetRepository,
+  GradeEdit,
   GradeEdits,
+  GradeSheetRepository,
   GradeSheet,
   GradesRepository,
   GradesService,
+  PreparedGradeEdits,
   SavedGradeCount,
+  StoredGrade,
 } from "./types";
 
 const gradeSheetInputSchema = z.object({
@@ -35,6 +39,31 @@ function invalidInput<T>(error: z.ZodError, message = "Identitas kelas tidak sah
         message: "Periksa kembali nilai yang diisi.",
       })),
     },
+  };
+}
+
+function prepareGrade(edit: GradeEdit): StoredGrade {
+  const revision = edit.revision === null ? 1 : edit.revision + 1;
+
+  if (edit.method === "huruf") {
+    return { method: "huruf", numericGrade: null, letterGrade: edit.letterGrade, revision };
+  }
+
+  const letterGrade = convertNumericGrade(edit.numericGrade);
+
+  if (letterGrade === null) throw new GradesRepositoryError("INTERNAL_ERROR");
+
+  return { method: "angka", numericGrade: edit.numericGrade, letterGrade, revision };
+}
+
+function prepareGradeEdits(input: GradeEdits): PreparedGradeEdits {
+  return {
+    rosterVersion: input.rosterVersion,
+    edits: input.edits.map((edit) => ({
+      studentId: edit.studentId,
+      revision: edit.revision,
+      grade: prepareGrade(edit),
+    })),
   };
 }
 
@@ -89,7 +118,7 @@ export function createGradesService(repository: GradesRepository): GradesService
         const saved = await repository.saveGradeEdits(
           actor.id,
           parsedClassId.data.classId,
-          parsedEdits.data,
+          prepareGradeEdits(parsedEdits.data),
         );
 
         return success(savedGradeCountSchema.parse(saved));
