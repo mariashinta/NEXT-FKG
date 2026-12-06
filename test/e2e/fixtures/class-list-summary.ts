@@ -124,6 +124,20 @@ export async function seedClassListPagination(
     await database.begin(async (transaction) => {
       await transaction`SELECT set_config('app.user_id', ${administratorId}, true)`;
 
+      await transaction`
+        INSERT INTO academic.kelas (
+          mata_kuliah_id, tahun_ajaran_id, program_studi_id, tahun_angkatan, nama_kelas
+        )
+        SELECT id, ${fixture.semesterId}::uuid, ${fixture.otherProgramId}::uuid, 2026,
+          'X - ' || ${fixture.programCode}::text || ' - other program'
+        FROM academic.mata_kuliah WHERE kode = ${fixture.otherCourseCode}
+        UNION ALL
+        SELECT ${summary.courseId}::uuid, id, ${fixture.programId}::uuid, 2026,
+          'Y - ' || ${fixture.programCode}::text || ' - other semester'
+        FROM academic.tahun_ajaran
+        WHERE tahun_mulai = ${fixture.semesterStartYear} AND semester = 'Genap'
+      `;
+
       for (let index = 0; index < CLASS_PAGE_SIZE; index += 1) {
         const name = `A - ${fixture.programCode} - ${String(index + 1).padStart(2, "0")}`;
 
