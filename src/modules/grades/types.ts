@@ -22,9 +22,11 @@ export type GradeEdits = { rosterVersion: number; edits: GradeEdit[] };
 export type SavedGradeCount = { savedCount: number };
 
 export type GradesRepository = {
-  getGradeSheet(classId: UUID): GradeSheet;
+  getGradeSheet(actorId: UUID, classId: UUID): Promise<GradeSheet>;
   saveGradeEdits(classId: UUID, input: GradeEdits): SavedGradeCount;
 };
+
+export type GradeSheetRepository = Pick<GradesRepository, "getGradeSheet">;
 
 export type GradesService = {
   getGradeSheet(actor: Administrator, classId: UUID): Promise<Result<GradeSheet>>;
