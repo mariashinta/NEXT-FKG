@@ -23,6 +23,8 @@ export type GradeRowDraft = {
 
 export type GradeSaveHandler = (input: GradeEdits) => Promise<Result<SavedGradeCount>>;
 
+export type GradeReloadHandler = () => Promise<Result<GradeSheet>>;
+
 export type ValidatedGradeBatch = {
   validatedRows: GradeRowDraft[];
   edits: GradeEdit[];
@@ -33,4 +35,5 @@ export type GradeSheetScreenProps = {
   classItem: ClassContext;
   initialSheet: GradeSheet;
   onSave?: GradeSaveHandler;
+  onReload?: GradeReloadHandler;
 };

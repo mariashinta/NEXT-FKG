@@ -3,7 +3,7 @@ import {
   parseNumericGradeText,
   validateLetterGradeText,
 } from "@/modules/grades/client";
-import type { GradeEdit, StoredGrade } from "@/modules/grades";
+import type { GradeEdit, GradeRow, StoredGrade } from "@/modules/grades";
 import type { Issue } from "@/modules/shared";
 import { createRowDraft, isRowDirty } from "./grade-sheet-state";
 import type { GradeRowDraft, ValidatedGradeBatch } from "./grade-sheet-types";
@@ -157,4 +157,50 @@ export function applyServerIssues(
 
     return message ? { ...row, errorMessage: message } : row;
   });
+}
+
+export type MergedGradeRows = {
+  mergedRows: GradeRowDraft[];
+  removedDraftNames: string[];
+};
+
+/** Merge a freshly loaded server sheet while keeping unsaved user drafts for active students. */
+export function mergeReloadedSheetWithDrafts(
+  currentRows: GradeRowDraft[],
+  freshRows: GradeRow[],
+): MergedGradeRows {
+  const dirtyByStudent = new Map<string, GradeRowDraft>();
+
+  for (const row of currentRows) {
+    if (isRowDirty(row)) {
+      dirtyByStudent.set(row.studentId, row);
+    }
+  }
+
+  const activeIds = new Set(freshRows.map((row) => row.studentId));
+  const removedDraftNames: string[] = [];
+
+  for (const [studentId, row] of dirtyByStudent) {
+    if (!activeIds.has(studentId)) {
+      removedDraftNames.push(row.name);
+    }
+  }
+
+  const mergedRows = freshRows.map((freshRow) => {
+    const dirtyDraft = dirtyByStudent.get(freshRow.studentId);
+
+    if (!dirtyDraft) {
+      return createRowDraft(freshRow);
+    }
+
+    return {
+      ...dirtyDraft,
+      nim: freshRow.nim,
+      name: freshRow.name,
+      savedGrade: freshRow.grade,
+      errorMessage: null,
+    };
+  });
+
+  return { mergedRows, removedDraftNames };
 }

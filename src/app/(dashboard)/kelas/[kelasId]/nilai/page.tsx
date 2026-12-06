@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
+import { getGradeSheetAction, saveGradeEditsAction } from "@/app/actions/grades";
 import { classesDataService } from "@/server/classes";
 import { gradesDataService } from "@/server/grades";
 import { requireAdministrator } from "@/server/identity";
@@ -48,5 +49,12 @@ export default async function ClassGradesPage({
 
   if (!sheetResult.ok) return loadError(sheetResult.error.message);
 
-  return <GradeSheetScreen classItem={classResult.data} initialSheet={sheetResult.data} />;
+  return (
+    <GradeSheetScreen
+      classItem={classResult.data}
+      initialSheet={sheetResult.data}
+      onReload={getGradeSheetAction.bind(null, parsedId.data)}
+      onSave={saveGradeEditsAction.bind(null, parsedId.data)}
+    />
+  );
 }
