@@ -1,5 +1,6 @@
 export {
   createArchiveHistoryService,
+  createArchiveRemoveService,
   createArchiveService,
   createArchiveUploadService,
 } from "./service";
@@ -19,6 +20,7 @@ export {
   archiveKindSchema,
   archiveMutationSchema,
   archivePreviewTargetSchema,
+  archiveRemoveInputSchema,
   archiveSummarySchema,
   archiveUploadInputSchema,
 } from "./schemas";
@@ -31,12 +33,15 @@ export type {
   ArchiveKind,
   ArchiveMutation,
   ArchiveObjectStore,
+  ArchiveRemoveRepository,
+  ArchiveRemoveService,
   ArchiveRepository,
   ArchiveScope,
   ArchiveService,
   ArchiveSummaryRow,
   ArchiveUploadRepository,
   ArchiveUploadService,
+  DeleteArchiveInput,
   ObjectMetadata,
   PreparedArchiveUpload,
   PrivateFile,

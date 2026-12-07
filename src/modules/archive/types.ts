@@ -79,9 +79,15 @@ export type PreparedArchiveUpload = {
   file: File;
 };
 
+export type DeleteArchiveInput = {
+  classId: UUID;
+  archiveId: UUID;
+  requestId: UUID;
+};
+
 export type ArchiveRepository = {
   upload(actorId: UUID, input: PreparedArchiveUpload): Promise<ArchiveMutation>;
-  remove(input: { classId: UUID; archiveId: UUID; requestId: UUID }): ArchiveMutation;
+  remove(actorId: UUID, input: DeleteArchiveInput): Promise<ArchiveMutation>;
   getOperation(classId: UUID, requestId: UUID): ArchiveMutation;
   listHistory(actorId: UUID, classId: UUID): Promise<ArchiveEntry[]>;
   openPreview(actorId: UUID, classId: UUID, archiveId: UUID): Promise<PrivateFile>;
@@ -94,15 +100,14 @@ export type ArchiveHistoryRepository = Pick<ArchiveRepository, "listHistory" | "
 
 export type ArchiveUploadRepository = Pick<ArchiveRepository, "upload">;
 
+export type ArchiveRemoveRepository = Pick<ArchiveRepository, "remove">;
+
 export type ArchiveService = {
   upload(
     actor: Administrator,
     input: { classId: UUID; kind: ArchiveKind; requestId: UUID; file: File },
   ): Promise<Result<ArchiveMutation>>;
-  remove(
-    actor: Administrator,
-    input: { classId: UUID; archiveId: UUID; requestId: UUID },
-  ): Promise<Result<ArchiveMutation>>;
+  remove(actor: Administrator, input: DeleteArchiveInput): Promise<Result<ArchiveMutation>>;
   getOperation(
     actor: Administrator,
     classId: UUID,
@@ -121,3 +126,5 @@ export type ArchiveService = {
 export type ArchiveHistoryService = Pick<ArchiveService, "listHistory" | "openPreview">;
 
 export type ArchiveUploadService = Pick<ArchiveService, "upload">;
+
+export type ArchiveRemoveService = Pick<ArchiveService, "remove">;

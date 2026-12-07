@@ -8,6 +8,7 @@ import {
   archiveEntrySchema,
   archiveMutationSchema,
   archivePreviewTargetSchema,
+  archiveRemoveInputSchema,
   archiveUploadInputSchema,
 } from "./schemas";
 import { createArchiveObjectKey, validateArchiveUploadFile } from "./upload-validation";
@@ -17,19 +18,23 @@ import type {
   ArchiveHistoryRepository,
   ArchiveHistoryService,
   ArchiveMutation,
+  ArchiveRemoveRepository,
+  ArchiveRemoveService,
   ArchiveRepository,
   ArchiveScope,
   ArchiveService,
   ArchiveSummaryRow,
   ArchiveUploadRepository,
   ArchiveUploadService,
+  DeleteArchiveInput,
   PrivateFile,
   UUID,
 } from "./types";
 
 const repositoryErrorMessages: Record<ArchiveRepositoryError["code"], string> = {
   NOT_FOUND: "Kelas atau berkas arsip tidak ditemukan.",
-  REQUEST_ID_CONFLICT: "ID permintaan unggah sudah dipakai untuk operasi atau berkas lain.",
+  CONFLICT: "Penghapusan berkas arsip ini sedang berlangsung.",
+  REQUEST_ID_CONFLICT: "ID permintaan arsip sudah dipakai untuk operasi atau sasaran lain.",
   INVALID_TRANSITION: "Transisi status operasi arsip tidak sah.",
   ARCHIVE_DELETE_PENDING: "Penghapusan berkas arsip sedang diperiksa.",
   STORAGE_UNAVAILABLE: "Berkas arsip tidak dapat dibuka. Coba lagi.",
@@ -156,15 +161,39 @@ export function createArchiveUploadService(
   };
 }
 
+export function createArchiveRemoveService(
+  repository: ArchiveRemoveRepository,
+): ArchiveRemoveService {
+  return {
+    async remove(
+      actor: Administrator,
+      input: DeleteArchiveInput,
+    ): Promise<Result<ArchiveMutation>> {
+      const parsed = archiveRemoveInputSchema.safeParse(input);
+
+      if (!parsed.success) {
+        return invalidInput<ArchiveMutation>(parsed.error, "Permintaan hapus arsip tidak sah.");
+      }
+
+      try {
+        const mutation = await repository.remove(actor.id, parsed.data);
+
+        return success(archiveMutationSchema.parse(mutation));
+      } catch (error) {
+        return mapRepositoryError<ArchiveMutation>(error);
+      }
+    },
+  };
+}
+
 export function createArchiveService(repository: ArchiveRepository): ArchiveService {
   const historyService = createArchiveHistoryService(repository);
   const uploadService = createArchiveUploadService(repository);
+  const removeService = createArchiveRemoveService(repository);
 
   return {
     upload: uploadService.upload,
-    async remove(_actor: Administrator, input): Promise<Result<ArchiveMutation>> {
-      return success(repository.remove(input));
-    },
+    remove: removeService.remove,
     async getOperation(
       _actor: Administrator,
       classId: UUID,
