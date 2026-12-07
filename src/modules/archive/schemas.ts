@@ -1,7 +1,16 @@
 import { z } from "zod";
 import { classContextSchema } from "@/modules/classes";
 
-const uuid = z.string().uuid();
+const uuid = z.uuid();
+
+export const archiveClassTargetSchema = z.object({
+  classId: z.uuid({ error: "Identitas kelas tidak sah." }).transform((id) => id.toLowerCase()),
+});
+
+export const archivePreviewTargetSchema = z.object({
+  classId: z.uuid({ error: "Identitas kelas tidak sah." }).transform((id) => id.toLowerCase()),
+  archiveId: z.uuid({ error: "Identitas arsip tidak sah." }).transform((id) => id.toLowerCase()),
+});
 
 export const archiveMutationSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("completed"), archiveId: uuid }),
