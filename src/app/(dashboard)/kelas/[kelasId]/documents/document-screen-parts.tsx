@@ -9,7 +9,7 @@ export type DocumentScreenError = {
 };
 
 export function isEmptyOrMissingDocumentError(code: string): boolean {
-  return code === "EMPTY_ROSTER" || code === "NOT_FOUND";
+  return code === "EMPTY_ROSTER" || code === "NO_SAVED_GRADES" || code === "NOT_FOUND";
 }
 
 export function DocumentClassContextHeader({
@@ -50,7 +50,7 @@ export function DocumentAlert({
     return (
       <p
         className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-6 text-center text-sm text-amber-950"
-        role="alert"
+        role={error.code === "NO_SAVED_GRADES" ? "status" : "alert"}
       >
         {error.message}
       </p>
