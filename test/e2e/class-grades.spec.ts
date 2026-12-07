@@ -10,7 +10,9 @@ import {
 import { qaAdminEnvironment, signInAsQaAdmin } from "./fixtures/qa-admin";
 
 function studentRow(page: Page, student: GradeFixtureStudent): Locator {
-  return page.getByRole("row", { name: new RegExp(`${student.nim}.*${student.name}`) });
+  return page
+    .getByRole("region", { name: "Daftar Nilai Mahasiswa" })
+    .getByRole("row", { name: new RegExp(`${student.nim}.*${student.name}`) });
 }
 
 async function verifyThresholdConversions(page: Page, student: GradeFixtureStudent): Promise<void> {
