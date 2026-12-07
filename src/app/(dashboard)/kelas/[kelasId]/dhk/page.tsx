@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
+import { getDocumentModelAction } from "@/app/actions/operational-documents";
 import { operationalDocumentsService } from "@/server/operational-documents";
 import { requireAdministrator } from "@/server/identity";
 import { DhkDocumentScreen } from "./dhk-document-screen";
@@ -18,20 +19,31 @@ export default async function DhkPage({ params }: DhkPageProps): Promise<React.J
 
   if (!parsedId.success) notFound();
 
-  const result = await operationalDocumentsService.getDocumentModel(identity.data, {
-    classId: parsedId.data,
-    kind: "dhk",
-  });
+  const request = { classId: parsedId.data, kind: "dhk" as const };
+  const result = await operationalDocumentsService.getDocumentModel(identity.data, request);
+  const refreshAction = getDocumentModelAction.bind(null, request);
 
   if (!result.ok) {
     if (result.error.code === "NOT_FOUND") notFound();
 
     return (
-      <DhkDocumentScreen classId={parsedId.data} errorMessage={result.error.message} model={null} />
+      <DhkDocumentScreen
+        classId={parsedId.data}
+        initialError={{ code: result.error.code, message: result.error.message }}
+        initialModel={null}
+        onRefresh={refreshAction}
+      />
     );
   }
 
   if (result.data.kind !== "dhk") notFound();
 
-  return <DhkDocumentScreen classId={parsedId.data} errorMessage={null} model={result.data} />;
+  return (
+    <DhkDocumentScreen
+      classId={parsedId.data}
+      initialError={null}
+      initialModel={result.data}
+      onRefresh={refreshAction}
+    />
+  );
 }

@@ -1,28 +1,52 @@
+"use client";
+
 import Link from "next/link";
 import type { UUID } from "@/modules/classes";
 import type { DocumentRequest, OperationalDocumentModel } from "@/modules/operational-documents";
+import type { Result } from "@/modules/shared";
 import { ClassDetailTabs } from "../../class-detail-tabs";
 import { DocumentExportControls } from "../documents/document-export-controls";
+import {
+  DocumentAlert,
+  DocumentClassContextHeader,
+  type DocumentScreenError,
+} from "../documents/document-screen-parts";
 import { DhkPreview } from "./dhk-preview";
+import { type DhkDocumentModel, useDhkDocumentState } from "./use-dhk-document-state";
 
-type DhkDocumentModel = Extract<OperationalDocumentModel, { kind: "dhk" }>;
+export type DhkDocumentScreenProps = {
+  classId: UUID;
+  initialError?: DocumentScreenError | null;
+  initialModel: DhkDocumentModel | null;
+  onRefresh?: () => Promise<Result<OperationalDocumentModel>>;
+};
 
 export function DhkDocumentScreen({
   classId,
-  errorMessage,
-  model,
-}: {
-  classId: UUID;
-  errorMessage: string | null;
-  model: DhkDocumentModel | null;
-}): React.JSX.Element {
-  const context = model?.context;
-
-  const semesterLabel = context
-    ? `${context.semester.term} ${context.semester.startYear}/${context.semester.endYear}`
-    : null;
+  initialError = null,
+  initialModel,
+  onRefresh,
+}: DhkDocumentScreenProps): React.JSX.Element {
+  const {
+    model,
+    previewError,
+    actionError,
+    hasDownloadRetry,
+    isRetrying,
+    clearErrors,
+    refreshModel,
+    handleDownloadError,
+    handleRetry,
+  } = useDhkDocumentState({ initialError, initialModel, onRefresh });
 
   const request: DocumentRequest = { classId, kind: "dhk" };
+
+  const fallbackError = previewError ?? {
+    code: "INTERNAL_ERROR",
+    message: "Pratinjau Daftar Hadir Kuliah belum dapat dimuat. Coba lagi.",
+  };
+
+  const retryAction = onRefresh || hasDownloadRetry ? () => void handleRetry() : undefined;
 
   return (
     <main className="space-y-6">
@@ -43,24 +67,7 @@ export function DhkDocumentScreen({
         <h1 className="text-3xl font-bold tracking-tight text-slate-950">Daftar Hadir Kuliah</h1>
       </header>
 
-      {context ? (
-        <section
-          aria-label="Konteks kelas"
-          className="flex flex-wrap items-center gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm"
-        >
-          <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-teal-50 text-sm font-bold text-teal-900">
-            {context.program.level}
-          </span>
-          <div className="min-w-0 flex-1">
-            <h2 className="break-words text-base font-bold text-slate-950">
-              {context.course.name}
-            </h2>
-            <p className="mt-1 break-words text-xs leading-5 text-slate-600">
-              {context.name} · {context.course.code} · {context.program.name} · {semesterLabel}
-            </p>
-          </div>
-        </section>
-      ) : null}
+      {model ? <DocumentClassContextHeader context={model.context} /> : null}
 
       <ClassDetailTabs activeTab="dhk" classId={classId} />
 
@@ -81,18 +88,29 @@ export function DhkDocumentScreen({
               Pratinjau mengikuti kelas yang sedang dibuka.
             </p>
           </div>
-          <DocumentExportControls disabled={!model} request={request} />
+          <DocumentExportControls
+            disabled={!model || isRetrying}
+            onBeforePrint={() => refreshModel(model ? "print" : "preview")}
+            onClearError={clearErrors}
+            onDownloadError={handleDownloadError}
+            onDownloadSuccess={clearErrors}
+            request={request}
+          />
         </div>
 
         {model ? (
-          <DhkPreview model={model} />
+          <>
+            {actionError ? (
+              <DocumentAlert error={actionError} isRetrying={isRetrying} onRetry={retryAction} />
+            ) : null}
+            <DhkPreview model={model} />
+          </>
         ) : (
-          <p
-            className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-6 text-center text-sm text-amber-950"
-            role="alert"
-          >
-            {errorMessage ?? "Pratinjau Daftar Hadir Kuliah belum dapat dimuat. Coba lagi."}
-          </p>
+          <DocumentAlert
+            error={fallbackError}
+            isRetrying={isRetrying}
+            onRetry={onRefresh ? () => void handleRetry() : undefined}
+          />
         )}
       </section>
     </main>
