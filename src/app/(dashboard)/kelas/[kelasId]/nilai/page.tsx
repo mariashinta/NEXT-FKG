@@ -1,13 +1,26 @@
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { getGradeSheetAction, saveGradeEditsAction } from "@/app/actions/grades";
+import { getDocumentModelAction } from "@/app/actions/operational-documents";
+import type {
+  FilledGradeFormDocumentModel,
+  OperationalDocumentModel,
+} from "@/modules/operational-documents";
+import type { Result } from "@/modules/shared";
 import { classesDataService } from "@/server/classes";
 import { gradesDataService } from "@/server/grades";
 import { requireAdministrator } from "@/server/identity";
+import { operationalDocumentsService } from "@/server/operational-documents";
+import type { DocumentScreenError } from "../documents/document-screen-parts";
 import { GradeSheetScreen } from "./grade-sheet-screen";
 
 type ClassGradesPageProps = {
   params: Promise<{ kelasId: string }>;
+};
+
+type InitialDocumentProps = {
+  initialDocumentModel: FilledGradeFormDocumentModel | null;
+  initialDocumentError: DocumentScreenError | null;
 };
 
 function loadError(message: string): React.JSX.Element {
@@ -17,6 +30,30 @@ function loadError(message: string): React.JSX.Element {
       <p className="mt-1 text-sm text-rose-800">{message}</p>
     </main>
   );
+}
+
+function isNotFoundResult(result: { ok: boolean; error?: { code: string } }): boolean {
+  return !result.ok && result.error?.code === "NOT_FOUND";
+}
+
+function resolveDocumentProps(
+  documentResult: Result<OperationalDocumentModel>,
+): InitialDocumentProps {
+  if (!documentResult.ok) {
+    return {
+      initialDocumentModel: null,
+      initialDocumentError: {
+        code: documentResult.error.code,
+        message: documentResult.error.message,
+      },
+    };
+  }
+
+  return {
+    initialDocumentModel:
+      documentResult.data.kind === "filled-grade-form" ? documentResult.data : null,
+    initialDocumentError: null,
+  };
 }
 
 export default async function ClassGradesPage({
@@ -33,15 +70,15 @@ export default async function ClassGradesPage({
 
   if (!parsedId.success) notFound();
 
-  const [classResult, sheetResult] = await Promise.all([
+  const documentRequest = { classId: parsedId.data, kind: "filled-grade-form" as const };
+
+  const [classResult, sheetResult, documentResult] = await Promise.all([
     classesDataService.getClassContext(identity.data, parsedId.data),
     gradesDataService.getGradeSheet(identity.data, parsedId.data),
+    operationalDocumentsService.getDocumentModel(identity.data, documentRequest),
   ]);
 
-  if (
-    (!classResult.ok && classResult.error.code === "NOT_FOUND") ||
-    (!sheetResult.ok && sheetResult.error.code === "NOT_FOUND")
-  ) {
+  if ([classResult, sheetResult, documentResult].some(isNotFoundResult)) {
     notFound();
   }
 
@@ -49,10 +86,15 @@ export default async function ClassGradesPage({
 
   if (!sheetResult.ok) return loadError(sheetResult.error.message);
 
+  const { initialDocumentModel, initialDocumentError } = resolveDocumentProps(documentResult);
+
   return (
     <GradeSheetScreen
       classItem={classResult.data}
+      initialDocumentError={initialDocumentError}
+      initialDocumentModel={initialDocumentModel}
       initialSheet={sheetResult.data}
+      onDocumentRefresh={getDocumentModelAction.bind(null, documentRequest)}
       onReload={getGradeSheetAction.bind(null, parsedId.data)}
       onSave={saveGradeEditsAction.bind(null, parsedId.data)}
     />

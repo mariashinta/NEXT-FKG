@@ -2,30 +2,27 @@
 
 import { useState } from "react";
 import type { GradeEdit } from "@/modules/grades";
+import { FilledGradeFormSection } from "./filled-grade-form-section";
 import {
   applyServerIssues,
   commitSavedEdits,
   mergeReloadedSheetWithDrafts,
   validateAndBuildEdits,
 } from "./grade-sheet-batch";
-import { GradeSheetHeader } from "./grade-sheet-header";
+import { GradeSheetHeader, GradeSheetModeControls } from "./grade-sheet-header";
 import { applyLetterInput, applyNumericInput, createRowDraft } from "./grade-sheet-state";
 import { GradeSheetTable } from "./grade-sheet-table";
 import type { GradeInputMethod, GradeRowDraft, GradeSheetScreenProps } from "./grade-sheet-types";
-
-function modeHint(mode: GradeInputMethod): string {
-  if (mode === "huruf") {
-    return "Pilih nilai huruf secara langsung. Nilai angka tidak dibuat otomatis; baris lain yang tidak diubah tetap tersimpan.";
-  }
-
-  return "Nilai huruf dihitung otomatis sesuai rentang konversi. Metode ini berlaku pada baris yang diubah.";
-}
+import { useFilledGradeFormState } from "./use-filled-grade-form-state";
 
 export function GradeSheetScreen({
   classItem,
   initialSheet,
+  initialDocumentModel,
+  initialDocumentError,
   onSave,
   onReload,
+  onDocumentRefresh,
 }: GradeSheetScreenProps): React.JSX.Element {
   const [mode, setMode] = useState<GradeInputMethod>("angka");
   const [rosterVersion, setRosterVersion] = useState(initialSheet.rosterVersion);
@@ -33,6 +30,12 @@ export function GradeSheetScreen({
   const [isSaving, setIsSaving] = useState(false);
   const [formMessage, setFormMessage] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+
+  const documentState = useFilledGradeFormState({
+    initialError: initialDocumentError,
+    initialModel: initialDocumentModel,
+    onRefresh: onDocumentRefresh,
+  });
 
   const hasSavedGrades = rows.some((row) => row.savedGrade !== null);
 
@@ -56,12 +59,13 @@ export function GradeSheetScreen({
     if (!onReload) {
       setRows((current) => commitSavedEdits(current, edits));
       setFormMessage(`${savedCount} perubahan nilai berhasil disimpan.`);
+      await documentState.refreshAfterSave();
 
       return;
     }
 
     try {
-      const reloaded = await onReload();
+      const [reloaded] = await Promise.all([onReload(), documentState.refreshAfterSave()]);
 
       if (reloaded.ok) {
         setRosterVersion(reloaded.data.rosterVersion);
@@ -171,39 +175,7 @@ export function GradeSheetScreen({
     <main className="space-y-6">
       <GradeSheetHeader classItem={classItem} />
 
-      <section
-        aria-label="Pemilihan metode penilaian"
-        className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-end sm:gap-4 sm:p-6"
-      >
-        <div className="grid w-full min-w-0 gap-2 sm:w-72 sm:shrink-0">
-          <label className="text-sm font-semibold text-slate-800" htmlFor="score-entry-mode">
-            Jenis input nilai
-          </label>
-          <select
-            aria-describedby="score-mode-hint"
-            className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900"
-            disabled={isSaving}
-            id="score-entry-mode"
-            onChange={(event) => {
-              const value = event.currentTarget.value === "huruf" ? "huruf" : "angka";
-
-              setMode(value);
-            }}
-            value={mode}
-          >
-            <option value="angka">Nilai angka</option>
-            <option value="huruf">Nilai huruf</option>
-          </select>
-        </div>
-        <p className="min-w-0 flex-1 text-sm leading-6 text-slate-600" id="score-mode-hint">
-          {modeHint(mode)}
-        </p>
-      </section>
-
-      <p className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm leading-6 text-sky-900">
-        A ≥ 85 · B+ ≥ 75 · B ≥ 65 · C+ ≥ 55 · C ≥ 45 · D ≥ 35 · E &lt; 35. Nilai disimpan setelah
-        konfirmasi.
-      </p>
+      <GradeSheetModeControls disabled={isSaving} mode={mode} onModeChange={setMode} />
 
       {formError ? (
         <p
@@ -253,6 +225,20 @@ export function GradeSheetScreen({
           />
         )}
       </section>
+
+      <FilledGradeFormSection
+        actionError={documentState.actionError}
+        canRetryPreview={documentState.canRetryPreview}
+        classId={classItem.id}
+        hasDownloadRetry={documentState.hasDownloadRetry}
+        isRetrying={documentState.isRetrying}
+        model={documentState.model}
+        onClearError={documentState.clearErrors}
+        onDownloadError={documentState.handleDownloadError}
+        onPrintRefresh={documentState.refreshBeforePrint}
+        onRetry={() => void documentState.handleRetry()}
+        previewError={documentState.previewError}
+      />
     </main>
   );
 }
