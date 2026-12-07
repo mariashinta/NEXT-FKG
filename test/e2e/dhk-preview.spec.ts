@@ -130,6 +130,7 @@ test("AC-OP-001.03 shows the roster, sixteen meetings, recap, and signature area
 
         expect(printedText).toContain("Tanggal Pelaksanaan");
         expect(printedText).toContain("Paraf Dosen Pengampu");
+        expect(printedText).toContain("Mengetahui / Mengesahkan,");
         expect(printedText).toContain(fixture.lecturerNames[0]);
       } finally {
         await pdfLoadingTask.destroy();
