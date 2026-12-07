@@ -32,11 +32,13 @@ function sha256Hex(bytes: Uint8Array): string {
 }
 
 async function withLocalServer(
-  handler: (statusOnlyResponse: (status: number) => void) => void,
+  handler: (pathname: string, sendStatus: (status: number) => void) => void,
   run: (endpoint: string) => Promise<void>,
 ): Promise<void> {
-  const server = createServer((_request, response) => {
-    handler((status) => {
+  const server = createServer((request, response) => {
+    const pathname = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
+
+    handler(pathname, (status) => {
       response.statusCode = status;
       response.end();
     });
@@ -122,7 +124,7 @@ describe("SeaweedFS archive object store", () => {
     });
 
     await withLocalServer(
-      (sendStatus) => sendStatus(404),
+      (_pathname, sendStatus) => sendStatus(404),
       async (endpoint) => {
         await expect(createStore({ endpoint }).checkBucket()).rejects.toMatchObject({
           code: "BUCKET_UNAVAILABLE",
@@ -139,6 +141,40 @@ describe("SeaweedFS archive object store", () => {
           createStore({ endpoint, requestTimeoutMs: 150 }).open(missingKey),
         ).rejects.toMatchObject({
           code: "TIMEOUT",
+        });
+      },
+    );
+  });
+
+  it("distinguishes missing objects in an accessible bucket from a missing bucket on head", async () => {
+    const missingKey = `archive-stack-test/missing-${randomUUID()}.pdf`;
+    const liveStore = createStore();
+
+    await expect(liveStore.head(missingKey)).resolves.toBeNull();
+
+    await expect(
+      createStore({ bucket: `${configuration.s3Bucket}-other` }).head(missingKey),
+    ).rejects.toMatchObject({
+      code: "PERMISSION_DENIED",
+    });
+
+    await withLocalServer(
+      (pathname, sendStatus) => {
+        const isBucketPath =
+          pathname === `/${configuration.s3Bucket}` || pathname === `/${configuration.s3Bucket}/`;
+
+        sendStatus(isBucketPath ? 200 : 404);
+      },
+      async (endpoint) => {
+        await expect(createStore({ endpoint }).head(missingKey)).resolves.toBeNull();
+      },
+    );
+
+    await withLocalServer(
+      (_pathname, sendStatus) => sendStatus(404),
+      async (endpoint) => {
+        await expect(createStore({ endpoint }).head(missingKey)).rejects.toMatchObject({
+          code: "BUCKET_UNAVAILABLE",
         });
       },
     );

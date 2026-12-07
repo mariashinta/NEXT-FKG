@@ -182,7 +182,11 @@ export class SeaweedFsArchiveObjectStore implements ArchiveObjectStore {
     } catch (error) {
       const classified = classifyStorageError("head", error);
 
-      if (classified.code === "OBJECT_NOT_FOUND") return null;
+      if (classified.code === "OBJECT_NOT_FOUND") {
+        await this.checkBucket();
+
+        return null;
+      }
 
       throw classified;
     } finally {
