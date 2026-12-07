@@ -82,7 +82,9 @@ export class MemoryArchiveRepository implements ArchiveRepository {
     return new Date(this.lastTimestampMs).toISOString();
   }
 
-  private hasPendingDeleteOperation(normalizedArchiveId: UUID): boolean {
+  private hasPendingDeleteOperation(archiveId: UUID): boolean {
+    const normalizedArchiveId = archiveId.toLowerCase();
+
     if (this.pendingDeleteArchiveIds.has(normalizedArchiveId)) return true;
 
     for (const operation of this.operations.values()) {
@@ -144,7 +146,7 @@ export class MemoryArchiveRepository implements ArchiveRepository {
           classIds: this.classIds,
           entries: this.entries,
           operations: this.operations,
-          pendingDeleteArchiveIds: this.pendingDeleteArchiveIds,
+          hasPendingDeleteOperation: (archiveId) => this.hasPendingDeleteOperation(archiveId),
           objectStore: this.objectStore,
         },
         actorId,

@@ -10,7 +10,7 @@ type MemoryRemoveContext = {
   classIds: Set<UUID>;
   entries: MemoryArchiveEntryRecord[];
   operations: Map<UUID, MemoryArchiveOperationRecord>;
-  pendingDeleteArchiveIds: Set<UUID>;
+  hasPendingDeleteOperation(archiveId: UUID): boolean;
   objectStore: ArchiveObjectStore;
 };
 
@@ -29,22 +29,6 @@ function matchesDeleteOperation(
     operation.actorId?.toLowerCase() === actorId.toLowerCase() &&
     operation.archiveId.toLowerCase() === input.archiveId
   );
-}
-
-function hasActivePendingDelete(context: MemoryRemoveContext, archiveId: UUID): boolean {
-  if (context.pendingDeleteArchiveIds.has(archiveId)) return true;
-
-  for (const operation of context.operations.values()) {
-    if (
-      operation.operation === "delete" &&
-      operation.state === "pending" &&
-      operation.archiveId.toLowerCase() === archiveId
-    ) {
-      return true;
-    }
-  }
-
-  return false;
 }
 
 function findOrCreatePendingDelete(
@@ -90,7 +74,7 @@ function findOrCreatePendingDelete(
     throw new ArchiveRepositoryError("NOT_FOUND");
   }
 
-  if (hasActivePendingDelete(context, input.archiveId)) {
+  if (context.hasPendingDeleteOperation(input.archiveId)) {
     throw new ArchiveRepositoryError("CONFLICT");
   }
 
