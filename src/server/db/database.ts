@@ -2,7 +2,10 @@ import "server-only";
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { readEnvironment } from "@/server/config";
-import * as schema from "./schema";
+import * as archiveSchema from "./archive-schema";
+import * as coreSchema from "./schema";
+
+const schema = { ...coreSchema, ...archiveSchema };
 
 export type Database = PostgresJsDatabase<typeof schema>;
 
@@ -32,5 +35,6 @@ export async function closeDatabase(): Promise<void> {
   const activeClient = client;
   client = undefined;
   database = undefined;
+
   await activeClient.end({ timeout: 5 });
 }

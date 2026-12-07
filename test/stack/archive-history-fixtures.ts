@@ -1,0 +1,85 @@
+import { createHash, randomUUID } from "node:crypto";
+import { sql } from "drizzle-orm";
+import postgres from "postgres";
+import { z } from "zod";
+import type { SeaweedFsArchiveObjectStore } from "@/modules/archive/server";
+import type { Administrator } from "@/modules/identity";
+import { withIdentityRlsContext } from "@/server/db/identity-context";
+
+const migrationUrl = z.string().url().parse(process.env.DATABASE_MIGRATION_URL);
+const migrationDatabase = postgres(migrationUrl, { max: 1 });
+
+export type StackArchiveFixture = {
+  programStudiId: string;
+  tahunAjaranId: string;
+  mataKuliahId: string;
+  classAId: string;
+  classBId: string;
+};
+
+export function sha256Hex(bytes: Uint8Array): string {
+  return createHash("sha256").update(bytes).digest("hex");
+}
+
+export async function closeArchiveHistoryFixtures(): Promise<void> {
+  await migrationDatabase.end({ timeout: 5 });
+}
+
+export async function withTwoClassArchiveFixture(
+  actor: Administrator,
+  objectStore: SeaweedFsArchiveObjectStore,
+  run: (fixture: StackArchiveFixture, uploadedKeys: string[]) => Promise<void>,
+): Promise<void> {
+  const suffix = randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase();
+  const startYear = 9996;
+
+  const fixture: StackArchiveFixture = {
+    programStudiId: randomUUID(),
+    tahunAjaranId: randomUUID(),
+    mataKuliahId: randomUUID(),
+    classAId: randomUUID(),
+    classBId: randomUUID(),
+  };
+
+  const uploadedKeys: string[] = [];
+
+  await withIdentityRlsContext(actor.id, async (transaction) => {
+    await transaction.execute(sql`
+      INSERT INTO academic.program_studi (id, kode, nama, jenjang, kapasitas_default)
+      VALUES (${fixture.programStudiId}, ${`ARP-${suffix}`}, 'Prodi Arsip Stack', 'S2', 25)
+    `);
+    await transaction.execute(sql`
+      INSERT INTO academic.tahun_ajaran (id, tahun_mulai, tahun_selesai, semester)
+      VALUES (${fixture.tahunAjaranId}, ${startYear}, ${startYear + 1}, 'Ganjil')
+    `);
+    await transaction.execute(sql`
+      INSERT INTO academic.mata_kuliah (id, kode, nama, program_studi_id)
+      VALUES (${fixture.mataKuliahId}, ${`MKP-${suffix}`}, 'MK Arsip Stack', ${fixture.programStudiId})
+    `);
+    await transaction.execute(sql`
+      INSERT INTO academic.kelas (
+        id, mata_kuliah_id, tahun_ajaran_id, program_studi_id, tahun_angkatan, nama_kelas
+      ) VALUES
+        (${fixture.classAId}, ${fixture.mataKuliahId}, ${fixture.tahunAjaranId}, ${fixture.programStudiId}, ${startYear}, ${`Kelas A ${suffix}`}),
+        (${fixture.classBId}, ${fixture.mataKuliahId}, ${fixture.tahunAjaranId}, ${fixture.programStudiId}, ${startYear}, ${`Kelas B ${suffix}`})
+    `);
+  });
+
+  try {
+    await run(fixture, uploadedKeys);
+  } finally {
+    for (const key of uploadedKeys) {
+      await objectStore.delete(key);
+    }
+
+    await migrationDatabase.begin(async (transaction) => {
+      await transaction`DELETE FROM academic.arsip_operasi WHERE kelas_id IN (${fixture.classAId}, ${fixture.classBId})`;
+      await transaction`DELETE FROM academic.arsip_dokumen WHERE kelas_id IN (${fixture.classAId}, ${fixture.classBId})`;
+      await transaction`DELETE FROM academic.arsip_ringkasan_kelas WHERE kelas_id IN (${fixture.classAId}, ${fixture.classBId})`;
+      await transaction`DELETE FROM academic.kelas WHERE id IN (${fixture.classAId}, ${fixture.classBId})`;
+      await transaction`DELETE FROM academic.mata_kuliah WHERE id = ${fixture.mataKuliahId}`;
+      await transaction`DELETE FROM academic.tahun_ajaran WHERE id = ${fixture.tahunAjaranId}`;
+      await transaction`DELETE FROM academic.program_studi WHERE id = ${fixture.programStudiId}`;
+    });
+  }
+}

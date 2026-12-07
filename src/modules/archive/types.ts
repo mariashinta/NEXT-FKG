@@ -53,16 +53,32 @@ export type PrivateFile = {
   fileName: string;
 };
 
+export type ObjectMetadata = {
+  sizeBytes: number;
+  contentSha256: string | null;
+  contentType: string | null;
+};
+
+export type ArchiveObjectStore = {
+  put(key: string, file: File, contentSha256: string): Promise<void>;
+  head(key: string): Promise<ObjectMetadata | null>;
+  open(key: string): Promise<ReadableStream<Uint8Array>>;
+  delete(key: string): Promise<void>;
+  checkBucket(): Promise<void>;
+};
+
 export type ArchiveRepository = {
   upload(input: { classId: UUID; kind: ArchiveKind; requestId: UUID; file: File }): ArchiveMutation;
   remove(input: { classId: UUID; archiveId: UUID; requestId: UUID }): ArchiveMutation;
   getOperation(classId: UUID, requestId: UUID): ArchiveMutation;
-  listHistory(classId: UUID): ArchiveEntry[];
-  openPreview(classId: UUID, archiveId: UUID): PrivateFile;
+  listHistory(actorId: UUID, classId: UUID): Promise<ArchiveEntry[]>;
+  openPreview(actorId: UUID, classId: UUID, archiveId: UUID): Promise<PrivateFile>;
   listArchiveSummary(scope: ArchiveScope): ArchiveSummaryRow[];
   getCompleteness(scope: ArchiveScope): ArchiveCompleteness;
   exportArchiveSummary(scope: ArchiveScope): Download;
 };
+
+export type ArchiveHistoryRepository = Pick<ArchiveRepository, "listHistory" | "openPreview">;
 
 export type ArchiveService = {
   upload(
@@ -87,3 +103,5 @@ export type ArchiveService = {
   getCompleteness(actor: Administrator, scope: ArchiveScope): Promise<Result<ArchiveCompleteness>>;
   exportArchiveSummary(actor: Administrator, scope: ArchiveScope): Promise<Result<Download>>;
 };
+
+export type ArchiveHistoryService = Pick<ArchiveService, "listHistory" | "openPreview">;

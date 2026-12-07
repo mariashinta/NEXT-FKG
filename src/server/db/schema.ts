@@ -17,7 +17,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 const authSchema = pgSchema("auth");
-const academicSchema = pgSchema("academic");
+export const academicSchema = pgSchema("academic");
 
 function baseColumns() {
   return {
