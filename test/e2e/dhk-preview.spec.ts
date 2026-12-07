@@ -52,6 +52,7 @@ test("AC-OP-001.01 shows the DHK preview in its class context without filters", 
 
 test("AC-OP-001.03 shows the roster, sixteen meetings, recap, and signature area", async ({
   page,
+  browserName,
 }) => {
   const session = await signInAsQaAdmin(page);
   const environment = qaAdminEnvironment();
@@ -100,37 +101,39 @@ test("AC-OP-001.03 shows the roster, sixteen meetings, recap, and signature area
     await page.emulateMedia({ media: "print" });
     await captureState(page, "print", false);
 
-    const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
-    const pdfLoadingTask = getDocument({ data: new Uint8Array(pdf) });
-    const parsedPdf = await pdfLoadingTask.promise;
+    if (browserName === "chromium") {
+      const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
+      const pdfLoadingTask = getDocument({ data: new Uint8Array(pdf) });
+      const parsedPdf = await pdfLoadingTask.promise;
 
-    try {
-      expect(parsedPdf.numPages).toBeGreaterThan(1);
+      try {
+        expect(parsedPdf.numPages).toBeGreaterThan(1);
 
-      const pageTexts: string[] = [];
+        const pageTexts: string[] = [];
 
-      for (let pageNumber = 1; pageNumber <= parsedPdf.numPages; pageNumber += 1) {
-        const printedPage = await parsedPdf.getPage(pageNumber);
-        const viewport = printedPage.getViewport({ scale: 1 });
-        const content = await printedPage.getTextContent();
+        for (let pageNumber = 1; pageNumber <= parsedPdf.numPages; pageNumber += 1) {
+          const printedPage = await parsedPdf.getPage(pageNumber);
+          const viewport = printedPage.getViewport({ scale: 1 });
+          const content = await printedPage.getTextContent();
 
-        expect(viewport.width).toBeCloseTo(841.89, 0);
-        expect(viewport.height).toBeCloseTo(595.28, 0);
-        expect(viewport.width).toBeGreaterThan(viewport.height);
-        pageTexts.push(content.items.map((item) => ("str" in item ? item.str : "")).join(" "));
+          expect(viewport.width).toBeCloseTo(841.89, 0);
+          expect(viewport.height).toBeCloseTo(595.28, 0);
+          expect(viewport.width).toBeGreaterThan(viewport.height);
+          pageTexts.push(content.items.map((item) => ("str" in item ? item.str : "")).join(" "));
+        }
+
+        const printedText = pageTexts.join(" ");
+
+        for (const studentName of fixture.studentNames) {
+          expect(printedText).toContain(studentName);
+        }
+
+        expect(printedText).toContain("Tanggal Pelaksanaan");
+        expect(printedText).toContain("Paraf Dosen Pengampu");
+        expect(printedText).toContain(fixture.lecturerNames[0]);
+      } finally {
+        await pdfLoadingTask.destroy();
       }
-
-      const printedText = pageTexts.join(" ");
-
-      for (const studentName of fixture.studentNames) {
-        expect(printedText).toContain(studentName);
-      }
-
-      expect(printedText).toContain("Tanggal Pelaksanaan");
-      expect(printedText).toContain("Paraf Dosen Pengampu");
-      expect(printedText).toContain(fixture.lecturerNames[0]);
-    } finally {
-      await pdfLoadingTask.destroy();
     }
   } finally {
     await cleanupDhkFixture(environment.DATABASE_URL, session.user.id, fixture);
