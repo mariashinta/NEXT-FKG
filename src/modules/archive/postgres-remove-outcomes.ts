@@ -51,7 +51,9 @@ export async function commitDeletedArchive(
       })
       .onConflictDoUpdate({
         target: arsipRingkasanKelas.kelasId,
-        set: { lastChangedAt: sql`now()` },
+        set: {
+          lastChangedAt: sql`greatest(${arsipRingkasanKelas.lastChangedAt}, excluded.last_changed_at)`,
+        },
       });
 
     await transaction
