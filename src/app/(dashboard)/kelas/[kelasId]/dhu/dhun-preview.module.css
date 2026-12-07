@@ -1,0 +1,278 @@
+.printRoot {
+  min-width: 640px;
+  page: dhun;
+}
+
+.paper {
+  background: white;
+  border-radius: 0.5rem;
+  color: #0f172a;
+  margin-inline: auto;
+  max-width: 794px;
+  padding: 1.5rem;
+}
+
+.paperHeader {
+  border-bottom: 2px solid #0f172a;
+  line-height: 1.5;
+  padding-bottom: 0.75rem;
+  text-align: center;
+}
+
+.paperHeader p {
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.paperHeader h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  margin: 0.5rem 0 0;
+}
+
+.metadata {
+  display: grid;
+  gap: 0.5rem 1.5rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 1rem 0 0;
+}
+
+.metadata div,
+.minutesRows div {
+  min-width: 0;
+}
+
+.metadataFull {
+  grid-column: 1 / -1;
+}
+
+.metadata dt,
+.metadata dd,
+.minutesRows dt,
+.minutesRows dd {
+  display: inline;
+  margin: 0;
+}
+
+.metadata dt {
+  color: #475569;
+  font-size: 0.7rem;
+  font-weight: 600;
+  margin-right: 0.25rem;
+}
+
+.metadata dd {
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.tableViewport {
+  margin-top: 1rem;
+  overflow-x: auto;
+}
+
+.table {
+  border-collapse: collapse;
+  font-size: 0.7rem;
+  min-width: 640px;
+  table-layout: fixed;
+  width: 100%;
+}
+
+.table th,
+.table td {
+  border: 1px solid #64748b;
+  overflow-wrap: anywhere;
+  padding: 0.35rem 0.3rem;
+}
+
+.table th {
+  background: #e2e8f0;
+  font-weight: 700;
+  text-align: center;
+}
+
+.table tbody td {
+  height: 2rem;
+}
+
+.centeredCell {
+  text-align: center;
+}
+
+.leftCell {
+  text-align: left;
+}
+
+.minutesBox {
+  border: 1px solid #64748b;
+  break-inside: avoid;
+  font-size: 0.75rem;
+  margin-top: 1rem;
+  padding: 0.65rem 0.75rem;
+}
+
+.minutesTitle {
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin: 0 0 0.45rem;
+}
+
+.minutesRows {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.minutesPairRow {
+  display: grid;
+  gap: 0.4rem 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.minutesCountRow {
+  display: grid;
+  gap: 0.4rem 1rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.minutesRows dt {
+  font-weight: 600;
+}
+
+.signatureGrid {
+  break-inside: avoid;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  justify-content: space-between;
+  margin-top: 1.5rem;
+}
+
+.signatureSlot {
+  break-inside: avoid;
+  flex: 1 1 14rem;
+  font-family: Georgia, serif;
+  font-size: 0.75rem;
+  min-height: 8.5rem;
+  min-width: 0;
+}
+
+.signatureSlot p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.signatureName {
+  font-weight: 700;
+}
+
+.signatureGap {
+  height: 3.75rem;
+}
+
+@page dhun {
+  margin: 10mm;
+  size: A4 portrait;
+}
+
+@media print {
+  :global(body):has(.printRoot) {
+    background: white !important;
+    margin: 0 !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+  }
+
+  :global(body):has(.printRoot) :not(:has(.printRoot), .printRoot, .printRoot *) {
+    display: none !important;
+  }
+
+  :global(body):has(.printRoot) :has(.printRoot) {
+    display: block !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+
+  .printRoot {
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  .paper {
+    border-radius: 0;
+    max-width: none;
+    padding: 0;
+  }
+
+  .tableViewport {
+    margin-top: 8pt;
+    overflow: visible;
+  }
+
+  .table {
+    font-size: 7.5pt;
+    min-width: 0;
+  }
+
+  .table th,
+  .table td {
+    padding: 3pt 2.5pt;
+  }
+
+  .table tbody td {
+    height: 18pt;
+  }
+
+  .table thead {
+    display: table-header-group;
+  }
+
+  .table tr {
+    break-inside: avoid;
+  }
+
+  .paperHeader p {
+    font-size: 8pt;
+  }
+
+  .paperHeader h3 {
+    font-size: 10pt;
+  }
+
+  .metadata {
+    gap: 3pt 12pt;
+    margin-top: 8pt;
+  }
+
+  .metadata dt,
+  .metadata dd,
+  .minutesBox,
+  .signatureSlot {
+    font-size: 7.5pt;
+  }
+
+  .minutesBox {
+    margin-top: 10pt;
+    padding: 6pt 8pt;
+  }
+
+  .minutesTitle {
+    font-size: 8pt;
+  }
+
+  .signatureGrid {
+    gap: 14pt;
+    margin-top: 14pt;
+  }
+
+  .signatureSlot {
+    min-height: 75pt;
+  }
+
+  .signatureGap {
+    height: 36pt;
+  }
+}

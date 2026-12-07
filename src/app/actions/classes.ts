@@ -43,6 +43,7 @@ function revalidateClassViews(classId: UUID): void {
   revalidatePath("/kelas");
   revalidatePath(`/kelas/${classId}`);
   revalidatePath(`/kelas/${classId}/dhk`);
+  revalidatePath(`/kelas/${classId}/dhu`);
 }
 
 export async function createClassAction(input: ClassInput): Promise<Result<ClassRecord>> {
