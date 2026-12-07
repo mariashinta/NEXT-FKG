@@ -118,7 +118,7 @@ describe("DocumentExportControls", () => {
           headers: {
             "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             "Content-Disposition":
-              "attachment; filename=\"DHK_S2-MIKG_Test.xlsx\"; filename*=UTF-8''DHK_S2-MIKG_Test.xlsx",
+              "attachment; filename=\"DHK_S2-MIKG_Ascii-Fallback.xlsx\"; filename*=UTF-8''DHK_S2-MIKG_Klinik%20%E2%80%94%20Test.xlsx",
           },
         }),
     );
@@ -159,7 +159,10 @@ describe("DocumentExportControls", () => {
         expect.objectContaining({ cache: "no-store" }),
       );
       expect(clickedLinks).toEqual([
-        { href: "blob:http://localhost/test-dhk", download: "DHK_S2-MIKG_Test.xlsx" },
+        {
+          href: "blob:http://localhost/test-dhk",
+          download: "DHK_S2-MIKG_Klinik \u2014 Test.xlsx",
+        },
       ]);
       expect(onDownloadSuccess).toHaveBeenCalledTimes(1);
     } finally {
