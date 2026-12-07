@@ -65,15 +65,13 @@ describe("DocumentExportControls", () => {
       events.push("window.print");
     });
 
-    let resolveBeforePrint!: (value: boolean) => void;
+    const deferredBeforePrint = Promise.withResolvers<boolean>();
 
-    const onBeforePrint = vi.fn<() => Promise<boolean>>(
-      () =>
-        new Promise<boolean>((resolve) => {
-          events.push("onBeforePrint:start");
-          resolveBeforePrint = resolve;
-        }),
-    );
+    const onBeforePrint = vi.fn<() => Promise<boolean>>(() => {
+      events.push("onBeforePrint:start");
+
+      return deferredBeforePrint.promise;
+    });
 
     const { rerender } = render(
       <DocumentExportControls
@@ -88,7 +86,7 @@ describe("DocumentExportControls", () => {
     await waitFor(() => expect(onBeforePrint).toHaveBeenCalledTimes(1));
     expect(events).toEqual(["onBeforePrint:start"]);
 
-    resolveBeforePrint(false);
+    deferredBeforePrint.resolve(false);
     await printClick;
     expect(events).toEqual(["onBeforePrint:start"]);
 
