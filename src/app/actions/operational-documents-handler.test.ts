@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MemoryClassesRepository, classRecordMock, createClassesService } from "@/modules/classes";
+import { MemoryGradesRepository, createGradesService } from "@/modules/grades";
 import type { Administrator } from "@/modules/identity";
 import {
   MemoryOperationalDocumentsRepository,
@@ -42,9 +43,42 @@ function createTestHarness(identity: Result<Administrator> = success(admin)) {
     }),
   );
 
+  const grades = createGradesService(
+    new MemoryGradesRepository({
+      classes: [{ id: classId, rosterVersion: 1 }],
+      roster: [
+        {
+          classId,
+          active: true,
+          student: { studentId: firstStudentId, nim: "042111001", name: "Sarah Amanda" },
+        },
+      ],
+      grades: [
+        {
+          classId,
+          studentId: firstStudentId,
+          grade: { method: "angka", numericGrade: 0, letterGrade: "E", revision: 1 },
+        },
+      ],
+    }),
+  );
+
   const documentsService = createOperationalDocumentsService({
     repository: new MemoryOperationalDocumentsRepository(),
     classSnapshots: classes,
+    gradedSnapshots: {
+      async getGradedDocumentSnapshot(actor, requestedClassId) {
+        const classSnapshot = await classes.getClassDocumentSnapshot(actor, requestedClassId);
+
+        if (!classSnapshot.ok) return classSnapshot;
+
+        const sheet = await grades.getGradeSheet(actor, requestedClassId);
+
+        if (!sheet.ok) return sheet;
+
+        return success({ context: classSnapshot.data.context, gradeSheet: sheet.data });
+      },
+    },
   });
 
   const handlers = createOperationalDocumentActionHandlers({
@@ -122,5 +156,26 @@ describe("operational document action handlers", () => {
       error: { code: "EMPTY_ROSTER", message: "Kelas belum memiliki peserta aktif." },
     });
     expect(harness.modelCalls()).toBe(3);
+  });
+
+  it("AC-OP-002.01 AC-OP-002.02 loads DHUN snapshot with requested examType and grades", async () => {
+    const harness = createTestHarness();
+
+    const result = await harness.handlers.getDocumentModel({
+      classId,
+      kind: "dhun",
+      examType: "uts",
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      data: {
+        kind: "dhun",
+        examType: "uts",
+        students: [
+          { studentId: firstStudentId, nim: "042111001", numericGrade: 0, letterGrade: "E" },
+        ],
+      },
+    });
   });
 });
