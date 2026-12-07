@@ -8,8 +8,14 @@ import {
   recordFailedUploadState,
   recordPendingUploadState,
 } from "./postgres-upload-outcomes";
-import { ArchiveObjectStoreError, ArchiveRepositoryError } from "./repository";
-import type { ArchiveMutation, ArchiveObjectStore, PreparedArchiveUpload, UUID } from "./types";
+import { ArchiveObjectStoreError } from "./repository";
+import type {
+  ArchiveMutation,
+  ArchiveObjectStore,
+  ObjectMetadata,
+  PreparedArchiveUpload,
+  UUID,
+} from "./types";
 
 async function verifyExistingObject(
   actorId: UUID,
@@ -17,25 +23,25 @@ async function verifyExistingObject(
   operation: ActiveUploadOperation,
   input: PreparedArchiveUpload,
 ): Promise<ArchiveMutation | null> {
+  let metadata: ObjectMetadata | null;
+
   try {
-    const metadata = await objectStore.head(operation.objectKey);
-
-    if (
-      metadata &&
-      metadata.sizeBytes === operation.sizeBytes &&
-      metadata.contentSha256 === operation.contentSha256
-    ) {
-      return await commitPublishedUpload(actorId, operation.id, input);
-    }
-
-    return null;
+    metadata = await objectStore.head(operation.objectKey);
   } catch (error) {
-    if (error instanceof ArchiveRepositoryError) throw error;
-
     const code = error instanceof ArchiveObjectStoreError ? error.code : "STORAGE_UNAVAILABLE";
 
     return recordPendingUploadState(actorId, operation.id, code);
   }
+
+  if (
+    metadata &&
+    metadata.sizeBytes === operation.sizeBytes &&
+    metadata.contentSha256 === operation.contentSha256
+  ) {
+    return commitPublishedUpload(actorId, operation.id, input);
+  }
+
+  return null;
 }
 
 export async function uploadArchiveWithPostgres(
@@ -57,11 +63,7 @@ export async function uploadArchiveWithPostgres(
 
       try {
         await objectStore.put(step.operation.objectKey, input.file, step.operation.contentSha256);
-
-        return await commitPublishedUpload(actorId, step.operation.id, input);
       } catch (error) {
-        if (error instanceof ArchiveRepositoryError) throw error;
-
         if (
           error instanceof ArchiveObjectStoreError &&
           (error.code === "TIMEOUT" || error.code === "AMBIGUOUS")
@@ -71,6 +73,8 @@ export async function uploadArchiveWithPostgres(
 
         return recordFailedUploadState(actorId, step.operation.id);
       }
+
+      return commitPublishedUpload(actorId, step.operation.id, input);
     });
   } catch (cause) {
     throw mapArchiveDatabaseError(cause);

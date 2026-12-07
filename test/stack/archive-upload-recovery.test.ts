@@ -19,6 +19,7 @@ import {
   closeArchiveUploadFixtures,
   getMigrationDatabase,
   sha256Hex,
+  withPublicationFailureOnClass,
   withTwoClassArchiveUploadFixture,
 } from "./archive-upload-fixtures";
 import { createQaAdministratorId } from "./master-data-fixtures";
@@ -102,6 +103,55 @@ describe("archive upload recovery, advisory locks, and HTTP handler stack integr
         ok: true,
         data: [{ id: archiveId, fileName: "DHK_Pending_Recovery.pdf" }],
       });
+    });
+  });
+
+  it("AC-AR-001.03 keeps journal pending when publication fails after PUT and publishes one entry on same-ID retry (review F2)", async () => {
+    const store = createSeaweedFsArchiveObjectStoreFromEnvironment();
+    const uploadService = createArchiveUploadService(new PostgresArchiveRepository(store));
+    const historyService = createArchiveHistoryService(new PostgresArchiveRepository(store));
+
+    await withTwoClassArchiveUploadFixture(administrator, store, 9989, async (fixture, keys) => {
+      const requestId = randomUUID();
+      const objectKey = `archive/${fixture.classAId}/${requestId}`;
+      const file = new File([pdfBytes], "DHK_Pub_Failure.pdf", { type: "application/pdf" });
+
+      const input = { classId: fixture.classAId, kind: "dhk" as const, requestId, file };
+
+      keys.push(objectKey);
+
+      await withPublicationFailureOnClass(fixture.classAId, async () => {
+        const failedPublication = await uploadService.upload(administrator, input);
+
+        expect(failedPublication).toMatchObject({ ok: false, error: { code: "INTERNAL_ERROR" } });
+      });
+
+      const migrationDb = getMigrationDatabase();
+
+      const [afterFailure] = await migrationDb`
+        SELECT state FROM academic.arsip_operasi WHERE id = ${requestId}
+      `;
+
+      expect(afterFailure?.state).toBe("pending");
+      await expect(store.head(objectKey)).resolves.toMatchObject({
+        sizeBytes: pdfBytes.byteLength,
+        contentSha256: sha256Hex(pdfBytes),
+      });
+
+      const retried = await uploadService.upload(administrator, input);
+
+      expect(retried).toMatchObject({ ok: true, data: { status: "completed" } });
+
+      const [afterRetry] = await migrationDb`
+        SELECT op.state, (SELECT count(*)::int FROM academic.arsip_dokumen WHERE kelas_id = ${fixture.classAId}) AS entries
+        FROM academic.arsip_operasi op WHERE op.id = ${requestId}
+      `;
+
+      expect(afterRetry).toMatchObject({ state: "succeeded", entries: 1 });
+
+      const history = await historyService.listHistory(administrator, fixture.classAId);
+
+      expect(history.ok && history.data).toHaveLength(1);
     });
   });
 

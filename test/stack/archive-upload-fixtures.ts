@@ -29,6 +29,38 @@ export async function closeArchiveUploadFixtures(): Promise<void> {
   await migrationDatabase.end({ timeout: 5 });
 }
 
+export async function withPublicationFailureOnClass(
+  classId: string,
+  run: () => Promise<void>,
+): Promise<void> {
+  const validClassId = z.uuid().parse(classId).toLowerCase();
+  const suffix = validClassId.replaceAll("-", "");
+  const fnName = `fail_archive_pub_${suffix}`;
+  const trigName = `fail_archive_pub_trg_${suffix}`;
+
+  await migrationDatabase.unsafe(`
+    CREATE FUNCTION academic.${fnName}() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN
+      RAISE EXCEPTION 'Simulated database publication failure';
+    END;
+    $$;
+    CREATE TRIGGER ${trigName}
+      BEFORE INSERT ON academic.arsip_dokumen
+      FOR EACH ROW
+      WHEN (NEW.kelas_id = '${validClassId}')
+      EXECUTE FUNCTION academic.${fnName}();
+  `);
+
+  try {
+    await run();
+  } finally {
+    await migrationDatabase.unsafe(`
+      DROP TRIGGER IF EXISTS ${trigName} ON academic.arsip_dokumen;
+      DROP FUNCTION IF EXISTS academic.${fnName}();
+    `);
+  }
+}
+
 export async function withTwoClassArchiveUploadFixture(
   actor: Administrator,
   objectStore: SeaweedFsArchiveObjectStore,
