@@ -24,12 +24,19 @@ async function verifyLivePrintAndExportsAfterDbUpdate(
 ): Promise<void> {
   await updateDhunStateInDb(databaseUrl, administratorId, fixture);
 
-  await page.evaluate(() => {
+  await page.evaluate((nim) => {
     window.print = () => {
       const article = document.querySelector('article[aria-label="Isi dokumen DHUN"]');
       document.documentElement.setAttribute("data-printed-dhun", article?.textContent ?? "");
+
+      const row = Array.from(article?.querySelectorAll("tbody tr") ?? []).find(
+        (candidate) => candidate.children.item(1)?.textContent === nim,
+      );
+
+      const grades = [row?.children.item(4)?.textContent, row?.children.item(5)?.textContent];
+      document.documentElement.setAttribute("data-printed-dhun-grades", JSON.stringify(grades));
     };
-  });
+  }, fixture.students.third.nim);
 
   await page.getByRole("button", { name: "Print" }).click();
 
@@ -42,6 +49,10 @@ async function verifyLivePrintAndExportsAfterDbUpdate(
   expect(printedText).toContain("Ujian Tengah Semester (UTS)");
   expect(printedText).toContain(fixture.students.second.name);
   expect(printedText).toContain(fixture.students.third.name);
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-printed-dhun-grades",
+    JSON.stringify(["87.5", "A"]),
+  );
   expect(printedText).toContain("Jumlah Peserta Terdaftar: 2");
   expect(printedText).toContain(fixture.lecturers.pengampuTwo.name);
   expect(printedText).toContain(fixture.lecturers.finalPengampu.name);

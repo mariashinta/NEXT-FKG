@@ -125,9 +125,19 @@ export async function updatePjmkAndPengampuViaUi(
   });
 
   const document = page.getByRole("article", { name: "Isi dokumen DHUN" });
+  const firstRow = document.getByRole("row").filter({ hasText: fixture.students.first.nim });
+  const secondRow = document.getByRole("row").filter({ hasText: fixture.students.second.nim });
 
-  await expect(document).toContainText(fixture.students.first.name);
-  await expect(document).toContainText(fixture.students.second.name);
+  await expect(
+    firstRow.getByRole("cell", { name: fixture.students.first.name, exact: true }),
+  ).toBeVisible();
+  await expect(firstRow.getByRole("cell", { name: "0", exact: true })).toBeVisible();
+  await expect(firstRow.getByRole("cell", { name: "E", exact: true })).toBeVisible();
+  await expect(
+    secondRow.getByRole("cell", { name: fixture.students.second.name, exact: true }),
+  ).toBeVisible();
+  await expect(secondRow.getByRole("cell", { name: "—", exact: true })).toBeVisible();
+  await expect(secondRow.getByRole("cell", { name: "B+", exact: true })).toBeVisible();
   await expect(document).toContainText(fixture.lecturers.replacementPjmk.name);
   await expect(document).toContainText(fixture.lecturers.pengampuOne.name);
   await expect(document).toContainText(fixture.lecturers.pengampuTwo.name);
