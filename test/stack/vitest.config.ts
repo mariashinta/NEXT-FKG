@@ -11,6 +11,7 @@ export default defineConfig({
   },
   test: {
     include: ["test/stack/**/*.test.ts"],
+    fileParallelism: false,
     testTimeout: 15_000,
   },
 });
