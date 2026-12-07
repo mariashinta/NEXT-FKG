@@ -13,6 +13,8 @@ const classId = classRecordMock.id;
 const firstStudentId = "50000000-0000-4000-8000-000000000001";
 const secondStudentId = "50000000-0000-4000-8000-000000000002";
 const pjmkId = "40000000-0000-4000-8000-000000000001";
+const firstPengampuId = "40000000-0000-4000-8000-000000000002";
+const secondPengampuId = "40000000-0000-4000-8000-000000000003";
 
 const admin: Administrator = {
   id: "7bdb128f-aa35-4c27-91c1-b42fb0a3a83d",
@@ -38,6 +40,20 @@ function createTestHarness(identity: Result<Administrator> = success(admin)) {
           department: "Konservasi",
           active: true,
         },
+        {
+          id: firstPengampuId,
+          nip: "19800002",
+          name: "drg. Maya Putri, Sp.KG",
+          department: "Konservasi",
+          active: true,
+        },
+        {
+          id: secondPengampuId,
+          nip: "19800003",
+          name: "drg. Hendra Wijaya, Sp.BM",
+          department: "Bedah Mulut",
+          active: true,
+        },
       ],
       rosterMemberships: [{ classId, studentId: firstStudentId, active: true }],
     }),
@@ -51,6 +67,11 @@ function createTestHarness(identity: Result<Administrator> = success(admin)) {
           classId,
           active: true,
           student: { studentId: firstStudentId, nim: "042111001", name: "Sarah Amanda" },
+        },
+        {
+          classId,
+          active: true,
+          student: { studentId: secondStudentId, nim: "042111002", name: "Budi Santoso" },
         },
       ],
       grades: [
@@ -76,7 +97,19 @@ function createTestHarness(identity: Result<Administrator> = success(admin)) {
 
         if (!sheet.ok) return sheet;
 
-        return success({ context: classSnapshot.data.context, gradeSheet: sheet.data });
+        const gradesByStudent = new Map(sheet.data.rows.map((row) => [row.studentId, row.grade]));
+
+        return success({
+          context: classSnapshot.data.context,
+          gradeSheet: {
+            classId: requestedClassId,
+            rosterVersion: classSnapshot.data.roster.rosterVersion,
+            rows: classSnapshot.data.roster.students.map((student) => ({
+              ...student,
+              grade: gradesByStudent.get(student.studentId) ?? null,
+            })),
+          },
+        });
       },
     },
   });
@@ -96,6 +129,7 @@ function createTestHarness(identity: Result<Administrator> = success(admin)) {
 
   return {
     classes,
+    grades,
     handlers,
     modelCalls: () => modelCalls,
   };
@@ -158,16 +192,16 @@ describe("operational document action handlers", () => {
     expect(harness.modelCalls()).toBe(3);
   });
 
-  it("AC-OP-002.01 AC-OP-002.02 loads DHUN snapshot with requested examType and grades", async () => {
+  it("AC-OP-002.01 AC-OP-002.02 AC-OP-002.03 AC-OP-002.04 AC-KL-002.04 AC-KL-003.04 AC-KL-003.05 loads fresh DHUN snapshots across exam types, roster, grades, and lecturer updates", async () => {
     const harness = createTestHarness();
 
-    const result = await harness.handlers.getDocumentModel({
+    const initial = await harness.handlers.getDocumentModel({
       classId,
       kind: "dhun",
       examType: "uts",
     });
 
-    expect(result).toMatchObject({
+    expect(initial).toMatchObject({
       ok: true,
       data: {
         kind: "dhun",
@@ -176,6 +210,81 @@ describe("operational document action handlers", () => {
           { studentId: firstStudentId, nim: "042111001", numericGrade: 0, letterGrade: "E" },
         ],
       },
+    });
+
+    const addedStudent = await harness.classes.addStudents(admin, classId, [secondStudentId]);
+    const assignedPjmk = await harness.classes.setPjmk(admin, classId, pjmkId);
+
+    const assignedPengampu = await harness.classes.addLecturers(admin, classId, [firstPengampuId]);
+
+    const savedGrade = await harness.grades.saveGradeEdits(admin, classId, {
+      rosterVersion: 1,
+      edits: [{ studentId: secondStudentId, revision: null, method: "huruf", letterGrade: "B+" }],
+    });
+
+    expect(addedStudent.ok && assignedPjmk.ok && assignedPengampu.ok && savedGrade.ok).toBe(true);
+
+    if (!assignedPengampu.ok) throw new Error(assignedPengampu.error.message);
+
+    const oldAssignmentId = assignedPengampu.data.lecturers[0]?.assignmentId;
+
+    if (!oldAssignmentId) throw new Error("Expected Pengampu assignment.");
+
+    const updated = await harness.handlers.getDocumentModel({
+      classId,
+      kind: "dhun",
+      examType: "uas",
+    });
+
+    expect(updated).toMatchObject({
+      ok: true,
+      data: {
+        kind: "dhun",
+        examType: "uas",
+        context: {
+          pjmk: { lecturer: { id: pjmkId, name: "drg. R. Aditya, Sp.KG" } },
+          lecturers: [{ lecturer: { id: firstPengampuId, name: "drg. Maya Putri, Sp.KG" } }],
+        },
+        students: [
+          { studentId: firstStudentId, numericGrade: 0, letterGrade: "E" },
+          { studentId: secondStudentId, numericGrade: null, letterGrade: "B+" },
+        ],
+      },
+    });
+
+    await harness.classes.removeStudent(admin, classId, firstStudentId);
+    await harness.classes.removeAssignment(admin, classId, oldAssignmentId);
+    await harness.classes.addLecturers(admin, classId, [secondPengampuId]);
+
+    const swapped = await harness.handlers.getDocumentModel({
+      classId,
+      kind: "dhun",
+      examType: "uts",
+    });
+
+    expect(swapped).toMatchObject({
+      ok: true,
+      data: {
+        kind: "dhun",
+        examType: "uts",
+        context: {
+          lecturers: [{ lecturer: { id: secondPengampuId, name: "drg. Hendra Wijaya, Sp.BM" } }],
+        },
+        students: [{ studentId: secondStudentId, numericGrade: null, letterGrade: "B+" }],
+      },
+    });
+
+    await harness.classes.removeStudent(admin, classId, secondStudentId);
+
+    const empty = await harness.handlers.getDocumentModel({
+      classId,
+      kind: "dhun",
+      examType: "uts",
+    });
+
+    expect(empty).toMatchObject({
+      ok: false,
+      error: { code: "EMPTY_ROSTER", message: "Kelas belum memiliki peserta aktif." },
     });
   });
 });

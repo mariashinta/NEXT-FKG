@@ -18,6 +18,7 @@ afterEach(() => {
 describe("DhunDocumentScreen", () => {
   it("AC-OP-002.01 renders class context without filters, switches UTS/UAS, refreshes before Print, and downloads with the selected examType", async () => {
     const user = userEvent.setup();
+
     const initialModel = createDhunScreenTestModel({ examType: "uas" });
 
     const refreshedUtsModel = createDhunScreenTestModel({
@@ -104,6 +105,7 @@ describe("DhunDocumentScreen", () => {
 
   it("AC-OP-002.04 keeps class context visible, suppresses preview, and disables controls when roster is empty", async () => {
     const user = userEvent.setup();
+
     const initialModel = createDhunScreenTestModel({ examType: "uas" });
 
     const { unmount } = render(
@@ -147,5 +149,88 @@ describe("DhunDocumentScreen", () => {
     expect(screen.queryByRole("article", { name: "Isi dokumen DHUN" })).toBeNull();
     expect(screen.getByRole("alert")).toHaveTextContent("Kelas belum memiliki peserta aktif.");
     expect(screen.getByLabelText("Jenis ujian")).toBeDisabled();
+  });
+
+  it("AC-OP-002.03 AC-KL-002.04 AC-KL-003.04 AC-KL-003.05 updates preview when examType refresh brings new roster, grades, and Pengampu", async () => {
+    const user = userEvent.setup();
+
+    const initialModel = createDhunScreenTestModel({
+      examType: "uas",
+      pengampuName: "drg. Pengampu Awal",
+    });
+
+    const refreshedUtsModel = createDhunScreenTestModel({
+      examType: "uts",
+      pjmkName: "drg. PJMK Terbaru",
+      pengampuName: "drg. Hendra Wijaya, Sp.BM",
+      students: [
+        {
+          studentId: "50000000-0000-4000-8000-000000000001",
+          nim: "042111001",
+          name: "Sarah Amanda",
+          numericGrade: 0,
+          letterGrade: "E",
+        },
+        {
+          studentId: "50000000-0000-4000-8000-000000000002",
+          nim: "042111002",
+          name: "Mahasiswa Tambahan",
+          numericGrade: null,
+          letterGrade: "B+",
+        },
+      ],
+    });
+
+    const onRefresh = vi.fn<
+      (request: DocumentRequest) => Promise<Result<OperationalDocumentModel>>
+    >(async () => success(refreshedUtsModel));
+
+    render(
+      <DhunDocumentScreen classId={classId} initialModel={initialModel} onRefresh={onRefresh} />,
+    );
+
+    await user.selectOptions(screen.getByLabelText("Jenis ujian"), "uts");
+
+    expect(onRefresh).toHaveBeenCalledWith({ classId, kind: "dhun", examType: "uts" });
+
+    const article = screen.getByRole("article", { name: "Isi dokumen DHUN" });
+
+    expect(article).toHaveTextContent("Ujian Tengah Semester (UTS)");
+    expect(article).toHaveTextContent("drg. PJMK Terbaru");
+    expect(article).toHaveTextContent("drg. Hendra Wijaya, Sp.BM");
+    expect(article).not.toHaveTextContent("drg. Pengampu Awal");
+    expect(article).toHaveTextContent("Mahasiswa Tambahan");
+    expect(article).toHaveTextContent("Jumlah Peserta Terdaftar: 2");
+    expect(article).not.toHaveTextContent("Daftar Dosen Penguji");
+  });
+
+  it("AC-OP-002.04 clears stale preview and disables controls when download returns EMPTY_ROSTER", async () => {
+    const user = userEvent.setup();
+
+    const initialModel = createDhunScreenTestModel({ examType: "uas" });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () =>
+        Response.json(
+          { error: { code: "EMPTY_ROSTER", message: "Kelas belum memiliki peserta aktif." } },
+          { status: 422 },
+        ),
+      ),
+    );
+
+    render(<DhunDocumentScreen classId={classId} initialModel={initialModel} />);
+
+    await user.click(screen.getByRole("button", { name: "Unduh Dokumen" }));
+
+    expect(screen.getByRole("region", { name: "Konteks kelas" })).toHaveTextContent(
+      classContextMock.name,
+    );
+    expect(screen.queryByRole("article", { name: "Isi dokumen DHUN" })).toBeNull();
+    expect(screen.getByRole("alert")).toHaveTextContent("Kelas belum memiliki peserta aktif.");
+    expect(screen.getByLabelText("Jenis ujian")).toBeDisabled();
+    expect(screen.getByLabelText("Format ekspor")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Print" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Unduh Dokumen" })).toBeDisabled();
   });
 });
