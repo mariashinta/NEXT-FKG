@@ -1,4 +1,4 @@
-export { convertNumericGrade } from "./grade-conversion";
+export { convertNumericGrade, gradeBands } from "./grade-conversion";
 
 export {
   LETTER_GRADE_OPTIONS,

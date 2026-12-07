@@ -1,5 +1,5 @@
 import type { AssignedLecturer } from "@/modules/classes";
-import { gradeBands } from "@/modules/grades";
+import { gradeBands } from "@/modules/grades/client";
 import type { LetterGrade } from "@/modules/grades";
 import type { DocumentContext, DownloadFormat, OperationalDocumentModel } from "./types";
 

@@ -1,0 +1,15 @@
+export {
+  DHK_INSTITUTION_TITLE,
+  DHK_SYSTEM_SUBTITLE,
+  DHUN_DOCUMENT_TITLE,
+  formatCourseLabel,
+  formatExamTypeLabel,
+  formatExamTypeShort,
+  formatLecturersSummary,
+  formatLetterGrade,
+  formatNumericGrade,
+  formatPjmkSummary,
+  formatSemesterLabel,
+  formatSignatureName,
+  formatSignatureNip,
+} from "./document-metadata";

@@ -218,4 +218,26 @@ describe("DocumentExportControls", () => {
     });
     expect(request).toHaveBeenCalledTimes(2);
   });
+
+  it("AC-OP-002.01 renders exam type choices for DHUN and notifies changes", async () => {
+    const user = userEvent.setup();
+    const onExamTypeChange = vi.fn<(examType: "uas" | "uts") => void>();
+
+    render(
+      <DocumentExportControls
+        disabled={false}
+        onExamTypeChange={onExamTypeChange}
+        request={{ classId, kind: "dhun", examType: "uas" }}
+      />,
+    );
+
+    const examSelect = screen.getByLabelText("Jenis ujian");
+    expect(examSelect).toHaveValue("uas");
+    expect(screen.getByRole("option", { name: "Ujian Akhir Semester (UAS)" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Ujian Tengah Semester (UTS)" })).toBeInTheDocument();
+
+    await user.selectOptions(examSelect, "uts");
+
+    expect(onExamTypeChange).toHaveBeenCalledWith("uts");
+  });
 });
