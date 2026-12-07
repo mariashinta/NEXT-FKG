@@ -119,8 +119,32 @@ function validateStackConfiguration(stack: StackName, configuration: StackConfig
   }
 }
 
+const archiveReconcilerDatabaseSchema = z.object({
+  ARCHIVE_RECONCILER_DATABASE_URL: z
+    .string()
+    .trim()
+    .transform((value) => (value.length > 0 ? value : undefined))
+    .pipe(
+      z
+        .string()
+        .url()
+        .refine((value) => {
+          const protocol = new URL(value).protocol;
+
+          return protocol === "postgres:" || protocol === "postgresql:";
+        }, "ARCHIVE_RECONCILER_DATABASE_URL must be a PostgreSQL URL.")
+        .optional(),
+    ),
+});
+
 export function readEnvironment(): ApplicationEnvironment {
   return environmentSchema.parse(process.env);
+}
+
+export function readArchiveReconcilerDatabaseUrl(): string | undefined {
+  return archiveReconcilerDatabaseSchema.parse({
+    ARCHIVE_RECONCILER_DATABASE_URL: process.env.ARCHIVE_RECONCILER_DATABASE_URL ?? "",
+  }).ARCHIVE_RECONCILER_DATABASE_URL;
 }
 
 export function readStackConfiguration(stack: StackName): StackConfiguration {

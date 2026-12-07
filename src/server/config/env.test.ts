@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readEnvironment, readStackConfiguration } from "./env";
+import { readArchiveReconcilerDatabaseUrl, readEnvironment, readStackConfiguration } from "./env";
 
 const testStackEnvironment = {
   APP_ENV: "test",
@@ -51,6 +51,25 @@ describe("application environment", () => {
 
       expect(stackConfiguration).not.toHaveProperty("s3ProvisionerAccessKeyId");
       expect(stackConfiguration).not.toHaveProperty("s3ProvisionerSecretAccessKey");
+    });
+  });
+
+  it("SEC-11 reads and validates ARCHIVE_RECONCILER_DATABASE_URL separately from application config", () => {
+    withEnvironment(testStackEnvironment, () => {
+      expect(readArchiveReconcilerDatabaseUrl()).toBe(
+        testStackEnvironment.ARCHIVE_RECONCILER_DATABASE_URL,
+      );
+    });
+
+    withEnvironment(
+      { ...testStackEnvironment, ARCHIVE_RECONCILER_DATABASE_URL: "not-a-url" },
+      () => {
+        expect(() => readArchiveReconcilerDatabaseUrl()).toThrow("Invalid URL");
+      },
+    );
+
+    withEnvironment({ ...testStackEnvironment, ARCHIVE_RECONCILER_DATABASE_URL: "" }, () => {
+      expect(readArchiveReconcilerDatabaseUrl()).toBeUndefined();
     });
   });
 });
