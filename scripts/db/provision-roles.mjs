@@ -14,6 +14,7 @@ assertLocalDatabaseEnvironment();
 const bootstrap = databaseUrl("DATABASE_BOOTSTRAP_URL");
 const runtime = databaseUrl("DATABASE_URL");
 const migration = databaseUrl("DATABASE_MIGRATION_URL");
+const archiveReconciler = databaseUrl("ARCHIVE_RECONCILER_DATABASE_URL");
 
 assertDatabaseRole(bootstrap, "postgres", "DATABASE_BOOTSTRAP_URL");
 
@@ -21,7 +22,9 @@ assertDatabaseRole(runtime, "app_runtime", "DATABASE_URL");
 
 assertDatabaseRole(migration, "app_migrator", "DATABASE_MIGRATION_URL");
 
-assertSameDatabaseTarget([bootstrap, runtime, migration]);
+assertDatabaseRole(archiveReconciler, "app_archive_reconciler", "ARCHIVE_RECONCILER_DATABASE_URL");
+
+assertSameDatabaseTarget([bootstrap, runtime, migration, archiveReconciler]);
 
 const client = postgres(bootstrap.value, { max: 1 });
 
@@ -61,6 +64,7 @@ try {
   for (const [role, password] of [
     ["app_runtime", runtime.password],
     ["app_migrator", migration.password],
+    ["app_archive_reconciler", archiveReconciler.password],
   ]) {
     const [existing] =
       await client`SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = ${role}) AS present`;
@@ -85,10 +89,17 @@ try {
     bootstrap.database,
     "app_migrator",
   );
+  await executeFormatted(
+    "GRANT CONNECT ON DATABASE %I TO %I",
+    bootstrap.database,
+    "app_archive_reconciler",
+  );
   await client`GRANT USAGE ON SCHEMA auth TO app_migrator`;
   await client`GRANT REFERENCES ON TABLE auth.users TO app_migrator`;
 
-  console.log("Provisioned app_runtime and app_migrator with separate credentials.");
+  console.log(
+    "Provisioned app_runtime, app_migrator, and app_archive_reconciler with separate credentials.",
+  );
 } finally {
   await client.end({ timeout: 5 });
 }

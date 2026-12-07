@@ -6,6 +6,8 @@ const testStackEnvironment = {
   APP_ORIGIN: "http://127.0.0.1:3100",
   APP_PORT: "3100",
   DATABASE_URL: "postgresql://postgres:postgres@127.0.0.1:55322/postgres",
+  ARCHIVE_RECONCILER_DATABASE_URL:
+    "postgresql://app_archive_reconciler:local-only-reconciler-password@127.0.0.1:55322/postgres",
   SUPABASE_URL: "http://127.0.0.1:55321",
   SUPABASE_PUBLISHABLE_KEY: "local-placeholder",
   S3_ENDPOINT: "http://127.0.0.1:8334",
@@ -43,6 +45,7 @@ describe("application environment", () => {
   it("does not expose provisioner credentials through application config", () => {
     withEnvironment(testStackEnvironment, () => {
       expect(readEnvironment()).not.toHaveProperty("S3_PROVISIONER_SECRET_ACCESS_KEY");
+      expect(readEnvironment()).not.toHaveProperty("ARCHIVE_RECONCILER_DATABASE_URL");
 
       const stackConfiguration = readStackConfiguration("test");
 

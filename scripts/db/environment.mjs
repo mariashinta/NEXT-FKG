@@ -73,7 +73,7 @@ export function assertSameDatabaseTarget(connections) {
     const current = `${connection.parsed.hostname}:${connection.parsed.port || "5432"}${connection.parsed.pathname}`;
 
     if (current !== target) {
-      throw new Error("Bootstrap, runtime, and migration URLs must target the same database");
+      throw new Error("All database role URLs must target the same database");
     }
   }
 }
