@@ -1,75 +1,31 @@
 import "server-only";
 import { and, desc, eq } from "drizzle-orm";
-import { z } from "zod";
 import { arsipDokumen, arsipOperasi } from "@/server/db/archive-schema";
 import { withIdentityRlsContext } from "@/server/db/identity-context";
 import { kelas } from "@/server/db/schema";
+import { mapArchiveDatabaseError, readOnlyTransactionOptions } from "./postgres-errors";
+import { uploadArchiveWithPostgres } from "./postgres-upload-repository";
 import { ArchiveRepositoryError } from "./repository";
 import { archiveEntrySchema } from "./schemas";
 import type {
   ArchiveEntry,
   ArchiveHistoryRepository,
+  ArchiveMutation,
   ArchiveObjectStore,
+  ArchiveUploadRepository,
+  PreparedArchiveUpload,
   PrivateFile,
   UUID,
 } from "./types";
 
-const databaseErrorEnvelopeSchema = z
-  .object({
-    code: z.string().optional(),
-    message: z.string().optional(),
-    cause: z.unknown().optional(),
-  })
-  .passthrough();
-
-const readOnlyTransactionOptions = {
-  isolationLevel: "repeatable read",
-  accessMode: "read only",
-} as const;
-
-const connectionErrorCodes = new Set([
-  "ECONNREFUSED",
-  "ECONNRESET",
-  "ETIMEDOUT",
-  "ENOTFOUND",
-  "CONNECTION_ENDED",
-  "57P01",
-  "57P02",
-  "57P03",
-]);
-
-function isDatabaseUnavailable(cause: unknown, depth = 0): boolean {
-  if (depth > 4 || !cause) return false;
-
-  const parsed = databaseErrorEnvelopeSchema.safeParse(cause);
-
-  if (!parsed.success) return false;
-
-  const { code, message, cause: nested } = parsed.data;
-
-  if (code && (connectionErrorCodes.has(code) || code.startsWith("08"))) {
-    return true;
-  }
-
-  if (message && message.includes("DATABASE_URL")) {
-    return true;
-  }
-
-  return isDatabaseUnavailable(nested, depth + 1);
-}
-
-function mapDatabaseError(cause: unknown): ArchiveRepositoryError {
-  if (cause instanceof ArchiveRepositoryError) return cause;
-
-  if (isDatabaseUnavailable(cause)) {
-    return new ArchiveRepositoryError("DEPENDENCY_UNAVAILABLE", { cause });
-  }
-
-  return new ArchiveRepositoryError("INTERNAL_ERROR", { cause });
-}
-
-export class PostgresArchiveRepository implements ArchiveHistoryRepository {
+export class PostgresArchiveRepository
+  implements ArchiveHistoryRepository, ArchiveUploadRepository
+{
   constructor(private readonly objectStore: ArchiveObjectStore) {}
+
+  async upload(actorId: UUID, input: PreparedArchiveUpload): Promise<ArchiveMutation> {
+    return uploadArchiveWithPostgres(actorId, this.objectStore, input);
+  }
 
   async listHistory(actorId: UUID, classId: UUID): Promise<ArchiveEntry[]> {
     try {
@@ -116,7 +72,7 @@ export class PostgresArchiveRepository implements ArchiveHistoryRepository {
         readOnlyTransactionOptions,
       );
     } catch (cause) {
-      throw mapDatabaseError(cause);
+      throw mapArchiveDatabaseError(cause);
     }
   }
 
@@ -183,7 +139,7 @@ export class PostgresArchiveRepository implements ArchiveHistoryRepository {
         readOnlyTransactionOptions,
       );
     } catch (cause) {
-      throw mapDatabaseError(cause);
+      throw mapArchiveDatabaseError(cause);
     }
   }
 }

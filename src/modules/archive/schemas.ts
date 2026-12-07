@@ -7,6 +7,18 @@ export const archiveClassTargetSchema = z.object({
   classId: z.uuid({ error: "Identitas kelas tidak sah." }).transform((id) => id.toLowerCase()),
 });
 
+export const archiveKindSchema = z.enum(["dhk", "dhun"], {
+  error: "Jenis dokumen arsip harus DHK atau DHUN.",
+});
+
+export const archiveUploadInputSchema = z.object({
+  classId: z.uuid({ error: "Identitas kelas tidak sah." }).transform((id) => id.toLowerCase()),
+  kind: archiveKindSchema,
+  requestId: z
+    .uuid({ error: "ID permintaan unggah tidak sah." })
+    .transform((id) => id.toLowerCase()),
+});
+
 export const archivePreviewTargetSchema = z.object({
   classId: z.uuid({ error: "Identitas kelas tidak sah." }).transform((id) => id.toLowerCase()),
   archiveId: z.uuid({ error: "Identitas arsip tidak sah." }).transform((id) => id.toLowerCase()),
