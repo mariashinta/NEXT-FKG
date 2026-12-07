@@ -6,8 +6,11 @@ import { ArchiveRepositoryError } from "./repository";
 import {
   archiveClassTargetSchema,
   archiveEntrySchema,
+  archiveMutationSchema,
   archivePreviewTargetSchema,
+  archiveUploadInputSchema,
 } from "./schemas";
+import { createArchiveObjectKey, validateArchiveUploadFile } from "./upload-validation";
 import type {
   ArchiveCompleteness,
   ArchiveEntry,
@@ -18,12 +21,16 @@ import type {
   ArchiveScope,
   ArchiveService,
   ArchiveSummaryRow,
+  ArchiveUploadRepository,
+  ArchiveUploadService,
   PrivateFile,
   UUID,
 } from "./types";
 
 const repositoryErrorMessages: Record<ArchiveRepositoryError["code"], string> = {
   NOT_FOUND: "Kelas atau berkas arsip tidak ditemukan.",
+  REQUEST_ID_CONFLICT: "ID permintaan unggah sudah dipakai untuk operasi atau berkas lain.",
+  INVALID_TRANSITION: "Transisi status operasi arsip tidak sah.",
   ARCHIVE_DELETE_PENDING: "Penghapusan berkas arsip sedang diperiksa.",
   STORAGE_UNAVAILABLE: "Berkas arsip tidak dapat dibuka. Coba lagi.",
   DEPENDENCY_UNAVAILABLE: "Arsip belum dapat dimuat. Coba lagi.",
@@ -95,13 +102,66 @@ export function createArchiveHistoryService(
   };
 }
 
+export function createArchiveUploadService(
+  repository: ArchiveUploadRepository,
+): ArchiveUploadService {
+  return {
+    async upload(actor: Administrator, input): Promise<Result<ArchiveMutation>> {
+      const parsed = archiveUploadInputSchema.safeParse({
+        classId: input.classId,
+        kind: input.kind,
+        requestId: input.requestId,
+      });
+
+      if (!parsed.success) {
+        return invalidInput<ArchiveMutation>(parsed.error, "Permintaan unggah arsip tidak sah.");
+      }
+
+      if (!(input.file instanceof File)) {
+        return {
+          ok: false,
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "Berkas arsip wajib dipilih.",
+            issues: [{ field: "file", message: "Berkas arsip wajib dipilih." }],
+          },
+        };
+      }
+
+      const fileValidation = await validateArchiveUploadFile(input.file);
+
+      if (!fileValidation.ok) {
+        return {
+          ok: false,
+          error: {
+            code: fileValidation.code,
+            message: fileValidation.message,
+            issues: [{ field: fileValidation.field, message: fileValidation.message }],
+          },
+        };
+      }
+
+      try {
+        const mutation = await repository.upload(actor.id, {
+          ...parsed.data,
+          objectKey: createArchiveObjectKey(parsed.data.classId, parsed.data.requestId),
+          ...fileValidation.data,
+        });
+
+        return success(archiveMutationSchema.parse(mutation));
+      } catch (error) {
+        return mapRepositoryError<ArchiveMutation>(error);
+      }
+    },
+  };
+}
+
 export function createArchiveService(repository: ArchiveRepository): ArchiveService {
   const historyService = createArchiveHistoryService(repository);
+  const uploadService = createArchiveUploadService(repository);
 
   return {
-    async upload(_actor: Administrator, input): Promise<Result<ArchiveMutation>> {
-      return success(repository.upload(input));
-    },
+    upload: uploadService.upload,
     async remove(_actor: Administrator, input): Promise<Result<ArchiveMutation>> {
       return success(repository.remove(input));
     },

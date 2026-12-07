@@ -21,6 +21,8 @@ export class ArchiveObjectStoreError extends Error {
 
 export type ArchiveRepositoryErrorCode =
   | "NOT_FOUND"
+  | "REQUEST_ID_CONFLICT"
+  | "INVALID_TRANSITION"
   | "ARCHIVE_DELETE_PENDING"
   | "STORAGE_UNAVAILABLE"
   | "DEPENDENCY_UNAVAILABLE"

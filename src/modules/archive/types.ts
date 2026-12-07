@@ -67,8 +67,20 @@ export type ArchiveObjectStore = {
   checkBucket(): Promise<void>;
 };
 
+export type PreparedArchiveUpload = {
+  classId: UUID;
+  kind: ArchiveKind;
+  requestId: UUID;
+  objectKey: string;
+  fileName: string;
+  fileType: ArchiveEntry["fileType"];
+  sizeBytes: number;
+  contentSha256: string;
+  file: File;
+};
+
 export type ArchiveRepository = {
-  upload(input: { classId: UUID; kind: ArchiveKind; requestId: UUID; file: File }): ArchiveMutation;
+  upload(actorId: UUID, input: PreparedArchiveUpload): Promise<ArchiveMutation>;
   remove(input: { classId: UUID; archiveId: UUID; requestId: UUID }): ArchiveMutation;
   getOperation(classId: UUID, requestId: UUID): ArchiveMutation;
   listHistory(actorId: UUID, classId: UUID): Promise<ArchiveEntry[]>;
@@ -79,6 +91,8 @@ export type ArchiveRepository = {
 };
 
 export type ArchiveHistoryRepository = Pick<ArchiveRepository, "listHistory" | "openPreview">;
+
+export type ArchiveUploadRepository = Pick<ArchiveRepository, "upload">;
 
 export type ArchiveService = {
   upload(
@@ -105,3 +119,5 @@ export type ArchiveService = {
 };
 
 export type ArchiveHistoryService = Pick<ArchiveService, "listHistory" | "openPreview">;
+
+export type ArchiveUploadService = Pick<ArchiveService, "upload">;

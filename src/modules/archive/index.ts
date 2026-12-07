@@ -1,4 +1,10 @@
-export { createArchiveHistoryService, createArchiveService } from "./service";
+export {
+  createArchiveHistoryService,
+  createArchiveService,
+  createArchiveUploadService,
+} from "./service";
+
+export { MAX_ARCHIVE_BYTES } from "./upload-validation";
 
 export { MemoryArchiveObjectStore } from "./memory-object-store";
 
@@ -10,9 +16,11 @@ export {
   archiveClassTargetSchema,
   archiveCompletenessSchema,
   archiveEntrySchema,
+  archiveKindSchema,
   archiveMutationSchema,
   archivePreviewTargetSchema,
   archiveSummarySchema,
+  archiveUploadInputSchema,
 } from "./schemas";
 
 export type {
@@ -27,7 +35,10 @@ export type {
   ArchiveScope,
   ArchiveService,
   ArchiveSummaryRow,
+  ArchiveUploadRepository,
+  ArchiveUploadService,
   ObjectMetadata,
+  PreparedArchiveUpload,
   PrivateFile,
 } from "./types";
 

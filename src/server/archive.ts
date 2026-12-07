@@ -1,10 +1,14 @@
 import "server-only";
-import { createArchiveHistoryService } from "@/modules/archive";
+import { createArchiveHistoryService, createArchiveUploadService } from "@/modules/archive";
 import {
   PostgresArchiveRepository,
   createSeaweedFsArchiveObjectStoreFromEnvironment,
 } from "@/modules/archive/server";
 
-export const archiveHistoryService = createArchiveHistoryService(
-  new PostgresArchiveRepository(createSeaweedFsArchiveObjectStoreFromEnvironment()),
+const repository = new PostgresArchiveRepository(
+  createSeaweedFsArchiveObjectStoreFromEnvironment(),
 );
+
+export const archiveHistoryService = createArchiveHistoryService(repository);
+
+export const archiveUploadService = createArchiveUploadService(repository);
