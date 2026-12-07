@@ -4,6 +4,7 @@ import { arsipDokumen, arsipOperasi } from "@/server/db/archive-schema";
 import { withIdentityRlsContext } from "@/server/db/identity-context";
 import { kelas } from "@/server/db/schema";
 import { mapArchiveDatabaseError, readOnlyTransactionOptions } from "./postgres-errors";
+import { removeArchiveWithPostgres } from "./postgres-remove-repository";
 import { uploadArchiveWithPostgres } from "./postgres-upload-repository";
 import { ArchiveRepositoryError } from "./repository";
 import { archiveEntrySchema } from "./schemas";
@@ -12,19 +13,25 @@ import type {
   ArchiveHistoryRepository,
   ArchiveMutation,
   ArchiveObjectStore,
+  ArchiveRemoveRepository,
   ArchiveUploadRepository,
+  DeleteArchiveInput,
   PreparedArchiveUpload,
   PrivateFile,
   UUID,
 } from "./types";
 
 export class PostgresArchiveRepository
-  implements ArchiveHistoryRepository, ArchiveUploadRepository
+  implements ArchiveHistoryRepository, ArchiveUploadRepository, ArchiveRemoveRepository
 {
   constructor(private readonly objectStore: ArchiveObjectStore) {}
 
   async upload(actorId: UUID, input: PreparedArchiveUpload): Promise<ArchiveMutation> {
     return uploadArchiveWithPostgres(actorId, this.objectStore, input);
+  }
+
+  async remove(actorId: UUID, input: DeleteArchiveInput): Promise<ArchiveMutation> {
+    return removeArchiveWithPostgres(actorId, this.objectStore, input);
   }
 
   async listHistory(actorId: UUID, classId: UUID): Promise<ArchiveEntry[]> {

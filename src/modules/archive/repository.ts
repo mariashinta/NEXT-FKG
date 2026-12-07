@@ -1,3 +1,6 @@
+export const ARCHIVE_DELETE_STORAGE_UNAVAILABLE_MESSAGE =
+  "Penghapusan berkas arsip gagal. Mulai permintaan hapus baru jika ingin mencoba lagi.";
+
 export type { ArchiveHistoryRepository, ArchiveObjectStore, ArchiveRepository } from "./types";
 
 export type ArchiveObjectStoreErrorCode =
@@ -21,6 +24,7 @@ export class ArchiveObjectStoreError extends Error {
 
 export type ArchiveRepositoryErrorCode =
   | "NOT_FOUND"
+  | "CONFLICT"
   | "REQUEST_ID_CONFLICT"
   | "INVALID_TRANSITION"
   | "ARCHIVE_DELETE_PENDING"

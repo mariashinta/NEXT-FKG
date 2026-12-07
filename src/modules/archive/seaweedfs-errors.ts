@@ -79,6 +79,12 @@ function classifyS3HttpError(
     });
   }
 
+  if (operation === "delete" && status !== undefined && status >= 500) {
+    return new ArchiveObjectStoreError("AMBIGUOUS", "Hasil penghapusan objek belum pasti.", {
+      cause: error,
+    });
+  }
+
   return new ArchiveObjectStoreError("STORAGE_UNAVAILABLE", "Layanan penyimpanan arsip gagal.", {
     cause: error,
   });

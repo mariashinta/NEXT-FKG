@@ -2,7 +2,11 @@ import "server-only";
 import { and, eq, sql } from "drizzle-orm";
 import { arsipDokumen, arsipOperasi, arsipRingkasanKelas } from "@/server/db/archive-schema";
 import { withIdentityRlsContext } from "@/server/db/identity-context";
-import { requireLockedOperationRow, uploadRetryDelayMs } from "./postgres-upload-journal";
+import { requireLockedOperationRow } from "./postgres-operation-journal";
+import {
+  recordFailedOperationState,
+  recordPendingOperationState,
+} from "./postgres-operation-outcomes";
 import { ArchiveRepositoryError } from "./repository";
 import { ARCHIVE_STORAGE_UNAVAILABLE_MESSAGE } from "./upload-validation";
 import type { ArchiveEntry, ArchiveMutation, UUID } from "./types";
@@ -69,67 +73,17 @@ export async function recordPendingUploadState(
   operationId: UUID,
   errorCode: string,
 ): Promise<ArchiveMutation> {
-  return withIdentityRlsContext(actorId, async (transaction) => {
-    const current = await requireLockedOperationRow(transaction, operationId);
-
-    if (current.state === "succeeded") {
-      return { status: "completed", archiveId: current.archiveId };
-    }
-
-    if (current.state === "failed") {
-      return {
-        status: "failed",
-        code: current.lastErrorCode ?? "STORAGE_UNAVAILABLE",
-        message: ARCHIVE_STORAGE_UNAVAILABLE_MESSAGE,
-      };
-    }
-
-    await transaction
-      .update(arsipOperasi)
-      .set({
-        lastErrorCode: errorCode,
-        nextAttemptAt: new Date(Date.now() + uploadRetryDelayMs),
-        updatedAt: sql`now()`,
-      })
-      .where(and(eq(arsipOperasi.id, current.id), eq(arsipOperasi.state, "pending")));
-
-    return { status: "pending", requestId: current.id };
-  });
+  return recordPendingOperationState(
+    actorId,
+    operationId,
+    errorCode,
+    ARCHIVE_STORAGE_UNAVAILABLE_MESSAGE,
+  );
 }
 
 export async function recordFailedUploadState(
   actorId: UUID,
   operationId: UUID,
 ): Promise<ArchiveMutation> {
-  return withIdentityRlsContext(actorId, async (transaction) => {
-    const current = await requireLockedOperationRow(transaction, operationId);
-
-    if (current.state === "failed") {
-      return {
-        status: "failed",
-        code: current.lastErrorCode ?? "STORAGE_UNAVAILABLE",
-        message: ARCHIVE_STORAGE_UNAVAILABLE_MESSAGE,
-      };
-    }
-
-    if (current.state !== "pending") {
-      throw new ArchiveRepositoryError("INVALID_TRANSITION");
-    }
-
-    await transaction
-      .update(arsipOperasi)
-      .set({
-        state: "failed",
-        lastErrorCode: "STORAGE_UNAVAILABLE",
-        nextAttemptAt: null,
-        updatedAt: sql`now()`,
-      })
-      .where(and(eq(arsipOperasi.id, current.id), eq(arsipOperasi.state, "pending")));
-
-    return {
-      status: "failed",
-      code: "STORAGE_UNAVAILABLE",
-      message: ARCHIVE_STORAGE_UNAVAILABLE_MESSAGE,
-    };
-  });
+  return recordFailedOperationState(actorId, operationId, ARCHIVE_STORAGE_UNAVAILABLE_MESSAGE);
 }

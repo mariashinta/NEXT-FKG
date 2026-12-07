@@ -1,6 +1,8 @@
 import "server-only";
+import { sql } from "drizzle-orm";
 import postgres from "postgres";
 import { readEnvironment } from "@/server/config";
+import type { DatabaseTransaction } from "@/server/db/database";
 import { ArchiveRepositoryError } from "./repository";
 import type { UUID } from "./types";
 
@@ -10,6 +12,22 @@ function deriveAdvisoryLockKeys(requestId: UUID): [number, number] {
   const lockKey2 = Number.parseInt(compact.slice(8, 16), 16) | 0;
 
   return [lockKey1, lockKey2];
+}
+
+function deriveArchiveTargetLockKey(archiveId: UUID): string {
+  const compact = archiveId.replaceAll("-", "").slice(0, 16);
+  const unsigned = BigInt(`0x${compact}`);
+
+  return BigInt.asIntN(64, unsigned).toString();
+}
+
+export async function acquireArchiveTargetXactLock(
+  transaction: DatabaseTransaction,
+  archiveId: UUID,
+): Promise<void> {
+  const lockKey = deriveArchiveTargetLockKey(archiveId);
+
+  await transaction.execute(sql`SELECT pg_advisory_xact_lock(${lockKey}::int8)`);
 }
 
 export async function withArchiveOperationLock<T>(

@@ -5,6 +5,7 @@ import { ArchiveRepositoryError } from "./repository";
 const databaseErrorEnvelopeSchema = z
   .object({
     code: z.string().optional(),
+    constraint_name: z.string().optional(),
     message: z.string().optional(),
     cause: z.unknown().optional(),
   })
@@ -25,6 +26,23 @@ const connectionErrorCodes = new Set([
   "57P02",
   "57P03",
 ]);
+
+function isPendingDeleteConflict(cause: unknown, depth = 0): boolean {
+  if (depth > 4 || !cause) return false;
+
+  const parsed = databaseErrorEnvelopeSchema.safeParse(cause);
+
+  if (!parsed.success) return false;
+
+  if (
+    parsed.data.code === "23505" &&
+    parsed.data.constraint_name === "arsip_operasi_one_pending_delete_per_archive_unique"
+  ) {
+    return true;
+  }
+
+  return isPendingDeleteConflict(parsed.data.cause, depth + 1);
+}
 
 function isDatabaseUnavailable(cause: unknown, depth = 0): boolean {
   if (depth > 4 || !cause) return false;
@@ -48,6 +66,10 @@ function isDatabaseUnavailable(cause: unknown, depth = 0): boolean {
 
 export function mapArchiveDatabaseError(cause: unknown): ArchiveRepositoryError {
   if (cause instanceof ArchiveRepositoryError) return cause;
+
+  if (isPendingDeleteConflict(cause)) {
+    return new ArchiveRepositoryError("CONFLICT", { cause });
+  }
 
   if (isDatabaseUnavailable(cause)) {
     return new ArchiveRepositoryError("DEPENDENCY_UNAVAILABLE", { cause });

@@ -1,5 +1,6 @@
 import { csvDownload } from "@/modules/shared";
 import { MemoryArchiveObjectStore } from "./memory-object-store";
+import { runMemoryArchiveRemove } from "./memory-remove";
 import { runMemoryArchiveUpload } from "./memory-upload";
 import { mockArchiveCompleteness, mockPendingMutation } from "./mocks";
 import { ArchiveRepositoryError } from "./repository";
@@ -14,6 +15,7 @@ import type {
   ArchiveRepository,
   ArchiveScope,
   ArchiveSummaryRow,
+  DeleteArchiveInput,
   PreparedArchiveUpload,
   PrivateFile,
   UUID,
@@ -80,6 +82,24 @@ export class MemoryArchiveRepository implements ArchiveRepository {
     return new Date(this.lastTimestampMs).toISOString();
   }
 
+  private hasPendingDeleteOperation(archiveId: UUID): boolean {
+    const normalizedArchiveId = archiveId.toLowerCase();
+
+    if (this.pendingDeleteArchiveIds.has(normalizedArchiveId)) return true;
+
+    for (const operation of this.operations.values()) {
+      if (
+        operation.operation === "delete" &&
+        operation.state === "pending" &&
+        operation.archiveId.toLowerCase() === normalizedArchiveId
+      ) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
   private async withOperationLock<T>(requestId: UUID, work: () => Promise<T>): Promise<T> {
     const previous = this.operationLocks.get(requestId) ?? Promise.resolve();
     let releaseLock: () => void = () => {};
@@ -119,8 +139,20 @@ export class MemoryArchiveRepository implements ArchiveRepository {
     );
   }
 
-  remove(input: { classId: UUID; archiveId: UUID; requestId: UUID }): ArchiveMutation {
-    return mockPendingMutation(input.requestId);
+  async remove(actorId: UUID, input: DeleteArchiveInput): Promise<ArchiveMutation> {
+    return this.withOperationLock(input.requestId, () =>
+      runMemoryArchiveRemove(
+        {
+          classIds: this.classIds,
+          entries: this.entries,
+          operations: this.operations,
+          hasPendingDeleteOperation: (archiveId) => this.hasPendingDeleteOperation(archiveId),
+          objectStore: this.objectStore,
+        },
+        actorId,
+        input,
+      ),
+    );
   }
 
   getOperation(_classId: UUID, requestId: UUID): ArchiveMutation {
@@ -174,7 +206,7 @@ export class MemoryArchiveRepository implements ArchiveRepository {
       throw new ArchiveRepositoryError("NOT_FOUND");
     }
 
-    if (this.pendingDeleteArchiveIds.has(normalizedArchiveId)) {
+    if (this.hasPendingDeleteOperation(normalizedArchiveId)) {
       throw new ArchiveRepositoryError("ARCHIVE_DELETE_PENDING");
     }
 
