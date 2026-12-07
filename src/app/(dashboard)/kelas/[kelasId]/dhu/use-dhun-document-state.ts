@@ -75,6 +75,7 @@ export function useDhunDocumentState({
   const [syncedDhunProps, setSyncedDhunProps] = useState<DhunSyncSnapshot>(nextSnapshot);
   const [examType, setExamType] = useState<"uas" | "uts">(nextSnapshot.examType);
   const [context, setContext] = useState<DocumentContext | null>(nextSnapshot.context);
+  const [isSelectingExamType, setIsSelectingExamType] = useState(false);
   const requestSequenceRef = useRef(0);
 
   const state = useDocumentScreenState<DhunDocumentModel>({
@@ -91,9 +92,10 @@ export function useDhunDocumentState({
     setSyncedDhunProps(nextSnapshot);
     setExamType(nextSnapshot.examType);
     setContext(nextSnapshot.context);
+    setIsSelectingExamType(false);
   }
 
-  function selectExamType(selected: "uas" | "uts"): void {
+  async function selectExamType(selected: "uas" | "uts"): Promise<void> {
     const sequence = requestSequenceRef.current + 1;
     requestSequenceRef.current = sequence;
 
@@ -103,14 +105,20 @@ export function useDhunDocumentState({
 
     if (!onRefresh) return;
 
-    void state.refreshModel(
-      "preview",
-      { classId, kind: "dhun", examType: selected },
-      {
-        isStale: () => requestSequenceRef.current !== sequence,
-        showErrorInBannerWhenModelPresent: true,
-      },
-    );
+    setIsSelectingExamType(true);
+
+    try {
+      await state.refreshModel(
+        "preview",
+        { classId, kind: "dhun", examType: selected },
+        {
+          isStale: () => requestSequenceRef.current !== sequence,
+          showErrorInBannerWhenModelPresent: true,
+        },
+      );
+    } finally {
+      if (requestSequenceRef.current === sequence) setIsSelectingExamType(false);
+    }
   }
 
   function refreshBeforePrint(): Promise<boolean> {
@@ -132,6 +140,7 @@ export function useDhunDocumentState({
     actionError: state.actionError,
     hasDownloadRetry: state.hasDownloadRetry,
     isRetrying: state.isRetrying,
+    isSelectingExamType,
     clearErrors: state.clearErrors,
     selectExamType,
     refreshBeforePrint,

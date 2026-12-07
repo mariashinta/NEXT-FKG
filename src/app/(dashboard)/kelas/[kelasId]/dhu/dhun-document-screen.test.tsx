@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { classContextMock } from "@/modules/classes";
@@ -249,5 +249,83 @@ describe("DhunDocumentScreen", () => {
     expect(screen.getByRole("article", { name: "Isi dokumen DHUN" })).toHaveTextContent(
       "drg. Pengampu Baru",
     );
+  });
+
+  it("AC-OP-002.01 AC-UMUM.03 blocks export while exam refresh is pending and retains download retry after a subsequent failure", async () => {
+    const user = userEvent.setup();
+    const initialModel = createDhunModel({ examType: "uas" });
+    const pendingRefresh = Promise.withResolvers<Result<OperationalDocumentModel>>();
+
+    const onRefresh = vi.fn<
+      (request: DocumentRequest) => Promise<Result<OperationalDocumentModel>>
+    >(() => pendingRefresh.promise);
+
+    const fetchStub = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        Response.json(
+          {
+            error: {
+              code: "DEPENDENCY_UNAVAILABLE",
+              message: "Layanan dokumen belum siap. Coba lagi.",
+            },
+          },
+          { status: 503 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(new Uint8Array([37, 80, 68, 70]), {
+          status: 200,
+          headers: {
+            "Content-Type": "application/pdf",
+            "Content-Disposition": 'attachment; filename="DHUN-UTS_S2-MIKG.pdf"',
+          },
+        }),
+      );
+
+    vi.stubGlobal("fetch", fetchStub);
+
+    const originalCreateObjectUrl = URL.createObjectURL;
+    const originalRevokeObjectUrl = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn<(object: Blob | MediaSource) => string>(
+      () => "blob:http://localhost/test-dhun-retry",
+    );
+    URL.revokeObjectURL = vi.fn<(url: string) => void>();
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+    try {
+      render(
+        <DhunDocumentScreen classId={classId} initialModel={initialModel} onRefresh={onRefresh} />,
+      );
+
+      await user.selectOptions(screen.getByLabelText("Jenis ujian"), "uts");
+
+      expect(screen.getByLabelText("Jenis ujian")).toBeDisabled();
+      expect(screen.getByLabelText("Format ekspor")).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Print" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Unduh Dokumen" })).toBeDisabled();
+      expect(fetchStub).not.toHaveBeenCalled();
+
+      pendingRefresh.resolve(success(createDhunModel({ examType: "uts" })));
+
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: "Unduh Dokumen" })).toBeEnabled(),
+      );
+
+      await user.click(screen.getByRole("button", { name: "Unduh Dokumen" }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Layanan dokumen belum siap. Coba lagi.",
+      );
+      expect(screen.getByRole("button", { name: "Coba lagi" })).toBeEnabled();
+
+      await user.click(screen.getByRole("button", { name: "Coba lagi" }));
+
+      await waitFor(() => expect(fetchStub).toHaveBeenCalledTimes(2));
+      expect(screen.queryByRole("alert")).toBeNull();
+    } finally {
+      URL.createObjectURL = originalCreateObjectUrl;
+      URL.revokeObjectURL = originalRevokeObjectUrl;
+    }
   });
 });

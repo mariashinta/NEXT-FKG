@@ -58,6 +58,33 @@ function DhunPreviewBody({
   );
 }
 
+function DhunPageHeader({ context }: { context: DocumentContext | null }): React.JSX.Element {
+  return (
+    <>
+      <nav aria-label="Breadcrumb" className="text-sm text-slate-600">
+        <Link className="font-semibold text-teal-800 hover:underline" href="/kelas">
+          Kelas
+        </Link>
+        <span aria-hidden="true" className="px-2">
+          /
+        </span>
+        <span>Daftar Hadir Ujian dan Nilai</span>
+      </nav>
+
+      <header className="space-y-2">
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-teal-800">
+          Manajemen Kelas / Dokumen
+        </p>
+        <h1 className="text-3xl font-bold tracking-tight text-slate-950">
+          Daftar Hadir Ujian dan Nilai
+        </h1>
+      </header>
+
+      {context ? <DocumentClassContextHeader context={context} /> : null}
+    </>
+  );
+}
+
 export function DhunDocumentScreen({
   classId,
   initialContext = null,
@@ -74,6 +101,7 @@ export function DhunDocumentScreen({
     actionError,
     hasDownloadRetry,
     isRetrying,
+    isSelectingExamType,
     clearErrors,
     selectExamType,
     refreshBeforePrint,
@@ -99,26 +127,7 @@ export function DhunDocumentScreen({
 
   return (
     <main className="space-y-6">
-      <nav aria-label="Breadcrumb" className="text-sm text-slate-600">
-        <Link className="font-semibold text-teal-800 hover:underline" href="/kelas">
-          Kelas
-        </Link>
-        <span aria-hidden="true" className="px-2">
-          /
-        </span>
-        <span>Daftar Hadir Ujian dan Nilai</span>
-      </nav>
-
-      <header className="space-y-2">
-        <p className="text-xs font-bold uppercase tracking-[0.16em] text-teal-800">
-          Manajemen Kelas / Dokumen
-        </p>
-        <h1 className="text-3xl font-bold tracking-tight text-slate-950">
-          Daftar Hadir Ujian dan Nilai
-        </h1>
-      </header>
-
-      {context ? <DocumentClassContextHeader context={context} /> : null}
+      <DhunPageHeader context={context} />
 
       <ClassDetailTabs activeTab="dhu" classId={classId} />
 
@@ -139,7 +148,7 @@ export function DhunDocumentScreen({
             </p>
           </div>
           <DocumentExportControls
-            disabled={!model || isRetrying}
+            disabled={!model || isRetrying || isSelectingExamType}
             onBeforePrint={refreshBeforePrint}
             onClearError={clearErrors}
             onDownloadError={handleDownloadError}
