@@ -39,6 +39,12 @@ export async function classCreationOptionsAction(
   );
 }
 
+function revalidateClassViews(classId: UUID): void {
+  revalidatePath("/kelas");
+  revalidatePath(`/kelas/${classId}`);
+  revalidatePath(`/kelas/${classId}/dhk`);
+}
+
 export async function createClassAction(input: ClassInput): Promise<Result<ClassRecord>> {
   const result = await withAdministrator((administrator) =>
     classesDataService.createClass(administrator, input),
@@ -57,10 +63,7 @@ export async function updateClassInfoAction(
     classesDataService.updateClassInfo(administrator, classId, changes),
   );
 
-  if (result.ok) {
-    revalidatePath("/kelas");
-    revalidatePath(`/kelas/${classId}`);
-  }
+  if (result.ok) revalidateClassViews(classId);
 
   return result;
 }
@@ -73,10 +76,7 @@ export async function setClassPjmkAction(
     classesDataService.setPjmk(administrator, classId, lecturerId),
   );
 
-  if (result.ok) {
-    revalidatePath("/kelas");
-    revalidatePath(`/kelas/${classId}`);
-  }
+  if (result.ok) revalidateClassViews(classId);
 
   return result;
 }
@@ -89,10 +89,7 @@ export async function addClassLecturersAction(
     classesDataService.addLecturers(administrator, classId, lecturerIds),
   );
 
-  if (result.ok) {
-    revalidatePath("/kelas");
-    revalidatePath(`/kelas/${classId}`);
-  }
+  if (result.ok) revalidateClassViews(classId);
 
   return result;
 }
@@ -105,10 +102,7 @@ export async function removeClassAssignmentAction(
     classesDataService.removeAssignment(administrator, classId, assignmentId),
   );
 
-  if (result.ok) {
-    revalidatePath("/kelas");
-    revalidatePath(`/kelas/${classId}`);
-  }
+  if (result.ok) revalidateClassViews(classId);
 
   return result;
 }
@@ -137,10 +131,7 @@ export async function addClassStudentsAction(
     classesDataService.addStudents(administrator, classId, studentIds),
   );
 
-  if (result.ok) {
-    revalidatePath("/kelas");
-    revalidatePath(`/kelas/${classId}`);
-  }
+  if (result.ok) revalidateClassViews(classId);
 
   return result;
 }
@@ -153,10 +144,7 @@ export async function removeClassStudentAction(
     classesDataService.removeStudent(administrator, classId, studentId),
   );
 
-  if (result.ok) {
-    revalidatePath("/kelas");
-    revalidatePath(`/kelas/${classId}`);
-  }
+  if (result.ok) revalidateClassViews(classId);
 
   return result;
 }
