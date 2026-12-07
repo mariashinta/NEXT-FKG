@@ -1,7 +1,9 @@
+import type { z } from "zod";
 import type { Administrator } from "@/modules/identity";
 import type { ClassContext } from "@/modules/classes";
 import type { Download, Result } from "@/modules/shared";
 import type { UUID } from "@/modules/master-data";
+import type { archiveRemoveInputSchema } from "./schemas";
 
 export type { UUID } from "@/modules/master-data";
 
@@ -79,11 +81,7 @@ export type PreparedArchiveUpload = {
   file: File;
 };
 
-export type DeleteArchiveInput = {
-  classId: UUID;
-  archiveId: UUID;
-  requestId: UUID;
-};
+export type DeleteArchiveInput = z.infer<typeof archiveRemoveInputSchema>;
 
 export type ArchiveRepository = {
   upload(actorId: UUID, input: PreparedArchiveUpload): Promise<ArchiveMutation>;
