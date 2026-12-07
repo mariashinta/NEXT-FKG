@@ -88,6 +88,81 @@ export async function withDeletionFailureOnClass(
   }
 }
 
+export async function withPausedDeleteCommitOnArchive(
+  archiveId: string,
+  run: (controls: {
+    waitUntilBlocked: () => Promise<void>;
+    release: () => Promise<void>;
+  }) => Promise<void>,
+): Promise<void> {
+  const validArchiveId = z.uuid().parse(archiveId).toLowerCase();
+  const suffix = validArchiveId.replaceAll("-", "");
+  const fnName = `pause_archive_del_${suffix}`;
+  const trigName = `pause_archive_del_trg_${suffix}`;
+  const lockNamespace = 1_413_829_460;
+  const lockTag = Number.parseInt(suffix.slice(0, 8), 16) | 0;
+  const lockOwner = postgres(migrationUrl, { max: 1 });
+  let released = false;
+
+  await lockOwner`SELECT pg_advisory_lock(${lockNamespace}::int4, ${lockTag}::int4)`;
+
+  await migrationDatabase.unsafe(`
+    CREATE FUNCTION academic.${fnName}() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN
+      PERFORM pg_advisory_lock(${lockNamespace}::int4, ${lockTag}::int4);
+      PERFORM pg_advisory_unlock(${lockNamespace}::int4, ${lockTag}::int4);
+      RETURN OLD;
+    END;
+    $$;
+    CREATE TRIGGER ${trigName}
+      BEFORE DELETE ON academic.arsip_dokumen
+      FOR EACH ROW
+      WHEN (OLD.id = '${validArchiveId}')
+      EXECUTE FUNCTION academic.${fnName}();
+  `);
+
+  const release = async (): Promise<void> => {
+    if (released) return;
+
+    released = true;
+    await lockOwner`SELECT pg_advisory_unlock(${lockNamespace}::int4, ${lockTag}::int4)`;
+  };
+
+  const waitUntilBlocked = async (): Promise<void> => {
+    const deadline = Date.now() + 10_000;
+
+    while (Date.now() < deadline) {
+      const [waiting] = await migrationDatabase`
+        SELECT 1 AS blocked
+        FROM pg_locks
+        WHERE locktype = 'advisory'
+          AND NOT granted
+          AND classid = ${lockNamespace}
+          AND objid = ${lockTag}
+          AND objsubid = 2
+        LIMIT 1
+      `;
+
+      if (waiting) return;
+
+      await new Promise((resolveDelay) => setTimeout(resolveDelay, 15));
+    }
+
+    throw new Error("Timed out waiting for older delete transaction to pause.");
+  };
+
+  try {
+    await run({ waitUntilBlocked, release });
+  } finally {
+    await release();
+    await lockOwner.end({ timeout: 5 });
+    await migrationDatabase.unsafe(`
+      DROP TRIGGER IF EXISTS ${trigName} ON academic.arsip_dokumen;
+      DROP FUNCTION IF EXISTS academic.${fnName}();
+    `);
+  }
+}
+
 export async function withTwoClassArchiveRemoveFixture(
   actor: Administrator,
   objectStore: SeaweedFsArchiveObjectStore,
