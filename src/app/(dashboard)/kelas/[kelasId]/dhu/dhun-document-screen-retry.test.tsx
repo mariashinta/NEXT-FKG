@@ -146,4 +146,88 @@ describe("DhunDocumentScreen retries", () => {
       URL.revokeObjectURL = originalRevokeObjectUrl;
     }
   });
+
+  it("AC-OP-002.01 AC-OP-002.03 AC-UMUM.03 retries Print refresh for selected UTS examType and recovers from initial load failure", async () => {
+    const user = userEvent.setup();
+    const printedSnapshots: string[] = [];
+
+    vi.stubGlobal("print", () => {
+      const article = screen.getByRole("article", { name: "Isi dokumen DHUN" });
+      printedSnapshots.push(article.textContent ?? "");
+    });
+
+    const onRefresh = vi
+      .fn<(request: DocumentRequest) => Promise<Result<OperationalDocumentModel>>>()
+      .mockResolvedValueOnce(
+        success(createDhunScreenTestModel({ examType: "uts", pengampuName: "drg. Awal" })),
+      )
+      .mockResolvedValueOnce(
+        failure("DEPENDENCY_UNAVAILABLE", "Data kelas belum dapat dibaca. Coba lagi."),
+      )
+      .mockResolvedValueOnce(
+        success(
+          createDhunScreenTestModel({
+            examType: "uts",
+            pengampuName: "drg. Pengampu Segar",
+          }),
+        ),
+      )
+      .mockResolvedValueOnce(
+        success(
+          createDhunScreenTestModel({
+            examType: "uas",
+            pengampuName: "drg. Pulih Awal",
+          }),
+        ),
+      );
+
+    const { unmount } = render(
+      <DhunDocumentScreen
+        classId={classId}
+        initialModel={createDhunScreenTestModel({ examType: "uas", pengampuName: "drg. Awal" })}
+        onRefresh={onRefresh}
+      />,
+    );
+
+    await user.selectOptions(screen.getByLabelText("Jenis ujian"), "uts");
+    await user.click(screen.getByRole("button", { name: "Print" }));
+
+    expect(printedSnapshots).toHaveLength(0);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Data kelas belum dapat dibaca. Coba lagi.",
+    );
+
+    await user.click(screen.getByRole("button", { name: "Coba lagi" }));
+
+    expect(onRefresh).toHaveBeenLastCalledWith({ classId, kind: "dhun", examType: "uts" });
+    expect(printedSnapshots).toHaveLength(1);
+    expect(printedSnapshots[0]).toContain("Ujian Tengah Semester (UTS)");
+    expect(printedSnapshots[0]).toContain("drg. Pengampu Segar");
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    unmount();
+
+    render(
+      <DhunDocumentScreen
+        classId={classId}
+        initialError={{
+          code: "DEPENDENCY_UNAVAILABLE",
+          message: "Data kelas belum dapat dibaca. Coba lagi.",
+        }}
+        initialModel={null}
+        onRefresh={onRefresh}
+      />,
+    );
+
+    expect(screen.queryByRole("region", { name: "Konteks kelas" })).toBeNull();
+    expect(screen.queryByRole("article", { name: "Isi dokumen DHUN" })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Coba lagi" }));
+
+    expect(onRefresh).toHaveBeenLastCalledWith({ classId, kind: "dhun", examType: "uas" });
+    expect(screen.getByRole("region", { name: "Konteks kelas" })).toBeVisible();
+    expect(screen.getByRole("article", { name: "Isi dokumen DHUN" })).toHaveTextContent(
+      "drg. Pulih Awal",
+    );
+  });
 });
