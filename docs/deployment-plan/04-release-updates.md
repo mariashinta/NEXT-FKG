@@ -29,4 +29,22 @@ Versi Supabase CLI berada di `package.json`/`bun.lock`; tag SeaweedFS berada di 
 
 ## Memperbarui layanan lokal
 
-Jalankan `bun run services:work:start` atau `bun run services:test:start` setelah perubahan versi atau konfigurasi. Skrip tidak menghapus volume. Terapkan perubahan skema lokal melalui `bun run db:migrate` dengan environment stack yang sesuai. Tidak ada prosedur migrasi produksi atau down-migration. Jangan gunakan `down -v` sebagai bagian dari pembaruan rutin.
+Jalankan `bun run services:work:start` atau `bun run services:test:start` setelah perubahan versi atau konfigurasi. Skrip tidak menghapus volume.
+
+Sebelum menerapkan migrasi `0003_archive_history_recovery`, tambahkan `ARCHIVE_RECONCILER_DATABASE_URL` ke file env stack yang sudah ada. Gunakan format dari `.env.example` untuk stack kerja atau `.env.test.example` untuk stack uji. URL harus menunjuk ke database yang sama dengan URL migrasi, dengan pengguna `app_archive_reconciler` dan kata sandinya sendiri.
+
+Jalankan ulang provisioning, lalu terapkan migrasi. Untuk stack kerja:
+
+```bash
+bun --env-file=.env.local run db:provision
+bun --env-file=.env.local run db:migrate
+```
+
+Untuk stack uji:
+
+```bash
+bun --env-file=.env.test.local run db:provision
+bun --env-file=.env.test.local run db:migrate
+```
+
+Jangan gunakan `down -v` sebagai bagian dari pembaruan rutin. Migrasi lokal berjalan maju dan memakai volume yang sudah ada.
