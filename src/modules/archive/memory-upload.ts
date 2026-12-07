@@ -26,6 +26,8 @@ export type MemoryArchiveOperationRecord = {
   state: "pending" | "succeeded" | "failed";
   lastErrorCode: string | null;
   nextAttemptAt: string | null;
+  createdAt?: string;
+  updatedAt?: string;
 };
 
 type MemoryUploadContext = {
@@ -88,6 +90,8 @@ function findOrCreatePendingUpload(
     throw new ArchiveRepositoryError("NOT_FOUND");
   }
 
+  const timestamp = context.nextTimestamp();
+
   const operation: MemoryArchiveOperationRecord = {
     id: input.requestId,
     kelasId: input.classId,
@@ -103,6 +107,8 @@ function findOrCreatePendingUpload(
     state: "pending",
     lastErrorCode: null,
     nextAttemptAt: null,
+    createdAt: timestamp,
+    updatedAt: timestamp,
   };
 
   context.operations.set(input.requestId, operation);
@@ -115,6 +121,8 @@ function publishUploadSuccess(
   operation: MemoryArchiveOperationRecord,
   input: PreparedArchiveUpload,
 ): ArchiveMutation {
+  const publishedAt = context.nextTimestamp();
+
   context.entries.push({
     id: operation.archiveId,
     classId: operation.kelasId,
@@ -123,12 +131,13 @@ function publishUploadSuccess(
     fileSize: operation.sizeBytes ?? input.sizeBytes,
     fileType: operation.contentType ?? input.fileType,
     uploadedBy: operation.actorId,
-    createdAt: context.nextTimestamp(),
+    createdAt: publishedAt,
     objectKey: operation.objectKey,
   });
   operation.state = "succeeded";
   operation.lastErrorCode = null;
   operation.nextAttemptAt = null;
+  operation.updatedAt = publishedAt;
 
   return { status: "completed", archiveId: operation.archiveId };
 }
@@ -137,17 +146,21 @@ function keepUploadPending(
   operation: MemoryArchiveOperationRecord,
   errorCode: string,
 ): ArchiveMutation {
+  const now = Date.now();
   operation.state = "pending";
   operation.lastErrorCode = errorCode;
-  operation.nextAttemptAt = new Date(Date.now() + 30_000).toISOString();
+  operation.nextAttemptAt = new Date(now + 30_000).toISOString();
+  operation.updatedAt = new Date(now).toISOString();
 
   return { status: "pending", requestId: operation.id };
 }
 
 function markUploadFailed(operation: MemoryArchiveOperationRecord): ArchiveMutation {
+  const nowIso = new Date().toISOString();
   operation.state = "failed";
   operation.lastErrorCode = "STORAGE_UNAVAILABLE";
-  operation.nextAttemptAt = null;
+  operation.nextAttemptAt = nowIso;
+  operation.updatedAt = nowIso;
 
   return {
     status: "failed",

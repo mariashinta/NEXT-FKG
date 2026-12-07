@@ -1,0 +1,120 @@
+import { createHash } from "node:crypto";
+import { describe, expect, it } from "vitest";
+import { MemoryIdentityRepository, createIdentityService } from "@/modules/identity";
+import {
+  MemoryArchiveObjectStore,
+  MemoryArchiveRepository,
+  createArchiveReconcilerRunner,
+  createArchiveService,
+} from "./index";
+
+const actorResult = await createIdentityService(
+  new MemoryIdentityRepository(),
+).requireAdministrator();
+
+if (!actorResult.ok) {
+  throw new Error("Scaffold identity fixture must be available.");
+}
+
+const actor = actorResult.data;
+const classAId = "11111111-1111-4111-8111-111111111111";
+const pdfBytes = new TextEncoder().encode("%PDF-1.7 runner lifecycle payload");
+const pdfSha256 = createHash("sha256").update(pdfBytes).digest("hex");
+
+function createDeferred() {
+  let resolvePromise: (() => void) | undefined;
+
+  const promise = new Promise<void>((resolve) => {
+    resolvePromise = resolve;
+  });
+
+  return {
+    promise,
+    resolve: () => {
+      resolvePromise?.();
+    },
+  };
+}
+
+describe("archive reconciler runner lifecycle", () => {
+  it("AC-AR-001.03 respects pause gate, recovers on startup, and waits for active sweeps on stop", async () => {
+    const objectStore = new MemoryArchiveObjectStore();
+    const requestId = "dddddddd-dddd-4ddd-8ddd-ddddddddddd1";
+    const archiveId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1";
+    const objectKey = `archive/${classAId}/${requestId}`;
+
+    await objectStore.put(
+      objectKey,
+      new File([pdfBytes], "DHK_Startup.pdf", { type: "application/pdf" }),
+      pdfSha256,
+    );
+
+    const t0 = "2026-12-01T08:00:00.000Z";
+
+    const repository = new MemoryArchiveRepository({
+      classes: [{ id: classAId }],
+      operations: [
+        {
+          id: requestId,
+          kelasId: classAId,
+          actorId: actor.id,
+          operation: "upload",
+          archiveId,
+          jenisDokumen: "dhk",
+          objectKey,
+          filename: "DHK_Startup.pdf",
+          contentType: "application/pdf",
+          sizeBytes: pdfBytes.byteLength,
+          contentSha256: pdfSha256,
+          state: "pending",
+          lastErrorCode: "TIMEOUT",
+          nextAttemptAt: t0,
+          createdAt: t0,
+          updatedAt: t0,
+        },
+      ],
+      objectStore,
+    });
+
+    const service = createArchiveService(repository);
+    let paused = true;
+    const headGate = createDeferred();
+    let sweepFinished = false;
+
+    const runner = createArchiveReconcilerRunner(repository, objectStore, {
+      intervalMs: 50,
+      now: () => new Date("2026-12-01T08:05:00.000Z"),
+      canRun: () => !paused,
+    });
+
+    const pausedSweep = await runner.reconcileOnce();
+
+    expect(pausedSweep).toBeNull();
+    await expect(service.getOperation(actor, classAId, requestId)).resolves.toEqual({
+      ok: true,
+      data: { status: "pending", requestId },
+    });
+
+    paused = false;
+    objectStore.schedule("head", { gate: headGate.promise });
+
+    runner.start();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    const stopPromise = runner.stop().then(() => {
+      sweepFinished = true;
+    });
+
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(sweepFinished).toBe(false);
+
+    headGate.resolve();
+    await stopPromise;
+
+    expect(sweepFinished).toBe(true);
+    await expect(service.getOperation(actor, classAId, requestId)).resolves.toEqual({
+      ok: true,
+      data: { status: "completed", archiveId },
+    });
+  });
+});

@@ -86,7 +86,7 @@ export type DeleteArchiveInput = z.infer<typeof archiveRemoveInputSchema>;
 export type ArchiveRepository = {
   upload(actorId: UUID, input: PreparedArchiveUpload): Promise<ArchiveMutation>;
   remove(actorId: UUID, input: DeleteArchiveInput): Promise<ArchiveMutation>;
-  getOperation(classId: UUID, requestId: UUID): ArchiveMutation;
+  getOperation(actorId: UUID, classId: UUID, requestId: UUID): Promise<ArchiveMutation>;
   listHistory(actorId: UUID, classId: UUID): Promise<ArchiveEntry[]>;
   openPreview(actorId: UUID, classId: UUID, archiveId: UUID): Promise<PrivateFile>;
   listArchiveSummary(scope: ArchiveScope): ArchiveSummaryRow[];
@@ -99,6 +99,8 @@ export type ArchiveHistoryRepository = Pick<ArchiveRepository, "listHistory" | "
 export type ArchiveUploadRepository = Pick<ArchiveRepository, "upload">;
 
 export type ArchiveRemoveRepository = Pick<ArchiveRepository, "remove">;
+
+export type ArchiveOperationRepository = Pick<ArchiveRepository, "getOperation">;
 
 export type ArchiveService = {
   upload(
@@ -126,3 +128,70 @@ export type ArchiveHistoryService = Pick<ArchiveService, "listHistory" | "openPr
 export type ArchiveUploadService = Pick<ArchiveService, "upload">;
 
 export type ArchiveRemoveService = Pick<ArchiveService, "remove">;
+
+export type ArchiveOperationService = Pick<ArchiveService, "getOperation">;
+
+export type ArchiveReconciliationPolicy = {
+  baseRetryDelayMs: number;
+  maxRetryDelayMs: number;
+  maxPendingDurationMs: number;
+  latePutGraceMs: number;
+  batchSize: number;
+};
+
+export type ArchiveReconciliationSummary = {
+  pendingProcessed: number;
+  succeeded: number;
+  rescheduled: number;
+  failed: number;
+  orphansCleaned: number;
+  orphansDeferred: number;
+  skippedLocked: number;
+};
+
+export type ReconcilableOperation = {
+  id: UUID;
+  kelasId: UUID;
+  actorId: UUID | null;
+  operation: "upload" | "delete";
+  archiveId: UUID;
+  jenisDokumen: ArchiveKind;
+  objectKey: string;
+  filename: string | null;
+  contentType: ArchiveEntry["fileType"] | null;
+  sizeBytes: number | null;
+  contentSha256: string | null;
+  state: "pending" | "succeeded" | "failed";
+  lastErrorCode: string | null;
+  nextAttemptAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type ArchiveReconciliationLockResult<T> = { acquired: true; value: T } | { acquired: false };
+
+export type ArchiveReconciliationStore = {
+  listDuePendingOperationIds(now: Date, limit: number): Promise<UUID[]>;
+  listDueOrphanCleanupIds(now: Date, limit: number): Promise<UUID[]>;
+  tryWithOperationLock<T>(
+    requestId: UUID,
+    work: () => Promise<T>,
+  ): Promise<ArchiveReconciliationLockResult<T>>;
+  loadOperation(requestId: UUID): Promise<ReconcilableOperation | null>;
+  commitUploadSuccess(requestId: UUID, now: Date): Promise<void>;
+  commitDeleteSuccess(requestId: UUID, now: Date): Promise<void>;
+  reschedulePending(
+    requestId: UUID,
+    errorCode: string,
+    nextAttemptAt: Date,
+    now: Date,
+  ): Promise<void>;
+  markOperationFailed(
+    requestId: UUID,
+    errorCode: string,
+    nextAttemptAt: Date | null,
+    now: Date,
+  ): Promise<void>;
+  hasReferencedEntry(objectKey: string): Promise<boolean>;
+  scheduleOrphanRecheck(requestId: UUID, nextAttemptAt: Date | null): Promise<void>;
+};

@@ -1,10 +1,12 @@
 import { csvDownload } from "@/modules/shared";
+import { listMemoryArchiveHistory, openMemoryArchivePreview } from "./memory-history";
 import { MemoryArchiveObjectStore } from "./memory-object-store";
+import { createMemoryReconciliationStore } from "./memory-reconciliation";
 import { runMemoryArchiveRemove } from "./memory-remove";
 import { runMemoryArchiveUpload } from "./memory-upload";
-import { mockArchiveCompleteness, mockPendingMutation } from "./mocks";
+import { mapJournalStateToMutation } from "./operation-outcomes";
+import { mockArchiveCompleteness } from "./mocks";
 import { ArchiveRepositoryError } from "./repository";
-import { archiveEntrySchema } from "./schemas";
 import type { Download } from "@/modules/shared";
 import type { MemoryArchiveEntryRecord, MemoryArchiveOperationRecord } from "./memory-upload";
 import type {
@@ -12,12 +14,15 @@ import type {
   ArchiveEntry,
   ArchiveMutation,
   ArchiveObjectStore,
+  ArchiveReconciliationLockResult,
+  ArchiveReconciliationStore,
   ArchiveRepository,
   ArchiveScope,
   ArchiveSummaryRow,
   DeleteArchiveInput,
   PreparedArchiveUpload,
   PrivateFile,
+  ReconcilableOperation,
   UUID,
 } from "./types";
 
@@ -30,14 +35,6 @@ export type MemoryArchiveSeed = {
   pendingDeleteArchiveIds?: UUID[];
   objectStore?: ArchiveObjectStore;
 };
-
-function compareEntriesNewestFirst(left: ArchiveEntry, right: ArchiveEntry): number {
-  const timeDelta = Date.parse(right.createdAt) - Date.parse(left.createdAt);
-
-  if (timeDelta !== 0) return timeDelta;
-
-  return right.id.localeCompare(left.id);
-}
 
 function computeLatestTimestampMs(entries: MemoryArchiveEntryRecord[]): number {
   let latest = 0;
@@ -53,13 +50,14 @@ function computeLatestTimestampMs(entries: MemoryArchiveEntryRecord[]): number {
   return latest;
 }
 
-export class MemoryArchiveRepository implements ArchiveRepository {
+export class MemoryArchiveRepository implements ArchiveRepository, ArchiveReconciliationStore {
   private readonly classIds: Set<UUID>;
   private readonly entries: MemoryArchiveEntryRecord[];
   private readonly operations = new Map<UUID, MemoryArchiveOperationRecord>();
   private readonly operationLocks = new Map<UUID, Promise<void>>();
   private readonly pendingDeleteArchiveIds: Set<UUID>;
   private readonly objectStore: ArchiveObjectStore;
+  private readonly reconciliationStore: ArchiveReconciliationStore;
   private lastTimestampMs = 0;
 
   constructor(seed: MemoryArchiveSeed = {}) {
@@ -74,6 +72,13 @@ export class MemoryArchiveRepository implements ArchiveRepository {
     for (const operation of seed.operations ?? []) {
       this.operations.set(operation.id.toLowerCase(), { ...operation });
     }
+
+    this.reconciliationStore = createMemoryReconciliationStore({
+      entries: this.entries,
+      operations: this.operations,
+      tryWithLock: (requestId, work) => this.tryWithOperationLock(requestId, work),
+      nextTimestamp: () => this.nextTimestamp(),
+    });
   }
 
   private nextTimestamp(): string {
@@ -123,6 +128,67 @@ export class MemoryArchiveRepository implements ArchiveRepository {
     }
   }
 
+  async tryWithOperationLock<T>(
+    requestId: UUID,
+    work: () => Promise<T>,
+  ): Promise<ArchiveReconciliationLockResult<T>> {
+    const normalizedId = requestId.toLowerCase();
+
+    if (this.operationLocks.has(normalizedId)) {
+      return { acquired: false };
+    }
+
+    const value = await this.withOperationLock(normalizedId, work);
+
+    return { acquired: true, value };
+  }
+
+  listDuePendingOperationIds(now: Date, limit: number): Promise<UUID[]> {
+    return this.reconciliationStore.listDuePendingOperationIds(now, limit);
+  }
+
+  listDueOrphanCleanupIds(now: Date, limit: number): Promise<UUID[]> {
+    return this.reconciliationStore.listDueOrphanCleanupIds(now, limit);
+  }
+
+  loadOperation(requestId: UUID): Promise<ReconcilableOperation | null> {
+    return this.reconciliationStore.loadOperation(requestId);
+  }
+
+  commitUploadSuccess(requestId: UUID, now: Date): Promise<void> {
+    return this.reconciliationStore.commitUploadSuccess(requestId, now);
+  }
+
+  commitDeleteSuccess(requestId: UUID, now: Date): Promise<void> {
+    return this.reconciliationStore.commitDeleteSuccess(requestId, now);
+  }
+
+  reschedulePending(
+    requestId: UUID,
+    errorCode: string,
+    nextAttemptAt: Date,
+    now: Date,
+  ): Promise<void> {
+    return this.reconciliationStore.reschedulePending(requestId, errorCode, nextAttemptAt, now);
+  }
+
+  markOperationFailed(
+    requestId: UUID,
+    errorCode: string,
+    nextAttemptAt: Date | null,
+    now: Date,
+  ): Promise<void> {
+    return this.reconciliationStore.markOperationFailed(requestId, errorCode, nextAttemptAt, now);
+  }
+
+  hasReferencedEntry(objectKey: string): Promise<boolean> {
+    return this.reconciliationStore.hasReferencedEntry(objectKey);
+  }
+
+  scheduleOrphanRecheck(requestId: UUID, nextAttemptAt: Date | null): Promise<void> {
+    return this.reconciliationStore.scheduleOrphanRecheck(requestId, nextAttemptAt);
+  }
+
   async upload(actorId: UUID, input: PreparedArchiveUpload): Promise<ArchiveMutation> {
     return this.withOperationLock(input.requestId, () =>
       runMemoryArchiveUpload(
@@ -155,73 +221,35 @@ export class MemoryArchiveRepository implements ArchiveRepository {
     );
   }
 
-  getOperation(_classId: UUID, requestId: UUID): ArchiveMutation {
-    return mockPendingMutation(requestId);
+  async getOperation(actorId: UUID, classId: UUID, requestId: UUID): Promise<ArchiveMutation> {
+    const normalizedClassId = classId.toLowerCase();
+    const normalizedActorId = actorId.toLowerCase();
+    const operation = this.operations.get(requestId.toLowerCase());
+
+    if (
+      !operation ||
+      operation.kelasId.toLowerCase() !== normalizedClassId ||
+      operation.actorId?.toLowerCase() !== normalizedActorId
+    ) {
+      throw new ArchiveRepositoryError("NOT_FOUND");
+    }
+
+    return mapJournalStateToMutation(operation);
   }
 
   async listHistory(_actorId: UUID, classId: UUID): Promise<ArchiveEntry[]> {
-    const normalizedClassId = classId.toLowerCase();
-
-    if (!this.classIds.has(normalizedClassId)) {
-      throw new ArchiveRepositoryError("NOT_FOUND");
-    }
-
-    const matching: ArchiveEntry[] = [];
-
-    for (const entry of this.entries) {
-      if (entry.classId.toLowerCase() !== normalizedClassId) continue;
-
-      matching.push(
-        archiveEntrySchema.parse({
-          id: entry.id,
-          classId: entry.classId,
-          kind: entry.kind,
-          fileName: entry.fileName,
-          fileSize: entry.fileSize,
-          fileType: entry.fileType,
-          uploadedBy: entry.uploadedBy,
-          createdAt: entry.createdAt,
-        }),
-      );
-    }
-
-    return matching.sort(compareEntriesNewestFirst);
+    return listMemoryArchiveHistory(this.classIds, this.entries, classId);
   }
 
   async openPreview(_actorId: UUID, classId: UUID, archiveId: UUID): Promise<PrivateFile> {
-    const normalizedClassId = classId.toLowerCase();
-    const normalizedArchiveId = archiveId.toLowerCase();
-
-    if (!this.classIds.has(normalizedClassId)) {
-      throw new ArchiveRepositoryError("NOT_FOUND");
-    }
-
-    const entry = this.entries.find(
-      (record) =>
-        record.id.toLowerCase() === normalizedArchiveId &&
-        record.classId.toLowerCase() === normalizedClassId,
+    return openMemoryArchivePreview(
+      this.classIds,
+      this.entries,
+      this.objectStore,
+      (id) => this.hasPendingDeleteOperation(id),
+      classId,
+      archiveId,
     );
-
-    if (!entry) {
-      throw new ArchiveRepositoryError("NOT_FOUND");
-    }
-
-    if (this.hasPendingDeleteOperation(normalizedArchiveId)) {
-      throw new ArchiveRepositoryError("ARCHIVE_DELETE_PENDING");
-    }
-
-    try {
-      const stream = await this.objectStore.open(entry.objectKey);
-
-      return {
-        stream,
-        size: entry.fileSize,
-        contentType: entry.fileType,
-        fileName: entry.fileName,
-      };
-    } catch (cause) {
-      throw new ArchiveRepositoryError("STORAGE_UNAVAILABLE", { cause });
-    }
   }
 
   listArchiveSummary(_scope: ArchiveScope): ArchiveSummaryRow[] {

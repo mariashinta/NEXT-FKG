@@ -5,6 +5,11 @@ import { arsipOperasi } from "@/server/db/archive-schema";
 import { ArchiveRepositoryError } from "./repository";
 import type { ArchiveKind, UUID } from "./types";
 
+export type ArchiveJournalTransaction = Pick<
+  DatabaseTransaction,
+  "select" | "insert" | "update" | "delete" | "execute"
+>;
+
 export const archiveRetryDelayMs = 30_000;
 
 export type PendingOperationRow = {
@@ -40,7 +45,7 @@ const operationColumns = {
 };
 
 export async function findLockedOperationRow(
-  transaction: DatabaseTransaction,
+  transaction: ArchiveJournalTransaction,
   operationId: UUID,
 ): Promise<PendingOperationRow | null> {
   const [row] = await transaction
@@ -53,7 +58,7 @@ export async function findLockedOperationRow(
 }
 
 export async function requireLockedOperationRow(
-  transaction: DatabaseTransaction,
+  transaction: ArchiveJournalTransaction,
   operationId: UUID,
 ): Promise<PendingOperationRow> {
   const row = await findLockedOperationRow(transaction, operationId);

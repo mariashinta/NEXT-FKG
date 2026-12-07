@@ -3,13 +3,14 @@ import { describe, expect, it } from "vitest";
 import {
   MemoryArchiveObjectStore,
   MemoryArchiveRepository,
+  createArchiveOperationService,
   createArchiveRemoveService,
   createArchiveService,
 } from "@/modules/archive";
 import type { Administrator } from "@/modules/identity";
 import { failure, success } from "@/modules/shared";
 import type { Result } from "@/modules/shared";
-import { createArchiveActionHandlers } from "./archive-handler";
+import { createArchiveActionHandlers, createArchiveOperationHandler } from "./archive-handler";
 
 const classId = "bcd15fab-903c-4a44-9d90-bef74919953c";
 const archiveId = "19840597-731b-4ed2-b025-34e449ae334a";
@@ -25,6 +26,7 @@ const admin: Administrator = {
 async function createTestHarness(identity: Result<Administrator> = success(admin)) {
   const revalidatedPaths: string[] = [];
   let removeCalls = 0;
+  let operationCalls = 0;
 
   const objectStore = new MemoryArchiveObjectStore();
   const objectKey = `archive/${classId}/op-1`;
@@ -54,6 +56,7 @@ async function createTestHarness(identity: Result<Administrator> = success(admin
   });
 
   const baseService = createArchiveRemoveService(repository);
+  const operationService = createArchiveOperationService(repository);
   const historyService = createArchiveService(repository);
 
   const handlers = createArchiveActionHandlers({
@@ -72,12 +75,27 @@ async function createTestHarness(identity: Result<Administrator> = success(admin
     },
   });
 
+  const operationHandlers = createArchiveOperationHandler({
+    async requireAdministrator() {
+      return identity;
+    },
+    archiveService: {
+      async getOperation(actor, targetClassId, targetRequestId) {
+        operationCalls += 1;
+
+        return operationService.getOperation(actor, targetClassId, targetRequestId);
+      },
+    },
+  });
+
   return {
     handlers,
+    operationHandlers,
     objectStore,
     historyService,
     revalidatedPaths,
     removeCalls: () => removeCalls,
+    operationCalls: () => operationCalls,
   };
 }
 
@@ -155,5 +173,29 @@ describe("archive action handlers", () => {
       data: { status: "failed", code: "STORAGE_UNAVAILABLE" },
     });
     expect(secondHarness.revalidatedPaths).toEqual([]);
+  });
+
+  it("SEC-01 AC-AR-001.03 AC-AR-004.04 verifies administrator session and reads operation outcome via getArchiveOperation", async () => {
+    const unauthorized = failure<Administrator>("UNAUTHENTICATED", "Sesi tidak sah.");
+    const unauthHarness = await createTestHarness(unauthorized);
+
+    await expect(
+      unauthHarness.operationHandlers.getArchiveOperation(classId, requestId),
+    ).resolves.toEqual(unauthorized);
+    expect(unauthHarness.operationCalls()).toBe(0);
+
+    const harness = await createTestHarness();
+    const removed = await harness.handlers.removeArchive({ classId, archiveId, requestId });
+
+    expect(removed).toEqual({ ok: true, data: { status: "completed", archiveId } });
+    harness.revalidatedPaths.length = 0;
+
+    const status = await harness.operationHandlers.getArchiveOperation(
+      classId.toUpperCase(),
+      requestId.toUpperCase(),
+    );
+
+    expect(status).toEqual({ ok: true, data: { status: "completed", archiveId } });
+    expect(harness.revalidatedPaths).toEqual([]);
   });
 });

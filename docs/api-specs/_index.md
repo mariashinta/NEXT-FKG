@@ -99,7 +99,7 @@
 | --- | --- |
 | [`upload`](07-archive.md#72-upload) | `OK` |
 | [`remove`](07-archive.md#73-remove) | `OK` |
-| [`getOperation`](07-archive.md#74-getoperation) | `SCAFFOLD` |
+| [`getOperation`](07-archive.md#74-getoperation) | `OK` |
 | [`listHistory`](07-archive.md#75-listhistory) | `OK` |
 | [`openPreview`](07-archive.md#76-openpreview) | `OK` |
 | [`listArchiveSummary`](07-archive.md#77-listarchivesummary) | `SCAFFOLD` |

@@ -78,6 +78,8 @@ function findOrCreatePendingDelete(
     throw new ArchiveRepositoryError("CONFLICT");
   }
 
+  const nowIso = new Date().toISOString();
+
   const operation: MemoryArchiveOperationRecord = {
     id: input.requestId,
     kelasId: input.classId,
@@ -93,6 +95,8 @@ function findOrCreatePendingDelete(
     state: "pending",
     lastErrorCode: null,
     nextAttemptAt: null,
+    createdAt: nowIso,
+    updatedAt: nowIso,
   };
 
   context.operations.set(input.requestId, operation);
@@ -117,6 +121,7 @@ function commitMemoryDelete(
   operation.state = "succeeded";
   operation.lastErrorCode = null;
   operation.nextAttemptAt = null;
+  operation.updatedAt = new Date().toISOString();
 
   return { status: "completed", archiveId: operation.archiveId };
 }
@@ -125,9 +130,11 @@ function keepDeletePending(
   operation: MemoryArchiveOperationRecord,
   errorCode: string,
 ): ArchiveMutation {
+  const now = Date.now();
   operation.state = "pending";
   operation.lastErrorCode = errorCode;
-  operation.nextAttemptAt = new Date(Date.now() + 30_000).toISOString();
+  operation.nextAttemptAt = new Date(now + 30_000).toISOString();
+  operation.updatedAt = new Date(now).toISOString();
 
   return { status: "pending", requestId: operation.id };
 }
@@ -136,6 +143,7 @@ function markDeleteFailed(operation: MemoryArchiveOperationRecord): ArchiveMutat
   operation.state = "failed";
   operation.lastErrorCode = "STORAGE_UNAVAILABLE";
   operation.nextAttemptAt = null;
+  operation.updatedAt = new Date().toISOString();
 
   return {
     status: "failed",

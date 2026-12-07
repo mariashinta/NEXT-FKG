@@ -3,6 +3,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { arsipDokumen, arsipOperasi } from "@/server/db/archive-schema";
 import { withIdentityRlsContext } from "@/server/db/identity-context";
 import { kelas } from "@/server/db/schema";
+import { mapJournalStateToMutation } from "./operation-outcomes";
 import { mapArchiveDatabaseError, readOnlyTransactionOptions } from "./postgres-errors";
 import { removeArchiveWithPostgres } from "./postgres-remove-repository";
 import { uploadArchiveWithPostgres } from "./postgres-upload-repository";
@@ -13,6 +14,7 @@ import type {
   ArchiveHistoryRepository,
   ArchiveMutation,
   ArchiveObjectStore,
+  ArchiveOperationRepository,
   ArchiveRemoveRepository,
   ArchiveUploadRepository,
   DeleteArchiveInput,
@@ -22,7 +24,11 @@ import type {
 } from "./types";
 
 export class PostgresArchiveRepository
-  implements ArchiveHistoryRepository, ArchiveUploadRepository, ArchiveRemoveRepository
+  implements
+    ArchiveHistoryRepository,
+    ArchiveOperationRepository,
+    ArchiveUploadRepository,
+    ArchiveRemoveRepository
 {
   constructor(private readonly objectStore: ArchiveObjectStore) {}
 
@@ -32,6 +38,41 @@ export class PostgresArchiveRepository
 
   async remove(actorId: UUID, input: DeleteArchiveInput): Promise<ArchiveMutation> {
     return removeArchiveWithPostgres(actorId, this.objectStore, input);
+  }
+
+  async getOperation(actorId: UUID, classId: UUID, requestId: UUID): Promise<ArchiveMutation> {
+    try {
+      return await withIdentityRlsContext(
+        actorId,
+        async (transaction) => {
+          const [row] = await transaction
+            .select({
+              id: arsipOperasi.id,
+              operation: arsipOperasi.operation,
+              archiveId: arsipOperasi.archiveId,
+              state: arsipOperasi.state,
+              lastErrorCode: arsipOperasi.lastErrorCode,
+            })
+            .from(arsipOperasi)
+            .where(
+              and(
+                eq(arsipOperasi.id, requestId),
+                eq(arsipOperasi.kelasId, classId),
+                eq(arsipOperasi.actorId, actorId),
+              ),
+            );
+
+          if (!row) {
+            throw new ArchiveRepositoryError("NOT_FOUND");
+          }
+
+          return mapJournalStateToMutation(row);
+        },
+        readOnlyTransactionOptions,
+      );
+    } catch (cause) {
+      throw mapArchiveDatabaseError(cause);
+    }
   }
 
   async listHistory(actorId: UUID, classId: UUID): Promise<ArchiveEntry[]> {
