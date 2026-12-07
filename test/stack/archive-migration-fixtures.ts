@@ -88,7 +88,8 @@ export async function withArchiveFixture<Result>(
     administratorId,
   };
 
-  const startYear = 1000 + (Number.parseInt(suffix.slice(0, 4), 16) % 8000);
+  // Reserve a year outside the ranges used by other stack fixtures.
+  const startYear = 9998;
 
   await withIdentityRlsContext(administratorId, async (transaction) => {
     await transaction.execute(sql`
