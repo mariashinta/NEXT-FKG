@@ -21,20 +21,7 @@ export function useDhkDocumentState({
     initialError,
     initialModel,
     refreshUnavailableMessage: "Pratinjau Daftar Hadir Kuliah belum dapat disegarkan. Coba lagi.",
-    onRefresh: onRefresh ? () => onRefresh() : undefined,
   });
-
-  function refreshModel(source: "preview" | "print"): Promise<boolean> {
-    const classId = state.model?.context.id ?? "00000000-0000-4000-8000-000000000000";
-
-    return state.refreshModel(source, { classId, kind: "dhk" });
-  }
-
-  function handleRetry(): Promise<void> {
-    const classId = state.model?.context.id ?? "00000000-0000-4000-8000-000000000000";
-
-    return state.handleRetry(() => ({ classId, kind: "dhk" }));
-  }
 
   return {
     model: state.model,
@@ -43,8 +30,8 @@ export function useDhkDocumentState({
     hasDownloadRetry: state.hasDownloadRetry,
     isRetrying: state.isRetrying,
     clearErrors: state.clearErrors,
-    refreshModel,
+    refreshModel: (source: "preview" | "print") => state.refreshModel(source, onRefresh),
     handleDownloadError: state.handleDownloadError,
-    handleRetry,
+    handleRetry: () => state.handleRetry(onRefresh),
   };
 }

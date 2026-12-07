@@ -272,4 +272,37 @@ describe("DhkDocumentScreen", () => {
     expect(updated).toHaveTextContent("drg. PJMK Baru");
     expect(updated).toHaveTextContent("Mahasiswa Baru");
   });
+
+  it("AC-OP-001.01 AC-UMUM.03 retries the bound refresh action with no extra request after an initial load failure", async () => {
+    const user = userEvent.setup();
+
+    const onRefresh = vi
+      .fn<() => Promise<Result<DhkDocumentModel>>>()
+      .mockResolvedValueOnce(success(createModel({ pjmkName: "drg. PJMK Pulih" })));
+
+    render(
+      <DhkDocumentScreen
+        classId={classId}
+        initialError={{
+          code: "DEPENDENCY_UNAVAILABLE",
+          message: "Data kelas belum dapat dibaca. Coba lagi.",
+        }}
+        initialModel={null}
+        onRefresh={onRefresh}
+      />,
+    );
+
+    expect(screen.queryByRole("article", { name: "Isi dokumen DHK" })).toBeNull();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Data kelas belum dapat dibaca. Coba lagi.",
+    );
+
+    await user.click(screen.getByRole("button", { name: "Coba lagi" }));
+
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+    expect(onRefresh).toHaveBeenCalledWith();
+    expect(screen.getByRole("article", { name: "Isi dokumen DHK" })).toHaveTextContent(
+      "drg. PJMK Pulih",
+    );
+  });
 });

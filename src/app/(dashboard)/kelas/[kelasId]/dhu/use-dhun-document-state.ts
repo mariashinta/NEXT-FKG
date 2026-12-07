@@ -9,7 +9,10 @@ import type {
 } from "@/modules/operational-documents";
 import type { Result } from "@/modules/shared";
 import type { DocumentScreenError } from "../documents/document-screen-parts";
-import { useDocumentScreenState } from "../documents/use-document-screen-state";
+import {
+  type RefreshDocument,
+  useDocumentScreenState,
+} from "../documents/use-document-screen-state";
 
 export type DhunDocumentModel = Extract<OperationalDocumentModel, { kind: "dhun" }>;
 
@@ -50,6 +53,14 @@ function withUpdatedExamType(
   return current ? { ...current, examType: selected } : null;
 }
 
+function bindDhunRefresh(
+  onRefresh: ((request: DocumentRequest) => Promise<Result<OperationalDocumentModel>>) | undefined,
+  classId: UUID,
+  examType: "uas" | "uts",
+): RefreshDocument | undefined {
+  return onRefresh ? () => onRefresh({ classId, kind: "dhun", examType }) : undefined;
+}
+
 export function useDhunDocumentState({
   classId,
   initialContext = null,
@@ -84,7 +95,6 @@ export function useDhunDocumentState({
     initialModel,
     refreshUnavailableMessage:
       "Pratinjau Daftar Hadir Ujian dan Nilai belum dapat disegarkan. Coba lagi.",
-    onRefresh,
     onModelRefreshed: (refreshed) => setContext(refreshed.context),
   });
 
@@ -103,19 +113,17 @@ export function useDhunDocumentState({
     state.clearErrors();
     state.setModel((current) => withUpdatedExamType(current, selected));
 
-    if (!onRefresh) return;
+    const refresh = bindDhunRefresh(onRefresh, classId, selected);
+
+    if (!refresh) return;
 
     setIsSelectingExamType(true);
 
     try {
-      await state.refreshModel(
-        "preview",
-        { classId, kind: "dhun", examType: selected },
-        {
-          isStale: () => requestSequenceRef.current !== sequence,
-          showErrorInBannerWhenModelPresent: true,
-        },
-      );
+      await state.refreshModel("preview", refresh, {
+        isStale: () => requestSequenceRef.current !== sequence,
+        showErrorInBannerWhenModelPresent: true,
+      });
     } finally {
       if (requestSequenceRef.current === sequence) setIsSelectingExamType(false);
     }
@@ -125,11 +133,9 @@ export function useDhunDocumentState({
     const sequence = requestSequenceRef.current + 1;
     requestSequenceRef.current = sequence;
 
-    return state.refreshModel(
-      "print",
-      { classId, kind: "dhun", examType },
-      { isStale: () => requestSequenceRef.current !== sequence },
-    );
+    return state.refreshModel("print", bindDhunRefresh(onRefresh, classId, examType), {
+      isStale: () => requestSequenceRef.current !== sequence,
+    });
   }
 
   return {
@@ -145,6 +151,6 @@ export function useDhunDocumentState({
     selectExamType,
     refreshBeforePrint,
     handleDownloadError: state.handleDownloadError,
-    handleRetry: () => state.handleRetry(() => ({ classId, kind: "dhun", examType })),
+    handleRetry: () => state.handleRetry(bindDhunRefresh(onRefresh, classId, examType)),
   };
 }

@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import { flushSync } from "react-dom";
-import type { DocumentRequest, OperationalDocumentModel } from "@/modules/operational-documents";
+import type { OperationalDocumentModel } from "@/modules/operational-documents";
 import type { ApiError, Result } from "@/modules/shared";
 import { isEmptyOrMissingDocumentError, type DocumentScreenError } from "./document-screen-parts";
 
 type FailedSource = "preview" | "print" | "download";
+
+export type RefreshDocument = () => Promise<Result<OperationalDocumentModel>>;
 
 export type RefreshOptions = {
   isStale?: () => boolean;
@@ -39,12 +41,11 @@ function propsMatchSynced<TModel extends OperationalDocumentModel>(
 }
 
 async function fetchDocumentSnapshot(
-  onRefresh: (request: DocumentRequest) => Promise<Result<OperationalDocumentModel>>,
-  request: DocumentRequest,
+  refresh: RefreshDocument,
   unavailableMessage: string,
 ): Promise<Result<OperationalDocumentModel>> {
   try {
-    return await onRefresh(request);
+    return await refresh();
   } catch {
     return {
       ok: false,
@@ -58,14 +59,12 @@ export function useDocumentScreenState<TModel extends OperationalDocumentModel>(
   initialError,
   initialModel,
   refreshUnavailableMessage,
-  onRefresh,
   onModelRefreshed,
 }: {
   kind: TModel["kind"];
   initialError: DocumentScreenError | null;
   initialModel: TModel | null;
   refreshUnavailableMessage: string;
-  onRefresh?: (request: DocumentRequest) => Promise<Result<OperationalDocumentModel>>;
   onModelRefreshed?: (model: TModel) => void;
 }) {
   const [syncedProps, setSyncedProps] = useState({
@@ -150,13 +149,13 @@ export function useDocumentScreenState<TModel extends OperationalDocumentModel>(
 
   async function refreshModel(
     source: "preview" | "print",
-    request: DocumentRequest,
+    refresh: RefreshDocument | undefined,
     options?: RefreshOptions,
   ): Promise<boolean> {
-    if (!onRefresh) return true;
+    if (!refresh) return true;
 
     const showInBanner = Boolean(options?.showErrorInBannerWhenModelPresent && model !== null);
-    const result = await fetchDocumentSnapshot(onRefresh, request, refreshUnavailableMessage);
+    const result = await fetchDocumentSnapshot(refresh, refreshUnavailableMessage);
 
     if (options?.isStale?.()) return false;
 
@@ -188,7 +187,7 @@ export function useDocumentScreenState<TModel extends OperationalDocumentModel>(
     setFailedSource("download");
   }
 
-  async function handleRetry(getRequest: () => DocumentRequest): Promise<void> {
+  async function handleRetry(refresh: RefreshDocument | undefined): Promise<void> {
     if (isRetrying) return;
 
     if (failedSource === "download" && retryDownload) {
@@ -201,14 +200,14 @@ export function useDocumentScreenState<TModel extends OperationalDocumentModel>(
 
     try {
       if (failedSource === "print") {
-        const refreshed = await refreshModel("print", getRequest());
+        const refreshed = await refreshModel("print", refresh);
 
         if (refreshed) window.print();
 
         return;
       }
 
-      await refreshModel("preview", getRequest(), { showErrorInBannerWhenModelPresent: true });
+      await refreshModel("preview", refresh, { showErrorInBannerWhenModelPresent: true });
     } finally {
       setIsRetrying(false);
     }
