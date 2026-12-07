@@ -97,7 +97,7 @@
 
 | Operasi | Status |
 | --- | --- |
-| [`upload`](07-archive.md#72-upload) | `SCAFFOLD` |
+| [`upload`](07-archive.md#72-upload) | `OK` |
 | [`remove`](07-archive.md#73-remove) | `SCAFFOLD` |
 | [`getOperation`](07-archive.md#74-getoperation) | `SCAFFOLD` |
 | [`listHistory`](07-archive.md#75-listhistory) | `OK` |
