@@ -1,5 +1,6 @@
 export {
   createArchiveHistoryService,
+  createArchiveOperationService,
   createArchiveRemoveService,
   createArchiveService,
   createArchiveUploadService,
@@ -19,11 +20,23 @@ export {
   archiveEntrySchema,
   archiveKindSchema,
   archiveMutationSchema,
+  archiveOperationTargetSchema,
   archivePreviewTargetSchema,
   archiveRemoveInputSchema,
   archiveSummarySchema,
   archiveUploadInputSchema,
 } from "./schemas";
+
+export { defaultArchiveReconciliationPolicy, reconcileArchiveOperations } from "./reconciliation";
+
+export { createArchiveReconcilerRunner } from "./reconciliation-runner";
+
+export type { ArchiveReconciliationOptions } from "./reconciliation";
+
+export type {
+  ArchiveReconcilerRunner,
+  ArchiveReconcilerRunnerOptions,
+} from "./reconciliation-runner";
 
 export type {
   ArchiveCompleteness,
@@ -33,6 +46,12 @@ export type {
   ArchiveKind,
   ArchiveMutation,
   ArchiveObjectStore,
+  ArchiveOperationRepository,
+  ArchiveOperationService,
+  ArchiveReconciliationLockResult,
+  ArchiveReconciliationPolicy,
+  ArchiveReconciliationStore,
+  ArchiveReconciliationSummary,
   ArchiveRemoveRepository,
   ArchiveRemoveService,
   ArchiveRepository,
@@ -45,6 +64,8 @@ export type {
   ObjectMetadata,
   PreparedArchiveUpload,
   PrivateFile,
+  ReconcilableOperation,
+  UUID,
 } from "./types";
 
 export type { ArchiveObjectStoreErrorCode, ArchiveRepositoryErrorCode } from "./repository";

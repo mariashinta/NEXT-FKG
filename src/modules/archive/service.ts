@@ -7,6 +7,7 @@ import {
   archiveClassTargetSchema,
   archiveEntrySchema,
   archiveMutationSchema,
+  archiveOperationTargetSchema,
   archivePreviewTargetSchema,
   archiveRemoveInputSchema,
   archiveUploadInputSchema,
@@ -18,6 +19,8 @@ import type {
   ArchiveHistoryRepository,
   ArchiveHistoryService,
   ArchiveMutation,
+  ArchiveOperationRepository,
+  ArchiveOperationService,
   ArchiveRemoveRepository,
   ArchiveRemoveService,
   ArchiveRepository,
@@ -186,21 +189,46 @@ export function createArchiveRemoveService(
   };
 }
 
+export function createArchiveOperationService(
+  repository: ArchiveOperationRepository,
+): ArchiveOperationService {
+  return {
+    async getOperation(
+      actor: Administrator,
+      classId: UUID,
+      requestId: UUID,
+    ): Promise<Result<ArchiveMutation>> {
+      const parsed = archiveOperationTargetSchema.safeParse({ classId, requestId });
+
+      if (!parsed.success) {
+        return invalidInput<ArchiveMutation>(parsed.error, "Identitas operasi arsip tidak sah.");
+      }
+
+      try {
+        const mutation = await repository.getOperation(
+          actor.id,
+          parsed.data.classId,
+          parsed.data.requestId,
+        );
+
+        return success(archiveMutationSchema.parse(mutation));
+      } catch (error) {
+        return mapRepositoryError<ArchiveMutation>(error);
+      }
+    },
+  };
+}
+
 export function createArchiveService(repository: ArchiveRepository): ArchiveService {
   const historyService = createArchiveHistoryService(repository);
   const uploadService = createArchiveUploadService(repository);
   const removeService = createArchiveRemoveService(repository);
+  const operationService = createArchiveOperationService(repository);
 
   return {
     upload: uploadService.upload,
     remove: removeService.remove,
-    async getOperation(
-      _actor: Administrator,
-      classId: UUID,
-      requestId: UUID,
-    ): Promise<Result<ArchiveMutation>> {
-      return success(repository.getOperation(classId, requestId));
-    },
+    getOperation: operationService.getOperation,
     listHistory: historyService.listHistory,
     openPreview: historyService.openPreview,
     async listArchiveSummary(

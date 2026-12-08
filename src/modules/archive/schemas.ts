@@ -24,6 +24,13 @@ export const archivePreviewTargetSchema = z.object({
   archiveId: z.uuid({ error: "Identitas arsip tidak sah." }).transform((id) => id.toLowerCase()),
 });
 
+export const archiveOperationTargetSchema = z.object({
+  classId: z.uuid({ error: "Identitas kelas tidak sah." }).transform((id) => id.toLowerCase()),
+  requestId: z
+    .uuid({ error: "ID permintaan arsip tidak sah." })
+    .transform((id) => id.toLowerCase()),
+});
+
 export const archiveRemoveInputSchema = z.object({
   classId: z.uuid({ error: "Identitas kelas tidak sah." }).transform((id) => id.toLowerCase()),
   archiveId: z.uuid({ error: "Identitas arsip tidak sah." }).transform((id) => id.toLowerCase()),

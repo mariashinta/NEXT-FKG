@@ -1,9 +1,5 @@
-import { archiveCompletenessSchema, archiveMutationSchema } from "./schemas";
-import type { ArchiveCompleteness, ArchiveMutation } from "./types";
-
-export function mockPendingMutation(requestId: string): ArchiveMutation {
-  return archiveMutationSchema.parse({ status: "pending", requestId });
-}
+import { archiveCompletenessSchema } from "./schemas";
+import type { ArchiveCompleteness } from "./types";
 
 export function mockArchiveCompleteness(): ArchiveCompleteness {
   return archiveCompletenessSchema.parse({
