@@ -3,14 +3,14 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ArchiveEntry, ArchiveMutation } from "@/modules/archive";
+import type { ArchiveMutation } from "@/modules/archive";
 import { success, type Result } from "@/modules/shared";
 import { ClassArchiveScreen } from "./class-archive-screen";
-import type { ClassArchiveUploadInput } from "./class-archive-types";
+import type { ClassArchiveSnapshot, ClassArchiveUploadInput } from "./class-archive-types";
 import {
   completedArchiveContractResult,
   createArchiveEntryFixture,
-  otherArchiveClassId,
+  mixedClassArchiveEntries,
   primaryArchiveClass,
   validJpegBytes,
   validPdfBytes,
@@ -68,62 +68,10 @@ describe("ClassArchiveScreen", () => {
 
     postDeleteRender.unmount();
 
-    const olderDhk = createArchiveEntryFixture({
-      id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
-      kind: "dhk",
-      fileName: "DHK_Pertama.pdf",
-      createdAt: "2026-12-01T08:00:00.000Z",
-    });
-
-    const middleDhun = createArchiveEntryFixture({
-      id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
-      kind: "dhun",
-      fileName: "DHUN_Pertama.png",
-      createdAt: "2026-12-02T09:00:00.000Z",
-    });
-
-    const newerDhk = createArchiveEntryFixture({
-      id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3",
-      kind: "dhk",
-      fileName: "DHK_Revisi.pdf",
-      createdAt: "2026-12-03T10:00:00.000Z",
-    });
-
-    const secondDhunSameTimestampLowId = createArchiveEntryFixture({
-      id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4",
-      kind: "dhun",
-      fileName: "DHUN_Revisi_A.jpg",
-      fileType: "image/jpeg",
-      createdAt: "2026-12-04T11:00:00.000Z",
-    });
-
-    const secondDhunSameTimestampHighId = createArchiveEntryFixture({
-      id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa5",
-      kind: "dhun",
-      fileName: "DHUN_Revisi_B.jpg",
-      fileType: "image/jpeg",
-      createdAt: "2026-12-04T11:00:00.000Z",
-    });
-
-    const foreignClassEntry = createArchiveEntryFixture({
-      id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",
-      classId: otherArchiveClassId,
-      kind: "dhk",
-      fileName: "DHK_Kelas_Lain.pdf",
-      createdAt: "2026-12-05T12:00:00.000Z",
-    });
-
     render(
       <ClassArchiveScreen
         classItem={primaryArchiveClass}
-        initialEntries={[
-          olderDhk,
-          foreignClassEntry,
-          secondDhunSameTimestampLowId,
-          middleDhun,
-          newerDhk,
-          secondDhunSameTimestampHighId,
-        ]}
+        initialEntries={mixedClassArchiveEntries}
         initialLastChangedAt="2026-12-06T03:30:00.000Z"
       />,
     );
@@ -205,10 +153,14 @@ describe("ClassArchiveScreen", () => {
       .mockResolvedValueOnce(completedArchiveContractResult(dhun.id));
 
     const onRefreshHistory = vi
-      .fn<() => Promise<Result<ArchiveEntry[]>>>()
-      .mockResolvedValueOnce(success([firstDhk]))
-      .mockResolvedValueOnce(success([revisedDhk, firstDhk]))
-      .mockResolvedValueOnce(success([dhun, revisedDhk, firstDhk]));
+      .fn<() => Promise<Result<ClassArchiveSnapshot>>>()
+      .mockResolvedValueOnce(success({ entries: [firstDhk], lastChangedAt: firstDhk.createdAt }))
+      .mockResolvedValueOnce(
+        success({ entries: [revisedDhk, firstDhk], lastChangedAt: revisedDhk.createdAt }),
+      )
+      .mockResolvedValueOnce(
+        success({ entries: [dhun, revisedDhk, firstDhk], lastChangedAt: dhun.createdAt }),
+      );
 
     render(
       <ClassArchiveScreen
@@ -218,6 +170,9 @@ describe("ClassArchiveScreen", () => {
         onUpload={onUpload}
       />,
     );
+
+    const statusRegion = screen.getByRole("region", { name: "Status arsip kelas" });
+    expect(within(statusRegion).getByTestId("archive-last-changed")).toHaveTextContent("—");
 
     const uploadSection = screen.getByRole("region", { name: "Unggah dokumen" });
     expect(uploadSection).toHaveTextContent(primaryArchiveClass.name);
@@ -243,13 +198,14 @@ describe("ClassArchiveScreen", () => {
       /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
     );
 
-    const statusRegion = screen.getByRole("region", { name: "Status arsip kelas" });
-
     expect(within(statusRegion).getByTestId("archive-status-dhk")).toHaveTextContent(
       "Sudah Unggah",
     );
     expect(within(statusRegion).getByTestId("archive-status-dhun")).toHaveTextContent("Menunggu");
     expect(within(statusRegion).getByTestId("archive-completeness")).toHaveTextContent("1/2");
+    expect(within(statusRegion).getByTestId("archive-last-changed")).toHaveTextContent(
+      "05 Des 2026, 17.01",
+    );
 
     const dhkFileV2 = new File([validJpegBytes], "DHK_Pertemuan_v2.jpg", { type: "image/jpeg" });
     await user.selectOptions(screen.getByLabelText("Jenis dokumen"), "dhk");
@@ -281,6 +237,9 @@ describe("ClassArchiveScreen", () => {
       "Sudah Unggah",
     );
     expect(within(statusRegion).getByTestId("archive-completeness")).toHaveTextContent("2/2");
+    expect(within(statusRegion).getByTestId("archive-last-changed")).toHaveTextContent(
+      "05 Des 2026, 17.03",
+    );
 
     const historyTable = screen.getByRole("table", { name: "Riwayat dokumen terunggah" });
     const rows = within(historyTable).getAllByRole("row").slice(1);

@@ -3,10 +3,10 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ArchiveEntry, ArchiveMutation, UUID } from "@/modules/archive";
+import type { ArchiveMutation, UUID } from "@/modules/archive";
 import { success, type Result } from "@/modules/shared";
 import { ClassArchiveScreen } from "./class-archive-screen";
-import type { ClassArchiveUploadInput } from "./class-archive-types";
+import type { ClassArchiveSnapshot, ClassArchiveUploadInput } from "./class-archive-types";
 import {
   completedArchiveContractResult,
   createArchiveEntryFixture,
@@ -116,8 +116,8 @@ describe("ClassArchiveScreen upload outcomes and recovery", () => {
 
     unmountExisting();
 
-    const onRefreshHistory = vi.fn<() => Promise<Result<ArchiveEntry[]>>>(async () =>
-      success([existingDhk]),
+    const onRefreshHistory = vi.fn<() => Promise<Result<ClassArchiveSnapshot>>>(async () =>
+      success({ entries: [existingDhk], lastChangedAt: existingDhk.createdAt }),
     );
 
     render(
@@ -174,8 +174,11 @@ describe("ClassArchiveScreen upload outcomes and recovery", () => {
       },
     );
 
-    const onRefreshHistory = vi.fn<() => Promise<Result<ArchiveEntry[]>>>(async () =>
-      success([...pendingEntries]),
+    const onRefreshHistory = vi.fn<() => Promise<Result<ClassArchiveSnapshot>>>(async () =>
+      success({
+        entries: [...pendingEntries],
+        lastChangedAt: pendingEntries[0]?.createdAt ?? null,
+      }),
     );
 
     const { unmount } = render(

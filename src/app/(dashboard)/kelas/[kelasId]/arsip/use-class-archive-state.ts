@@ -30,6 +30,7 @@ export function useClassArchiveState({
   onRefreshHistory,
 }: ClassArchiveScreenProps) {
   const [entries, setEntries] = useState<ArchiveEntry[]>(initialEntries);
+  const [lastChangedAt, setLastChangedAt] = useState<string | null>(initialLastChangedAt);
   const [hasLoadedHistory, setHasLoadedHistory] = useState(initialError === null);
   const [historyError, setHistoryError] = useState<ArchiveScreenError | null>(initialError);
   const [kindFilter, setKindFilter] = useState<ArchiveKindFilter>("semua");
@@ -44,7 +45,7 @@ export function useClassArchiveState({
 
   const classEntries = selectClassArchiveEntries(entries, classItem.id);
   const visibleEntries = selectClassArchiveEntries(entries, classItem.id, kindFilter);
-  const summary = deriveArchiveStatusSummary(entries, classItem.id, initialLastChangedAt);
+  const summary = deriveArchiveStatusSummary(entries, classItem.id, lastChangedAt);
   const isBusy = isUploading || isCheckingOperation;
 
   function selectKind(kind: ArchiveKind | ""): void {
@@ -76,7 +77,8 @@ export function useClassArchiveState({
         return false;
       }
 
-      setEntries(result.data);
+      setEntries(result.data.entries);
+      setLastChangedAt(result.data.lastChangedAt);
       setHasLoadedHistory(true);
       setHistoryError(null);
 

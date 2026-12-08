@@ -45,3 +45,45 @@ export const rejectedArchiveContractResult = (
   code = "DEPENDENCY_UNAVAILABLE",
   message = "Arsip belum dapat dimuat. Coba lagi.",
 ): Result<ArchiveMutation> => failure(code, message);
+
+export const mixedClassArchiveEntries: ArchiveEntry[] = [
+  createArchiveEntryFixture({
+    id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+    kind: "dhk",
+    fileName: "DHK_Pertama.pdf",
+    createdAt: "2026-12-01T08:00:00.000Z",
+  }),
+  createArchiveEntryFixture({
+    id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1",
+    classId: otherArchiveClassId,
+    kind: "dhk",
+    fileName: "DHK_Kelas_Lain.pdf",
+    createdAt: "2026-12-05T12:00:00.000Z",
+  }),
+  createArchiveEntryFixture({
+    id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4",
+    kind: "dhun",
+    fileName: "DHUN_Revisi_A.jpg",
+    fileType: "image/jpeg",
+    createdAt: "2026-12-04T11:00:00.000Z",
+  }),
+  createArchiveEntryFixture({
+    id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+    kind: "dhun",
+    fileName: "DHUN_Pertama.png",
+    createdAt: "2026-12-02T09:00:00.000Z",
+  }),
+  createArchiveEntryFixture({
+    id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3",
+    kind: "dhk",
+    fileName: "DHK_Revisi.pdf",
+    createdAt: "2026-12-03T10:00:00.000Z",
+  }),
+  createArchiveEntryFixture({
+    id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa5",
+    kind: "dhun",
+    fileName: "DHUN_Revisi_B.jpg",
+    fileType: "image/jpeg",
+    createdAt: "2026-12-04T11:00:00.000Z",
+  }),
+];
