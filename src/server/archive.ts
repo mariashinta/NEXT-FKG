@@ -4,6 +4,7 @@ import {
   createArchiveOperationService,
   createArchiveReconcilerRunner,
   createArchiveRemoveService,
+  createArchiveSummaryService,
   createArchiveUploadService,
   type ArchiveReconcilerRunner,
 } from "@/modules/archive";
@@ -25,6 +26,8 @@ export const archiveOperationService = createArchiveOperationService(repository)
 export const archiveUploadService = createArchiveUploadService(repository);
 
 export const archiveRemoveService = createArchiveRemoveService(repository);
+
+export const archiveSummaryService = createArchiveSummaryService(repository);
 
 let activeReconciler:
   | {

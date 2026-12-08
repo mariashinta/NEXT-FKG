@@ -1,8 +1,9 @@
 import type { Administrator } from "@/modules/identity";
-import { success } from "@/modules/shared";
-import type { Result } from "@/modules/shared";
+import { csvDownload, success } from "@/modules/shared";
+import type { Download, Result } from "@/modules/shared";
 import { archiveCompletenessSchema, archiveScopeSchema, archiveSummarySchema } from "./schemas";
 import { invalidInput, mapRepositoryError } from "./service-errors";
+import { formatArchiveSummaryCsv } from "./summary-csv";
 import type {
   ArchiveCompleteness,
   ArchiveScope,
@@ -10,6 +11,8 @@ import type {
   ArchiveSummaryRow,
   ArchiveSummaryService,
 } from "./types";
+
+const archiveSummaryExportFileName = "rekap-arsip.csv";
 
 export function createArchiveSummaryService(
   repository: ArchiveSummaryRepository,
@@ -49,6 +52,27 @@ export function createArchiveSummaryService(
         return success(archiveCompletenessSchema.parse(summary));
       } catch (error) {
         return mapRepositoryError<ArchiveCompleteness>(error);
+      }
+    },
+    async exportArchiveSummary(
+      actor: Administrator,
+      scope: ArchiveScope,
+    ): Promise<Result<Download>> {
+      const parsed = archiveScopeSchema.safeParse(scope);
+
+      if (!parsed.success) {
+        return invalidInput<Download>(parsed.error, "Cakupan filter arsip tidak sah.");
+      }
+
+      try {
+        const rows = await repository.listArchiveSummary(actor.id, parsed.data);
+        const validatedRows = archiveSummarySchema.array().parse(rows);
+
+        return success(
+          csvDownload(archiveSummaryExportFileName, formatArchiveSummaryCsv(validatedRows)),
+        );
+      } catch (error) {
+        return mapRepositoryError<Download>(error);
       }
     },
   };

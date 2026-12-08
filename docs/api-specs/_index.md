@@ -104,7 +104,7 @@
 | [`openPreview`](07-archive.md#76-openpreview) | `OK` |
 | [`listArchiveSummary`](07-archive.md#77-listarchivesummary) | `OK` |
 | [`getCompleteness`](07-archive.md#78-getcompleteness) | `OK` |
-| [`exportArchiveSummary`](07-archive.md#79-exportarchivesummary) | `SCAFFOLD` |
+| [`exportArchiveSummary`](07-archive.md#79-exportarchivesummary) | `OK` |
 
 ### Dasbor
 
