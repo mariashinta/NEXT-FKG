@@ -106,12 +106,31 @@ export async function deleteTestArchiveObjects(
   }
 }
 
+async function resolveMultipartFileBytes(
+  file: File,
+  fallbackFileBytes?: Uint8Array,
+): Promise<Uint8Array> {
+  const rawBytes = new Uint8Array(await file.arrayBuffer());
+
+  if (rawBytes.byteLength > 0) {
+    return rawBytes;
+  }
+
+  // Playwright WebKit's route.request().postDataBuffer() omits File stream bytes while keeping headers.
+  if (fallbackFileBytes && fallbackFileBytes.byteLength > 0) {
+    return fallbackFileBytes;
+  }
+
+  throw new Error("Intercepted multipart upload did not contain file bytes.");
+}
+
 export async function seedPendingUploadFromMultipart(
   environment: ArchiveTestEnvironment,
   administratorId: string,
   classId: string,
   postDataBuffer: Buffer | null,
   contentTypeHeader: string | undefined,
+  fallbackFileBytes?: Uint8Array,
 ): Promise<{ requestId: string; objectKey: string }> {
   if (!postDataBuffer || !contentTypeHeader) {
     throw new Error("Intercepted upload request is missing multipart payload or content-type.");
@@ -134,7 +153,7 @@ export async function seedPendingUploadFromMultipart(
 
   const normalizedRequestId = parsedFields.data.requestId.toLowerCase();
   const objectKey = `archive/${classId.toLowerCase()}/${normalizedRequestId}`;
-  const bytes = new Uint8Array(await file.arrayBuffer());
+  const bytes = await resolveMultipartFileBytes(file, fallbackFileBytes);
   const contentSha256 = sha256Hex(bytes);
 
   await putTestArchiveObject(environment, objectKey, bytes, file.type);

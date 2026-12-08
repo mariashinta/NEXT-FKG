@@ -140,6 +140,7 @@ export async function verifyFirstFailureAndPendingRecovery(
         fixture.classAId,
         route.request().postDataBuffer(),
         route.request().headers()["content-type"],
+        VALID_PDF_V1_BYTES,
       );
 
       createdKeys.push(seeded.objectKey);
