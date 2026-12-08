@@ -23,6 +23,15 @@ async function verifyEmptyAndNoSavedGrades(
   page: Page,
   fixture: FilledGradeFormFixture,
 ): Promise<void> {
+  await page.goto("/operasional/formulir-nilai", { waitUntil: "networkidle" });
+  await expect(page).toHaveURL(/\/kelas(?:\?.*)?$/);
+  await expect(page.locator('a[href="/operasional/formulir-nilai"]')).toHaveCount(0);
+  await expect(
+    page
+      .getByRole("navigation", { name: "Navigasi Administrator" })
+      .getByRole("link", { name: /Dokumen Operasional|Formulir Nilai/i }),
+  ).toHaveCount(0);
+
   await page.goto(`/kelas/${fixture.emptyClassId}/nilai`, { waitUntil: "networkidle" });
 
   const emptyPreview = previewRegion(page);
@@ -74,7 +83,9 @@ async function verifySaveUpdatesPreviewAndExports(
   const article = preview.getByRole("article", { name: "Isi dokumen Formulir Nilai Terisi" });
 
   await expect(article).toBeVisible();
-  await expect(article).toContainText("FORMULIR NILAI TERISI");
+  await expect(article.getByRole("heading", { level: 3 })).toHaveText(
+    "DOKUMEN: FORMULIR NILAI TERISI",
+  );
   await expect(article).toContainText(fixture.className);
   await expect(article).toContainText(`${fixture.courseCode} - ${fixture.courseName}`);
   await expect(article).toContainText(fixture.programName);
@@ -188,7 +199,7 @@ async function assertPortraitPdfPages(page: Page, fixture: FilledGradeFormFixtur
       expect(printedText).toContain(studentName);
     }
 
-    expect(printedText).toContain("FORMULIR NILAI TERISI");
+    expect(printedText).toContain("DOKUMEN: FORMULIR NILAI TERISI");
     expect(printedText).toContain(fixture.lecturerNames[0]);
     expect(printedText).toContain(fixture.lecturerNames[1]);
     expect(printedText).not.toContain("Simpan nilai");
@@ -217,7 +228,7 @@ test("AC-OP-003.07 AC-OP-004.01 AC-OP-004.02 shows Formulir Nilai Terisi in Inpu
   }
 });
 
-test("AC-OP-004.01 prints multi-page A4 portrait Formulir Nilai Terisi hiding editor controls", async ({
+test("AC-OP-004.01 hides grade editor controls in print mode and verifies Chromium A4 pagination", async ({
   page,
   browserName,
 }) => {
@@ -236,6 +247,13 @@ test("AC-OP-004.01 prints multi-page A4 portrait Formulir Nilai Terisi hiding ed
     ).toBeVisible();
 
     await page.emulateMedia({ media: "print" });
+    const printArticle = page.getByRole("article", { name: "Isi dokumen Formulir Nilai Terisi" });
+    await expect(printArticle).toBeVisible();
+    await expect(printArticle.getByRole("heading", { level: 3 })).toHaveText(
+      "DOKUMEN: FORMULIR NILAI TERISI",
+    );
+    await expect(page.getByRole("button", { name: "Simpan nilai" })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Unduh Dokumen" })).toBeHidden();
     await captureFilledGradeFormState(page, "print", false);
 
     if (browserName === "chromium") {
