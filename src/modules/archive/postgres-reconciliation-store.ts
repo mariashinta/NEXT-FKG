@@ -2,7 +2,6 @@ import "server-only";
 import { and, asc, eq, isNotNull, isNull, lte, notExists, or } from "drizzle-orm";
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { readArchiveReconcilerDatabaseUrl } from "@/server/config";
 import * as archiveSchema from "@/server/db/archive-schema";
 import { arsipDokumen, arsipOperasi } from "@/server/db/archive-schema";
 import { mapArchiveDatabaseError } from "./postgres-errors";
@@ -233,14 +232,4 @@ export class PostgresArchiveReconciliationStore implements ArchiveReconciliation
       }),
     );
   }
-}
-
-export function createPostgresArchiveReconciliationStoreFromEnvironment(): PostgresArchiveReconciliationStore {
-  const connectionString = readArchiveReconcilerDatabaseUrl();
-
-  if (!connectionString) {
-    throw new ArchiveRepositoryError("DEPENDENCY_UNAVAILABLE");
-  }
-
-  return new PostgresArchiveReconciliationStore(connectionString);
 }
