@@ -12,6 +12,8 @@ type MemoryRemoveContext = {
   operations: Map<UUID, MemoryArchiveOperationRecord>;
   hasPendingDeleteOperation(archiveId: UUID): boolean;
   objectStore: ArchiveObjectStore;
+  nextTimestamp: () => string;
+  recordClassChange: (classId: UUID, timestamp: string) => void;
 };
 
 type PreparedMemoryDelete =
@@ -118,10 +120,13 @@ function commitMemoryDelete(
     context.entries.splice(currentIndex, 1);
   }
 
+  const deletedAt = context.nextTimestamp();
+
   operation.state = "succeeded";
   operation.lastErrorCode = null;
   operation.nextAttemptAt = null;
-  operation.updatedAt = new Date().toISOString();
+  operation.updatedAt = deletedAt;
+  context.recordClassChange(operation.kelasId, deletedAt);
 
   return { status: "completed", archiveId: operation.archiveId };
 }

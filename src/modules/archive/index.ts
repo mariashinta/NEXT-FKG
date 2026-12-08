@@ -3,6 +3,7 @@ export {
   createArchiveOperationService,
   createArchiveRemoveService,
   createArchiveService,
+  createArchiveSummaryService,
   createArchiveUploadService,
 } from "./service";
 
@@ -23,6 +24,7 @@ export {
   archiveOperationTargetSchema,
   archivePreviewTargetSchema,
   archiveRemoveInputSchema,
+  archiveScopeSchema,
   archiveSummarySchema,
   archiveUploadInputSchema,
 } from "./schemas";
@@ -57,7 +59,9 @@ export type {
   ArchiveRepository,
   ArchiveScope,
   ArchiveService,
+  ArchiveSummaryRepository,
   ArchiveSummaryRow,
+  ArchiveSummaryService,
   ArchiveUploadRepository,
   ArchiveUploadService,
   DeleteArchiveInput,

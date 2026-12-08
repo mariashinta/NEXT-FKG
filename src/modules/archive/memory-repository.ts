@@ -3,9 +3,15 @@ import { listMemoryArchiveHistory, openMemoryArchivePreview } from "./memory-his
 import { MemoryArchiveObjectStore } from "./memory-object-store";
 import { createMemoryReconciliationStore } from "./memory-reconciliation";
 import { runMemoryArchiveRemove } from "./memory-remove";
+import {
+  buildMemoryArchiveClassState,
+  getMemoryArchiveCompleteness,
+  listMemoryArchiveSummary,
+  type MemoryArchiveClassRecord,
+  type MemoryArchiveClassSeed,
+} from "./memory-summary";
 import { runMemoryArchiveUpload } from "./memory-upload";
 import { mapJournalStateToMutation } from "./operation-outcomes";
-import { mockArchiveCompleteness } from "./mocks";
 import { ArchiveRepositoryError } from "./repository";
 import type { Download } from "@/modules/shared";
 import type { MemoryArchiveEntryRecord, MemoryArchiveOperationRecord } from "./memory-upload";
@@ -28,8 +34,10 @@ import type {
 
 export type { MemoryArchiveEntryRecord, MemoryArchiveOperationRecord } from "./memory-upload";
 
+export type { MemoryArchiveClassSeed } from "./memory-summary";
+
 export type MemoryArchiveSeed = {
-  classes?: { id: UUID }[];
+  classes?: MemoryArchiveClassSeed[];
   entries?: MemoryArchiveEntryRecord[];
   operations?: MemoryArchiveOperationRecord[];
   pendingDeleteArchiveIds?: UUID[];
@@ -52,6 +60,8 @@ function computeLatestTimestampMs(entries: MemoryArchiveEntryRecord[]): number {
 
 export class MemoryArchiveRepository implements ArchiveRepository, ArchiveReconciliationStore {
   private readonly classIds: Set<UUID>;
+  private readonly classes: Map<UUID, MemoryArchiveClassRecord>;
+  private readonly lastChangedByClass: Map<UUID, string>;
   private readonly entries: MemoryArchiveEntryRecord[];
   private readonly operations = new Map<UUID, MemoryArchiveOperationRecord>();
   private readonly operationLocks = new Map<UUID, Promise<void>>();
@@ -61,7 +71,10 @@ export class MemoryArchiveRepository implements ArchiveRepository, ArchiveReconc
   private lastTimestampMs = 0;
 
   constructor(seed: MemoryArchiveSeed = {}) {
-    this.classIds = new Set((seed.classes ?? []).map((record) => record.id.toLowerCase()));
+    const classState = buildMemoryArchiveClassState(seed.classes ?? [], seed.entries ?? []);
+    this.classes = classState.classes;
+    this.lastChangedByClass = classState.lastChangedByClass;
+    this.classIds = new Set(this.classes.keys());
     this.entries = [...(seed.entries ?? [])];
     this.pendingDeleteArchiveIds = new Set(
       (seed.pendingDeleteArchiveIds ?? []).map((id) => id.toLowerCase()),
@@ -78,7 +91,12 @@ export class MemoryArchiveRepository implements ArchiveRepository, ArchiveReconc
       operations: this.operations,
       tryWithLock: (requestId, work) => this.tryWithOperationLock(requestId, work),
       nextTimestamp: () => this.nextTimestamp(),
+      recordClassChange: (classId, timestamp) => this.recordClassChange(classId, timestamp),
     });
+  }
+
+  private recordClassChange(classId: UUID, timestamp: string): void {
+    this.lastChangedByClass.set(classId.toLowerCase(), timestamp);
   }
 
   private nextTimestamp(): string {
@@ -198,6 +216,7 @@ export class MemoryArchiveRepository implements ArchiveRepository, ArchiveReconc
           operations: this.operations,
           objectStore: this.objectStore,
           nextTimestamp: () => this.nextTimestamp(),
+          recordClassChange: (classId, timestamp) => this.recordClassChange(classId, timestamp),
         },
         actorId,
         input,
@@ -214,6 +233,8 @@ export class MemoryArchiveRepository implements ArchiveRepository, ArchiveReconc
           operations: this.operations,
           hasPendingDeleteOperation: (archiveId) => this.hasPendingDeleteOperation(archiveId),
           objectStore: this.objectStore,
+          nextTimestamp: () => this.nextTimestamp(),
+          recordClassChange: (classId, timestamp) => this.recordClassChange(classId, timestamp),
         },
         actorId,
         input,
@@ -252,12 +273,12 @@ export class MemoryArchiveRepository implements ArchiveRepository, ArchiveReconc
     );
   }
 
-  listArchiveSummary(_scope: ArchiveScope): ArchiveSummaryRow[] {
-    return [];
+  async listArchiveSummary(_actorId: UUID, scope: ArchiveScope): Promise<ArchiveSummaryRow[]> {
+    return listMemoryArchiveSummary(this.classes, this.entries, this.lastChangedByClass, scope);
   }
 
-  getCompleteness(_scope: ArchiveScope): ArchiveCompleteness {
-    return mockArchiveCompleteness();
+  async getCompleteness(_actorId: UUID, scope: ArchiveScope): Promise<ArchiveCompleteness> {
+    return getMemoryArchiveCompleteness(this.classes, this.entries, this.lastChangedByClass, scope);
   }
 
   exportArchiveSummary(_scope: ArchiveScope): Download {

@@ -63,6 +63,19 @@ export const archiveCompletenessSchema = z.object({
   completeClassCount: z.number().int().nonnegative(),
 });
 
+export const archiveScopeSchema = z
+  .object({
+    semesterId: z
+      .uuid({ error: "Identitas semester tidak sah." })
+      .transform((id) => id.toLowerCase())
+      .optional(),
+    programId: z
+      .uuid({ error: "Identitas Program Studi tidak sah." })
+      .transform((id) => id.toLowerCase())
+      .optional(),
+  })
+  .strict();
+
 export const archiveSummarySchema = z.object({
   classId: uuid,
   className: z.string().min(1),
