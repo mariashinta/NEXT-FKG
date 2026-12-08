@@ -53,7 +53,7 @@ export function useClassArchiveDelete({
   const [checkingDeleteRequestId, setCheckingDeleteRequestId] = useState<UUID | null>(null);
   const [pendingDeletes, setPendingDeletes] = useState<PendingArchiveDelete[]>([]);
   const [deleteFeedback, setDeleteFeedback] = useState<ArchiveFeedback | null>(null);
-  const uncertainDeleteRef = useRef<UncertainArchiveDelete | null>(null);
+  const uncertainDeletesRef = useRef(new Map<string, UncertainArchiveDelete>());
 
   function requestDelete(entry: ArchiveEntry): void {
     if (isDeleting) return;
@@ -106,7 +106,13 @@ export function useClassArchiveDelete({
     if (!deleteTarget || !onRemove || isDeleting) return;
 
     const target = deleteTarget;
-    const requestId = resolveDeleteRequestId(uncertainDeleteRef.current, classId, target.id);
+    const targetKey = `${classId.toLowerCase()}:${target.id.toLowerCase()}`;
+
+    const requestId = resolveDeleteRequestId(
+      uncertainDeletesRef.current.get(targetKey) ?? null,
+      classId,
+      target.id,
+    );
 
     setIsDeleting(true);
     setDeleteFeedback(null);
@@ -118,7 +124,7 @@ export function useClassArchiveDelete({
         requestId,
       });
 
-      uncertainDeleteRef.current = null;
+      uncertainDeletesRef.current.delete(targetKey);
       setDeleteTarget(null);
 
       if (!result.ok) {
@@ -129,7 +135,7 @@ export function useClassArchiveDelete({
 
       await applyRemoveMutation(target, result.data);
     } catch {
-      uncertainDeleteRef.current = { classId, archiveId: target.id, requestId };
+      uncertainDeletesRef.current.set(targetKey, { classId, archiveId: target.id, requestId });
       setDeleteTarget(null);
       setDeleteFeedback({ tone: "error", message: ARCHIVE_DELETE_STORAGE_UNAVAILABLE_MESSAGE });
     } finally {

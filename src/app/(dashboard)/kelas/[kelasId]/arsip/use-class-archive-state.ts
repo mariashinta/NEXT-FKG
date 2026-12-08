@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { ArchiveEntry } from "@/modules/archive/client";
 import {
   deriveArchiveStatusSummary,
@@ -34,6 +34,8 @@ export function useClassArchiveState({
   const [historyError, setHistoryError] = useState<ArchiveScreenError | null>(initialError);
   const [kindFilter, setKindFilter] = useState<ArchiveKindFilter>("semua");
   const [isRefreshingHistory, setIsRefreshingHistory] = useState(false);
+  const latestRefreshRef = useRef({ seq: 0, settledOk: false });
+  const activeRefreshCountRef = useRef(0);
 
   const classEntries = selectClassArchiveEntries(entries, classItem.id);
   const visibleEntries = selectClassArchiveEntries(entries, classItem.id, kindFilter);
@@ -42,17 +44,27 @@ export function useClassArchiveState({
   async function refreshHistory(): Promise<boolean> {
     if (!onRefreshHistory) return true;
 
+    const seq = latestRefreshRef.current.seq + 1;
+
+    latestRefreshRef.current = { seq, settledOk: false };
+    activeRefreshCountRef.current += 1;
     setIsRefreshingHistory(true);
 
     try {
       const result = await onRefreshHistory();
 
+      if (seq !== latestRefreshRef.current.seq) {
+        return latestRefreshRef.current.settledOk;
+      }
+
       if (!result.ok) {
+        latestRefreshRef.current.settledOk = false;
         setHistoryError(result.error);
 
         return false;
       }
 
+      latestRefreshRef.current.settledOk = true;
       setEntries(result.data.entries);
       setLastChangedAt(result.data.lastChangedAt);
       setHasLoadedHistory(true);
@@ -60,6 +72,11 @@ export function useClassArchiveState({
 
       return true;
     } catch {
+      if (seq !== latestRefreshRef.current.seq) {
+        return latestRefreshRef.current.settledOk;
+      }
+
+      latestRefreshRef.current.settledOk = false;
       setHistoryError({
         code: "DEPENDENCY_UNAVAILABLE",
         message: "Riwayat arsip belum dapat dimuat. Coba lagi.",
@@ -67,7 +84,11 @@ export function useClassArchiveState({
 
       return false;
     } finally {
-      setIsRefreshingHistory(false);
+      activeRefreshCountRef.current -= 1;
+
+      if (activeRefreshCountRef.current === 0) {
+        setIsRefreshingHistory(false);
+      }
     }
   }
 
