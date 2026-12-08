@@ -1,5 +1,4 @@
-export const ARCHIVE_DELETE_STORAGE_UNAVAILABLE_MESSAGE =
-  "Penghapusan berkas arsip gagal. Mulai permintaan hapus baru jika ingin mencoba lagi.";
+export { ARCHIVE_DELETE_STORAGE_UNAVAILABLE_MESSAGE } from "./upload-validation";
 
 export type { ArchiveHistoryRepository, ArchiveObjectStore, ArchiveRepository } from "./types";
 
