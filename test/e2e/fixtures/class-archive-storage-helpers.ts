@@ -29,6 +29,8 @@ export type ArchiveTestEnvironment = z.infer<typeof archiveTestEnvironmentSchema
 
 export const VALID_PDF_V1_BYTES = new TextEncoder().encode("%PDF-1.7 arsip dhk versi 1");
 
+export const VALID_PDF_V2_BYTES = new TextEncoder().encode("%PDF-1.7 arsip dhun versi 2");
+
 export const VALID_JPEG_V2_BYTES = Uint8Array.from([
   0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01,
 ]);
@@ -106,32 +108,38 @@ export async function deleteTestArchiveObjects(
   }
 }
 
+export type ParsedMultipartUpload = {
+  kind: "dhk" | "dhun";
+  requestId: string;
+  fileName: string;
+  fileType: string;
+  bytes: Uint8Array;
+  hasStreamBytes: boolean;
+};
+
 async function resolveMultipartFileBytes(
   file: File,
   fallbackFileBytes?: Uint8Array,
-): Promise<Uint8Array> {
+): Promise<{ bytes: Uint8Array; hasStreamBytes: boolean }> {
   const rawBytes = new Uint8Array(await file.arrayBuffer());
 
   if (rawBytes.byteLength > 0) {
-    return rawBytes;
+    return { bytes: rawBytes, hasStreamBytes: true };
   }
 
   // Playwright WebKit's route.request().postDataBuffer() omits File stream bytes while keeping headers.
   if (fallbackFileBytes && fallbackFileBytes.byteLength > 0) {
-    return fallbackFileBytes;
+    return { bytes: fallbackFileBytes, hasStreamBytes: false };
   }
 
   throw new Error("Intercepted multipart upload did not contain file bytes.");
 }
 
-export async function seedPendingUploadFromMultipart(
-  environment: ArchiveTestEnvironment,
-  administratorId: string,
-  classId: string,
+export async function parseMultipartUploadFields(
   postDataBuffer: Buffer | null,
   contentTypeHeader: string | undefined,
   fallbackFileBytes?: Uint8Array,
-): Promise<{ requestId: string; objectKey: string }> {
+): Promise<ParsedMultipartUpload> {
   if (!postDataBuffer || !contentTypeHeader) {
     throw new Error("Intercepted upload request is missing multipart payload or content-type.");
   }
@@ -151,12 +159,36 @@ export async function seedPendingUploadFromMultipart(
     throw new Error("Multipart formData did not contain valid kind, requestId, and file.");
   }
 
-  const normalizedRequestId = parsedFields.data.requestId.toLowerCase();
-  const objectKey = `archive/${classId.toLowerCase()}/${normalizedRequestId}`;
-  const bytes = await resolveMultipartFileBytes(file, fallbackFileBytes);
-  const contentSha256 = sha256Hex(bytes);
+  const resolvedBytes = await resolveMultipartFileBytes(file, fallbackFileBytes);
 
-  await putTestArchiveObject(environment, objectKey, bytes, file.type);
+  return {
+    kind: parsedFields.data.kind,
+    requestId: parsedFields.data.requestId.toLowerCase(),
+    fileName: file.name,
+    fileType: file.type,
+    bytes: resolvedBytes.bytes,
+    hasStreamBytes: resolvedBytes.hasStreamBytes,
+  };
+}
+
+export async function seedPendingUploadFromMultipart(
+  environment: ArchiveTestEnvironment,
+  administratorId: string,
+  classId: string,
+  postDataBuffer: Buffer | null,
+  contentTypeHeader: string | undefined,
+  fallbackFileBytes?: Uint8Array,
+): Promise<{ requestId: string; objectKey: string }> {
+  const fields = await parseMultipartUploadFields(
+    postDataBuffer,
+    contentTypeHeader,
+    fallbackFileBytes,
+  );
+
+  const objectKey = `archive/${classId.toLowerCase()}/${fields.requestId}`;
+  const contentSha256 = sha256Hex(fields.bytes);
+
+  await putTestArchiveObject(environment, objectKey, fields.bytes, fields.fileType);
 
   const database = postgres(environment.DATABASE_URL, { max: 1 });
 
@@ -168,9 +200,9 @@ export async function seedPendingUploadFromMultipart(
           id, kelas_id, actor_id, operation, archive_id, jenis_dokumen, object_key,
           filename, content_type, size_bytes, content_sha256, state, last_error_code, next_attempt_at
         ) VALUES (
-          ${normalizedRequestId}, ${classId}, ${administratorId}, 'upload', ${randomUUID()},
-          ${parsedFields.data.kind}, ${objectKey}, ${file.name}, ${file.type},
-          ${bytes.byteLength}, ${contentSha256}, 'pending', 'TIMEOUT', now() + interval '10 minutes'
+          ${fields.requestId}, ${classId}, ${administratorId}, 'upload', ${randomUUID()},
+          ${fields.kind}, ${objectKey}, ${fields.fileName}, ${fields.fileType},
+          ${fields.bytes.byteLength}, ${contentSha256}, 'pending', 'TIMEOUT', now() + interval '10 minutes'
         )
       `;
     });
@@ -178,7 +210,7 @@ export async function seedPendingUploadFromMultipart(
     await database.end({ timeout: 5 });
   }
 
-  return { requestId: normalizedRequestId, objectKey };
+  return { requestId: fields.requestId, objectKey };
 }
 
 export async function triggerAndWaitForPendingReconciliation(
