@@ -1,4 +1,3 @@
-import { csvDownload } from "@/modules/shared";
 import { listMemoryArchiveHistory, openMemoryArchivePreview } from "./memory-history";
 import { MemoryArchiveObjectStore } from "./memory-object-store";
 import { createMemoryReconciliationStore } from "./memory-reconciliation";
@@ -13,7 +12,6 @@ import {
 import { runMemoryArchiveUpload } from "./memory-upload";
 import { mapJournalStateToMutation } from "./operation-outcomes";
 import { ArchiveRepositoryError } from "./repository";
-import type { Download } from "@/modules/shared";
 import type { MemoryArchiveEntryRecord, MemoryArchiveOperationRecord } from "./memory-upload";
 import type {
   ArchiveCompleteness,
@@ -282,12 +280,5 @@ export class MemoryArchiveRepository implements ArchiveRepository, ArchiveReconc
 
   async getCompleteness(_actorId: UUID, scope: ArchiveScope): Promise<ArchiveCompleteness> {
     return getMemoryArchiveCompleteness(this.classes, this.entries, this.lastChangedByClass, scope);
-  }
-
-  exportArchiveSummary(_scope: ArchiveScope): Download {
-    return csvDownload(
-      "rekap-arsip.csv",
-      "Semester,Program Studi,Kelas,Status DHK,Status DHUN,Kelengkapan\n",
-    );
   }
 }

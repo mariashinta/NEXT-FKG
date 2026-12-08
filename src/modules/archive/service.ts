@@ -1,6 +1,6 @@
 import type { Administrator } from "@/modules/identity";
 import { success } from "@/modules/shared";
-import type { Download, Result } from "@/modules/shared";
+import type { Result } from "@/modules/shared";
 import {
   archiveClassTargetSchema,
   archiveEntrySchema,
@@ -23,7 +23,6 @@ import type {
   ArchiveRemoveRepository,
   ArchiveRemoveService,
   ArchiveRepository,
-  ArchiveScope,
   ArchiveService,
   ArchiveUploadRepository,
   ArchiveUploadService,
@@ -201,12 +200,7 @@ export function createArchiveService(repository: ArchiveRepository): ArchiveServ
     openPreview: historyService.openPreview,
     listArchiveSummary: summaryService.listArchiveSummary,
     getCompleteness: summaryService.getCompleteness,
-    async exportArchiveSummary(
-      _actor: Administrator,
-      scope: ArchiveScope,
-    ): Promise<Result<Download>> {
-      return success(repository.exportArchiveSummary(scope));
-    },
+    exportArchiveSummary: summaryService.exportArchiveSummary,
   };
 }
 
