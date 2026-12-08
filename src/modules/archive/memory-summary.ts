@@ -1,4 +1,5 @@
 import type { ClassContext } from "@/modules/classes";
+import { ArchiveRepositoryError } from "./repository";
 import { archiveCompletenessSchema, archiveSummarySchema } from "./schemas";
 import { countCompletedKinds, toArchiveStatus } from "./summary-status";
 import type { MemoryArchiveEntryRecord } from "./memory-upload";
@@ -220,4 +221,18 @@ export function getMemoryArchiveCompleteness(
     dhunUploaded,
     completeClassCount,
   });
+}
+
+export function getMemoryClassLastChangedAt(
+  classIds: ReadonlySet<UUID>,
+  lastChangedByClass: ReadonlyMap<UUID, string>,
+  classId: UUID,
+): string | null {
+  const normalizedClassId = classId.toLowerCase();
+
+  if (!classIds.has(normalizedClassId)) {
+    throw new ArchiveRepositoryError("NOT_FOUND");
+  }
+
+  return lastChangedByClass.get(normalizedClassId) ?? null;
 }

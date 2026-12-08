@@ -6,6 +6,7 @@ import { runMemoryArchiveRemove } from "./memory-remove";
 import {
   buildMemoryArchiveClassState,
   getMemoryArchiveCompleteness,
+  getMemoryClassLastChangedAt,
   listMemoryArchiveSummary,
   type MemoryArchiveClassRecord,
   type MemoryArchiveClassSeed,
@@ -263,6 +264,10 @@ export class MemoryArchiveRepository implements ArchiveRepository, ArchiveReconc
 
   async listHistory(_actorId: UUID, classId: UUID): Promise<ArchiveEntry[]> {
     return listMemoryArchiveHistory(this.classIds, this.entries, classId);
+  }
+
+  async getLastChangedAt(_actorId: UUID, classId: UUID): Promise<string | null> {
+    return getMemoryClassLastChangedAt(this.classIds, this.lastChangedByClass, classId);
   }
 
   async openPreview(_actorId: UUID, classId: UUID, archiveId: UUID): Promise<PrivateFile> {

@@ -15,15 +15,10 @@ const allowedExtensionsByMime = new Map<ArchiveEntry["fileType"], readonly strin
   ["image/png", [".png"]],
 ]);
 
-type FileValidationSuccess = {
-  ok: true;
-  data: {
-    fileName: string;
-    fileType: ArchiveEntry["fileType"];
-    sizeBytes: number;
-    contentSha256: string;
-    file: File;
-  };
+export type ArchiveFileMetadata = {
+  fileName: string;
+  fileType: ArchiveEntry["fileType"];
+  sizeBytes: number;
 };
 
 type FileValidationFailure = {
@@ -31,6 +26,18 @@ type FileValidationFailure = {
   code: "VALIDATION_ERROR" | "FILE_TOO_LARGE" | "UNSUPPORTED_FILE_TYPE";
   message: string;
   field: string;
+};
+
+export type ArchiveFileMetadataResult =
+  | { ok: true; data: ArchiveFileMetadata }
+  | FileValidationFailure;
+
+type FileValidationSuccess = {
+  ok: true;
+  data: ArchiveFileMetadata & {
+    contentSha256: string;
+    file: File;
+  };
 };
 
 export type ArchiveFileValidationResult = FileValidationSuccess | FileValidationFailure;
@@ -128,8 +135,8 @@ async function computeSha256Hex(bytes: Uint8Array): Promise<string> {
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-export async function validateArchiveUploadFile(file: File): Promise<ArchiveFileValidationResult> {
-  if (file.size === 0) {
+function checkArchiveByteSize(byteLength: number): FileValidationFailure | null {
+  if (byteLength === 0) {
     return {
       ok: false,
       code: "VALIDATION_ERROR",
@@ -138,14 +145,22 @@ export async function validateArchiveUploadFile(file: File): Promise<ArchiveFile
     };
   }
 
-  if (file.size > MAX_ARCHIVE_BYTES) {
+  if (byteLength > MAX_ARCHIVE_BYTES) {
     return {
       ok: false,
       code: "FILE_TOO_LARGE",
       field: "file",
-      message: "Ukuran berkas melebihi batas maksimal 5 MB.",
+      message: `Ukuran berkas melebihi batas maksimal 5 MB. ${ARCHIVE_FORMAT_AND_SIZE_GUIDE}`,
     };
   }
+
+  return null;
+}
+
+export function validateArchiveFileMetadata(file: File): ArchiveFileMetadataResult {
+  const sizeFailure = checkArchiveByteSize(file.size);
+
+  if (sizeFailure) return sizeFailure;
 
   const fileType = parseAllowedFileType(file.type);
   const fileName = sanitizeArchiveFileName(file.name);
@@ -159,25 +174,26 @@ export async function validateArchiveUploadFile(file: File): Promise<ArchiveFile
     };
   }
 
+  return {
+    ok: true,
+    data: {
+      fileName,
+      fileType,
+      sizeBytes: file.size,
+    },
+  };
+}
+
+export async function validateArchiveUploadFile(file: File): Promise<ArchiveFileValidationResult> {
+  const metadata = validateArchiveFileMetadata(file);
+
+  if (!metadata.ok) return metadata;
+
+  const { fileName, fileType } = metadata.data;
   const bytes = new Uint8Array(await file.arrayBuffer());
+  const actualSizeFailure = checkArchiveByteSize(bytes.byteLength);
 
-  if (bytes.byteLength === 0) {
-    return {
-      ok: false,
-      code: "VALIDATION_ERROR",
-      field: "file",
-      message: `Berkas arsip tidak boleh kosong. ${ARCHIVE_FORMAT_AND_SIZE_GUIDE}`,
-    };
-  }
-
-  if (bytes.byteLength > MAX_ARCHIVE_BYTES) {
-    return {
-      ok: false,
-      code: "FILE_TOO_LARGE",
-      field: "file",
-      message: "Ukuran berkas melebihi batas maksimal 5 MB.",
-    };
-  }
+  if (actualSizeFailure) return actualSizeFailure;
 
   if (!matchesArchiveSignature(fileType, bytes)) {
     return {

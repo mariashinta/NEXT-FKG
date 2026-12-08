@@ -8,6 +8,7 @@ import { mapArchiveDatabaseError, readOnlyTransactionOptions } from "./postgres-
 import { removeArchiveWithPostgres } from "./postgres-remove-repository";
 import {
   getArchiveCompletenessWithPostgres,
+  getClassLastChangedAtWithPostgres,
   listArchiveSummaryWithPostgres,
 } from "./postgres-summary-repository";
 import { uploadArchiveWithPostgres } from "./postgres-upload-repository";
@@ -131,6 +132,10 @@ export class PostgresArchiveRepository
     } catch (cause) {
       throw mapArchiveDatabaseError(cause);
     }
+  }
+
+  async getLastChangedAt(actorId: UUID, classId: UUID): Promise<string | null> {
+    return getClassLastChangedAtWithPostgres(actorId, classId);
   }
 
   async openPreview(actorId: UUID, classId: UUID, archiveId: UUID): Promise<PrivateFile> {
