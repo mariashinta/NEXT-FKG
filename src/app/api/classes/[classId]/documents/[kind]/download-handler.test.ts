@@ -8,10 +8,7 @@ import {
   MemoryOperationalDocumentsRepository,
 } from "@/modules/operational-documents";
 import { success } from "@/modules/shared";
-import {
-  createClassDocumentRouteGetHandler,
-  createDocumentDownloadGetHandler,
-} from "./download-handler";
+import { createDocumentDownloadGetHandler } from "./download-handler";
 
 const classId = classRecordMock.id;
 const studentId = "50000000-0000-4000-8000-000000000001";
@@ -34,7 +31,7 @@ function createHandler(withRoster: boolean) {
   });
 }
 
-function createRoute(withRoster: boolean, isScaffoldEnvironment = true) {
+function createRoute(withRoster: boolean) {
   const student = { id: studentId, nim: "042111998", name: "Mahasiswa roster terbaru" };
 
   const classes = createClassesService(
@@ -62,7 +59,6 @@ function createRoute(withRoster: boolean, isScaffoldEnvironment = true) {
   );
 
   const repository = new MemoryOperationalDocumentsRepository();
-  const service = createOperationalDocumentsService({ repository, classSnapshots: repository });
 
   const liveService = createOperationalDocumentsService({
     repository,
@@ -84,15 +80,13 @@ function createRoute(withRoster: boolean, isScaffoldEnvironment = true) {
 
   let authorizationCount = 0;
 
-  const handler = createClassDocumentRouteGetHandler({
-    isScaffoldEnvironment: () => isScaffoldEnvironment,
+  const handler = createDocumentDownloadGetHandler({
     authorize: async () => {
       authorizationCount += 1;
 
       return { ok: true, administrator: scaffoldAdministrator };
     },
-    service,
-    liveService,
+    service: liveService,
   });
 
   return { handler, authorizationCount: () => authorizationCount };
@@ -195,8 +189,8 @@ describe("operational document download handler", () => {
     expect(response.headers.get("Cache-Control")).toBe("no-store");
   });
 
-  it("AC-OP-001.02 AC-OP-002.01 AC-OP-004.01 serves DHK, DHUN, and filled forms outside scaffold mode", async () => {
-    const { handler } = createRoute(true, false);
+  it("AC-OP-001.02 AC-OP-002.01 AC-OP-004.01 serves live DHK, DHUN, and filled grade form downloads", async () => {
+    const { handler } = createRoute(true);
 
     const dhkResponse = await handler(
       new Request(`http://localhost/api/classes/${classId}/documents/dhk?format=pdf`),
@@ -241,7 +235,7 @@ describe("operational document download handler", () => {
     expect(dhunSheet?.getRow(10).getCell(5).value).toBe(0);
     expect(dhunSheet?.getRow(10).getCell(6).value).toBe("E");
 
-    const emptyDhunHandler = createRoute(false, false).handler;
+    const emptyDhunHandler = createRoute(false).handler;
 
     const emptyDhunResponse = await emptyDhunHandler(
       new Request(`http://localhost/api/classes/${classId}/documents/dhun?examType=uts&format=pdf`),
