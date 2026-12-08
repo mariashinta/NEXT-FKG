@@ -45,13 +45,6 @@ function fallbackUploadError(status: number): ApiError {
     };
   }
 
-  if (status === 502 || status === 504) {
-    return {
-      code: "UPLOAD_RESULT_UNKNOWN",
-      message: ARCHIVE_STORAGE_UNAVAILABLE_MESSAGE,
-    };
-  }
-
   return {
     code: "STORAGE_UNAVAILABLE",
     message: ARCHIVE_STORAGE_UNAVAILABLE_MESSAGE,
@@ -97,6 +90,10 @@ export async function uploadClassArchive(
     return failure("UPLOAD_RESULT_UNKNOWN", ARCHIVE_STORAGE_UNAVAILABLE_MESSAGE);
   }
 
+  if (response.status === 502 || response.status === 504) {
+    return failure("UPLOAD_RESULT_UNKNOWN", ARCHIVE_STORAGE_UNAVAILABLE_MESSAGE);
+  }
+
   if (!response.ok) {
     return parseErrorResult(response);
   }
@@ -106,7 +103,7 @@ export async function uploadClassArchive(
     const parsed = archiveMutationPayloadSchema.safeParse(body);
 
     if (!parsed.success) {
-      return failure("INTERNAL_ERROR", ARCHIVE_STORAGE_UNAVAILABLE_MESSAGE);
+      return failure("UPLOAD_RESULT_UNKNOWN", ARCHIVE_STORAGE_UNAVAILABLE_MESSAGE);
     }
 
     return success(parsed.data.data);

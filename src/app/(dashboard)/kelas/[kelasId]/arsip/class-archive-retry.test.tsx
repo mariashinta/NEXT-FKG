@@ -3,11 +3,13 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import {
   ARCHIVE_STORAGE_UNAVAILABLE_MESSAGE,
   type ArchiveMutation,
 } from "@/modules/archive/client";
 import { failure, success, type Result } from "@/modules/shared";
+import { uploadClassArchive } from "./class-archive-client";
 import { ClassArchiveScreen } from "./class-archive-screen";
 import {
   completedArchiveContractResult,
@@ -18,7 +20,24 @@ import {
 } from "./class-archive-test-fixtures";
 import type { ClassArchiveSnapshot, ClassArchiveUploadInput } from "./class-archive-types";
 
-afterEach(cleanup);
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  cleanup();
+});
+
+function capturedFetchRequestId(
+  calls: [RequestInfo | URL, RequestInit?][],
+  callIndex: number,
+): string {
+  const body = calls[callIndex]?.[1]?.body;
+
+  if (!(body instanceof FormData)) {
+    throw new Error(`Expected FormData body at fetch call ${callIndex}.`);
+  }
+
+  return z.uuid().parse(body.get("requestId"));
+}
 
 function capturedRequestId(calls: ClassArchiveUploadInput[][], callIndex: number): string {
   const input = calls[callIndex]?.[0];
@@ -145,6 +164,89 @@ describe("ClassArchiveScreen retry idempotency", () => {
     );
     expect(capturedRequestId(onUpload.mock.calls, 4)).toBe(
       capturedRequestId(onUpload.mock.calls, 3),
+    );
+  });
+
+  it("AC-AR-001.03 preserves the original requestId when retrying through uploadClassArchive after an invalid 201 payload or JSON 504 response", async () => {
+    const user = userEvent.setup();
+
+    const committedFirst = createArchiveEntryFixture({
+      id: "90000000-0000-4000-8000-000000000004",
+      kind: "dhk",
+      fileName: "DHK_Invalid201.pdf",
+    });
+
+    const committedSecond = createArchiveEntryFixture({
+      id: "90000000-0000-4000-8000-000000000005",
+      kind: "dhun",
+      fileName: "DHUN_Timeout504.pdf",
+    });
+
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json({ data: { status: "unexpected" } }, { status: 201 }))
+      .mockResolvedValueOnce(
+        Response.json(
+          { data: { status: "completed", archiveId: committedFirst.id } },
+          { status: 201 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        Response.json(
+          { error: { code: "GATEWAY_TIMEOUT", message: "Gateway timeout" } },
+          { status: 504 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        Response.json(
+          { data: { status: "completed", archiveId: committedSecond.id } },
+          { status: 201 },
+        ),
+      );
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <ClassArchiveScreen
+        classItem={primaryArchiveClass}
+        initialEntries={[]}
+        onUpload={uploadClassArchive}
+      />,
+    );
+
+    await user.selectOptions(screen.getByLabelText("Jenis dokumen"), "dhk");
+    await user.upload(
+      screen.getByLabelText("Berkas dokumen arsip"),
+      new File([validPdfBytes], "DHK_Invalid201.pdf", { type: "application/pdf" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Unggah dokumen" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Penyimpanan arsip gagal.");
+    await user.click(screen.getByRole("button", { name: "Unggah dokumen" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Dokumen DHK berhasil diunggah ke kelas ini.",
+    );
+    expect(capturedFetchRequestId(fetchMock.mock.calls, 1)).toBe(
+      capturedFetchRequestId(fetchMock.mock.calls, 0),
+    );
+
+    await user.selectOptions(screen.getByLabelText("Jenis dokumen"), "dhun");
+    await user.upload(
+      screen.getByLabelText("Berkas dokumen arsip"),
+      new File([validPdfBytes], "DHUN_Timeout504.pdf", { type: "application/pdf" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Unggah dokumen" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Penyimpanan arsip gagal.");
+    await user.click(screen.getByRole("button", { name: "Unggah dokumen" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Dokumen DHUN berhasil diunggah ke kelas ini.",
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(capturedFetchRequestId(fetchMock.mock.calls, 3)).toBe(
+      capturedFetchRequestId(fetchMock.mock.calls, 2),
     );
   });
 });

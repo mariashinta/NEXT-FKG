@@ -73,7 +73,7 @@ describe("uploadClassArchive", () => {
     });
   });
 
-  it("AC-AR-001.02 AC-AR-001.03 AC-AR-002.02 SEC-01 maps server JSON errors, non-JSON status fallbacks, invalid payloads, aborted streams, and network failures", async () => {
+  it("AC-AR-001.02 AC-AR-001.03 AC-AR-002.02 SEC-01 maps server JSON errors, non-JSON status fallbacks, gateway failures, invalid success payloads, aborted streams, and network failures", async () => {
     const file = new File([new TextEncoder().encode("%PDF-1.7 body")], "DHK_Kelas.pdf", {
       type: "application/pdf",
     });
@@ -108,6 +108,15 @@ describe("uploadClassArchive", () => {
       .mockResolvedValueOnce(new Response("Unauthorized", { status: 401 }))
       .mockResolvedValueOnce(new Response("Payload too large", { status: 413 }))
       .mockResolvedValueOnce(new Response("Gateway timeout", { status: 504 }))
+      .mockResolvedValueOnce(
+        Response.json(
+          { error: { code: "GATEWAY_TIMEOUT", message: "Gateway timeout" } },
+          { status: 504 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        Response.json({ error: { code: "BAD_GATEWAY", message: "Bad gateway" } }, { status: 502 }),
+      )
       .mockResolvedValueOnce(Response.json({ data: { status: "unexpected" } }, { status: 201 }))
       .mockResolvedValueOnce(abortedResponse)
       .mockRejectedValueOnce(new Error("Network error"));
@@ -161,7 +170,23 @@ describe("uploadClassArchive", () => {
     await expect(uploadClassArchive({ classId, kind: "dhk", requestId, file })).resolves.toEqual({
       ok: false,
       error: {
-        code: "INTERNAL_ERROR",
+        code: "UPLOAD_RESULT_UNKNOWN",
+        message: ARCHIVE_STORAGE_UNAVAILABLE_MESSAGE,
+      },
+    });
+
+    await expect(uploadClassArchive({ classId, kind: "dhk", requestId, file })).resolves.toEqual({
+      ok: false,
+      error: {
+        code: "UPLOAD_RESULT_UNKNOWN",
+        message: ARCHIVE_STORAGE_UNAVAILABLE_MESSAGE,
+      },
+    });
+
+    await expect(uploadClassArchive({ classId, kind: "dhk", requestId, file })).resolves.toEqual({
+      ok: false,
+      error: {
+        code: "UPLOAD_RESULT_UNKNOWN",
         message: ARCHIVE_STORAGE_UNAVAILABLE_MESSAGE,
       },
     });
