@@ -155,24 +155,28 @@ async function startProductionServer(
   };
 }
 
-test("AC-AR-005.04 production archive export requires authentication", async ({ request }) => {
-  test.setTimeout(90_000);
+test(
+  "AC-AR-005.04 production archive export requires authentication",
+  { tag: "@heavy" },
+  async ({ request }) => {
+    test.setTimeout(90_000);
 
-  const port = await reserveLoopbackPort();
-  const environment = productionEnvironment(port);
+    const port = await reserveLoopbackPort();
+    const environment = productionEnvironment(port);
 
-  await runProductionBuild(environment);
-  const server = await startProductionServer(port, environment);
+    await runProductionBuild(environment);
+    const server = await startProductionServer(port, environment);
 
-  try {
-    const response = await request.get(`${server.origin}/api/archive/summary/export`);
+    try {
+      const response = await request.get(`${server.origin}/api/archive/summary/export`);
 
-    expect(response.status()).toBe(401);
-    expect(response.headers()["cache-control"]).toContain("no-store");
-    await expect(response.json()).resolves.toMatchObject({
-      error: { code: "UNAUTHENTICATED" },
-    });
-  } finally {
-    server.stop();
-  }
-});
+      expect(response.status()).toBe(401);
+      expect(response.headers()["cache-control"]).toContain("no-store");
+      await expect(response.json()).resolves.toMatchObject({
+        error: { code: "UNAUTHENTICATED" },
+      });
+    } finally {
+      server.stop();
+    }
+  },
+);
