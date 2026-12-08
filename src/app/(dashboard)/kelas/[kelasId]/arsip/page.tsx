@@ -1,10 +1,11 @@
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
+import { getArchiveOperationAction, getClassArchiveSnapshotAction } from "@/app/actions/archive";
 import type { ClassContext } from "@/modules/classes";
 import { archiveHistoryService } from "@/server/archive";
 import { classesDataService } from "@/server/classes";
 import { requireAdministrator } from "@/server/identity";
-import { ClassArchiveScreen } from "./class-archive-screen";
+import { ClassArchiveWiredScreen } from "./class-archive-wired-screen";
 
 type ClassArchivePageProps = {
   params: Promise<{ kelasId: string }>;
@@ -26,12 +27,15 @@ function renderArchiveLoadError(message: string): React.JSX.Element {
 function renderArchiveScreenError(
   classItem: ClassContext,
   error: { code: string; message: string },
+  classId: string,
 ): React.JSX.Element {
   return (
-    <ClassArchiveScreen
+    <ClassArchiveWiredScreen
+      checkOperationAction={getArchiveOperationAction.bind(null, classId)}
       classItem={classItem}
       initialEntries={[]}
       initialError={{ code: error.code, message: error.message }}
+      refreshHistoryAction={getClassArchiveSnapshotAction.bind(null, classId)}
     />
   );
 }
@@ -65,18 +69,20 @@ export default async function ClassArchivePage({
   if (!classResult.ok) return renderArchiveLoadError(classResult.error.message);
 
   if (!historyResult.ok) {
-    return renderArchiveScreenError(classResult.data, historyResult.error);
+    return renderArchiveScreenError(classResult.data, historyResult.error, parsedId.data);
   }
 
   if (!lastChangedAtResult.ok) {
-    return renderArchiveScreenError(classResult.data, lastChangedAtResult.error);
+    return renderArchiveScreenError(classResult.data, lastChangedAtResult.error, parsedId.data);
   }
 
   return (
-    <ClassArchiveScreen
+    <ClassArchiveWiredScreen
+      checkOperationAction={getArchiveOperationAction.bind(null, parsedId.data)}
       classItem={classResult.data}
       initialEntries={historyResult.data}
       initialLastChangedAt={lastChangedAtResult.data}
+      refreshHistoryAction={getClassArchiveSnapshotAction.bind(null, parsedId.data)}
     />
   );
 }

@@ -76,8 +76,9 @@ jobs:
         run: bun run complete-check
       - name: Install Playwright browsers and system dependencies
         run: bunx playwright install --with-deps
-      - name: Start test Auth and PostgreSQL stack
+      - name: Start test Auth, PostgreSQL, and storage stack
         run: |
+          bun run stack:network test
           if ! bunx supabase --workdir test/stack start \
             --network-id next-fkg-test-loopback \
             --exclude realtime,storage-api,imgproxy,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor \
@@ -138,6 +139,16 @@ jobs:
 
           Path(".env.test.local").write_text(example)
           PY
+          chmod 600 .env.test.local
+          cp .env.test.provisioner.example .env.test.provisioner.local
+          chmod 600 .env.test.provisioner.local
+          bun --env-file=.env.test.local run stack:check test
+          bun --env-file=.env.test.local --env-file=.env.test.provisioner.local run stack:render-s3 test
+          # Container UID cannot read runner-owned 0600 config; keys are synthetic.
+          chmod 755 .local .local/seaweedfs .local/seaweedfs/test
+          chmod 644 .local/seaweedfs/test/s3.json
+          docker compose --env-file .env.test.local -p next-fkg-test --profile test up -d
+          bun --env-file=.env.test.local --env-file=.env.test.provisioner.local run stack:provision-s3 test
           bun --env-file=.env.test.local run db:provision
           docker exec supabase_db_next-fkg-test psql \
             -U supabase_admin \
@@ -162,10 +173,12 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
-      - name: Stop test Auth and PostgreSQL stack
+      - name: Stop test Auth, PostgreSQL, and storage stack
         if: always()
         continue-on-error: true
-        run: bunx supabase --workdir test/stack stop
+        run: |
+          bunx supabase --workdir test/stack stop
+          docker compose --env-file .env.test.local -p next-fkg-test --profile test down
 
   branch-check:
     name: branch-check

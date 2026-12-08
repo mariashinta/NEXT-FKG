@@ -157,3 +157,28 @@ export function buildPendingArchiveEntry(
     createdAt: new Date().toISOString(),
   };
 }
+
+export type UncertainArchiveUpload = {
+  classId: UUID;
+  kind: ArchiveKind;
+  file: File;
+  requestId: UUID;
+};
+
+export function resolveUploadRequestId(
+  uncertainUpload: UncertainArchiveUpload | null,
+  classId: UUID,
+  kind: ArchiveKind,
+  file: File,
+): UUID {
+  if (
+    uncertainUpload &&
+    uncertainUpload.classId === classId &&
+    uncertainUpload.kind === kind &&
+    uncertainUpload.file === file
+  ) {
+    return uncertainUpload.requestId;
+  }
+
+  return globalThis.crypto.randomUUID();
+}

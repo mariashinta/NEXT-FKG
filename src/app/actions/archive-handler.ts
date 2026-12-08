@@ -1,6 +1,18 @@
-import type { ArchiveMutation, ArchiveService, DeleteArchiveInput, UUID } from "@/modules/archive";
+import type {
+  ArchiveEntry,
+  ArchiveMutation,
+  ArchiveService,
+  DeleteArchiveInput,
+  UUID,
+} from "@/modules/archive";
 import type { Administrator } from "@/modules/identity";
-import type { Result } from "@/modules/shared";
+import { success, type Result } from "@/modules/shared";
+import { revalidateArchiveViews } from "./archive-revalidation";
+
+export type ClassArchiveSnapshot = {
+  entries: ArchiveEntry[];
+  lastChangedAt: string | null;
+};
 
 export type ArchiveActionDependencies = {
   requireAdministrator(): Promise<Result<Administrator>>;
@@ -13,17 +25,10 @@ export type ArchiveOperationActionDependencies = {
   archiveService: Pick<ArchiveService, "getOperation">;
 };
 
-function revalidateArchiveViews(
-  revalidatePath: ArchiveActionDependencies["revalidatePath"],
-  classId: string,
-): void {
-  const normalizedClassId = classId.toLowerCase();
-
-  revalidatePath(`/kelas/${normalizedClassId}`);
-  revalidatePath(`/kelas/${normalizedClassId}/arsip`);
-  revalidatePath("/arsip/verifikasi");
-  revalidatePath("/dashboard");
-}
+export type ArchiveSnapshotActionDependencies = {
+  requireAdministrator(): Promise<Result<Administrator>>;
+  archiveService: Pick<ArchiveService, "listHistory" | "getLastChangedAt">;
+};
 
 /** Build testable Server Action handler for reading archive operation status. */
 export function createArchiveOperationHandler(dependencies: ArchiveOperationActionDependencies) {
@@ -34,6 +39,31 @@ export function createArchiveOperationHandler(dependencies: ArchiveOperationActi
       if (!identity.ok) return { ok: false, error: identity.error };
 
       return dependencies.archiveService.getOperation(identity.data, classId, requestId);
+    },
+  };
+}
+
+/** Build testable Server Action handler for refreshing class archive history and last-change time. */
+export function createArchiveSnapshotHandler(dependencies: ArchiveSnapshotActionDependencies) {
+  return {
+    async getClassArchiveSnapshot(classId: UUID): Promise<Result<ClassArchiveSnapshot>> {
+      const identity = await dependencies.requireAdministrator();
+
+      if (!identity.ok) return { ok: false, error: identity.error };
+
+      const [historyResult, lastChangedAtResult] = await Promise.all([
+        dependencies.archiveService.listHistory(identity.data, classId),
+        dependencies.archiveService.getLastChangedAt(identity.data, classId),
+      ]);
+
+      if (!historyResult.ok) return { ok: false, error: historyResult.error };
+
+      if (!lastChangedAtResult.ok) return { ok: false, error: lastChangedAtResult.error };
+
+      return success({
+        entries: historyResult.data,
+        lastChangedAt: lastChangedAtResult.data,
+      });
     },
   };
 }
