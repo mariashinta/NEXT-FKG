@@ -44,11 +44,11 @@ export type MemoryArchiveSeed = {
   objectStore?: ArchiveObjectStore;
 };
 
-function computeLatestTimestampMs(entries: MemoryArchiveEntryRecord[]): number {
+function computeLatestTimestampMs(timestamps: Iterable<string>): number {
   let latest = 0;
 
-  for (const entry of entries) {
-    const parsed = Date.parse(entry.createdAt);
+  for (const timestamp of timestamps) {
+    const parsed = Date.parse(timestamp);
 
     if (Number.isFinite(parsed) && parsed > latest) {
       latest = parsed;
@@ -80,7 +80,10 @@ export class MemoryArchiveRepository implements ArchiveRepository, ArchiveReconc
       (seed.pendingDeleteArchiveIds ?? []).map((id) => id.toLowerCase()),
     );
     this.objectStore = seed.objectStore ?? new MemoryArchiveObjectStore();
-    this.lastTimestampMs = computeLatestTimestampMs(this.entries);
+    this.lastTimestampMs = Math.max(
+      computeLatestTimestampMs(this.entries.map((entry) => entry.createdAt)),
+      computeLatestTimestampMs(this.lastChangedByClass.values()),
+    );
 
     for (const operation of seed.operations ?? []) {
       this.operations.set(operation.id.toLowerCase(), { ...operation });

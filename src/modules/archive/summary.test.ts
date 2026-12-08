@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { MemoryIdentityRepository, createIdentityService } from "@/modules/identity";
-import { MemoryArchiveRepository, createArchiveService } from "./index";
+import { MemoryArchiveObjectStore, MemoryArchiveRepository, createArchiveService } from "./index";
 import {
   courseAlpha,
   courseBeta,
@@ -205,5 +205,56 @@ describe("archive summary and completeness service", () => {
         completeClassCount: 1,
       },
     });
+  });
+
+  it("AC-AR-003.04 advances lastChangedAt on upload when seeded class change timestamp is ahead of Date.now()", async () => {
+    const seededClassId = "40000000-0000-4000-8000-000000000005";
+    const seededChangedAt = "2026-12-08T00:00:01.000Z";
+
+    const service = createArchiveService(
+      new MemoryArchiveRepository({
+        classes: [
+          {
+            id: seededClassId,
+            name: "S2 - MIKG - 2027",
+            semester: semester2027Ganjil,
+            program: programS2,
+            course: courseAlpha,
+            lastChangedAt: seededChangedAt,
+          },
+        ],
+        objectStore: new MemoryArchiveObjectStore(),
+      }),
+    );
+
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-08T00:00:00.000Z"));
+
+    try {
+      const uploadResult = await service.upload(actor, {
+        classId: seededClassId,
+        kind: "dhk",
+        requestId: "80000000-0000-4000-8000-000000000001",
+        file: new File([new TextEncoder().encode("%PDF-1.7 seeded clock")], "DHK.pdf", {
+          type: "application/pdf",
+        }),
+      });
+
+      expect(uploadResult).toMatchObject({ ok: true, data: { status: "completed" } });
+
+      const summary = await service.listArchiveSummary(actor, {});
+
+      expect(summary.ok).toBe(true);
+
+      if (!summary.ok || !summary.data[0]?.lastChangedAt) {
+        throw new Error("Expected updated lastChangedAt after upload.");
+      }
+
+      expect(Date.parse(summary.data[0].lastChangedAt)).toBeGreaterThan(
+        Date.parse(seededChangedAt),
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
