@@ -11,6 +11,7 @@ import type {
 } from "@/modules/operational-documents";
 import { failure, success, type Result } from "@/modules/shared";
 import { GradeSheetScreen } from "./grade-sheet-screen";
+import type { GradeSheetScreenProps } from "./grade-sheet-types";
 
 const firstStudentId = "11111111-1111-4111-8111-111111111111";
 
@@ -160,5 +161,97 @@ describe("GradeSheetScreen Formulir Nilai Terisi retries and empty states", () =
       within(downloadSection).queryByRole("article", { name: "Isi dokumen Formulir Nilai Terisi" }),
     ).toBeNull();
     expect(within(downloadSection).getByRole("button", { name: "Unduh Dokumen" })).toBeDisabled();
+  });
+
+  it("AC-OP-004.02 refreshes the filled form preview on GRADE_SHEET_CONFLICT without leaking unsaved drafts", async () => {
+    const user = userEvent.setup();
+
+    const initialModel = makeFilledFormModel([
+      {
+        studentId: firstStudentId,
+        nim: "042111001",
+        name: "Sarah Amanda",
+        numericGrade: 75,
+        letterGrade: "B+",
+      },
+    ]);
+
+    const conflictedServerModel = makeFilledFormModel([
+      {
+        studentId: firstStudentId,
+        nim: "042111001",
+        name: "Sarah Amanda",
+        numericGrade: 80,
+        letterGrade: "B+",
+      },
+    ]);
+
+    const onSave = vi.fn<NonNullable<GradeSheetScreenProps["onSave"]>>(async () =>
+      failure("GRADE_SHEET_CONFLICT", "Lembar nilai berubah. Muat ulang dan tinjau perubahan."),
+    );
+
+    const onReload = vi.fn<NonNullable<GradeSheetScreenProps["onReload"]>>(async () =>
+      success(
+        makeSheet(
+          [
+            {
+              studentId: firstStudentId,
+              nim: "042111001",
+              name: "Sarah Amanda",
+              grade: { method: "angka", numericGrade: 80, letterGrade: "B+", revision: 2 },
+            },
+          ],
+          3,
+        ),
+      ),
+    );
+
+    const onDocumentRefresh = vi
+      .fn<() => Promise<Result<OperationalDocumentModel>>>()
+      .mockResolvedValueOnce(success(conflictedServerModel));
+
+    render(
+      <GradeSheetScreen
+        classItem={classContextMock}
+        initialDocumentError={null}
+        initialDocumentModel={initialModel}
+        initialSheet={makeSheet([
+          {
+            studentId: firstStudentId,
+            nim: "042111001",
+            name: "Sarah Amanda",
+            grade: { method: "angka", numericGrade: 75, letterGrade: "B+", revision: 1 },
+          },
+        ])}
+        onDocumentRefresh={onDocumentRefresh}
+        onReload={onReload}
+        onSave={onSave}
+      />,
+    );
+
+    const sarahInput = screen.getByLabelText("Nilai angka untuk Sarah Amanda");
+    await user.clear(sarahInput);
+    await user.type(sarahInput, "92");
+    await user.click(screen.getByRole("button", { name: "Simpan nilai" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Lembar nilai berubah. Muat ulang dan tinjau perubahan.",
+    );
+    expect(sarahInput).toHaveValue("92");
+
+    const previewSection = screen.getByRole("region", {
+      name: "Pratinjau Formulir Nilai Terisi",
+    });
+
+    const sarahPreviewRow = within(previewSection).getByRole("row", {
+      name: /042111001.*Sarah Amanda/,
+    });
+
+    expect(onDocumentRefresh).toHaveBeenCalledTimes(1);
+    expect(
+      within(sarahPreviewRow)
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent),
+    ).toEqual(["1", "042111001", "Sarah Amanda", "80", "B+", ""]);
   });
 });

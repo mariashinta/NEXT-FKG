@@ -87,13 +87,14 @@ export function GradeSheetScreen({
 
   async function handleConflict(conflictMessage: string): Promise<void> {
     if (!onReload) {
+      await documentState.refreshAfterSave();
       setFormError(conflictMessage);
 
       return;
     }
 
     try {
-      const reloaded = await onReload();
+      const [reloaded] = await Promise.all([onReload(), documentState.refreshAfterSave()]);
 
       if (!reloaded.ok) {
         setFormError(conflictMessage);
