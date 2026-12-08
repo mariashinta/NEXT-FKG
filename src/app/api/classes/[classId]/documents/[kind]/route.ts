@@ -1,20 +1,10 @@
-import {
-  createOperationalDocumentsService,
-  MemoryOperationalDocumentsRepository,
-} from "@/modules/operational-documents";
-import { isScaffoldEnvironment } from "@/server/config";
 import { authorizeAdministrator } from "@/server/identity";
 import { operationalDocumentsService } from "@/server/operational-documents";
-import { createClassDocumentRouteGetHandler } from "./download-handler";
+import { createDocumentDownloadGetHandler } from "./download-handler";
 
-const repository = new MemoryOperationalDocumentsRepository();
-const service = createOperationalDocumentsService({ repository, classSnapshots: repository });
-
-const handleRouteGet = createClassDocumentRouteGetHandler({
-  isScaffoldEnvironment,
+const handleRouteGet = createDocumentDownloadGetHandler({
   authorize: authorizeAdministrator,
-  service,
-  liveService: operationalDocumentsService,
+  service: operationalDocumentsService,
 });
 
 type RouteContext = { params: Promise<{ classId: string; kind: string }> };
