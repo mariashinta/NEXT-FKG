@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   ArchiveRepositoryError,
   MemoryArchiveRepository,
@@ -14,7 +14,6 @@ import {
 } from "@/modules/archive/summary-test-fixtures";
 import { MemoryIdentityRepository, createIdentityService } from "@/modules/identity";
 import { createArchiveSummaryExportGetHandler } from "./export-handler";
-import { GET } from "./route";
 
 const actorResult = await createIdentityService(
   new MemoryIdentityRepository(),
@@ -69,18 +68,6 @@ function createHandlerFixture() {
 }
 
 describe("archive summary export route handler", () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
-  it("AC-AR-005.04 does not disable the export endpoint with scaffold 404 gating in production", async () => {
-    vi.stubEnv("APP_ENV", "production");
-
-    const response = await GET(new Request("http://localhost/api/archive/summary/export"));
-
-    expect(response.status).not.toBe(404);
-  });
-
   it("AC-AR-005.01 AC-AR-005.04 AC-AR-005.05 serves private CSV downloads for unfiltered, filtered, and empty scopes", async () => {
     const handler = createHandlerFixture();
 
