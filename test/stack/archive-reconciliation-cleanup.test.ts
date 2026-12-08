@@ -82,14 +82,12 @@ describe("archive reconciliation timeout backoff, orphan cleanup, and startup re
     await closeArchiveRemoveFixtures();
   });
 
-  it("AC-AR-001.03 AC-AR-003.04 AC-AR-004.04 AC-UMUM.03 handles timeout backoff, definitive failure, and late-PUT orphan cleanup in SeaweedFS", async () => {
+  it("AC-AR-001.03 AC-AR-003.04 AC-AR-004.04 AC-UMUM.03 handles timeout backoff, unverified delete survival, upload expiry, and late-PUT orphan cleanup in SeaweedFS", async () => {
     const liveStore = createSeaweedFsArchiveObjectStoreFromEnvironment();
-    const uploadService = createArchiveUploadService(new PostgresArchiveRepository(liveStore));
-    const historyService = createArchiveHistoryService(new PostgresArchiveRepository(liveStore));
-
-    const operationService = createArchiveOperationService(
-      new PostgresArchiveRepository(liveStore),
-    );
+    const liveRepository = new PostgresArchiveRepository(liveStore);
+    const uploadService = createArchiveUploadService(liveRepository);
+    const historyService = createArchiveHistoryService(liveRepository);
+    const operationService = createArchiveOperationService(liveRepository);
 
     await withTwoClassArchiveRemoveFixture(
       administrator,
@@ -126,13 +124,9 @@ describe("archive reconciliation timeout backoff, orphan cleanup, and startup re
             requestTimeoutMs: 120,
           });
 
-          const timeoutUploadSvc = createArchiveUploadService(
-            new PostgresArchiveRepository(timeoutStore),
-          );
-
-          const timeoutRemoveSvc = createArchiveRemoveService(
-            new PostgresArchiveRepository(timeoutStore),
-          );
+          const timeoutRepository = new PostgresArchiveRepository(timeoutStore);
+          const timeoutUploadSvc = createArchiveUploadService(timeoutRepository);
+          const timeoutRemoveSvc = createArchiveRemoveService(timeoutRepository);
 
           await expect(
             timeoutUploadSvc.upload(administrator, {
@@ -174,7 +168,11 @@ describe("archive reconciliation timeout backoff, orphan cleanup, and startup re
               policy: { maxPendingDurationMs: 3_600_000, latePutGraceMs: 60_000 },
             });
 
-            expect(expiredSummary).toMatchObject({ pendingProcessed: 2, failed: 2 });
+            expect(expiredSummary).toMatchObject({
+              pendingProcessed: 2,
+              rescheduled: 1,
+              failed: 1,
+            });
           } finally {
             await reconcilerStore.close();
           }
@@ -186,18 +184,18 @@ describe("archive reconciliation timeout backoff, orphan cleanup, and startup re
           ok: true,
           data: { status: "failed", code: "STORAGE_UNAVAILABLE" },
         });
-
-        const preview = await historyService.openPreview(
-          administrator,
-          fixture.classAId,
-          keepEntry.archiveId,
-        );
-
-        expect(preview.ok).toBe(true);
-
-        if (preview.ok) {
-          await preview.data.stream.cancel();
-        }
+        await expect(
+          operationService.getOperation(administrator, fixture.classAId, timeoutDeleteId),
+        ).resolves.toMatchObject({
+          ok: true,
+          data: { status: "pending" },
+        });
+        await expect(
+          historyService.openPreview(administrator, fixture.classAId, keepEntry.archiveId),
+        ).resolves.toMatchObject({
+          ok: false,
+          error: { code: "ARCHIVE_DELETE_PENDING" },
+        });
 
         await liveStore.put(
           orphanKey,
@@ -213,13 +211,20 @@ describe("archive reconciliation timeout backoff, orphan cleanup, and startup re
             policy: { latePutGraceMs: 60_000 },
           });
 
+          expect(cleaned.succeeded).toBeGreaterThanOrEqual(1);
           expect(cleaned.orphansCleaned).toBeGreaterThanOrEqual(1);
         } finally {
           await cleanupStore.close();
         }
 
+        await expect(
+          operationService.getOperation(administrator, fixture.classAId, timeoutDeleteId),
+        ).resolves.toEqual({
+          ok: true,
+          data: { status: "completed", archiveId: keepEntry.archiveId },
+        });
         await expect(liveStore.head(orphanKey)).resolves.toBeNull();
-        await expect(liveStore.head(keepEntry.objectKey)).resolves.not.toBeNull();
+        await expect(liveStore.head(keepEntry.objectKey)).resolves.toBeNull();
       },
     );
   });

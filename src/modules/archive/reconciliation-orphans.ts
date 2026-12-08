@@ -17,7 +17,13 @@ async function processLockedOrphanCleanup(
 ): Promise<OrphanOutcome> {
   const operation = await store.loadOperation(requestId);
 
-  if (!operation || operation.operation !== "upload" || operation.state !== "failed") {
+  if (
+    !operation ||
+    operation.operation !== "upload" ||
+    operation.state !== "failed" ||
+    operation.nextAttemptAt === null ||
+    operation.nextAttemptAt.getTime() > now.getTime()
+  ) {
     return "skipped";
   }
 

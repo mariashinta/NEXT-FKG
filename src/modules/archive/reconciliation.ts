@@ -73,16 +73,20 @@ async function handleTransientPendingFailure(
   now: Date,
   policy: ArchiveReconciliationPolicy,
 ): Promise<PendingOutcome> {
-  if (hasPendingWindowExpired(operation, now, policy)) {
-    const failedNextAttempt = operation.operation === "upload" ? now : null;
-    await store.markOperationFailed(operation.id, "STORAGE_UNAVAILABLE", failedNextAttempt, now);
+  if (operation.operation === "upload" && hasPendingWindowExpired(operation, now, policy)) {
+    await store.markOperationFailed(operation.id, "STORAGE_UNAVAILABLE", now, now);
 
     return "failed";
   }
 
   const delayMs = computeNextRetryDelayMs(operation, policy);
   const deadlineMs = operation.createdAt.getTime() + policy.maxPendingDurationMs;
-  const nextAttemptAt = new Date(Math.min(now.getTime() + delayMs, deadlineMs));
+  const retryAtMs = now.getTime() + delayMs;
+
+  const nextAttemptAt = new Date(
+    operation.operation === "upload" ? Math.min(retryAtMs, deadlineMs) : retryAtMs,
+  );
+
   await store.reschedulePending(operation.id, errorCode, nextAttemptAt, now);
 
   return "rescheduled";
@@ -149,13 +153,7 @@ async function reconcilePendingDelete(
   } catch (error) {
     const code = error instanceof ArchiveObjectStoreError ? error.code : "STORAGE_UNAVAILABLE";
 
-    if (isTransientCode(code)) {
-      return handleTransientPendingFailure(store, operation, code, now, policy);
-    }
-
-    await store.markOperationFailed(operation.id, "STORAGE_UNAVAILABLE", null, now);
-
-    return "failed";
+    return handleTransientPendingFailure(store, operation, code, now, policy);
   }
 
   if (metadata === null) {
@@ -192,7 +190,11 @@ async function processLockedPendingOperation(
 ): Promise<PendingOutcome> {
   const operation = await store.loadOperation(requestId);
 
-  if (!operation || operation.state !== "pending") {
+  if (
+    !operation ||
+    operation.state !== "pending" ||
+    (operation.nextAttemptAt !== null && operation.nextAttemptAt.getTime() > now.getTime())
+  ) {
     return "skipped";
   }
 

@@ -53,7 +53,7 @@ async function runTransientPass(
 }
 
 describe("archive reconciliation exponential backoff", () => {
-  it("AC-AR-001.03 AC-AR-004.04 AC-UMUM.03 applies exponential backoff for transient errors and marks failed once exhausted", async () => {
+  it("AC-AR-001.03 AC-AR-004.04 AC-UMUM.03 applies exponential backoff, expires pending uploads, and keeps unverified deletes pending until absence is confirmed", async () => {
     const objectStore = new MemoryArchiveObjectStore();
     const deleteTargetId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1";
     const deleteKey = `archive/${classAId}/delete-target`;
@@ -177,7 +177,8 @@ describe("archive reconciliation exponential backoff", () => {
       policy,
     });
 
-    expect(expiredPass).toMatchObject({ pendingProcessed: 2, failed: 2 });
+    expect(expiredPass).toMatchObject({ pendingProcessed: 2, rescheduled: 1, failed: 1 });
+    await expectNextAttemptAt(repository, pendingDeleteId, expiredTime.getTime() + 4_000);
 
     await expect(service.getOperation(actor, classAId, pendingUploadId)).resolves.toMatchObject({
       ok: true,
@@ -190,17 +191,47 @@ describe("archive reconciliation exponential backoff", () => {
     await expect(service.getOperation(actor, classAId, pendingDeleteId)).resolves.toMatchObject({
       ok: true,
       data: {
-        status: "failed",
-        code: "STORAGE_UNAVAILABLE",
-        message: expect.stringContaining("Mulai permintaan hapus baru"),
+        status: "pending",
       },
     });
+    await expect(service.openPreview(actor, classAId, deleteTargetId)).resolves.toMatchObject({
+      ok: false,
+      error: { code: "ARCHIVE_DELETE_PENDING" },
+    });
 
-    const previewAfterFail = await service.openPreview(actor, classAId, deleteTargetId);
-    expect(previewAfterFail.ok).toBe(true);
+    const pastDeadlineTime = new Date(expiredTime.getTime() + 4_000);
+    objectStore.schedule("head", { failWith: { code: "STORAGE_UNAVAILABLE" } });
 
-    if (previewAfterFail.ok) {
-      await previewAfterFail.data.stream.cancel();
-    }
+    const failedHeadPass = await reconcileArchiveOperations(repository, objectStore, {
+      now: () => pastDeadlineTime,
+      policy,
+    });
+
+    expect(failedHeadPass).toMatchObject({ pendingProcessed: 1, rescheduled: 1, failed: 0 });
+    await expectNextAttemptAt(repository, pendingDeleteId, pastDeadlineTime.getTime() + 4_000);
+    await expect(service.openPreview(actor, classAId, deleteTargetId)).resolves.toMatchObject({
+      ok: false,
+      error: { code: "ARCHIVE_DELETE_PENDING" },
+    });
+
+    await objectStore.delete(deleteKey);
+
+    const confirmMissingPass = await reconcileArchiveOperations(repository, objectStore, {
+      now: () => new Date(pastDeadlineTime.getTime() + 4_000),
+      policy,
+    });
+
+    expect(confirmMissingPass).toMatchObject({ pendingProcessed: 1, succeeded: 1, failed: 0 });
+    await expect(service.getOperation(actor, classAId, pendingDeleteId)).resolves.toMatchObject({
+      ok: true,
+      data: {
+        status: "completed",
+        archiveId: deleteTargetId,
+      },
+    });
+    await expect(service.listHistory(actor, classAId)).resolves.toMatchObject({
+      ok: true,
+      data: [],
+    });
   });
 });
