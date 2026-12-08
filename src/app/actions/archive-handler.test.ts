@@ -10,7 +10,11 @@ import {
 import type { Administrator } from "@/modules/identity";
 import { failure, success } from "@/modules/shared";
 import type { Result } from "@/modules/shared";
-import { createArchiveActionHandlers, createArchiveOperationHandler } from "./archive-handler";
+import {
+  createArchiveActionHandlers,
+  createArchiveOperationHandler,
+  createArchiveSnapshotHandler,
+} from "./archive-handler";
 
 const classId = "bcd15fab-903c-4a44-9d90-bef74919953c";
 const archiveId = "19840597-731b-4ed2-b025-34e449ae334a";
@@ -27,6 +31,7 @@ async function createTestHarness(identity: Result<Administrator> = success(admin
   const revalidatedPaths: string[] = [];
   let removeCalls = 0;
   let operationCalls = 0;
+  let snapshotCalls = 0;
 
   const objectStore = new MemoryArchiveObjectStore();
   const objectKey = `archive/${classId}/op-1`;
@@ -88,14 +93,32 @@ async function createTestHarness(identity: Result<Administrator> = success(admin
     },
   });
 
+  const snapshotHandlers = createArchiveSnapshotHandler({
+    async requireAdministrator() {
+      return identity;
+    },
+    archiveService: {
+      async listHistory(actor, targetClassId) {
+        snapshotCalls += 1;
+
+        return historyService.listHistory(actor, targetClassId);
+      },
+      async getLastChangedAt(actor, targetClassId) {
+        return historyService.getLastChangedAt(actor, targetClassId);
+      },
+    },
+  });
+
   return {
     handlers,
     operationHandlers,
+    snapshotHandlers,
     objectStore,
     historyService,
     revalidatedPaths,
     removeCalls: () => removeCalls,
     operationCalls: () => operationCalls,
+    snapshotCalls: () => snapshotCalls,
   };
 }
 
@@ -197,5 +220,37 @@ describe("archive action handlers", () => {
 
     expect(status).toEqual({ ok: true, data: { status: "completed", archiveId } });
     expect(harness.revalidatedPaths).toEqual([]);
+  });
+
+  it("SEC-01 AC-AR-003.05 AC-UMUM.02 verifies administrator session and loads refreshed class archive snapshot", async () => {
+    const unauthorized = failure<Administrator>("UNAUTHENTICATED", "Sesi tidak sah.");
+    const unauthHarness = await createTestHarness(unauthorized);
+
+    await expect(unauthHarness.snapshotHandlers.getClassArchiveSnapshot(classId)).resolves.toEqual(
+      unauthorized,
+    );
+    expect(unauthHarness.snapshotCalls()).toBe(0);
+
+    const harness = await createTestHarness();
+    const snapshot = await harness.snapshotHandlers.getClassArchiveSnapshot(classId.toUpperCase());
+
+    expect(snapshot).toMatchObject({
+      ok: true,
+      data: {
+        entries: [
+          {
+            id: archiveId,
+            classId,
+            kind: "dhk",
+            fileName: "DHK_Action.pdf",
+          },
+        ],
+        lastChangedAt: "2026-12-01T08:00:00.000Z",
+      },
+    });
+
+    await expect(
+      harness.snapshotHandlers.getClassArchiveSnapshot("99999999-9999-4999-8999-999999999999"),
+    ).resolves.toMatchObject({ ok: false, error: { code: "NOT_FOUND" } });
   });
 });

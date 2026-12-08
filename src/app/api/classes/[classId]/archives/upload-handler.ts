@@ -5,6 +5,7 @@ import {
   archiveUploadInputSchema,
 } from "@/modules/archive";
 import type { ArchiveKind, ArchiveUploadService } from "@/modules/archive";
+import { revalidateArchiveViews } from "@/app/actions/archive-revalidation";
 import { rejectCrossOriginMutation } from "@/server/identity";
 import type { AdministratorAuthorization } from "@/server/identity";
 
@@ -13,6 +14,7 @@ type RouteContext = { params: Promise<{ classId: string }> };
 type ArchiveUploadHandlerDependencies = {
   authorize: () => Promise<AdministratorAuthorization>;
   service: Pick<ArchiveUploadService, "upload">;
+  revalidatePath?: (path: string) => void;
 };
 
 type BoundedBodyResult = { ok: true; body: Uint8Array } | { ok: false; response: Response };
@@ -202,6 +204,7 @@ async function parseUploadForm(request: Request, classId: string): Promise<Parse
 export function createArchiveUploadPostHandler({
   authorize,
   service,
+  revalidatePath,
 }: ArchiveUploadHandlerDependencies) {
   return async function handlePost(request: Request, context: RouteContext): Promise<Response> {
     const originRejection = rejectCrossOriginMutation(request);
@@ -242,6 +245,10 @@ export function createArchiveUploadPostHandler({
 
     if (data.status === "failed") {
       return jsonError(data.code, data.message, statusForUploadError(data.code));
+    }
+
+    if (data.status === "completed" && revalidatePath) {
+      revalidateArchiveViews(revalidatePath, parsedTarget.data.classId);
     }
 
     const status = data.status === "completed" ? 201 : 202;

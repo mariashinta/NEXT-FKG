@@ -3,9 +3,18 @@
 import { revalidatePath } from "next/cache";
 import type { ArchiveMutation, DeleteArchiveInput, UUID } from "@/modules/archive";
 import type { Result } from "@/modules/shared";
-import { archiveOperationService, archiveRemoveService } from "@/server/archive";
+import {
+  archiveHistoryService,
+  archiveOperationService,
+  archiveRemoveService,
+} from "@/server/archive";
 import { requireAdministrator } from "@/server/identity";
-import { createArchiveActionHandlers, createArchiveOperationHandler } from "./archive-handler";
+import {
+  createArchiveActionHandlers,
+  createArchiveOperationHandler,
+  createArchiveSnapshotHandler,
+  type ClassArchiveSnapshot,
+} from "./archive-handler";
 
 const archiveActions = createArchiveActionHandlers({
   requireAdministrator,
@@ -18,11 +27,22 @@ const archiveOperationActions = createArchiveOperationHandler({
   archiveService: archiveOperationService,
 });
 
+const archiveSnapshotActions = createArchiveSnapshotHandler({
+  requireAdministrator,
+  archiveService: archiveHistoryService,
+});
+
 export async function getArchiveOperationAction(
   classId: UUID,
   requestId: UUID,
 ): Promise<Result<ArchiveMutation>> {
   return archiveOperationActions.getArchiveOperation(classId, requestId);
+}
+
+export async function getClassArchiveSnapshotAction(
+  classId: UUID,
+): Promise<Result<ClassArchiveSnapshot>> {
+  return archiveSnapshotActions.getClassArchiveSnapshot(classId);
 }
 
 export async function removeArchiveAction(
