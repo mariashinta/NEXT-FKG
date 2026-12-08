@@ -39,7 +39,22 @@ function createDeferred() {
 
 describe("archive reconciliation concurrency and state transitions", () => {
   it("AC-AR-001.03 AC-AR-004.04 skips locked in-flight operations and publishes terminal result once across concurrent upload and reconciler", async () => {
-    const objectStore = new MemoryArchiveObjectStore();
+    const backingStore = new MemoryArchiveObjectStore();
+    const enteredPut = createDeferred();
+    const gate = createDeferred();
+
+    const objectStore: ArchiveObjectStore = {
+      head: backingStore.head.bind(backingStore),
+      open: backingStore.open.bind(backingStore),
+      delete: backingStore.delete.bind(backingStore),
+      checkBucket: backingStore.checkBucket.bind(backingStore),
+      async put(key, fileToPut, sha256) {
+        enteredPut.resolve();
+        await gate.promise;
+
+        return backingStore.put(key, fileToPut, sha256);
+      },
+    };
 
     const repository = new MemoryArchiveRepository({
       classes: [{ id: classAId }],
@@ -50,9 +65,6 @@ describe("archive reconciliation concurrency and state transitions", () => {
     const requestId = "dddddddd-dddd-4ddd-8ddd-ddddddddddd1";
     const file = new File([pdfBytes], "DHK_Locked.pdf", { type: "application/pdf" });
 
-    const gate = createDeferred();
-    objectStore.schedule("put", { gate: gate.promise });
-
     const uploadPromise = service.upload(actor, {
       classId: classAId,
       kind: "dhk",
@@ -60,7 +72,7 @@ describe("archive reconciliation concurrency and state transitions", () => {
       file,
     });
 
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await enteredPut.promise;
 
     const duringInFlight = await reconcileArchiveOperations(repository, objectStore, {
       now: () => new Date(Date.now() + 60_000),

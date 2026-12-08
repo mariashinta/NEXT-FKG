@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { MemoryIdentityRepository, createIdentityService } from "@/modules/identity";
 import {
+  type ArchiveObjectStore,
   MemoryArchiveObjectStore,
   MemoryArchiveRepository,
   createArchiveReconcilerRunner,
@@ -38,16 +39,32 @@ function createDeferred() {
 
 describe("archive reconciler runner lifecycle", () => {
   it("AC-AR-001.03 respects pause gate, recovers on startup, and waits for active sweeps on stop", async () => {
-    const objectStore = new MemoryArchiveObjectStore();
+    const backingStore = new MemoryArchiveObjectStore();
     const requestId = "dddddddd-dddd-4ddd-8ddd-ddddddddddd1";
     const archiveId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeee1";
     const objectKey = `archive/${classAId}/${requestId}`;
 
-    await objectStore.put(
+    await backingStore.put(
       objectKey,
       new File([pdfBytes], "DHK_Startup.pdf", { type: "application/pdf" }),
       pdfSha256,
     );
+
+    const enteredHead = createDeferred();
+    const headGate = createDeferred();
+
+    const objectStore: ArchiveObjectStore = {
+      put: backingStore.put.bind(backingStore),
+      open: backingStore.open.bind(backingStore),
+      delete: backingStore.delete.bind(backingStore),
+      checkBucket: backingStore.checkBucket.bind(backingStore),
+      async head(key) {
+        enteredHead.resolve();
+        await headGate.promise;
+
+        return backingStore.head(key);
+      },
+    };
 
     const t0 = "2026-12-01T08:00:00.000Z";
 
@@ -78,7 +95,6 @@ describe("archive reconciler runner lifecycle", () => {
 
     const service = createArchiveService(repository);
     let paused = true;
-    const headGate = createDeferred();
     let sweepFinished = false;
 
     const runner = createArchiveReconcilerRunner(repository, objectStore, {
@@ -96,16 +112,15 @@ describe("archive reconciler runner lifecycle", () => {
     });
 
     paused = false;
-    objectStore.schedule("head", { gate: headGate.promise });
 
     runner.start();
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await enteredHead.promise;
 
     const stopPromise = runner.stop().then(() => {
       sweepFinished = true;
     });
 
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await Promise.resolve();
     expect(sweepFinished).toBe(false);
 
     headGate.resolve();

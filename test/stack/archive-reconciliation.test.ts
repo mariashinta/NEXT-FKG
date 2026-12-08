@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
+  type ArchiveObjectStore,
   MemoryArchiveObjectStore,
   createArchiveHistoryService,
   createArchiveOperationService,
@@ -227,16 +228,28 @@ describe("archive reconciliation PostgreSQL and SeaweedFS recovery", () => {
         data: [],
       });
 
-      const memoryStore = new MemoryArchiveObjectStore();
+      const backingMemoryStore = new MemoryArchiveObjectStore();
+      const enteredPut = createDeferred();
+      const gate = createDeferred();
+
+      const memoryStore: ArchiveObjectStore = {
+        head: backingMemoryStore.head.bind(backingMemoryStore),
+        open: backingMemoryStore.open.bind(backingMemoryStore),
+        delete: backingMemoryStore.delete.bind(backingMemoryStore),
+        checkBucket: backingMemoryStore.checkBucket.bind(backingMemoryStore),
+        async put(key, fileToPut, sha256) {
+          enteredPut.resolve();
+          await gate.promise;
+
+          return backingMemoryStore.put(key, fileToPut, sha256);
+        },
+      };
 
       const gatedUploadService = createArchiveUploadService(
         new PostgresArchiveRepository(memoryStore),
       );
 
       const concurrentReqId = randomUUID();
-      const gate = createDeferred();
-
-      memoryStore.schedule("put", { gate: gate.promise });
 
       const inFlightUpload = gatedUploadService.upload(administrator, {
         classId: fixture.classBId,
@@ -245,7 +258,7 @@ describe("archive reconciliation PostgreSQL and SeaweedFS recovery", () => {
         file: new File([pdfBytes], "DHUN_Lock.pdf", { type: "application/pdf" }),
       });
 
-      await new Promise((resolve) => setTimeout(resolve, 60));
+      await enteredPut.promise;
 
       const lockCheckStore = new PostgresArchiveReconciliationStore(reconcilerUrl);
 
