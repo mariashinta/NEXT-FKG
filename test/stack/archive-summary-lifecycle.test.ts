@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
+  createArchiveHistoryService,
   createArchiveRemoveService,
   createArchiveSummaryService,
   createArchiveUploadService,
@@ -76,6 +77,7 @@ describe("archive summary lifecycle PostgreSQL integration", () => {
     const store = createSeaweedFsArchiveObjectStoreFromEnvironment();
     const repository = new PostgresArchiveRepository(store);
     const summaryService = createArchiveSummaryService(repository);
+    const historyService = createArchiveHistoryService(repository);
     const uploadService = createArchiveUploadService(repository);
     const removeService = createArchiveRemoveService(repository);
 
@@ -178,6 +180,18 @@ describe("archive summary lifecycle PostgreSQL integration", () => {
       const afterAllDeleted = await readClassRow(summaryService, semesterId, fixture.tieLowClassId);
 
       expect(requireTimestamp(afterAllDeleted.lastChangedAt)).toBeGreaterThan(afterLastDhkDeleteMs);
+      await expect(
+        historyService.listHistory(administrator, fixture.tieLowClassId),
+      ).resolves.toEqual({
+        ok: true,
+        data: [],
+      });
+      await expect(
+        historyService.getLastChangedAt(administrator, fixture.tieLowClassId),
+      ).resolves.toEqual({
+        ok: true,
+        data: afterAllDeleted.lastChangedAt,
+      });
       expect(afterAllDeleted).toMatchObject({
         dhk: "menunggu",
         dhun: "menunggu",

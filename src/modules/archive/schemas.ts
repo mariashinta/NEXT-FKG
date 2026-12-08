@@ -56,6 +56,8 @@ export const archiveEntrySchema = z.object({
   createdAt: z.string().datetime({ offset: true }),
 });
 
+export const archiveLastChangedAtSchema = z.string().datetime({ offset: true }).nullable();
+
 export const archiveCompletenessSchema = z.object({
   classCount: z.number().int().nonnegative(),
   dhkUploaded: z.number().int().nonnegative(),
@@ -85,5 +87,5 @@ export const archiveSummarySchema = z.object({
   dhk: z.enum(["menunggu", "sudah_unggah"]),
   dhun: z.enum(["menunggu", "sudah_unggah"]),
   completedKinds: z.union([z.literal(0), z.literal(1), z.literal(2)]),
-  lastChangedAt: z.string().datetime({ offset: true }).nullable(),
+  lastChangedAt: archiveLastChangedAtSchema,
 });

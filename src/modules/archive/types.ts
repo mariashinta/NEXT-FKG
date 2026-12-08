@@ -88,13 +88,17 @@ export type ArchiveRepository = {
   remove(actorId: UUID, input: DeleteArchiveInput): Promise<ArchiveMutation>;
   getOperation(actorId: UUID, classId: UUID, requestId: UUID): Promise<ArchiveMutation>;
   listHistory(actorId: UUID, classId: UUID): Promise<ArchiveEntry[]>;
+  getLastChangedAt(actorId: UUID, classId: UUID): Promise<string | null>;
   openPreview(actorId: UUID, classId: UUID, archiveId: UUID): Promise<PrivateFile>;
   listArchiveSummary(actorId: UUID, scope: ArchiveScope): Promise<ArchiveSummaryRow[]>;
   getCompleteness(actorId: UUID, scope: ArchiveScope): Promise<ArchiveCompleteness>;
   exportArchiveSummary(scope: ArchiveScope): Download;
 };
 
-export type ArchiveHistoryRepository = Pick<ArchiveRepository, "listHistory" | "openPreview">;
+export type ArchiveHistoryRepository = Pick<
+  ArchiveRepository,
+  "listHistory" | "getLastChangedAt" | "openPreview"
+>;
 
 export type ArchiveUploadRepository = Pick<ArchiveRepository, "upload">;
 
@@ -119,6 +123,7 @@ export type ArchiveService = {
     requestId: UUID,
   ): Promise<Result<ArchiveMutation>>;
   listHistory(actor: Administrator, classId: UUID): Promise<Result<ArchiveEntry[]>>;
+  getLastChangedAt(actor: Administrator, classId: UUID): Promise<Result<string | null>>;
   openPreview(actor: Administrator, classId: UUID, archiveId: UUID): Promise<Result<PrivateFile>>;
   listArchiveSummary(
     actor: Administrator,
@@ -128,7 +133,10 @@ export type ArchiveService = {
   exportArchiveSummary(actor: Administrator, scope: ArchiveScope): Promise<Result<Download>>;
 };
 
-export type ArchiveHistoryService = Pick<ArchiveService, "listHistory" | "openPreview">;
+export type ArchiveHistoryService = Pick<
+  ArchiveService,
+  "listHistory" | "getLastChangedAt" | "openPreview"
+>;
 
 export type ArchiveUploadService = Pick<ArchiveService, "upload">;
 

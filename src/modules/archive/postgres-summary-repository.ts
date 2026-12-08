@@ -157,3 +157,34 @@ export async function getArchiveCompletenessWithPostgres(
     throw mapArchiveDatabaseError(cause);
   }
 }
+
+export async function getClassLastChangedAtWithPostgres(
+  actorId: UUID,
+  classId: UUID,
+): Promise<string | null> {
+  try {
+    return await withIdentityRlsContext(
+      actorId,
+      async (transaction) => {
+        const [classRow] = await transaction
+          .select({ id: kelas.id })
+          .from(kelas)
+          .where(eq(kelas.id, classId));
+
+        if (!classRow) {
+          throw new ArchiveRepositoryError("NOT_FOUND");
+        }
+
+        const [summaryRow] = await transaction
+          .select({ lastChangedAt: arsipRingkasanKelas.lastChangedAt })
+          .from(arsipRingkasanKelas)
+          .where(eq(arsipRingkasanKelas.kelasId, classId));
+
+        return summaryRow ? summaryRow.lastChangedAt.toISOString() : null;
+      },
+      readOnlyTransactionOptions,
+    );
+  } catch (cause) {
+    throw mapArchiveDatabaseError(cause);
+  }
+}

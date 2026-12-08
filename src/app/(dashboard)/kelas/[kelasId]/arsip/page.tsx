@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
+import type { ClassContext } from "@/modules/classes";
 import { archiveHistoryService } from "@/server/archive";
 import { classesDataService } from "@/server/classes";
 import { requireAdministrator } from "@/server/identity";
@@ -22,6 +23,19 @@ function renderArchiveLoadError(message: string): React.JSX.Element {
   );
 }
 
+function renderArchiveScreenError(
+  classItem: ClassContext,
+  error: { code: string; message: string },
+): React.JSX.Element {
+  return (
+    <ClassArchiveScreen
+      classItem={classItem}
+      initialEntries={[]}
+      initialError={{ code: error.code, message: error.message }}
+    />
+  );
+}
+
 export default async function ClassArchivePage({
   params,
 }: ClassArchivePageProps): Promise<React.JSX.Element> {
@@ -34,35 +48,35 @@ export default async function ClassArchivePage({
 
   if (!parsedId.success) notFound();
 
-  const [classResult, historyResult] = await Promise.all([
+  const [classResult, historyResult, lastChangedAtResult] = await Promise.all([
     classesDataService.getClassContext(identity.data, parsedId.data),
     archiveHistoryService.listHistory(identity.data, parsedId.data),
+    archiveHistoryService.getLastChangedAt(identity.data, parsedId.data),
   ]);
 
-  if (isNotFoundResult(classResult) || isNotFoundResult(historyResult)) {
+  if (
+    isNotFoundResult(classResult) ||
+    isNotFoundResult(historyResult) ||
+    isNotFoundResult(lastChangedAtResult)
+  ) {
     notFound();
   }
 
   if (!classResult.ok) return renderArchiveLoadError(classResult.error.message);
 
   if (!historyResult.ok) {
-    return (
-      <ClassArchiveScreen
-        classItem={classResult.data}
-        initialEntries={[]}
-        initialError={{
-          code: historyResult.error.code,
-          message: historyResult.error.message,
-        }}
-      />
-    );
+    return renderArchiveScreenError(classResult.data, historyResult.error);
+  }
+
+  if (!lastChangedAtResult.ok) {
+    return renderArchiveScreenError(classResult.data, lastChangedAtResult.error);
   }
 
   return (
     <ClassArchiveScreen
       classItem={classResult.data}
       initialEntries={historyResult.data}
-      initialLastChangedAt={historyResult.data[0]?.createdAt ?? null}
+      initialLastChangedAt={lastChangedAtResult.data}
     />
   );
 }

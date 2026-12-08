@@ -4,6 +4,7 @@ import type { Download, Result } from "@/modules/shared";
 import {
   archiveClassTargetSchema,
   archiveEntrySchema,
+  archiveLastChangedAtSchema,
   archiveMutationSchema,
   archiveOperationTargetSchema,
   archivePreviewTargetSchema,
@@ -49,6 +50,21 @@ export function createArchiveHistoryService(
         return success(archiveEntrySchema.array().parse(entries));
       } catch (error) {
         return mapRepositoryError<ArchiveEntry[]>(error);
+      }
+    },
+    async getLastChangedAt(actor: Administrator, classId: UUID): Promise<Result<string | null>> {
+      const parsed = archiveClassTargetSchema.safeParse({ classId });
+
+      if (!parsed.success) {
+        return invalidInput<string | null>(parsed.error, "Identitas kelas tidak sah.");
+      }
+
+      try {
+        const lastChangedAt = await repository.getLastChangedAt(actor.id, parsed.data.classId);
+
+        return success(archiveLastChangedAtSchema.parse(lastChangedAt));
+      } catch (error) {
+        return mapRepositoryError<string | null>(error);
       }
     },
     async openPreview(
@@ -198,6 +214,7 @@ export function createArchiveService(repository: ArchiveRepository): ArchiveServ
     remove: removeService.remove,
     getOperation: operationService.getOperation,
     listHistory: historyService.listHistory,
+    getLastChangedAt: historyService.getLastChangedAt,
     openPreview: historyService.openPreview,
     listArchiveSummary: summaryService.listArchiveSummary,
     getCompleteness: summaryService.getCompleteness,

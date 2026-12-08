@@ -56,7 +56,7 @@ export function selectClassArchiveEntries(
 export function deriveArchiveStatusSummary(
   entries: ArchiveEntry[],
   classId: UUID,
-  fallbackLastChangedAt: string | null = null,
+  persistedLastChangedAt: string | null = null,
 ): DerivedArchiveStatusSummary {
   const classEntries = selectClassArchiveEntries(entries, classId);
   const hasDhk = classEntries.some((entry) => entry.kind === "dhk");
@@ -68,7 +68,7 @@ export function deriveArchiveStatusSummary(
     dhk,
     dhun,
     completedKinds: countCompletedKinds(dhk, dhun),
-    lastChangedAt: classEntries[0]?.createdAt ?? fallbackLastChangedAt,
+    lastChangedAt: persistedLastChangedAt,
   };
 }
 

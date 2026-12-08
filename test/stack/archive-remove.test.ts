@@ -172,13 +172,21 @@ describe("archive remove PostgreSQL and SeaweedFS integration", () => {
       });
 
       const [afterLastDelete] = await migrationDb`
-        SELECT s.last_changed_at = op.updated_at AS matches_last_op
+        SELECT
+          s.last_changed_at = op.updated_at AS matches_last_op,
+          s.last_changed_at
         FROM academic.arsip_ringkasan_kelas s
         JOIN academic.arsip_operasi op ON op.id = ${removeLastReq}
         WHERE s.kelas_id = ${fixture.classAId}
       `;
 
-      expect(afterLastDelete).toEqual({ matches_last_op: true });
+      expect(afterLastDelete?.matches_last_op).toBe(true);
+      await expect(
+        historyService.getLastChangedAt(administrator, fixture.classAId),
+      ).resolves.toEqual({
+        ok: true,
+        data: afterLastDelete?.last_changed_at.toISOString() ?? null,
+      });
       await expect(
         historyService.listHistory(administrator, fixture.classBId),
       ).resolves.toMatchObject({
