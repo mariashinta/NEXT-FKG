@@ -6,7 +6,12 @@ import type {
   SavedGradeCount,
   StoredGrade,
 } from "@/modules/grades";
+import type {
+  FilledGradeFormDocumentModel,
+  OperationalDocumentModel,
+} from "@/modules/operational-documents";
 import type { Result } from "@/modules/shared";
+import type { DocumentScreenError } from "../documents/document-screen-parts";
 
 export type GradeInputMethod = "angka" | "huruf";
 
@@ -25,6 +30,8 @@ export type GradeSaveHandler = (input: GradeEdits) => Promise<Result<SavedGradeC
 
 export type GradeReloadHandler = () => Promise<Result<GradeSheet>>;
 
+export type DocumentRefreshHandler = () => Promise<Result<OperationalDocumentModel>>;
+
 export type ValidatedGradeBatch = {
   validatedRows: GradeRowDraft[];
   edits: GradeEdit[];
@@ -34,6 +41,9 @@ export type ValidatedGradeBatch = {
 export type GradeSheetScreenProps = {
   classItem: ClassContext;
   initialSheet: GradeSheet;
+  initialDocumentModel?: FilledGradeFormDocumentModel | null;
+  initialDocumentError?: DocumentScreenError | null;
   onSave?: GradeSaveHandler;
   onReload?: GradeReloadHandler;
+  onDocumentRefresh?: DocumentRefreshHandler;
 };

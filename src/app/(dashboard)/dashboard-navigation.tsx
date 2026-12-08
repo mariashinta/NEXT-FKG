@@ -8,7 +8,6 @@ const navigation = [
   { href: "/master-data/program-studi", label: "Data Master" },
   { href: "/master-data/tahun-ajaran", label: "Tahun Ajaran" },
   { href: "/kelas", label: "Kelas" },
-  { href: "/operasional/formulir-nilai", label: "Dokumen Operasional" },
   { href: "/arsip/verifikasi", label: "Arsip" },
 ];
 

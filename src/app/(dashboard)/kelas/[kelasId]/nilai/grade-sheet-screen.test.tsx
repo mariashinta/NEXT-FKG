@@ -66,7 +66,8 @@ describe("GradeSheetScreen", () => {
 
     expect(screen.getByRole("row", { name: /042111001.*Sarah Amanda/ })).toBeVisible();
     expect(screen.getByRole("row", { name: /042111002.*Budi Santoso/ })).toBeVisible();
-    expect(screen.getByText(/Belum ada nilai tersimpan/i)).toBeVisible();
+    const gradeTableSection = screen.getByRole("region", { name: "Daftar Nilai Mahasiswa" });
+    expect(within(gradeTableSection).getByText(/Belum ada nilai tersimpan/i)).toBeVisible();
 
     unmount();
 
