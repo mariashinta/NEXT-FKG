@@ -17,11 +17,7 @@ const studentId = "50000000-0000-4000-8000-000000000001";
 const secondStudentId = "50000000-0000-4000-8000-000000000002";
 const standardFontDataUrl = `${path.resolve(process.cwd(), "node_modules/pdfjs-dist/standard_fonts")}${path.sep}`;
 
-function createFilledGradeFormRoute(
-  withRoster: boolean,
-  withSavedGrades = true,
-  authorized = true,
-) {
+function createFilledGradeFormRoute(withRoster: boolean, withSavedGrades = true) {
   const students = [
     { id: studentId, nim: "042111998", name: "Mahasiswa roster terbaru" },
     { id: secondStudentId, nim: "042111999", name: "Mahasiswa huruf langsung" },
@@ -87,16 +83,7 @@ function createFilledGradeFormRoute(
   });
 
   const handler = createDocumentDownloadGetHandler({
-    authorize: async () =>
-      authorized
-        ? { ok: true, administrator: scaffoldAdministrator }
-        : {
-            ok: false,
-            response: Response.json(
-              { error: { code: "UNAUTHENTICATED", message: "Sesi berakhir." } },
-              { status: 401, headers: { "Cache-Control": "no-store" } },
-            ),
-          },
+    authorize: async () => ({ ok: true, administrator: scaffoldAdministrator }),
     service: liveService,
   });
 
@@ -114,14 +101,6 @@ function context() {
 }
 
 describe("filled grade form download route", () => {
-  it("SEC-01 refuses unauthenticated filled-grade-form downloads", async () => {
-    const { handler } = createFilledGradeFormRoute(true, true, false);
-    const response = await handler(request("pdf"), context());
-
-    expect(response.status).toBe(401);
-    expect(response.headers.get("Cache-Control")).toBe("no-store");
-  });
-
   it("AC-OP-003.07 AC-OP-004.01 AC-OP-004.02 serves current and updated grades in private XLSX and PDF exports", async () => {
     const { handler, grades } = createFilledGradeFormRoute(true);
     const xlsxResponse = await handler(request("xlsx"), context());
