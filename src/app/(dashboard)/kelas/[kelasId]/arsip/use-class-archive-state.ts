@@ -139,25 +139,20 @@ export function useClassArchiveState({
     });
   }
 
-  async function executeUpload(kind: ArchiveKind, file: File): Promise<void> {
+  async function executeUpload(
+    uploadArchive: NonNullable<ClassArchiveScreenProps["onUpload"]>,
+    kind: ArchiveKind,
+    file: File,
+  ): Promise<void> {
     const requestId = globalThis.crypto.randomUUID();
     const previewEntry = createLocalPreviewEntry(classItem.id, kind, file, requestId);
-
-    if (!onUpload) {
-      await applyCompletedUpload(
-        previewEntry,
-        `Dokumen ${kind.toUpperCase()} ditambahkan pada pratinjau sesi ini.`,
-      );
-
-      return;
-    }
 
     setIsUploading(true);
     setFeedback(null);
     setPendingUpload(null);
 
     try {
-      const result: Result<ArchiveMutation> = await onUpload({
+      const result: Result<ArchiveMutation> = await uploadArchive({
         classId: classItem.id,
         kind,
         requestId,
@@ -194,6 +189,12 @@ export function useClassArchiveState({
   async function submitUpload(): Promise<void> {
     if (isBusy) return;
 
+    if (!onUpload) {
+      setFeedback({ tone: "error", message: "Unggah dokumen belum tersedia." });
+
+      return;
+    }
+
     if (!selectedKind) {
       setFeedback({ tone: "error", message: "Pilih jenis dokumen DHK atau DHUN." });
 
@@ -214,7 +215,7 @@ export function useClassArchiveState({
       return;
     }
 
-    await executeUpload(selectedKind, selectedFile);
+    await executeUpload(onUpload, selectedKind, selectedFile);
   }
 
   async function checkPendingOperation(): Promise<void> {

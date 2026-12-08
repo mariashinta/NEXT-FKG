@@ -56,21 +56,36 @@ export function ClassArchiveScreen(props: ClassArchiveScreenProps): React.JSX.El
       {hasLoadedHistory ? (
         <>
           <ClassArchiveStatusSummary summary={summary} />
-          <ClassArchiveUploadPanel
-            canCheckOperation={Boolean(props.onCheckOperation)}
-            className={props.classItem.name}
-            feedback={feedback}
-            fileError={fileError}
-            isCheckingOperation={isCheckingOperation}
-            isUploading={isUploading}
-            onCheckOperation={checkPendingOperation}
-            onSelectFile={selectFile}
-            onSelectKind={selectKind}
-            onSubmitUpload={submitUpload}
-            pendingUpload={pendingUpload}
-            selectedFile={selectedFile}
-            selectedKind={selectedKind}
-          />
+          {props.onUpload ? (
+            <ClassArchiveUploadPanel
+              canCheckOperation={Boolean(props.onCheckOperation)}
+              className={props.classItem.name}
+              feedback={feedback}
+              fileError={fileError}
+              isCheckingOperation={isCheckingOperation}
+              isUploading={isUploading}
+              onCheckOperation={checkPendingOperation}
+              onSelectFile={selectFile}
+              onSelectKind={selectKind}
+              onSubmitUpload={submitUpload}
+              pendingUpload={pendingUpload}
+              selectedFile={selectedFile}
+              selectedKind={selectedKind}
+            />
+          ) : (
+            <section
+              aria-labelledby="class-archive-upload-heading"
+              className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
+            >
+              <h2 className="text-lg font-bold text-slate-950" id="class-archive-upload-heading">
+                Unggah dokumen
+              </h2>
+              <p className="mt-1 text-sm text-slate-600">
+                Unggah dokumen belum tersedia. Halaman ini hanya menampilkan riwayat arsip kelas
+                yang sudah tersimpan.
+              </p>
+            </section>
+          )}
           <ClassArchiveHistoryPanel
             entries={visibleEntries}
             kindFilter={kindFilter}
