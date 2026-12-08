@@ -59,6 +59,7 @@ export type {
   ArchiveRepository,
   ArchiveScope,
   ArchiveService,
+  ArchiveStatus,
   ArchiveSummaryRepository,
   ArchiveSummaryRow,
   ArchiveSummaryService,
