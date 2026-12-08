@@ -3,6 +3,7 @@ import type { FilledGradeFormDocumentModel } from "@/modules/operational-documen
 import {
   DHK_INSTITUTION_TITLE,
   DHK_SYSTEM_SUBTITLE,
+  FILLED_GRADE_FORM_DOCUMENT_TITLE,
   formatCourseLabel,
   formatGradeScale,
   formatLecturersSummary,
@@ -128,7 +129,7 @@ export function FilledGradeFormPreview({
           <header className={styles.paperHeader}>
             <p>{DHK_INSTITUTION_TITLE}</p>
             <p>{DHK_SYSTEM_SUBTITLE}</p>
-            <h3>FORMULIR NILAI TERISI</h3>
+            <h3>{FILLED_GRADE_FORM_DOCUMENT_TITLE}</h3>
           </header>
 
           <KopMetadata model={model} />

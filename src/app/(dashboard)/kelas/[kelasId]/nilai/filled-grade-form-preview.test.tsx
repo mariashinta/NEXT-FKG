@@ -83,7 +83,9 @@ describe("FilledGradeFormPreview", () => {
 
     const article = screen.getByRole("article", { name: "Isi dokumen Formulir Nilai Terisi" });
 
-    expect(article).toHaveTextContent("FORMULIR NILAI TERISI");
+    expect(within(article).getByRole("heading", { level: 3 })).toHaveTextContent(
+      "DOKUMEN: FORMULIR NILAI TERISI",
+    );
     expect(article).toHaveTextContent(classContextMock.name);
     expect(article).toHaveTextContent(
       `${classContextMock.course.code} - ${classContextMock.course.name}`,
