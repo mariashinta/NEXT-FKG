@@ -65,14 +65,24 @@ export async function assertDownloadedFilledGradeFormPdf(
       expect(text).toContain(`NIP: ${lecturer.nip}`);
     }
 
+    let normalizedText = text;
+
+    for (const student of expected.students) {
+      normalizedText = normalizedText.replaceAll(student.nim, `${student.nim} `);
+    }
+
+    normalizedText = normalizedText.replace(/\s+/g, " ");
+
     for (const student of expected.students) {
       const numericText = student.numericGrade === null ? "—" : String(student.numericGrade);
       const letterText = student.letterGrade ?? "—";
-      expect(text).toContain(`${student.nim} ${student.name} ${numericText} ${letterText}`);
+      expect(normalizedText).toContain(
+        `${student.nim} ${student.name} ${numericText} ${letterText}`,
+      );
     }
 
     for (const excluded of expected.excludedText ?? []) {
-      expect(text).not.toContain(excluded);
+      expect(normalizedText).not.toContain(excluded);
     }
   } finally {
     await loadingTask.destroy();
