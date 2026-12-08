@@ -1,6 +1,8 @@
 "use client";
 
+import { ClassArchiveDeleteDialog } from "./class-archive-delete-dialog";
 import { ClassArchiveHistoryPanel } from "./class-archive-history-panel";
+import { ClassArchivePreviewDialog } from "./class-archive-preview-dialog";
 import { ClassArchiveHeader, ClassArchiveStatusSummary } from "./class-archive-status-summary";
 import type { ClassArchiveScreenProps } from "./class-archive-types";
 import { ClassArchiveUploadPanel } from "./class-archive-upload-panel";
@@ -22,12 +24,25 @@ export function ClassArchiveScreen(props: ClassArchiveScreenProps): React.JSX.El
     isRefreshingHistory,
     pendingUpload,
     feedback,
+    preview,
+    deleteTarget,
+    isDeleting,
+    checkingDeleteRequestId,
+    pendingDeletes,
+    deleteFeedback,
     setKindFilter,
     selectKind,
     selectFile,
     submitUpload,
     checkPendingOperation,
     refreshHistory,
+    openPreview,
+    retryPreview,
+    closePreview,
+    requestDelete,
+    cancelDelete,
+    confirmDelete,
+    checkPendingDelete,
   } = useClassArchiveState(props);
 
   return (
@@ -87,12 +102,37 @@ export function ClassArchiveScreen(props: ClassArchiveScreenProps): React.JSX.El
             </section>
           )}
           <ClassArchiveHistoryPanel
+            canCheckOperation={Boolean(props.onCheckOperation)}
+            checkingDeleteRequestId={checkingDeleteRequestId}
+            deleteFeedback={deleteFeedback}
             entries={visibleEntries}
             kindFilter={kindFilter}
+            onCheckPendingDelete={checkPendingDelete}
             onKindFilterChange={setKindFilter}
+            onPreviewEntry={props.onLoadPreview ? openPreview : undefined}
+            onRequestDeleteEntry={props.onRemove ? requestDelete : undefined}
+            pendingDeletes={pendingDeletes}
             totalEntryCount={classEntries.length}
           />
         </>
+      ) : null}
+
+      {preview ? (
+        <ClassArchivePreviewDialog
+          className={props.classItem.name}
+          onClose={closePreview}
+          onRetry={retryPreview}
+          preview={preview}
+        />
+      ) : null}
+
+      {deleteTarget ? (
+        <ClassArchiveDeleteDialog
+          entry={deleteTarget}
+          isDeleting={isDeleting}
+          onCancel={cancelDelete}
+          onConfirm={() => void confirmDelete()}
+        />
       ) : null}
     </main>
   );

@@ -9,6 +9,9 @@ export const ARCHIVE_FORMAT_AND_SIZE_GUIDE =
 export const ARCHIVE_STORAGE_UNAVAILABLE_MESSAGE =
   "Penyimpanan arsip gagal. Mulai unggahan baru jika ingin mencoba lagi.";
 
+export const ARCHIVE_DELETE_STORAGE_UNAVAILABLE_MESSAGE =
+  "Penghapusan berkas arsip gagal. Mulai permintaan hapus baru jika ingin mencoba lagi.";
+
 const allowedExtensionsByMime = new Map<ArchiveEntry["fileType"], readonly string[]>([
   ["application/pdf", [".pdf"]],
   ["image/jpeg", [".jpg", ".jpeg"]],

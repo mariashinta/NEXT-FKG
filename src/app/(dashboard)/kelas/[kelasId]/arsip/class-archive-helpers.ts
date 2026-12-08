@@ -141,6 +141,12 @@ export function prependArchiveEntry(
   return [nextEntry, ...remaining];
 }
 
+export function removeArchiveEntryById(entries: ArchiveEntry[], archiveId: UUID): ArchiveEntry[] {
+  const targetId = archiveId.toLowerCase();
+
+  return entries.filter((item) => item.id.toLowerCase() !== targetId);
+}
+
 export function buildPendingArchiveEntry(
   classId: UUID,
   pending: PendingArchiveUpload,
@@ -165,6 +171,12 @@ export type UncertainArchiveUpload = {
   requestId: UUID;
 };
 
+export type UncertainArchiveDelete = {
+  classId: UUID;
+  archiveId: UUID;
+  requestId: UUID;
+};
+
 export function resolveUploadRequestId(
   uncertainUpload: UncertainArchiveUpload | null,
   classId: UUID,
@@ -178,6 +190,22 @@ export function resolveUploadRequestId(
     uncertainUpload.file === file
   ) {
     return uncertainUpload.requestId;
+  }
+
+  return globalThis.crypto.randomUUID();
+}
+
+export function resolveDeleteRequestId(
+  uncertainDelete: UncertainArchiveDelete | null,
+  classId: UUID,
+  archiveId: UUID,
+): UUID {
+  if (
+    uncertainDelete &&
+    uncertainDelete.classId.toLowerCase() === classId.toLowerCase() &&
+    uncertainDelete.archiveId.toLowerCase() === archiveId.toLowerCase()
+  ) {
+    return uncertainDelete.requestId;
   }
 
   return globalThis.crypto.randomUUID();

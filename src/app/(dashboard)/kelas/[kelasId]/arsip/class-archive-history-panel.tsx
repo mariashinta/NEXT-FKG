@@ -1,18 +1,34 @@
 "use client";
 
-import type { ArchiveEntry } from "@/modules/archive";
+import type { ArchiveEntry, UUID } from "@/modules/archive/client";
 import {
   formatArchiveFileSize,
   formatArchiveKindLabel,
   formatArchiveTimestamp,
 } from "./class-archive-helpers";
-import type { ArchiveKindFilter } from "./class-archive-types";
+import {
+  DeleteFeedbackBanner,
+  HistoryRowActions,
+  PendingDeleteBanners,
+} from "./class-archive-history-banners";
+import type {
+  ArchiveFeedback,
+  ArchiveKindFilter,
+  PendingArchiveDelete,
+} from "./class-archive-types";
 
 type ClassArchiveHistoryPanelProps = {
   entries: ArchiveEntry[];
   totalEntryCount: number;
   kindFilter: ArchiveKindFilter;
+  deleteFeedback?: ArchiveFeedback | null;
+  pendingDeletes?: PendingArchiveDelete[];
+  checkingDeleteRequestId?: UUID | null;
+  canCheckOperation?: boolean;
   onKindFilterChange: (filter: ArchiveKindFilter) => void;
+  onPreviewEntry?: (entry: ArchiveEntry) => void;
+  onRequestDeleteEntry?: (entry: ArchiveEntry) => void;
+  onCheckPendingDelete?: (requestId: UUID) => Promise<void>;
 };
 
 type EmptyHistoryCopy = {
@@ -39,9 +55,18 @@ export function ClassArchiveHistoryPanel({
   entries,
   totalEntryCount,
   kindFilter,
+  deleteFeedback = null,
+  pendingDeletes = [],
+  checkingDeleteRequestId = null,
+  canCheckOperation = false,
   onKindFilterChange,
+  onPreviewEntry,
+  onRequestDeleteEntry,
+  onCheckPendingDelete,
 }: ClassArchiveHistoryPanelProps): React.JSX.Element {
   const emptyText = emptyHistoryCopyByFilter[kindFilter];
+  const hasActions = Boolean(onPreviewEntry || onRequestDeleteEntry);
+  const pendingArchiveIds = new Set(pendingDeletes.map((item) => item.archiveId.toLowerCase()));
 
   return (
     <section
@@ -78,6 +103,15 @@ export function ClassArchiveHistoryPanel({
         </div>
       </div>
 
+      <PendingDeleteBanners
+        canCheckOperation={canCheckOperation}
+        checkingDeleteRequestId={checkingDeleteRequestId}
+        onCheckPendingDelete={onCheckPendingDelete}
+        pendingDeletes={pendingDeletes}
+      />
+
+      <DeleteFeedbackBanner feedback={deleteFeedback} />
+
       {entries.length === 0 ? (
         <div className="rounded-xl bg-slate-50 px-4 py-8 text-center">
           <p className="text-sm font-semibold text-slate-800">{emptyText.title}</p>
@@ -106,30 +140,54 @@ export function ClassArchiveHistoryPanel({
                 <th className="px-4 py-3" scope="col">
                   Status
                 </th>
+                {hasActions ? (
+                  <th className="px-4 py-3 text-right" scope="col">
+                    Aksi
+                  </th>
+                ) : null}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {entries.map((entry) => (
-                <tr className="text-slate-700" key={entry.id}>
-                  <td className="px-4 py-3 font-semibold text-slate-950">
-                    {formatArchiveKindLabel(entry.kind)}
-                  </td>
-                  <td className="max-w-xs break-all px-4 py-3 font-medium text-slate-900">
-                    {entry.fileName}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3">
-                    {formatArchiveTimestamp(entry.createdAt)}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3">
-                    {formatArchiveFileSize(entry.fileSize)}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-900">
-                      Sudah Unggah
-                    </span>
-                  </td>
-                </tr>
-              ))}
+              {entries.map((entry) => {
+                const isPendingDelete = pendingArchiveIds.has(entry.id.toLowerCase());
+
+                return (
+                  <tr className="text-slate-700" key={entry.id}>
+                    <td className="px-4 py-3 font-semibold text-slate-950">
+                      {formatArchiveKindLabel(entry.kind)}
+                    </td>
+                    <td className="max-w-xs break-all px-4 py-3 font-medium text-slate-900">
+                      {entry.fileName}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      {formatArchiveTimestamp(entry.createdAt)}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      {formatArchiveFileSize(entry.fileSize)}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-900">
+                          Sudah Unggah
+                        </span>
+                        {isPendingDelete ? (
+                          <span className="inline-flex rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-900">
+                            Penghapusan diperiksa
+                          </span>
+                        ) : null}
+                      </div>
+                    </td>
+                    {hasActions ? (
+                      <HistoryRowActions
+                        disabled={isPendingDelete}
+                        entry={entry}
+                        onPreviewEntry={onPreviewEntry}
+                        onRequestDeleteEntry={onRequestDeleteEntry}
+                      />
+                    ) : null}
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
