@@ -45,6 +45,13 @@ function fallbackUploadError(status: number): ApiError {
     };
   }
 
+  if (status === 502 || status === 504) {
+    return {
+      code: "UPLOAD_RESULT_UNKNOWN",
+      message: ARCHIVE_STORAGE_UNAVAILABLE_MESSAGE,
+    };
+  }
+
   return {
     code: "STORAGE_UNAVAILABLE",
     message: ARCHIVE_STORAGE_UNAVAILABLE_MESSAGE,
@@ -87,7 +94,7 @@ export async function uploadClassArchive(
       credentials: "same-origin",
     });
   } catch {
-    return failure("STORAGE_UNAVAILABLE", ARCHIVE_STORAGE_UNAVAILABLE_MESSAGE);
+    return failure("UPLOAD_RESULT_UNKNOWN", ARCHIVE_STORAGE_UNAVAILABLE_MESSAGE);
   }
 
   if (!response.ok) {
@@ -104,6 +111,6 @@ export async function uploadClassArchive(
 
     return success(parsed.data.data);
   } catch {
-    return failure("INTERNAL_ERROR", ARCHIVE_STORAGE_UNAVAILABLE_MESSAGE);
+    return failure("UPLOAD_RESULT_UNKNOWN", ARCHIVE_STORAGE_UNAVAILABLE_MESSAGE);
   }
 }

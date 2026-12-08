@@ -73,10 +73,12 @@ describe("uploadClassArchive", () => {
     });
   });
 
-  it("AC-AR-001.02 AC-AR-001.03 AC-AR-002.02 SEC-01 maps server JSON errors, non-JSON status fallbacks, invalid payloads, and network failures", async () => {
+  it("AC-AR-001.02 AC-AR-001.03 AC-AR-002.02 SEC-01 maps server JSON errors, non-JSON status fallbacks, invalid payloads, aborted streams, and network failures", async () => {
     const file = new File([new TextEncoder().encode("%PDF-1.7 body")], "DHK_Kelas.pdf", {
       type: "application/pdf",
     });
+
+    const abortedResponse = new Response("{invalid-json", { status: 201 });
 
     const fetchMock = vi
       .fn<typeof fetch>()
@@ -105,7 +107,9 @@ describe("uploadClassArchive", () => {
       )
       .mockResolvedValueOnce(new Response("Unauthorized", { status: 401 }))
       .mockResolvedValueOnce(new Response("Payload too large", { status: 413 }))
+      .mockResolvedValueOnce(new Response("Gateway timeout", { status: 504 }))
       .mockResolvedValueOnce(Response.json({ data: { status: "unexpected" } }, { status: 201 }))
+      .mockResolvedValueOnce(abortedResponse)
       .mockRejectedValueOnce(new Error("Network error"));
 
     vi.stubGlobal("fetch", fetchMock);
@@ -149,6 +153,14 @@ describe("uploadClassArchive", () => {
     await expect(uploadClassArchive({ classId, kind: "dhk", requestId, file })).resolves.toEqual({
       ok: false,
       error: {
+        code: "UPLOAD_RESULT_UNKNOWN",
+        message: ARCHIVE_STORAGE_UNAVAILABLE_MESSAGE,
+      },
+    });
+
+    await expect(uploadClassArchive({ classId, kind: "dhk", requestId, file })).resolves.toEqual({
+      ok: false,
+      error: {
         code: "INTERNAL_ERROR",
         message: ARCHIVE_STORAGE_UNAVAILABLE_MESSAGE,
       },
@@ -157,7 +169,15 @@ describe("uploadClassArchive", () => {
     await expect(uploadClassArchive({ classId, kind: "dhk", requestId, file })).resolves.toEqual({
       ok: false,
       error: {
-        code: "STORAGE_UNAVAILABLE",
+        code: "UPLOAD_RESULT_UNKNOWN",
+        message: ARCHIVE_STORAGE_UNAVAILABLE_MESSAGE,
+      },
+    });
+
+    await expect(uploadClassArchive({ classId, kind: "dhk", requestId, file })).resolves.toEqual({
+      ok: false,
+      error: {
+        code: "UPLOAD_RESULT_UNKNOWN",
         message: ARCHIVE_STORAGE_UNAVAILABLE_MESSAGE,
       },
     });

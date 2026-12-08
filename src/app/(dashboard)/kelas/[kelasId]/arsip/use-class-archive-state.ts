@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { ArchiveEntry, ArchiveKind, ArchiveMutation } from "@/modules/archive/client";
 import { ARCHIVE_STORAGE_UNAVAILABLE_MESSAGE } from "@/modules/archive/client";
 import type { Result } from "@/modules/shared";
@@ -9,8 +9,10 @@ import {
   createLocalPreviewEntry,
   deriveArchiveStatusSummary,
   prependArchiveEntry,
+  resolveUploadRequestId,
   selectClassArchiveEntries,
   validateSelectedArchiveFile,
+  type UncertainArchiveUpload,
 } from "./class-archive-helpers";
 import type {
   ArchiveFeedback,
@@ -42,6 +44,7 @@ export function useClassArchiveState({
   const [isRefreshingHistory, setIsRefreshingHistory] = useState(false);
   const [pendingUpload, setPendingUpload] = useState<PendingArchiveUpload | null>(null);
   const [feedback, setFeedback] = useState<ArchiveFeedback | null>(null);
+  const uncertainUpload = useRef<UncertainArchiveUpload | null>(null);
 
   const classEntries = selectClassArchiveEntries(entries, classItem.id);
   const visibleEntries = selectClassArchiveEntries(entries, classItem.id, kindFilter);
@@ -146,7 +149,7 @@ export function useClassArchiveState({
     kind: ArchiveKind,
     file: File,
   ): Promise<void> {
-    const requestId = globalThis.crypto.randomUUID();
+    const requestId = resolveUploadRequestId(uncertainUpload.current, classItem.id, kind, file);
     const previewEntry = createLocalPreviewEntry(classItem.id, kind, file, requestId);
 
     setIsUploading(true);
@@ -162,10 +165,16 @@ export function useClassArchiveState({
       });
 
       if (!result.ok) {
+        uncertainUpload.current =
+          result.error.code === "UPLOAD_RESULT_UNKNOWN"
+            ? { classId: classItem.id, kind, file, requestId }
+            : null;
         setFeedback({ tone: "error", message: result.error.message });
 
         return;
       }
+
+      uncertainUpload.current = null;
 
       const pendingDetails = {
         requestId,
@@ -182,6 +191,7 @@ export function useClassArchiveState({
         `Dokumen ${kind.toUpperCase()} berhasil diunggah ke kelas ini.`,
       );
     } catch {
+      uncertainUpload.current = { classId: classItem.id, kind, file, requestId };
       setFeedback({ tone: "error", message: ARCHIVE_STORAGE_UNAVAILABLE_MESSAGE });
     } finally {
       setIsUploading(false);
