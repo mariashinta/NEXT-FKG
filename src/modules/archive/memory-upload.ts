@@ -36,6 +36,7 @@ type MemoryUploadContext = {
   operations: Map<UUID, MemoryArchiveOperationRecord>;
   objectStore: ArchiveObjectStore;
   nextTimestamp: () => string;
+  recordClassChange: (classId: UUID, timestamp: string) => void;
 };
 
 function matchesUploadOperation(
@@ -138,6 +139,7 @@ function publishUploadSuccess(
   operation.lastErrorCode = null;
   operation.nextAttemptAt = null;
   operation.updatedAt = publishedAt;
+  context.recordClassChange(operation.kelasId, publishedAt);
 
   return { status: "completed", archiveId: operation.archiveId };
 }

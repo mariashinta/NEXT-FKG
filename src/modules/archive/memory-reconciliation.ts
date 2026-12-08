@@ -7,6 +7,7 @@ type MemoryReconciliationContext = {
   operations: Map<UUID, MemoryArchiveOperationRecord>;
   tryWithLock: ArchiveReconciliationStore["tryWithOperationLock"];
   nextTimestamp: () => string;
+  recordClassChange: (classId: UUID, timestamp: string) => void;
 };
 
 function toReconcilableOperation(record: MemoryArchiveOperationRecord): ReconcilableOperation {
@@ -129,6 +130,7 @@ export function createMemoryReconciliationStore(
       operation.lastErrorCode = null;
       operation.nextAttemptAt = null;
       operation.updatedAt = publishedAt;
+      context.recordClassChange(operation.kelasId, publishedAt);
     },
 
     async commitDeleteSuccess(requestId: UUID, _now: Date): Promise<void> {
@@ -144,10 +146,13 @@ export function createMemoryReconciliationStore(
         context.entries.splice(entryIndex, 1);
       }
 
+      const deletedAt = context.nextTimestamp();
+
       operation.state = "succeeded";
       operation.lastErrorCode = null;
       operation.nextAttemptAt = null;
-      operation.updatedAt = context.nextTimestamp();
+      operation.updatedAt = deletedAt;
+      context.recordClassChange(operation.kelasId, deletedAt);
     },
 
     async reschedulePending(

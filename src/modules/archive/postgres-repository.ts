@@ -6,16 +6,24 @@ import { kelas } from "@/server/db/schema";
 import { mapJournalStateToMutation } from "./operation-outcomes";
 import { mapArchiveDatabaseError, readOnlyTransactionOptions } from "./postgres-errors";
 import { removeArchiveWithPostgres } from "./postgres-remove-repository";
+import {
+  getArchiveCompletenessWithPostgres,
+  listArchiveSummaryWithPostgres,
+} from "./postgres-summary-repository";
 import { uploadArchiveWithPostgres } from "./postgres-upload-repository";
 import { ArchiveRepositoryError } from "./repository";
 import { archiveEntrySchema } from "./schemas";
 import type {
+  ArchiveCompleteness,
   ArchiveEntry,
   ArchiveHistoryRepository,
   ArchiveMutation,
   ArchiveObjectStore,
   ArchiveOperationRepository,
   ArchiveRemoveRepository,
+  ArchiveScope,
+  ArchiveSummaryRepository,
+  ArchiveSummaryRow,
   ArchiveUploadRepository,
   DeleteArchiveInput,
   PreparedArchiveUpload,
@@ -27,6 +35,7 @@ export class PostgresArchiveRepository
   implements
     ArchiveHistoryRepository,
     ArchiveOperationRepository,
+    ArchiveSummaryRepository,
     ArchiveUploadRepository,
     ArchiveRemoveRepository
 {
@@ -189,5 +198,13 @@ export class PostgresArchiveRepository
     } catch (cause) {
       throw mapArchiveDatabaseError(cause);
     }
+  }
+
+  async listArchiveSummary(actorId: UUID, scope: ArchiveScope): Promise<ArchiveSummaryRow[]> {
+    return listArchiveSummaryWithPostgres(actorId, scope);
+  }
+
+  async getCompleteness(actorId: UUID, scope: ArchiveScope): Promise<ArchiveCompleteness> {
+    return getArchiveCompletenessWithPostgres(actorId, scope);
   }
 }

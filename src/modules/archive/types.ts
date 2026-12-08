@@ -89,8 +89,8 @@ export type ArchiveRepository = {
   getOperation(actorId: UUID, classId: UUID, requestId: UUID): Promise<ArchiveMutation>;
   listHistory(actorId: UUID, classId: UUID): Promise<ArchiveEntry[]>;
   openPreview(actorId: UUID, classId: UUID, archiveId: UUID): Promise<PrivateFile>;
-  listArchiveSummary(scope: ArchiveScope): ArchiveSummaryRow[];
-  getCompleteness(scope: ArchiveScope): ArchiveCompleteness;
+  listArchiveSummary(actorId: UUID, scope: ArchiveScope): Promise<ArchiveSummaryRow[]>;
+  getCompleteness(actorId: UUID, scope: ArchiveScope): Promise<ArchiveCompleteness>;
   exportArchiveSummary(scope: ArchiveScope): Download;
 };
 
@@ -101,6 +101,11 @@ export type ArchiveUploadRepository = Pick<ArchiveRepository, "upload">;
 export type ArchiveRemoveRepository = Pick<ArchiveRepository, "remove">;
 
 export type ArchiveOperationRepository = Pick<ArchiveRepository, "getOperation">;
+
+export type ArchiveSummaryRepository = Pick<
+  ArchiveRepository,
+  "listArchiveSummary" | "getCompleteness"
+>;
 
 export type ArchiveService = {
   upload(
@@ -130,6 +135,8 @@ export type ArchiveUploadService = Pick<ArchiveService, "upload">;
 export type ArchiveRemoveService = Pick<ArchiveService, "remove">;
 
 export type ArchiveOperationService = Pick<ArchiveService, "getOperation">;
+
+export type ArchiveSummaryService = Pick<ArchiveService, "listArchiveSummary" | "getCompleteness">;
 
 export type ArchiveReconciliationPolicy = {
   baseRetryDelayMs: number;

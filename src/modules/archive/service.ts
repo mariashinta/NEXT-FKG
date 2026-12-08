@@ -1,8 +1,6 @@
 import type { Administrator } from "@/modules/identity";
-import { failure, success } from "@/modules/shared";
+import { success } from "@/modules/shared";
 import type { Download, Result } from "@/modules/shared";
-import type { z } from "zod";
-import { ArchiveRepositoryError } from "./repository";
 import {
   archiveClassTargetSchema,
   archiveEntrySchema,
@@ -12,9 +10,10 @@ import {
   archiveRemoveInputSchema,
   archiveUploadInputSchema,
 } from "./schemas";
+import { invalidInput, mapRepositoryError } from "./service-errors";
+import { createArchiveSummaryService } from "./summary-service";
 import { createArchiveObjectKey, validateArchiveUploadFile } from "./upload-validation";
 import type {
-  ArchiveCompleteness,
   ArchiveEntry,
   ArchiveHistoryRepository,
   ArchiveHistoryService,
@@ -26,44 +25,12 @@ import type {
   ArchiveRepository,
   ArchiveScope,
   ArchiveService,
-  ArchiveSummaryRow,
   ArchiveUploadRepository,
   ArchiveUploadService,
   DeleteArchiveInput,
   PrivateFile,
   UUID,
 } from "./types";
-
-const repositoryErrorMessages: Record<ArchiveRepositoryError["code"], string> = {
-  NOT_FOUND: "Kelas atau berkas arsip tidak ditemukan.",
-  CONFLICT: "Penghapusan berkas arsip ini sedang berlangsung.",
-  REQUEST_ID_CONFLICT: "ID permintaan arsip sudah dipakai untuk operasi atau sasaran lain.",
-  INVALID_TRANSITION: "Transisi status operasi arsip tidak sah.",
-  ARCHIVE_DELETE_PENDING: "Penghapusan berkas arsip sedang diperiksa.",
-  STORAGE_UNAVAILABLE: "Berkas arsip tidak dapat dibuka. Coba lagi.",
-  DEPENDENCY_UNAVAILABLE: "Arsip belum dapat dimuat. Coba lagi.",
-  INTERNAL_ERROR: "Arsip belum dapat diproses. Coba lagi.",
-};
-
-function invalidInput<T>(error: z.ZodError, message: string): Result<T> {
-  return {
-    ok: false,
-    error: {
-      code: "VALIDATION_ERROR",
-      message,
-      issues: error.issues.map((issue) => ({
-        field: issue.path.map(String).join(".") || "input",
-        message: issue.message,
-      })),
-    },
-  };
-}
-
-function mapRepositoryError<T>(cause: unknown): Result<T> {
-  const code = cause instanceof ArchiveRepositoryError ? cause.code : "INTERNAL_ERROR";
-
-  return failure(code, repositoryErrorMessages[code]);
-}
 
 export function createArchiveHistoryService(
   repository: ArchiveHistoryRepository,
@@ -224,6 +191,7 @@ export function createArchiveService(repository: ArchiveRepository): ArchiveServ
   const uploadService = createArchiveUploadService(repository);
   const removeService = createArchiveRemoveService(repository);
   const operationService = createArchiveOperationService(repository);
+  const summaryService = createArchiveSummaryService(repository);
 
   return {
     upload: uploadService.upload,
@@ -231,18 +199,8 @@ export function createArchiveService(repository: ArchiveRepository): ArchiveServ
     getOperation: operationService.getOperation,
     listHistory: historyService.listHistory,
     openPreview: historyService.openPreview,
-    async listArchiveSummary(
-      _actor: Administrator,
-      scope: ArchiveScope,
-    ): Promise<Result<ArchiveSummaryRow[]>> {
-      return success(repository.listArchiveSummary(scope));
-    },
-    async getCompleteness(
-      _actor: Administrator,
-      scope: ArchiveScope,
-    ): Promise<Result<ArchiveCompleteness>> {
-      return success(repository.getCompleteness(scope));
-    },
+    listArchiveSummary: summaryService.listArchiveSummary,
+    getCompleteness: summaryService.getCompleteness,
     async exportArchiveSummary(
       _actor: Administrator,
       scope: ArchiveScope,
@@ -251,3 +209,5 @@ export function createArchiveService(repository: ArchiveRepository): ArchiveServ
     },
   };
 }
+
+export { createArchiveSummaryService } from "./summary-service";
