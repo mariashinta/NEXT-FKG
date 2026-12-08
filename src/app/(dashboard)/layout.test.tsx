@@ -73,7 +73,7 @@ describe("Administrator workspace navigation", () => {
     }
   });
 
-  it("links to the Tahun Ajaran management screen", () => {
+  it("links to the Tahun Ajaran management screen without a standalone Formulir Nilai entry", () => {
     render(<DashboardNavigation />);
 
     const semesterLink = screen
@@ -81,5 +81,15 @@ describe("Administrator workspace navigation", () => {
       .find((link) => link.getAttribute("href") === "/master-data/tahun-ajaran");
 
     expect(semesterLink).toBeDefined();
+
+    const standaloneGradeFormLinks = screen
+      .getAllByRole("link")
+      .filter(
+        (link) =>
+          link.getAttribute("href") === "/operasional/formulir-nilai" ||
+          /Dokumen Operasional|Formulir Nilai/i.test(link.textContent ?? ""),
+      );
+
+    expect(standaloneGradeFormLinks).toHaveLength(0);
   });
 });
