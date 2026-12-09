@@ -18,7 +18,7 @@ const jakartaTimestampFormatter = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta",
 });
 
-export function formatExpectedJakartaTimestamp(timestamp: Date): string {
+function formatExpectedJakartaTimestamp(timestamp: Date): string {
   return jakartaTimestampFormatter.format(timestamp);
 }
 
@@ -87,13 +87,25 @@ export async function assertWorkspaceRowSummary(
     dhk: "Menunggu" | "Sudah Unggah";
     dhun: "Menunggu" | "Sudah Unggah";
     completeness: "0/2" | "1/2" | "2/2";
-    lastChangedText: string;
+    lastChangedAt: Date | null;
   },
 ): Promise<void> {
   await expect(row.getByTestId("archive-row-dhk")).toHaveText(expected.dhk);
   await expect(row.getByTestId("archive-row-dhun")).toHaveText(expected.dhun);
   await expect(row).toContainText(expected.completeness);
-  await expect(row.getByTestId("archive-row-last-changed")).toHaveText(expected.lastChangedText);
+
+  const lastChanged = row.getByTestId("archive-row-last-changed");
+
+  if (expected.lastChangedAt) {
+    await expect(lastChanged).toHaveText(formatExpectedJakartaTimestamp(expected.lastChangedAt));
+    await expect(lastChanged.locator("time")).toHaveAttribute(
+      "datetime",
+      expected.lastChangedAt.toISOString(),
+    );
+  } else {
+    await expect(lastChanged).toHaveText("—");
+    await expect(lastChanged.locator("time")).toHaveCount(0);
+  }
 }
 
 export async function assertWorkspaceStats(

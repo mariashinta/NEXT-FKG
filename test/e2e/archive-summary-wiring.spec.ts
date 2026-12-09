@@ -9,7 +9,6 @@ import {
   deleteClassArchiveOnDetail,
   deleteUploadedObjectsForClasses,
   downloadWorkspaceCsv,
-  formatExpectedJakartaTimestamp,
   navigateToWorkspaceViaMenu,
   openClassHistoryFromRow,
   uploadClassArchiveOnDetail,
@@ -112,7 +111,7 @@ test("AC-AR-001.04 AC-AR-003.01 AC-AR-003.02 AC-AR-003.03 AC-AR-003.04 AC-AR-004
       dhk: "Menunggu",
       dhun: "Menunggu",
       completeness: "0/2",
-      lastChangedText: "—",
+      lastChangedAt: null,
     });
     await assertWorkspaceStats(stats, { total: "1", complete: "0", dhk: "0", dhun: "0" });
 
@@ -150,7 +149,7 @@ test("AC-AR-001.04 AC-AR-003.01 AC-AR-003.02 AC-AR-003.03 AC-AR-003.04 AC-AR-004
       dhk: "Sudah Unggah",
       dhun: "Menunggu",
       completeness: "1/2",
-      lastChangedText: formatExpectedJakartaTimestamp(afterFirstUploadDbTime),
+      lastChangedAt: afterFirstUploadDbTime,
     });
     await assertWorkspaceStats(stats, { total: "1", complete: "0", dhk: "1", dhun: "0" });
 
@@ -192,7 +191,7 @@ test("AC-AR-001.04 AC-AR-003.01 AC-AR-003.02 AC-AR-003.03 AC-AR-003.04 AC-AR-004
       dhk: "Sudah Unggah",
       dhun: "Sudah Unggah",
       completeness: "2/2",
-      lastChangedText: formatExpectedJakartaTimestamp(afterCompleteDbTime),
+      lastChangedAt: afterCompleteDbTime,
     });
 
     await applyWorkspaceFilters(page, { semesterId: fixture.semesterGanjilId });
@@ -227,7 +226,7 @@ test("AC-AR-001.04 AC-AR-003.01 AC-AR-003.02 AC-AR-003.03 AC-AR-003.04 AC-AR-004
       dhk: "Sudah Unggah",
       dhun: "Sudah Unggah",
       completeness: "2/2",
-      lastChangedText: formatExpectedJakartaTimestamp(afterPartialDeleteDbTime),
+      lastChangedAt: afterPartialDeleteDbTime,
     });
 
     await openClassHistoryFromRow(pendingRow, page, fixture.pendingClassId);
@@ -249,7 +248,7 @@ test("AC-AR-001.04 AC-AR-003.01 AC-AR-003.02 AC-AR-003.03 AC-AR-003.04 AC-AR-004
       dhk: "Menunggu",
       dhun: "Sudah Unggah",
       completeness: "1/2",
-      lastChangedText: formatExpectedJakartaTimestamp(afterFinalDeleteDbTime),
+      lastChangedAt: afterFinalDeleteDbTime,
     });
     await assertWorkspaceStats(stats, { total: "1", complete: "0", dhk: "0", dhun: "1" });
 

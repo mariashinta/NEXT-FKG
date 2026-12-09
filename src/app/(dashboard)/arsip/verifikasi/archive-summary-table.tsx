@@ -118,7 +118,13 @@ function ArchiveSummaryRowsTable({ rows }: ArchiveSummaryRowsTableProps): React.
                 </span>
               </td>
               <td className="whitespace-nowrap px-3 py-4" data-testid="archive-row-last-changed">
-                {formatArchiveTimestamp(row.lastChangedAt)}
+                {row.lastChangedAt ? (
+                  <time dateTime={row.lastChangedAt}>
+                    {formatArchiveTimestamp(row.lastChangedAt)}
+                  </time>
+                ) : (
+                  formatArchiveTimestamp(null)
+                )}
               </td>
               <td className="whitespace-nowrap py-4 pl-3 pr-5 text-right">
                 <Link
