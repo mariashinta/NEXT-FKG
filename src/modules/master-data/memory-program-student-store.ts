@@ -1,10 +1,69 @@
 import { randomUUID } from "node:crypto";
 import { masterDataMocks } from "./mocks";
 import { dashboardCountsSchema } from "./dashboard-counts-schemas";
-import { programDtoSchema, studentDtoSchema } from "./schemas";
-import type { DashboardCounts, ProgramDto, StudentDto, UUID, UpdateInput } from "./types";
-import type { ProgramInput } from "./schemas";
-import type { StudentInput } from "./schemas";
+import { programDtoSchema, studentChangesSchema, studentDtoSchema } from "./schemas";
+import type {
+  DashboardCounts,
+  MasterFilters,
+  Page,
+  ProgramDto,
+  StudentDto,
+  UUID,
+  UpdateInput,
+} from "./types";
+import type { ProgramInput, StudentInput } from "./schemas";
+
+function matchesSearch(search: string | undefined, fields: string[]): boolean {
+  const query = search?.trim().toLowerCase();
+
+  if (!query) return true;
+
+  return fields.some((field) => field.toLowerCase().includes(query));
+}
+
+function paginateItems<Item>(items: Item[], filters: MasterFilters = {}): Page<Item> {
+  const page = filters.page ?? 1;
+  const limit = filters.limit ?? 25;
+
+  return {
+    items: items.slice((page - 1) * limit, page * limit),
+    page,
+    limit,
+    total: items.length,
+  };
+}
+
+function matchesProgramFilters(program: ProgramDto, filters: MasterFilters = {}): boolean {
+  if (filters.level !== undefined && program.level !== filters.level) return false;
+
+  return matchesSearch(filters.search, [program.code, program.name]);
+}
+
+function matchesStudentFilters(student: StudentDto, filters: MasterFilters = {}): boolean {
+  if (filters.programId !== undefined && student.programId !== filters.programId) return false;
+
+  if (filters.cohortYear !== undefined && student.cohortYear !== filters.cohortYear) return false;
+
+  if (filters.status !== undefined && student.status !== filters.status) return false;
+
+  return matchesSearch(filters.search, [student.nim, student.name]);
+}
+
+function mergeStudentPatch(current: StudentDto, changes: UpdateInput): StudentDto {
+  const patch = studentChangesSchema.parse(changes);
+
+  return studentDtoSchema.parse({
+    ...current,
+    nim: patch.nim ?? current.nim,
+    name: patch.name ?? current.name,
+    cohortYear: patch.cohortYear ?? current.cohortYear,
+    programId: patch.programId ?? current.programId,
+    status: patch.status ?? current.status,
+    email: patch.email === undefined ? current.email : patch.email,
+    phone: patch.phone === undefined ? current.phone : patch.phone,
+    updatedAt: new Date().toISOString(),
+  });
+}
 
 function countActiveStudents(students: Iterable<StudentDto>): number {
   let activeCount = 0;
@@ -37,8 +96,29 @@ export class MemoryProgramStudentStore {
     return this.programs.get(id) ?? programDtoSchema.parse(masterDataMocks.program);
   }
 
+  listPrograms(filters?: MasterFilters): Page<ProgramDto> {
+    const programs = [...this.programs.values()]
+      .filter((program) => matchesProgramFilters(program, filters))
+      .sort(
+        (first, second) =>
+          first.code.localeCompare(second.code) || first.id.localeCompare(second.id),
+      );
+
+    return paginateItems(programs, filters);
+  }
+
   getStudent(id: UUID): StudentDto {
     return this.students.get(id) ?? studentDtoSchema.parse(masterDataMocks.student);
+  }
+
+  listStudents(filters?: MasterFilters): Page<StudentDto> {
+    const students = [...this.students.values()]
+      .filter((student) => matchesStudentFilters(student, filters))
+      .sort(
+        (first, second) => first.nim.localeCompare(second.nim) || first.id.localeCompare(second.id),
+      );
+
+    return paginateItems(students, filters);
   }
 
   createProgram(input: ProgramInput): ProgramDto {
@@ -85,13 +165,7 @@ export class MemoryProgramStudentStore {
 
     if (!current) return studentDtoSchema.parse(masterDataMocks.student);
 
-    const status = "status" in changes && changes.status ? changes.status : current.status;
-
-    const updated = studentDtoSchema.parse({
-      ...current,
-      status,
-      updatedAt: new Date().toISOString(),
-    });
+    const updated = mergeStudentPatch(current, changes);
 
     this.students.set(id, updated);
 

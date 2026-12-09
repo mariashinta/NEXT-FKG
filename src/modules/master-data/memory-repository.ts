@@ -54,6 +54,8 @@ export class MemoryMasterDataRepository implements MasterDataRepository {
   }
 
   list(entity: MasterEntity, filters?: MasterFilters): Page<MasterDto> {
+    if (entity === "program") return this.programsAndStudents.listPrograms(filters);
+
     if (entity === "semester") {
       const page = filters?.page ?? 1;
       const limit = filters?.limit ?? 25;
@@ -79,6 +81,8 @@ export class MemoryMasterDataRepository implements MasterDataRepository {
     if (entity === "course") {
       return this.courses.list(filters);
     }
+
+    if (entity === "student") return this.programsAndStudents.listStudents(filters);
 
     masterDtoSchema.parse(masterDataMocks[entity]);
 
