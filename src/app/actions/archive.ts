@@ -30,6 +30,7 @@ const archiveOperationActions = createArchiveOperationHandler({
 const archiveSnapshotActions = createArchiveSnapshotHandler({
   requireAdministrator,
   archiveService: archiveHistoryService,
+  revalidatePath,
 });
 
 export async function getArchiveOperationAction(
