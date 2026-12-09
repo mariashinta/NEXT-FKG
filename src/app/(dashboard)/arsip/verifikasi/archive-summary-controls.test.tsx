@@ -1,0 +1,174 @@
+// @vitest-environment jsdom
+
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ArchiveSummaryExportResult } from "./archive-summary-client";
+import { ArchiveSummaryScreen } from "./archive-summary-screen";
+import ArchiveVerificationLoading from "./loading";
+import {
+  emptyCompletenessFixture,
+  inactiveSemesterId,
+  programS2Id,
+  summaryCompletenessFixture,
+  summaryProgramsFixture,
+  summaryRowsFixture,
+  summarySemestersFixture,
+} from "./archive-summary-test-fixtures";
+
+const unavailableSemesterId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+const unavailableProgramId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+
+describe("Archive summary filters, states, and export", () => {
+  afterEach(() => cleanup());
+
+  it("AC-AR-005.01 preserves semester and program filter selections including inactive and unavailable values", () => {
+    render(
+      <ArchiveSummaryScreen
+        completeness={emptyCompletenessFixture}
+        filters={{ semesterId: inactiveSemesterId, programId: programS2Id }}
+        programs={summaryProgramsFixture}
+        rows={[]}
+        semesters={summarySemestersFixture}
+      />,
+    );
+
+    const filterForm = screen.getByRole("form", { name: "Penyaring arsip" });
+    const semesterSelect = within(filterForm).getByLabelText("Filter semester");
+    const programSelect = within(filterForm).getByLabelText("Filter Program Studi");
+
+    expect(filterForm).toHaveAttribute("method", "get");
+    expect(filterForm).toHaveAttribute("action", "/arsip/verifikasi");
+    expect(semesterSelect).toHaveAttribute("name", "semesterId");
+    expect(programSelect).toHaveAttribute("name", "programId");
+    expect(semesterSelect).toHaveValue(inactiveSemesterId);
+    expect(programSelect).toHaveValue(programS2Id);
+    expect(
+      within(semesterSelect).getByRole("option", { name: "Genap 2025/2026 (nonaktif)" }),
+    ).toBeInTheDocument();
+    expect(within(filterForm).getByRole("link", { name: "Reset filter" })).toHaveAttribute(
+      "href",
+      "/arsip/verifikasi",
+    );
+
+    cleanup();
+
+    render(
+      <ArchiveSummaryScreen
+        completeness={emptyCompletenessFixture}
+        filters={{ semesterId: unavailableSemesterId, programId: unavailableProgramId }}
+        programs={summaryProgramsFixture}
+        rows={[]}
+        semesters={summarySemestersFixture}
+      />,
+    );
+
+    expect(screen.getByLabelText("Filter semester")).toHaveValue(unavailableSemesterId);
+    expect(
+      within(screen.getByLabelText("Filter semester")).getByRole("option", {
+        name: "Semester tidak tersedia",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Filter Program Studi")).toHaveValue(unavailableProgramId);
+    expect(
+      within(screen.getByLabelText("Filter Program Studi")).getByRole("option", {
+        name: "Program Studi tidak tersedia",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("AC-AR-005.05 distinguishes unfiltered empty state, filtered empty state, and summary load errors", () => {
+    const { rerender } = render(
+      <ArchiveSummaryScreen
+        completeness={emptyCompletenessFixture}
+        filters={{}}
+        programs={summaryProgramsFixture}
+        rows={[]}
+        semesters={summarySemestersFixture}
+      />,
+    );
+
+    expect(screen.getByText("Belum ada kelas untuk diarsipkan.")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Ekspor Rekap" })).toBeEnabled();
+
+    rerender(
+      <ArchiveSummaryScreen
+        completeness={emptyCompletenessFixture}
+        filters={{ semesterId: inactiveSemesterId }}
+        programs={summaryProgramsFixture}
+        rows={[]}
+        semesters={summarySemestersFixture}
+      />,
+    );
+
+    expect(screen.getByText("Tidak ada kelas yang cocok dengan filter.")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Ekspor Rekap" })).toBeEnabled();
+
+    rerender(
+      <ArchiveSummaryScreen
+        completeness={summaryCompletenessFixture}
+        filters={{ semesterId: inactiveSemesterId }}
+        loadError="Rekap arsip belum dapat dimuat. Coba lagi."
+        optionsError="Daftar semester belum dapat dimuat."
+        programs={summaryProgramsFixture}
+        rows={[]}
+        semesters={summarySemestersFixture}
+      />,
+    );
+
+    const alerts = screen.getAllByRole("alert");
+
+    expect(alerts[0]).toHaveTextContent("Daftar semester belum dapat dimuat.");
+    expect(alerts[1]).toHaveTextContent("Rekap arsip belum dapat dimuat. Coba lagi.");
+    expect(screen.queryByText("Tidak ada kelas yang cocok dengan filter.")).toBeNull();
+    expect(screen.getByTestId("archive-summary-total")).toHaveTextContent("—");
+    expect(screen.getByRole("button", { name: "Ekspor Rekap" })).toBeDisabled();
+  });
+
+  it("AC-AR-005.04 AC-AR-005.05 exports scoped CSV rekap and shows inline alert when export fails", async () => {
+    const user = userEvent.setup();
+
+    const onExport = vi
+      .fn<(exportUrl: string) => Promise<ArchiveSummaryExportResult>>()
+      .mockResolvedValueOnce({
+        ok: false,
+        error: { code: "DEPENDENCY_UNAVAILABLE", message: "Ekspor rekap arsip gagal." },
+      })
+      .mockResolvedValueOnce({ ok: true });
+
+    render(
+      <ArchiveSummaryScreen
+        completeness={emptyCompletenessFixture}
+        filters={{ semesterId: inactiveSemesterId, programId: programS2Id }}
+        onExport={onExport}
+        programs={summaryProgramsFixture}
+        rows={summaryRowsFixture.slice(0, 1)}
+        semesters={summarySemestersFixture}
+      />,
+    );
+
+    const exportButton = screen.getByRole("button", { name: "Ekspor Rekap" });
+
+    await user.click(exportButton);
+
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent("Ekspor rekap arsip gagal."),
+    );
+    expect(onExport).toHaveBeenNthCalledWith(
+      1,
+      `/api/archive/summary/export?semesterId=${inactiveSemesterId}&programId=${programS2Id}`,
+    );
+
+    await user.click(exportButton);
+
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+    expect(onExport).toHaveBeenCalledTimes(2);
+  });
+
+  it("announces loading while the archive summary route is pending", () => {
+    render(<ArchiveVerificationLoading />);
+
+    expect(screen.getByRole("heading", { name: "Verifikasi Arsip" })).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent("Memuat ringkasan arsip kelas");
+  });
+});
