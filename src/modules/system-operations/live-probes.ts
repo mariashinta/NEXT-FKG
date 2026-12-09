@@ -1,9 +1,8 @@
 import { HeadBucketCommand, S3Client } from "@aws-sdk/client-s3";
 import postgres from "postgres";
 import { readEnvironment, readResetControlDatabaseUrl } from "@/server/config";
+import { DEFAULT_HEALTH_PROBE_TIMEOUT_MS } from "./health";
 import type { HealthProbeOptions, HealthProbes } from "./types";
-
-const defaultProbeTimeoutMs = 2_000;
 
 function combineAbortSignal(timeoutMs: number, signal?: AbortSignal): AbortSignal {
   const timeoutSignal = AbortSignal.timeout(timeoutMs);
@@ -41,7 +40,7 @@ async function runPostgresProbe<Row extends postgres.MaybeRow>(
 }
 
 export function createLiveHealthProbes(options?: HealthProbeOptions): HealthProbes {
-  const timeoutMs = options?.probeTimeoutMs ?? defaultProbeTimeoutMs;
+  const timeoutMs = options?.probeTimeoutMs ?? DEFAULT_HEALTH_PROBE_TIMEOUT_MS;
 
   return {
     async postgres(signal) {
