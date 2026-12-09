@@ -73,7 +73,7 @@ describe("reset route build isolation", () => {
     expect(cliResult.stderr).toContain("Reset API tidak dapat diaktifkan untuk build production.");
   });
 
-  it("AC-UMUM.01 cleans stale generated reset route files and non-cache output artifacts before build", async () => {
+  it("AC-UMUM.01 cleans stale generated reset route files and non-cache/dev output artifacts before build", async () => {
     const root = await createTempDirectory();
     const routeDirectory = join(root, "src/app/admin/reset-state");
     const routeFile = join(routeDirectory, "route.ts");
@@ -87,7 +87,9 @@ describe("reset route build isolation", () => {
     );
     await mkdir(join(outputDirectory, "server/app/admin/reset-state"), { recursive: true });
     await mkdir(join(outputDirectory, "cache/webpack"), { recursive: true });
+    await mkdir(join(outputDirectory, "dev"), { recursive: true });
     await writeFile(join(outputDirectory, "cache/webpack/kept.bin"), "ok", "utf8");
+    await writeFile(join(outputDirectory, "dev/lock"), "dev-lock", "utf8");
     await writeFile(
       join(outputDirectory, "app-path-routes-manifest.json"),
       JSON.stringify({ "/admin/reset-state/route": "/admin/reset-state" }),
@@ -107,6 +109,7 @@ describe("reset route build isolation", () => {
     await expect(readFile(join(outputDirectory, "cache/webpack/kept.bin"), "utf8")).resolves.toBe(
       "ok",
     );
+    await expect(readFile(join(outputDirectory, "dev/lock"), "utf8")).resolves.toBe("dev-lock");
 
     stageTestResetRoute({ routeDirectory, routeFile });
     expect(await readFile(routeFile, "utf8")).toContain(GENERATED_RESET_ROUTE_MARKER);

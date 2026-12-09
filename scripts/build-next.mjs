@@ -76,7 +76,7 @@ export function cleanBuildStaging({ appRoot = process.cwd(), routeFile, buildOut
   }
 
   for (const entry of readdirSync(buildOutputDirectory)) {
-    if (entry === "cache") {
+    if (entry === "cache" || entry === "dev") {
       continue;
     }
 
