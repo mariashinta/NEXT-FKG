@@ -167,6 +167,18 @@ describe("built next-test bundle work-gate and proxy gating", () => {
             });
 
             void resetPromise.catch(() => {});
+            await expect
+              .poll(
+                async () => {
+                  const [row] = await bootstrapSql<{ maintenance: boolean }[]>`
+                    SELECT maintenance FROM ops.reset_state WHERE id = 1
+                  `;
+
+                  return row?.maintenance;
+                },
+                { timeout: 3_500 },
+              )
+              .toBe(true);
             await delay(350);
             expect({ resetSettled, earlyOutcome }).toEqual({
               resetSettled: false,
