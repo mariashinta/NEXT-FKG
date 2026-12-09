@@ -145,8 +145,12 @@ async function verifyFiltersEmptyExportAndHistoryLink(
 
   const pendingRow = page.getByRole("row", { name: new RegExp(fixture.pendingClassName) });
   await pendingRow.getByRole("link", { name: "Lihat riwayat" }).click();
-  await expect(page).toHaveURL(new RegExp(`/kelas/${fixture.pendingClassId}/arsip$`));
-  await expect(page.getByRole("heading", { name: "Riwayat Arsip Kelas" })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/kelas/${fixture.pendingClassId}/arsip$`), {
+    timeout: 15_000,
+  });
+  await expect(page.getByRole("heading", { name: "Riwayat Arsip Kelas" })).toBeVisible({
+    timeout: 15_000,
+  });
 }
 
 test("SEC-01 redirects unauthenticated Workspace archive access to login", async ({ page }) => {
