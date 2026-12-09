@@ -26,7 +26,7 @@ function isDependencyUnavailableRepositoryError(cause: unknown): boolean {
   return cause instanceof ArchiveRepositoryError && cause.code === "DEPENDENCY_UNAVAILABLE";
 }
 
-export function mapDashboardDatabaseError(cause: unknown): DashboardRepositoryError {
+function mapDashboardDatabaseError(cause: unknown): DashboardRepositoryError {
   if (cause instanceof DashboardRepositoryError) return cause;
 
   if (isDependencyUnavailableRepositoryError(cause) || isDatabaseUnavailable(cause)) {

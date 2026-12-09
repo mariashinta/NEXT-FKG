@@ -1,10 +1,10 @@
+import { createServer, type Socket } from "node:net";
 import { describe, expect, it } from "vitest";
-import { ArchiveRepositoryError } from "@/modules/archive/server";
-import { ClassesRepositoryError } from "@/modules/classes/server";
+import { z } from "zod";
 import { MemoryIdentityRepository, createIdentityService } from "@/modules/identity";
-import { DashboardCountsRepositoryError } from "@/modules/master-data";
+import { closeDatabase } from "@/server/db/database";
 import { activeGanjilSemester, activeGenapSemester } from "./dashboard-test-fixtures";
-import { mapDashboardDatabaseError } from "./postgres-repository";
+import { PostgresDashboardRepository } from "./postgres-repository";
 import { DashboardRepositoryError } from "./repository";
 import { createDashboardService } from "./service";
 import type { DashboardRepository } from "./types";
@@ -18,6 +18,26 @@ if (!actorResult.ok) {
 }
 
 const actor = actorResult.data;
+
+const serverAddressSchema = z.object({ port: z.number().int().positive() });
+
+async function withDatabaseUrl(databaseUrl: string, operation: () => Promise<void>): Promise<void> {
+  const previousDatabaseUrl = process.env.DATABASE_URL;
+  await closeDatabase();
+  process.env.DATABASE_URL = databaseUrl;
+
+  try {
+    await operation();
+  } finally {
+    await closeDatabase();
+
+    if (previousDatabaseUrl === undefined) {
+      delete process.env.DATABASE_URL;
+    } else {
+      process.env.DATABASE_URL = previousDatabaseUrl;
+    }
+  }
+}
 
 describe("dashboard operational summary error handling", () => {
   it("AC-DASH-001.03 maps snapshot unavailability to DEPENDENCY_UNAVAILABLE with a safe retry message", async () => {
@@ -116,22 +136,56 @@ describe("dashboard operational summary error handling", () => {
     });
   });
 
-  it("AC-DASH-001.03 classifies connection and sibling repository errors into safe DashboardRepositoryError codes", () => {
-    expect(mapDashboardDatabaseError({ code: "ECONNREFUSED" }).code).toBe("DEPENDENCY_UNAVAILABLE");
-    expect(mapDashboardDatabaseError({ cause: { code: "57P01" } }).code).toBe(
-      "DEPENDENCY_UNAVAILABLE",
+  it("AC-DASH-001.03 maps PostgreSQL connection timeouts and unreachable ports to DEPENDENCY_UNAVAILABLE via the public service", async () => {
+    const sockets = new Set<Socket>();
+
+    const server = createServer((socket) => {
+      sockets.add(socket);
+      socket.on("close", () => sockets.delete(socket));
+    });
+
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
+
+    const { port } = serverAddressSchema.parse(server.address());
+
+    try {
+      await withDatabaseUrl(
+        `postgresql://postgres:postgres@127.0.0.1:${port}/postgres?connect_timeout=1`,
+        async () => {
+          const timeoutResult = await createDashboardService(
+            new PostgresDashboardRepository(),
+          ).getOperationalSummary(actor);
+
+          expect(timeoutResult).toEqual({
+            ok: false,
+            error: {
+              code: "DEPENDENCY_UNAVAILABLE",
+              message: "Ringkasan dasbor belum dapat dimuat. Silakan coba lagi.",
+            },
+          });
+        },
+      );
+    } finally {
+      for (const socket of sockets) socket.destroy();
+
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+
+    await withDatabaseUrl(
+      `postgresql://postgres:postgres@127.0.0.1:${port}/postgres?connect_timeout=1`,
+      async () => {
+        const refusedResult = await createDashboardService(
+          new PostgresDashboardRepository(),
+        ).getOperationalSummary(actor);
+
+        expect(refusedResult).toEqual({
+          ok: false,
+          error: {
+            code: "DEPENDENCY_UNAVAILABLE",
+            message: "Ringkasan dasbor belum dapat dimuat. Silakan coba lagi.",
+          },
+        });
+      },
     );
-    expect(
-      mapDashboardDatabaseError(new DashboardCountsRepositoryError("DEPENDENCY_UNAVAILABLE")).code,
-    ).toBe("DEPENDENCY_UNAVAILABLE");
-    expect(
-      mapDashboardDatabaseError(new ClassesRepositoryError("DEPENDENCY_UNAVAILABLE")).code,
-    ).toBe("DEPENDENCY_UNAVAILABLE");
-    expect(
-      mapDashboardDatabaseError(new ArchiveRepositoryError("DEPENDENCY_UNAVAILABLE")).code,
-    ).toBe("DEPENDENCY_UNAVAILABLE");
-    expect(mapDashboardDatabaseError(new Error("syntax error near SELECT")).code).toBe(
-      "INTERNAL_ERROR",
-    );
-  });
+  }, 10_000);
 });

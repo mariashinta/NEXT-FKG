@@ -15,6 +15,8 @@ export const readOnlyTransactionOptions = {
 } as const;
 
 const connectionErrorCodes = new Set([
+  "CONNECT_TIMEOUT",
+  "CONNECTION_CLOSED",
   "ECONNREFUSED",
   "ECONNRESET",
   "ETIMEDOUT",
