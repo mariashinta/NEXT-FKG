@@ -66,7 +66,7 @@ async function deleteKeyBatch(
   for (let index = 0; index < keys.length; index += STORAGE_DELETE_BATCH_SIZE) {
     const batch = keys.slice(index, index + STORAGE_DELETE_BATCH_SIZE);
 
-    await Promise.all(
+    const results = await Promise.allSettled(
       batch.map(async (key) => {
         try {
           await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }), {
@@ -77,6 +77,10 @@ async function deleteKeyBatch(
         }
       }),
     );
+
+    for (const result of results) {
+      if (result.status === "rejected") throw result.reason;
+    }
   }
 }
 
