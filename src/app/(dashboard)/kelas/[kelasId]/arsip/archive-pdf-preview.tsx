@@ -21,21 +21,25 @@ const PDF_VIEWPORT_SCALE = 1.5;
 
 async function openPdfDocument(
   src: string,
+  signal: AbortSignal,
   registerTask: (task: PDFDocumentLoadingTask) => void,
 ): Promise<PDFDocumentProxy> {
-  const response = await fetch(src, { cache: "no-store" });
+  const response = await fetch(src, { cache: "no-store", signal });
+  signal.throwIfAborted();
 
   if (!response.ok) {
     throw new Error("Failed to read PDF preview blob.");
   }
 
   const bytes = new Uint8Array(await response.arrayBuffer());
+  signal.throwIfAborted();
 
   if (bytes.byteLength === 0) {
     throw new Error("PDF preview payload is empty.");
   }
 
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  signal.throwIfAborted();
 
   if (!pdfjs.GlobalWorkerOptions.workerSrc) {
     pdfjs.GlobalWorkerOptions.workerSrc = new URL(
@@ -123,10 +127,17 @@ export function ArchivePdfPreview({ label, src }: ArchivePdfPreviewProps): React
   const canvasRefs = useRef(new Map<number, HTMLCanvasElement>());
 
   useEffect(() => {
+    const controller = new AbortController();
     let cancelled = false;
     let loadingTask: PDFDocumentLoadingTask | null = null;
 
-    void openPdfDocument(src, (task) => {
+    void openPdfDocument(src, controller.signal, (task) => {
+      if (cancelled) {
+        void task.destroy();
+
+        return;
+      }
+
       loadingTask = task;
     })
       .then((doc) => {
@@ -148,6 +159,7 @@ export function ArchivePdfPreview({ label, src }: ArchivePdfPreviewProps): React
 
     return () => {
       cancelled = true;
+      controller.abort();
       void loadingTask?.destroy();
     };
   }, [src]);

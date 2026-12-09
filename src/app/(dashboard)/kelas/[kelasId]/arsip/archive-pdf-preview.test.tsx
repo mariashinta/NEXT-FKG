@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, render, screen } from "@testing-library/react";
+import { PDFWorker } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ArchivePdfPreview } from "./archive-pdf-preview";
 import {
@@ -63,5 +64,45 @@ describe("ArchivePdfPreview", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Pratinjau PDF tidak dapat dirender.",
     );
+  });
+
+  it("AC-AR-004.02 does not start a PDF.js worker if unmounted before the blob read resolves", async () => {
+    const pdfBytes = createMinimalTestPdfBytes();
+    const createWorkerSpy = vi.spyOn(PDFWorker, "create");
+    let resolveFetch: ((response: Response) => void) | undefined;
+    let passedSignal: AbortSignal | null | undefined;
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>((_input, init) => {
+        passedSignal = init?.signal;
+
+        return new Promise<Response>((resolve) => {
+          resolveFetch = resolve;
+        });
+      }),
+    );
+
+    const { unmount } = render(
+      <ArchivePdfPreview label="Pratinjau PDF DHK_v1.pdf" src="blob:https://127.0.0.1/dhk" />,
+    );
+
+    expect(resolveFetch).toBeDefined();
+
+    unmount();
+
+    resolveFetch?.(
+      new Response(new Uint8Array(pdfBytes), {
+        status: 200,
+        headers: { "Content-Type": "application/pdf" },
+      }),
+    );
+
+    await new Promise((resolve) => {
+      setTimeout(resolve, 60);
+    });
+
+    expect(createWorkerSpy).not.toHaveBeenCalled();
+    expect(passedSignal?.aborted).toBe(true);
   });
 });
