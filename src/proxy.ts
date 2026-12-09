@@ -1,9 +1,17 @@
 import { createSupabaseAuthClient } from "@/server/supabase-auth-client";
 import { readEnvironment } from "@/server/config";
+import { runWithApplicationWorkPermit } from "@/server/system/work-gate";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
+  return runWithApplicationWorkPermit(
+    () => refreshSession(request),
+    () => NextResponse.next({ request, headers: { "Cache-Control": "private, no-store" } }),
+  );
+}
+
+async function refreshSession(request: NextRequest): Promise<NextResponse> {
   const environment = readEnvironment();
   let response = NextResponse.next({ request });
 
