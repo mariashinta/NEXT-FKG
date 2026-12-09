@@ -10,6 +10,7 @@ import {
   type ArchiveTestEnvironment,
 } from "./class-archive-storage-helpers";
 import type { ClassArchiveWiringFixture } from "./class-archive-wiring";
+import { verifyRenderedPdfPageCanvas } from "./rendered-pdf-assertions";
 
 export async function uploadThreeClassAArchiveVersions(
   page: Page,
@@ -91,53 +92,47 @@ async function verifyPdfPreviewWithRetry(page: Page, classId: string): Promise<v
     await route.continue();
   });
 
-  await page.getByRole("button", { name: "Pratinjau DHK_v1.pdf" }).click();
+  const pageErrors: string[] = [];
 
-  const pdfDialog = page.getByRole("dialog");
-  await expect(pdfDialog.getByRole("alert")).toContainText("Berkas arsip tidak dapat dibuka.");
-  await captureArchivePreviewDeleteState(page, "preview-error");
+  const collectPageError = (error: Error) => {
+    pageErrors.push(error.message);
+  };
 
-  const pdfResponsePromise = page.waitForResponse(
-    (response) =>
-      response.url().includes(`/api/classes/${classId}/archives/`) &&
-      response.url().endsWith("/preview"),
-  );
+  page.on("pageerror", collectPageError);
 
-  await pdfDialog.getByRole("button", { name: "Coba lagi" }).click();
-  const pdfResponse = await pdfResponsePromise;
-  await page.unroute(previewPattern);
+  try {
+    await page.getByRole("button", { name: "Pratinjau DHK_v1.pdf" }).click();
 
-  expect(pdfResponse.status()).toBe(200);
-  expect(pdfResponse.headers()["content-type"]).toBe("application/pdf");
-  expect(pdfResponse.headers()["cache-control"]).toContain("no-store");
-  expect(pdfResponse.headers()["x-content-type-options"]).toBe("nosniff");
-  expect(pdfResponse.headers()["content-disposition"]).toMatch(/^inline;/);
+    const pdfDialog = page.getByRole("dialog");
+    await expect(pdfDialog.getByRole("alert")).toContainText("Berkas arsip tidak dapat dibuka.");
+    await captureArchivePreviewDeleteState(page, "preview-error");
 
-  const pdfFrame = pdfDialog.getByTitle("Pratinjau PDF DHK_v1.pdf");
-  await expect(pdfFrame).toBeVisible();
-  await expect(pdfFrame).toHaveAttribute("src", /^blob:/);
-  await pdfFrame.evaluate(
-    (element) =>
-      new Promise<void>((resolve) => {
-        if (!(element instanceof HTMLIFrameElement)) {
-          resolve();
+    const pdfResponsePromise = page.waitForResponse(
+      (response) =>
+        response.url().includes(`/api/classes/${classId}/archives/`) &&
+        response.url().endsWith("/preview"),
+    );
 
-          return;
-        }
+    await pdfDialog.getByRole("button", { name: "Coba lagi" }).click();
+    const pdfResponse = await pdfResponsePromise;
+    await page.unroute(previewPattern);
 
-        if (element.contentDocument?.readyState === "complete") {
-          setTimeout(resolve, 300);
+    expect(pdfResponse.status()).toBe(200);
+    expect(pdfResponse.headers()["content-type"]).toBe("application/pdf");
+    expect(pdfResponse.headers()["cache-control"]).toContain("no-store");
+    expect(pdfResponse.headers()["x-content-type-options"]).toBe("nosniff");
+    expect(pdfResponse.headers()["content-disposition"]).toMatch(/^inline;/);
 
-          return;
-        }
+    const pdfPage = pdfDialog.getByRole("img", { name: "Pratinjau PDF DHK_v1.pdf, halaman 1" });
+    await verifyRenderedPdfPageCanvas(pdfPage);
+    expect(pageErrors).toEqual([]);
 
-        element.addEventListener("load", () => setTimeout(resolve, 300), { once: true });
-        setTimeout(resolve, 1_500);
-      }),
-  );
-  await captureArchivePreviewDeleteState(page, "preview-pdf");
-  await pdfDialog.getByRole("button", { name: "Tutup", exact: true }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+    await captureArchivePreviewDeleteState(page, "preview-pdf");
+    await pdfDialog.getByRole("button", { name: "Tutup", exact: true }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  } finally {
+    page.off("pageerror", collectPageError);
+  }
 }
 
 export async function verifyPreviewPdfImageAndFailures(

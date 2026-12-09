@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { ArchivePdfPreview } from "./archive-pdf-preview";
 import {
   formatArchiveFileSize,
   formatArchiveKindLabel,
@@ -67,10 +68,9 @@ function PreviewViewport({
 
   if (preview.content.contentType === "application/pdf") {
     return (
-      <iframe
-        className="h-[65vh] w-full rounded-xl border border-slate-200 bg-white"
+      <ArchivePdfPreview
+        label={`Pratinjau PDF ${preview.entry.fileName}`}
         src={preview.content.url}
-        title={`Pratinjau PDF ${preview.entry.fileName}`}
       />
     );
   }

@@ -5,10 +5,19 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { failure, success, type Result } from "@/modules/shared";
 import { ClassArchiveScreen } from "./class-archive-screen";
-import { createArchiveEntryFixture, primaryArchiveClass } from "./class-archive-test-fixtures";
+import {
+  createArchiveEntryFixture,
+  createMinimalTestPdfBytes,
+  primaryArchiveClass,
+  stubArchivePdfCanvasContext,
+} from "./class-archive-test-fixtures";
 import type { ArchivePreviewContent, ClassArchivePreviewInput } from "./class-archive-types";
 
-afterEach(cleanup);
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  cleanup();
+});
 
 describe("ClassArchiveScreen preview errors and recovery", () => {
   it("AC-AR-004.02 shows preview errors for pending delete, unavailable storage, or network rejections and retries loading the selected entry", async () => {
@@ -65,11 +74,31 @@ describe("ClassArchiveScreen preview errors and recovery", () => {
       "Berkas arsip tidak dapat dibuka. Coba lagi.",
     );
 
+    const pdfBytes = createMinimalTestPdfBytes("DHK Pulih");
+
+    stubArchivePdfCanvasContext((implementation) => {
+      vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(implementation);
+    });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(
+        async () =>
+          new Response(new Uint8Array(pdfBytes), {
+            status: 200,
+            headers: { "Content-Type": "application/pdf" },
+          }),
+      ),
+    );
+
     await user.click(within(dialog).getByRole("button", { name: "Coba lagi" }));
 
-    const frame = await within(dialog).findByTitle("Pratinjau PDF DHK_Gangguan.pdf");
+    const pageCanvas = await within(dialog).findByRole("img", {
+      name: "Pratinjau PDF DHK_Gangguan.pdf, halaman 1",
+    });
 
-    expect(frame).toHaveAttribute("src", "blob:https://127.0.0.1/recovered-pdf");
+    expect(pageCanvas.tagName).toBe("CANVAS");
+    expect(pageCanvas).toBeVisible();
     expect(onLoadPreview).toHaveBeenCalledTimes(4);
     expect(onLoadPreview).toHaveBeenNthCalledWith(4, {
       classId: primaryArchiveClass.id,

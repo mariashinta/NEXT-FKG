@@ -8,8 +8,9 @@ import { success, type Result } from "@/modules/shared";
 import {
   completedArchiveContractResult,
   createArchiveEntryFixture,
+  createMinimalTestPdfBytes,
   primaryArchiveClass,
-  validPdfBytes,
+  stubArchivePdfCanvasContext,
 } from "./class-archive-test-fixtures";
 import type { ClassArchiveSnapshot } from "./class-archive-types";
 import { ClassArchiveWiredScreen } from "./class-archive-wired-screen";
@@ -38,9 +39,15 @@ describe("ClassArchiveWiredScreen", () => {
       createdAt: "2026-12-02T08:00:00.000Z",
     });
 
+    const pdfBytes = createMinimalTestPdfBytes("DHK Arsip Versi 1");
+
+    stubArchivePdfCanvasContext((implementation) => {
+      vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(implementation);
+    });
+
     const fetchMock = vi.fn<typeof fetch>(
       async () =>
-        new Response(validPdfBytes, {
+        new Response(new Uint8Array(pdfBytes), {
           status: 200,
           headers: { "Content-Type": "application/pdf" },
         }),
@@ -85,10 +92,13 @@ describe("ClassArchiveWiredScreen", () => {
     );
 
     const previewDialog = await screen.findByRole("dialog");
-    expect(await within(previewDialog).findByTitle("Pratinjau PDF DHK_v1.pdf")).toHaveAttribute(
-      "src",
-      "blob:https://127.0.0.1/wired-pdf",
-    );
+
+    const pageCanvas = await within(previewDialog).findByRole("img", {
+      name: "Pratinjau PDF DHK_v1.pdf, halaman 1",
+    });
+
+    expect(pageCanvas.tagName).toBe("CANVAS");
+    expect(pageCanvas).toBeVisible();
 
     await user.click(within(previewDialog).getByRole("button", { name: "Tutup" }));
     expect(revokeSpy).toHaveBeenCalledWith("blob:https://127.0.0.1/wired-pdf");

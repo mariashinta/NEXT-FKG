@@ -8,11 +8,17 @@ import { ClassArchiveScreen } from "./class-archive-screen";
 import type { ArchivePreviewContent, ClassArchivePreviewInput } from "./class-archive-types";
 import {
   createArchiveEntryFixture,
+  createMinimalTestPdfBytes,
   mixedClassArchiveEntries,
   primaryArchiveClass,
+  stubArchivePdfCanvasContext,
 } from "./class-archive-test-fixtures";
 
-afterEach(cleanup);
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  cleanup();
+});
 
 describe("ClassArchiveScreen entry preview and actions", () => {
   it("AC-AR-004.01 shows Pratinjau and Hapus actions per class entry when adapters are supplied and hides them in read-only mode", () => {
@@ -74,7 +80,7 @@ describe("ClassArchiveScreen entry preview and actions", () => {
     }
   });
 
-  it("AC-AR-004.02 loads PDF preview for the selected entry, shows loading and identity metadata, renders iframe, and revokes preview URL on close", async () => {
+  it("AC-AR-004.02 loads PDF preview for the selected entry, shows loading and identity metadata, renders PDF pages, and revokes preview URL on close", async () => {
     const user = userEvent.setup();
 
     const pdfEntry = createArchiveEntryFixture({
@@ -132,6 +138,23 @@ describe("ClassArchiveScreen entry preview and actions", () => {
     expect(dialog).toHaveTextContent("142 KB");
     expect(within(dialog).getByRole("status")).toHaveTextContent("Memuat pratinjau dokumen...");
 
+    const pdfBytes = createMinimalTestPdfBytes("DHK Pratinjau");
+
+    stubArchivePdfCanvasContext((implementation) => {
+      vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(implementation);
+    });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(
+        async () =>
+          new Response(new Uint8Array(pdfBytes), {
+            status: 200,
+            headers: { "Content-Type": "application/pdf" },
+          }),
+      ),
+    );
+
     resolvePreview?.(
       success({
         url: "blob:https://127.0.0.1/pdf-preview-1",
@@ -140,11 +163,13 @@ describe("ClassArchiveScreen entry preview and actions", () => {
       }),
     );
 
-    const frame = await within(dialog).findByTitle("Pratinjau PDF DHK_Pratinjau.pdf");
+    const pageCanvas = await within(dialog).findByRole("img", {
+      name: "Pratinjau PDF DHK_Pratinjau.pdf, halaman 1",
+    });
 
-    expect(frame.tagName).toBe("IFRAME");
-    expect(frame).toHaveAttribute("src", "blob:https://127.0.0.1/pdf-preview-1");
-    expect(within(dialog).queryByRole("img")).toBeNull();
+    expect(pageCanvas.tagName).toBe("CANVAS");
+    expect(pageCanvas).toBeVisible();
+    expect(within(dialog).queryByAltText(/Pratinjau gambar/)).toBeNull();
     expect(revokePdf).not.toHaveBeenCalled();
 
     await user.click(within(dialog).getByRole("button", { name: "Tutup" }));
