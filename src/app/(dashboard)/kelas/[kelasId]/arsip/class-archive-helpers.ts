@@ -1,20 +1,15 @@
 import type { ArchiveEntry, ArchiveKind, ArchiveStatus, UUID } from "@/modules/archive/client";
 import {
   countCompletedKinds,
+  formatArchiveStatusLabel,
+  formatArchiveTimestamp,
   sanitizeArchiveFileName,
   toArchiveStatus,
   validateArchiveFileMetadata,
 } from "@/modules/archive/client";
 import type { ArchiveKindFilter, PendingArchiveUpload } from "./class-archive-types";
 
-const timestampFormatter = new Intl.DateTimeFormat("id-ID", {
-  day: "2-digit",
-  month: "short",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "Asia/Jakarta",
-});
+export { formatArchiveStatusLabel, formatArchiveTimestamp };
 
 export type DerivedArchiveStatusSummary = {
   dhk: ArchiveStatus;
@@ -72,10 +67,6 @@ export function deriveArchiveStatusSummary(
   };
 }
 
-export function formatArchiveStatusLabel(status: ArchiveStatus): string {
-  return status === "sudah_unggah" ? "Sudah Unggah" : "Menunggu";
-}
-
 export function formatArchiveKindLabel(kind: ArchiveKind): string {
   return kind === "dhk" ? "DHK" : "DHUN";
 }
@@ -88,16 +79,6 @@ export function formatArchiveFileSize(bytes: number): string {
   }
 
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-export function formatArchiveTimestamp(isoTimestamp: string | null): string {
-  if (!isoTimestamp) return "—";
-
-  const timestampMs = Date.parse(isoTimestamp);
-
-  if (!Number.isFinite(timestampMs)) return "—";
-
-  return timestampFormatter.format(new Date(timestampMs));
 }
 
 export function validateSelectedArchiveFile(file: File): string | null {

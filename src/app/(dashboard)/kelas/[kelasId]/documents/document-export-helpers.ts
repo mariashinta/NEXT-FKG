@@ -1,6 +1,9 @@
 import { z } from "zod";
+import { parseDownloadFileName, triggerBlobDownload } from "@/components/download-file";
 import type { DocumentRequest, DownloadFormat } from "@/modules/operational-documents";
 import type { ApiError } from "@/modules/shared";
+
+export { parseDownloadFileName, triggerBlobDownload };
 
 const errorResponseSchema = z.object({
   error: z.object({
@@ -17,30 +20,6 @@ export function buildDocumentDownloadUrl(request: DocumentRequest, format: Downl
   if (request.kind === "dhun") params.set("examType", request.examType);
 
   return `/api/classes/${request.classId}/documents/${request.kind}?${params.toString()}`;
-}
-
-export function parseDownloadFileName(
-  contentDisposition: string | null,
-  fallbackFileName: string,
-): string {
-  if (!contentDisposition) return fallbackFileName;
-
-  const encodedMatch = contentDisposition.match(/filename\*\s*=\s*UTF-8''([^;]+)/i);
-
-  if (encodedMatch?.[1]) {
-    try {
-      const decoded = decodeURIComponent(encodedMatch[1].trim()).replaceAll(/[/\\]/g, "_");
-
-      if (decoded.length > 0) return decoded;
-    } catch {
-      // Fall back to the ASCII filename parameter if percent-decoding fails.
-    }
-  }
-
-  const plainMatch = contentDisposition.match(/filename\s*=\s*"?([^";]+)"?/i);
-  const plainName = plainMatch?.[1]?.trim().replaceAll(/[/\\]/g, "_");
-
-  return plainName && plainName.length > 0 ? plainName : fallbackFileName;
 }
 
 function fallbackErrorForStatus(status: number): ApiError {
@@ -74,19 +53,6 @@ export async function parseDownloadErrorResponse(response: Response): Promise<Ap
   }
 
   return fallbackErrorForStatus(response.status);
-}
-
-export function triggerBlobDownload(blob: Blob, fileName: string): void {
-  const objectUrl = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-
-  anchor.href = objectUrl;
-  anchor.download = fileName;
-  anchor.style.display = "none";
-  document.body.append(anchor);
-  anchor.click();
-  anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL?.(objectUrl), 1000);
 }
 
 export async function fetchDocumentDownload(

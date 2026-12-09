@@ -9,7 +9,7 @@ import {
   createStudentImportService,
   createStudentService,
 } from "@/modules/master-data";
-import type { ProgramDto } from "@/modules/master-data";
+import type { Page, ProgramDto, SemesterDto } from "@/modules/master-data";
 import { success } from "@/modules/shared";
 import type { Result } from "@/modules/shared";
 import { PostgresLecturerRepository } from "@/modules/master-data/postgres-lecturer-repository";
@@ -38,28 +38,36 @@ export const lecturerImportService = createLecturerImportService(
 
 export const courseDataService = createCourseService(new PostgresCourseRepository());
 
-export async function listCourseStudyProgramOptions(
-  actor: Administrator,
-): Promise<Result<ProgramDto[]>> {
-  const firstPage = await programDataService.list(actor, { page: 1, limit: 100 });
+async function listAllMasterPages<Item>(
+  fetchPage: (page: number) => Promise<Result<Page<Item>>>,
+): Promise<Result<Item[]>> {
+  const firstPage = await fetchPage(1);
 
   if (!firstPage.ok) return firstPage;
 
   const pageCount = Math.ceil(firstPage.data.total / firstPage.data.limit);
 
   const remainingPages = await Promise.all(
-    Array.from({ length: pageCount - 1 }, (_, index) =>
-      programDataService.list(actor, { page: index + 2, limit: 100 }),
-    ),
+    Array.from({ length: pageCount - 1 }, (_, index) => fetchPage(index + 2)),
   );
 
-  const programs: ProgramDto[] = [...firstPage.data.items];
+  const items: Item[] = [...firstPage.data.items];
 
   for (const page of remainingPages) {
     if (!page.ok) return page;
 
-    programs.push(...page.data.items);
+    items.push(...page.data.items);
   }
 
-  return success(programs);
+  return success(items);
+}
+
+export async function listCourseStudyProgramOptions(
+  actor: Administrator,
+): Promise<Result<ProgramDto[]>> {
+  return listAllMasterPages((page) => programDataService.list(actor, { page, limit: 100 }));
+}
+
+export async function listAllSemesterOptions(actor: Administrator): Promise<Result<SemesterDto[]>> {
+  return listAllMasterPages((page) => semesterDataService.list(actor, { page, limit: 100 }));
 }

@@ -1,4 +1,5 @@
-import type { ArchiveStatus, ArchiveSummaryRow } from "./types";
+import { formatArchiveStatusLabel } from "./summary-display";
+import type { ArchiveSummaryRow } from "./types";
 
 const csvHeaders = [
   "Semester",
@@ -11,10 +12,6 @@ const csvHeaders = [
 
 const directFormulaPrefixes = new Set(["=", "+", "-", "@", "\t", "\r", "\n"]);
 const formulaTriggerPrefixes = new Set(["=", "+", "-", "@"]);
-
-function formatArchiveStatusLabel(status: ArchiveStatus): string {
-  return status === "sudah_unggah" ? "Sudah Unggah" : "Menunggu";
-}
 
 function formatArchiveCompletenessPercent(
   completedKinds: ArchiveSummaryRow["completedKinds"],

@@ -11,11 +11,16 @@ export type { ArchiveFileMetadata, ArchiveFileMetadataResult } from "./upload-va
 
 export { countCompletedKinds, toArchiveStatus } from "./summary-status";
 
+export { formatArchiveStatusLabel, formatArchiveTimestamp } from "./summary-display";
+
 export type {
+  ArchiveCompleteness,
   ArchiveEntry,
   ArchiveKind,
   ArchiveMutation,
+  ArchiveScope,
   ArchiveStatus,
+  ArchiveSummaryRow,
   DeleteArchiveInput,
   UUID,
 } from "./types";
