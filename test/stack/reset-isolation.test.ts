@@ -5,6 +5,7 @@ import { readResetEnvironment, readStackConfiguration } from "@/server/config";
 import { POST } from "@/server/system/reset-state-handler";
 import { readResetStateSnapshot, withResetStateRow } from "./health-fixtures";
 import {
+  assertRegularBuildRejectsResetRoute,
   readManifestRoutes,
   restoreControlRow,
   runNextBuild,
@@ -182,26 +183,7 @@ describe("live test stack reset isolation", () => {
   it("AC-UMUM.01 serves 404 on regular production/local builds and isolates POST /admin/reset-state on the dedicated test build", async () => {
     const token = requiredEnvValue("RESET_API_TOKEN");
 
-    runNextBuild({ APP_ENV: "production", ENABLE_RESET_API: "false" });
-    expect(await readManifestRoutes(".next")).not.toContain("/admin/reset-state");
-
-    await withNextTestPortServer(
-      ".next",
-      { APP_ENV: "production", ENABLE_RESET_API: "false" },
-      async (origin) => {
-        const response = await fetch(new URL("/admin/reset-state", origin), {
-          method: "POST",
-          headers: {
-            authorization: `Bearer ${token}`,
-            "content-type": "application/json",
-            origin,
-          },
-          body: JSON.stringify({ seed: "qa" }),
-        });
-
-        expect(response.status).toBe(404);
-      },
-    );
+    await assertRegularBuildRejectsResetRoute("production", token);
 
     runNextBuild({ APP_ENV: "test", ENABLE_RESET_API: "true" });
     expect(await readManifestRoutes(".next-test")).toContain("/admin/reset-state");
@@ -263,12 +245,16 @@ describe("live test stack reset isolation", () => {
 
         expect(verifiedBoundaryResponse.status).toBe(503);
         await expect(verifiedBoundaryResponse.json()).resolves.toMatchObject({
-          error: { code: "DEPENDENCY_UNAVAILABLE", phase: "database" },
+          error: {
+            code: "DEPENDENCY_UNAVAILABLE",
+            phase: "database",
+            message:
+              "Pemulihan stack belum tersedia. Ulangi dengan profil seed yang sama setelah stack disiapkan.",
+          },
         });
       },
     );
 
-    runNextBuild({ APP_ENV: "local", ENABLE_RESET_API: "false" });
-    expect(await readManifestRoutes(".next")).not.toContain("/admin/reset-state");
-  }, 120_000);
+    await assertRegularBuildRejectsResetRoute("local", token);
+  }, 150_000);
 });

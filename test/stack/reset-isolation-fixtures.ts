@@ -3,6 +3,7 @@ import type { ChildProcess } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import postgres from "postgres";
+import { expect } from "vitest";
 import { type ResetStateSnapshot } from "./health-fixtures";
 
 export function runNextBuild(env: Record<string, string | undefined>): void {
@@ -109,4 +110,30 @@ export async function restoreControlRow(
   } finally {
     await adminSql.end({ timeout: 5 });
   }
+}
+
+export async function assertRegularBuildRejectsResetRoute(
+  appEnvironment: "local" | "production",
+  token: string,
+): Promise<void> {
+  runNextBuild({ APP_ENV: appEnvironment, ENABLE_RESET_API: "false" });
+  expect(await readManifestRoutes(".next")).not.toContain("/admin/reset-state");
+
+  await withNextTestPortServer(
+    ".next",
+    { APP_ENV: appEnvironment, ENABLE_RESET_API: "false" },
+    async (origin) => {
+      const response = await fetch(new URL("/admin/reset-state", origin), {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${token}`,
+          "content-type": "application/json",
+          origin,
+        },
+        body: JSON.stringify({ seed: "qa" }),
+      });
+
+      expect(response.status).toBe(404);
+    },
+  );
 }
