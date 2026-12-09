@@ -67,7 +67,7 @@ Memiliki aturan penyusunan data dokumen dan renderer. `getDocumentModel` menggab
 
 ## 5.7 Arsip
 
-Pemilik `arsip_dokumen`, `arsip_operasi`, dan `arsip_ringkasan_kelas`. `upload`, `openPreview`, dan `remove` bekerja pada kelas dan entri tertentu. `listHistory` mengurutkan terbaru dahulu. `getCompleteness`, `listArchiveSummary`, dan `exportArchiveSummary` memakai status yang diturunkan per jenis dan cakupan filter yang sama. Rekap kosong menghasilkan ekspor valid dengan header.
+Pemilik `arsip_dokumen`, `arsip_operasi`, dan `arsip_ringkasan_kelas`. `upload`, `openPreview`, dan `remove` bekerja pada kelas dan entri tertentu. `listHistory` mengurutkan terbaru dahulu. `getCompleteness`, `listArchiveSummary`, `getWorkspaceSummary`, dan `exportArchiveSummary` memakai status yang diturunkan per jenis dan cakupan filter yang sama; `getWorkspaceSummary` mengembalikan baris dan agregat kelengkapan Workspace dari satu snapshot baca yang sama. Rekap kosong menghasilkan ekspor valid dengan header.
 
 Modul menyimpan orkestrasi DB/S3, validasi jenis berkas, idempotensi mutasi dan pemulihan. Port objek memiliki adapter SeaweedFS dan adapter uji. Kontrak lengkap ada di [Arsip](12-archive-storage.md). Rujukan US-AR-001–005 dan seluruh AC terkait.
 
