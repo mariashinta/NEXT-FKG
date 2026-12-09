@@ -98,4 +98,94 @@ describe("master data import route handler", () => {
     expect(response.headers.get("cache-control")).toBe("no-store");
     await expect(response.json()).resolves.toMatchObject({ error: { code } });
   });
+
+  it("AC-UMUM.01 rejects missing and cross-origin import requests before authorization or service work", async () => {
+    const rejectedOrigins: Array<string | null> = [
+      null,
+      "https://attacker.example",
+      "https://127.0.0.1:3000",
+    ];
+
+    for (const origin of rejectedOrigins) {
+      let authorizeCalls = 0;
+      let importCalls = 0;
+
+      const handler = createImportPostHandler({
+        authorize: async () => {
+          authorizeCalls += 1;
+
+          return { ok: true, administrator: scaffoldAdministrator };
+        },
+        service: {
+          importMasterRows: async () => {
+            importCalls += 1;
+
+            return failure<ImportReport>("UNEXPECTED", "Should not be called.");
+          },
+        },
+      });
+
+      const headers = new Headers();
+
+      if (origin !== null) {
+        headers.set("origin", origin);
+      }
+
+      const formData = new FormData();
+      formData.append("file", new File(["nim,nama\n"], "students.csv", { type: "text/csv" }));
+
+      const response = await handler(
+        new Request(`${localOrigin}/api/master-data/imports/student`, {
+          method: "POST",
+          headers,
+          body: formData,
+        }),
+        routeContext,
+      );
+
+      expect(response.status).toBe(403);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      await expect(response.json()).resolves.toMatchObject({ error: { code: "FORBIDDEN" } });
+      expect(authorizeCalls).toBe(0);
+      expect(importCalls).toBe(0);
+    }
+  });
+
+  it("AC-UMUM.01 rejects unauthenticated and non-administrator import requests before service work", async () => {
+    const authCases = [
+      { status: 401, code: "UNAUTHENTICATED", message: "Sesi tidak berlaku." },
+      { status: 403, code: "FORBIDDEN", message: "Akses Administrator diperlukan." },
+    ] as const;
+
+    for (const authCase of authCases) {
+      let importCalls = 0;
+
+      const handler = createImportPostHandler({
+        authorize: async () => ({
+          ok: false,
+          response: Response.json(
+            { error: { code: authCase.code, message: authCase.message } },
+            { status: authCase.status, headers: { "Cache-Control": "no-store" } },
+          ),
+        }),
+        service: {
+          importMasterRows: async () => {
+            importCalls += 1;
+
+            return failure<ImportReport>("UNEXPECTED", "Should not be called.");
+          },
+        },
+      });
+
+      const formData = new FormData();
+      formData.append("file", new File(["nim,nama\n"], "students.csv", { type: "text/csv" }));
+
+      const response = await handler(uploadRequest(formData), routeContext);
+
+      expect(response.status).toBe(authCase.status);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      await expect(response.json()).resolves.toMatchObject({ error: { code: authCase.code } });
+      expect(importCalls).toBe(0);
+    }
+  });
 });
