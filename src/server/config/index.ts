@@ -2,6 +2,7 @@ export {
   isScaffoldEnvironment,
   readArchiveReconcilerDatabaseUrl,
   readEnvironment,
+  readResetControlDatabaseUrl,
   readStackConfiguration,
 } from "./env";
 

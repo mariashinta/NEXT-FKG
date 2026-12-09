@@ -1,8 +1,12 @@
-import { createHealthHandler } from "./health";
-import type { HealthProbes, SystemOperationsService } from "./types";
+import { createHealthHandler, probeDependencies } from "./health";
+import type { HealthProbeOptions, HealthProbes, SystemOperationsService } from "./types";
 
-export function createSystemOperationsService(probes: HealthProbes): SystemOperationsService {
+export function createSystemOperationsService(
+  probes: HealthProbes,
+  defaultOptions?: HealthProbeOptions,
+): SystemOperationsService {
   return {
-    getHealth: createHealthHandler(probes),
+    probeDependencies: (options) => probeDependencies(probes, options ?? defaultOptions),
+    getHealth: createHealthHandler(probes, defaultOptions),
   };
 }

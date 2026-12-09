@@ -48,6 +48,14 @@ Stack test boleh dibuang setelah memastikan tidak ada data yang perlu dipertahan
    bun --env-file=.env.test.local run db:seed -- --profile qa
    ```
 
+6. Verifikasi kesiapan dependensi stack uji melalui probe `GET /health` setelah reset:
+
+   ```bash
+   bun --env-file=.env.test.local run test:stack -- test/stack/health.test.ts
+   # Atau terhadap server uji yang berjalan pada port 3100:
+   curl -i http://127.0.0.1:3100/health
+   ```
+
 Penyediaan role melalui koneksi lokal `postgres` dapat memberi peringatan bahwa grant Auth belum
 diterapkan. Terapkan kedua grant melalui administrator database lokal sebelum migrasi. Grant ini
 hanya berlaku pada stack test yang terisolasi.
