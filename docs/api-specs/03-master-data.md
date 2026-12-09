@@ -217,7 +217,7 @@ Pemanggil meminta [roster aktif](04-classes.md#46-listactiveroster) pada snapsho
 | Lokasi | Field | Tipe | Wajib | Aturan |
 | --- | --- | --- | --- | --- |
 | Path | `kind` | enum | Ya | `student` atau `lecturer` |
-| Query | `format` | enum | Ya | `xlsx` atau `csv` |
+| Query | `format` | enum | Ya | Tepat satu nilai `xlsx` atau `csv`. Parameter berulang mengembalikan HTTP `400 VALIDATION_ERROR`. |
 
 Pilih header, isi contoh, nama dan format sesuai [Templat Impor](../templates/IMPORT_TEMPLATES_SPECIFICATION.md). HTTP `200` mengirim berkas lengkap. Contoh `kind=student`, `format=csv` memberi `Content-Type: text/csv; charset=utf-8` dan `Content-Disposition: attachment; filename="template-import-mahasiswa.csv"`. Kegagalan mengikuti [kode bersama](01-conventions.md#14-status-http-dan-kode-bersama). [AC-MD-005.01 · AC-MD-007.01](../business/acceptance-criteria.md#sprint-1-fondasi--data-master)
 
