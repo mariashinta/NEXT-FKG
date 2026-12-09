@@ -53,7 +53,7 @@ interface ArchiveService {
   getCompleteness(actor: Administrator, scope: ArchiveScope):
     Promise<ArchiveCompleteness>;
   getWorkspaceSummary(actor: Administrator, scope: ArchiveScope):
-    Promise<ArchiveWorkspaceSummary>;
+    Promise<Result<ArchiveWorkspaceSummary>>;
   exportArchiveSummary(actor: Administrator, scope: ArchiveScope):
     Promise<Download>;
 }
