@@ -27,7 +27,6 @@ export {
   archiveScopeSchema,
   archiveSummarySchema,
   archiveUploadInputSchema,
-  archiveWorkspaceSummarySchema,
 } from "./schemas";
 
 export { defaultArchiveReconciliationPolicy, reconcileArchiveOperations } from "./reconciliation";
