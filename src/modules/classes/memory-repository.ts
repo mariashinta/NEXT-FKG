@@ -243,7 +243,15 @@ export class MemoryClassesRepository implements ClassesRepository {
     return this.assignmentRepository.removeAssignment(actorId, classId, assignmentId);
   }
 
-  countClassesInActiveSemesters(): number {
-    return 0;
+  async countClassesInActiveSemesters(_actorId: UUID): Promise<number> {
+    let activeClassCount = 0;
+
+    for (const record of this.classes.values()) {
+      if (this.semesters.get(record.semesterId)?.active) {
+        activeClassCount += 1;
+      }
+    }
+
+    return activeClassCount;
   }
 }

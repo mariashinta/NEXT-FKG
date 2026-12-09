@@ -1,7 +1,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
-import { withIdentityRlsContext } from "@/server/db/identity-context";
 import type { DatabaseTransaction } from "@/server/db/database";
+import { asAdministrator } from "./postgres-repository-common";
 import { listActiveRoster } from "./postgres-roster-repository";
 import { classContextSchema } from "./schemas";
 import { ClassesRepositoryError } from "./repository";
@@ -216,20 +216,6 @@ async function readPage(
   const items = [...contexts.values()].map((context) => classContextSchema.parse(context));
 
   return { items, page: filters.page, limit: filters.limit, total };
-}
-
-async function asAdministrator<T>(
-  actorId: UUID,
-  operation: (transaction: DatabaseTransaction) => Promise<T>,
-  options?: { isolationLevel?: "repeatable read"; accessMode?: "read only" },
-): Promise<T> {
-  try {
-    return await withIdentityRlsContext(actorId, operation, options);
-  } catch (cause) {
-    if (cause instanceof ClassesRepositoryError) throw cause;
-
-    throw internalError();
-  }
 }
 
 export function listClassContexts(

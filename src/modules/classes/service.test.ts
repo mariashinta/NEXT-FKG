@@ -259,6 +259,9 @@ describe("class information service", () => {
       listActiveRoster: async () => {
         throw new Error("private repository detail");
       },
+      countClassesInActiveSemesters: async () => {
+        throw new Error("private repository detail");
+      },
       lockRosterForGradeWrite: async () => {
         throw new Error("private repository detail");
       },

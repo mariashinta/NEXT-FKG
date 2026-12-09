@@ -11,7 +11,12 @@ export { MAX_ARCHIVE_BYTES } from "./upload-validation";
 
 export { MemoryArchiveObjectStore } from "./memory-object-store";
 
-export { MemoryArchiveRepository } from "./memory-repository";
+export {
+  MemoryArchiveRepository,
+  type MemoryArchiveClassSeed,
+  type MemoryArchiveEntryRecord,
+  type MemoryArchiveSeed,
+} from "./memory-repository";
 
 export { ArchiveObjectStoreError, ArchiveRepositoryError } from "./repository";
 

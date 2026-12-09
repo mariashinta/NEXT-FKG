@@ -25,7 +25,41 @@ import type {
 } from "./types";
 import { readMasterImportUpload } from "./import-reader";
 import type { LecturerImportService } from "./lecturer-import-service";
+import { studentChangesSchema } from "./schemas";
 import type { StudentImportService } from "./student-import-service";
+import { StudentRepositoryError } from "./student-repository";
+
+function updateStudentRecord(
+  repository: MasterDataRepository,
+  id: UUID,
+  changes: UpdateInput,
+): Result<MasterDto> {
+  const parsed = studentChangesSchema.safeParse(changes);
+
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Periksa kembali perubahan data mahasiswa.",
+        issues: parsed.error.issues.map((issue) => ({
+          field: issue.path.map(String).join(".") || "input",
+          message: issue.message,
+        })),
+      },
+    };
+  }
+
+  try {
+    return success(repository.update("student", id, parsed.data));
+  } catch (error) {
+    if (error instanceof StudentRepositoryError && error.code === "CONFLICT") {
+      return failure("CONFLICT", "NIM harus unik. Gunakan NIM yang belum terdaftar.");
+    }
+
+    throw error;
+  }
+}
 
 export function createMasterDataService(
   repository: MasterDataRepository,
@@ -56,6 +90,8 @@ export function createMasterDataService(
       id: UUID,
       changes: UpdateInput,
     ): Promise<Result<MasterDto>> {
+      if (entity === "student") return updateStudentRecord(repository, id, changes);
+
       return success(repository.update(entity, id, changes));
     },
     async remove(

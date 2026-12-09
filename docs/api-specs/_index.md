@@ -55,7 +55,7 @@
 | [`classCreationOptions`](03-master-data.md#39-classcreationoptions) | `OK` |
 | [`eligibleStudents`](03-master-data.md#310-eligiblestudents) | `OK` |
 | [`eligibleLecturers`](03-master-data.md#lecturer-eligible-signature) | `OK` |
-| [`dashboardCounts`](03-master-data.md#312-dashboardcounts) | `SCAFFOLD` |
+| [`dashboardCounts`](03-master-data.md#312-dashboardcounts) | `OK` |
 | [`getImportTemplate`](03-master-data.md#313-getimporttemplate) | `OK` |
 | [`importMasterRows` (Mahasiswa)](03-master-data.md#314-importmasterrows) | `OK` |
 | [`importMasterRows` (Dosen)](03-master-data.md#314-importmasterrows) | `OK` |
@@ -75,7 +75,7 @@
 | [`setPjmk`](04-classes.md#410-setpjmk) | `OK` |
 | [`addLecturers`](04-classes.md#411-addlecturers) | `OK` |
 | [`removeAssignment`](04-classes.md#412-removeassignment) | `OK` |
-| [`countClassesInActiveSemesters`](04-classes.md#413-countclassesinactivesemesters) | `SCAFFOLD` |
+| [`countClassesInActiveSemesters`](04-classes.md#413-countclassesinactivesemesters) | `OK` |
 
 ### Nilai
 
@@ -110,7 +110,7 @@
 
 | Operasi | Status |
 | --- | --- |
-| [`getOperationalSummary`](08-dashboard.md#81-getoperationalsummary) | `SCAFFOLD` |
+| [`getOperationalSummary`](08-dashboard.md#81-getoperationalsummary) | `OK` |
 
 ### Operasi Sistem
 

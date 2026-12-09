@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { isDatabaseUnavailable } from "@/server/db/database-errors";
 import { withIdentityRlsContext } from "@/server/db/identity-context";
 import type { DatabaseTransaction } from "@/server/db/database";
 import { ClassesRepositoryError } from "./repository";
@@ -19,10 +20,12 @@ function sqlState(cause: unknown): string | null {
   return sqlState(envelope.data.cause);
 }
 
-function repositoryError(cause: unknown): ClassesRepositoryError {
+export function mapClassesDatabaseError(cause: unknown): ClassesRepositoryError {
   if (cause instanceof ClassesRepositoryError) return cause;
 
   if (sqlState(cause) === "23505") return new ClassesRepositoryError("CONFLICT");
+
+  if (isDatabaseUnavailable(cause)) return new ClassesRepositoryError("DEPENDENCY_UNAVAILABLE");
 
   return new ClassesRepositoryError("INTERNAL_ERROR");
 }
@@ -30,10 +33,11 @@ function repositoryError(cause: unknown): ClassesRepositoryError {
 export async function asAdministrator<T>(
   actorId: UUID,
   operation: (transaction: DatabaseTransaction) => Promise<T>,
+  options?: { isolationLevel?: "repeatable read"; accessMode?: "read only" },
 ): Promise<T> {
   try {
-    return await withIdentityRlsContext(actorId, operation);
+    return await withIdentityRlsContext(actorId, operation, options);
   } catch (cause) {
-    throw repositoryError(cause);
+    throw mapClassesDatabaseError(cause);
   }
 }

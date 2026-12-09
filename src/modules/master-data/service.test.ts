@@ -156,4 +156,63 @@ describe("master-data service scaffold", () => {
       ],
     });
   });
+
+  it("AC-DASH-001.01 AC-DASH-001.02 counts all programs and only active students via dashboardCounts", async () => {
+    if (!actorResult.ok) {
+      throw new Error("Scaffold identity fixture must be available.");
+    }
+
+    const service = createMasterDataService(new MemoryMasterDataRepository());
+
+    expect(await service.dashboardCounts(actorResult.data)).toEqual({
+      ok: true,
+      data: { programCount: 0, activeStudentCount: 0 },
+    });
+
+    await service.create(actorResult.data, "program", {
+      code: "S2-MIKG",
+      name: "Magister Ilmu Kedokteran Gigi",
+      level: "S2",
+      defaultCapacity: 30,
+    });
+    await service.create(actorResult.data, "program", {
+      code: "PPDGS-KONS",
+      name: "Konservasi Gigi",
+      level: "PPDGS",
+      defaultCapacity: 15,
+    });
+    await service.create(actorResult.data, "student", {
+      nim: "042111001",
+      name: "Mahasiswa Aktif",
+      cohortYear: 2026,
+      programId: "68cc047d-0864-4207-a41b-1674139a1fac",
+      status: "aktif",
+    });
+    await service.create(actorResult.data, "student", {
+      nim: "042111002",
+      name: "Mahasiswa Cuti",
+      cohortYear: 2026,
+      programId: "68cc047d-0864-4207-a41b-1674139a1fac",
+      status: "cuti",
+    });
+    await service.create(actorResult.data, "student", {
+      nim: "042111003",
+      name: "Mahasiswa Lulus",
+      cohortYear: 2026,
+      programId: "68cc047d-0864-4207-a41b-1674139a1fac",
+      status: "lulus",
+    });
+    await service.create(actorResult.data, "student", {
+      nim: "042111004",
+      name: "Mahasiswa Undur Diri",
+      cohortYear: 2026,
+      programId: "68cc047d-0864-4207-a41b-1674139a1fac",
+      status: "mengundurkan_diri",
+    });
+
+    expect(await service.dashboardCounts(actorResult.data)).toEqual({
+      ok: true,
+      data: { programCount: 2, activeStudentCount: 1 },
+    });
+  });
 });

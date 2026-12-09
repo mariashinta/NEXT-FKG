@@ -40,6 +40,7 @@ const repositoryErrorMessages: Record<ClassesRepositoryError["code"], string> = 
   VALIDATION_ERROR: "Periksa kembali data kelas dan kesesuaian Program Studi dengan Mata Kuliah.",
   STUDENT_ALREADY_ENROLLED: "Mahasiswa terpilih sudah terdaftar di kelas. Muat ulang roster.",
   INVALID_TRANSITION: "Mahasiswa sudah tidak aktif sebagai peserta kelas.",
+  DEPENDENCY_UNAVAILABLE: "Data kelas belum dapat dimuat. Coba lagi.",
   INTERNAL_ERROR: "Data kelas belum dapat diproses. Coba lagi.",
 };
 
@@ -50,6 +51,7 @@ const assignmentErrorMessages: Record<ClassesRepositoryError["code"], string> = 
   CONFLICT: "Dosen sudah memiliki peran yang sama pada kelas ini.",
   VALIDATION_ERROR: "Periksa kembali dosen dan penugasan yang dipilih.",
   STUDENT_ALREADY_ENROLLED: "Mahasiswa terpilih sudah terdaftar di kelas. Muat ulang roster.",
+  DEPENDENCY_UNAVAILABLE: "Penugasan dosen belum dapat dimuat. Coba lagi.",
   INTERNAL_ERROR: "Penugasan dosen belum dapat diproses. Coba lagi.",
 };
 
@@ -197,6 +199,13 @@ export function createClassesService<TTransaction>(
       if (!parsedId.success) return invalid<ActiveRoster>(parsedId.error);
 
       return run(() => repository.listActiveRoster(actor.id, parsedId.data.classId));
+    },
+    async countClassesInActiveSemesters(actor: Administrator): Promise<Result<number>> {
+      return run(async () => {
+        const count = await repository.countClassesInActiveSemesters(actor.id);
+
+        return z.number().int().nonnegative().parse(count);
+      });
     },
     async lockRosterForGradeWrite(
       actor: Administrator,
