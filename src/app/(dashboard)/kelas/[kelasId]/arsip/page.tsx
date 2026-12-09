@@ -1,6 +1,10 @@
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
-import { getArchiveOperationAction, getClassArchiveSnapshotAction } from "@/app/actions/archive";
+import {
+  getArchiveOperationAction,
+  getClassArchiveSnapshotAction,
+  removeArchiveAction,
+} from "@/app/actions/archive";
 import type { ClassContext } from "@/modules/classes";
 import { archiveHistoryService } from "@/server/archive";
 import { classesDataService } from "@/server/classes";
@@ -36,6 +40,7 @@ function renderArchiveScreenError(
       initialEntries={[]}
       initialError={{ code: error.code, message: error.message }}
       refreshHistoryAction={getClassArchiveSnapshotAction.bind(null, classId)}
+      removeArchiveAction={removeArchiveAction}
     />
   );
 }
@@ -83,6 +88,7 @@ export default async function ClassArchivePage({
       initialEntries={historyResult.data}
       initialLastChangedAt={lastChangedAtResult.data}
       refreshHistoryAction={getClassArchiveSnapshotAction.bind(null, parsedId.data)}
+      removeArchiveAction={removeArchiveAction}
     />
   );
 }
