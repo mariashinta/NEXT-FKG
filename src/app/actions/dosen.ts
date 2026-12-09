@@ -1,27 +1,17 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { Administrator } from "@/modules/identity";
 import type { LecturerChanges, LecturerInput, LecturerDto, UUID } from "@/modules/master-data";
 import type { Result } from "@/modules/shared";
 import { lecturerDataService } from "@/server/master-data";
-import { requireAdministrator } from "@/server/identity";
+import { requireAdministratorAction } from "@/server/identity";
+import { createMasterDataActionRunner } from "./master-data-handler";
 
-const lecturerPagePath = "/master-data/dosen";
-
-async function withAdministrator<T>(
-  operation: (administrator: Administrator) => Promise<Result<T>>,
-): Promise<Result<T>> {
-  const identity = await requireAdministrator();
-
-  if (!identity.ok) return { ok: false, error: identity.error };
-
-  const result = await operation(identity.data);
-
-  if (result.ok) revalidatePath(lecturerPagePath);
-
-  return result;
-}
+const withAdministrator = createMasterDataActionRunner({
+  requireAdministrator: requireAdministratorAction,
+  revalidatePath,
+  pagePath: "/master-data/dosen",
+});
 
 export async function createLecturerAction(input: LecturerInput): Promise<Result<LecturerDto>> {
   return withAdministrator((administrator) => lecturerDataService.create(administrator, input));
