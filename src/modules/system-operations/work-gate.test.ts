@@ -5,21 +5,31 @@ describe("shared application work gate", () => {
   it("AC-UMUM.03 blocks new work during maintenance while preserving reentrant nested permits", async () => {
     const gate = createWorkGate();
 
-    expect(gate.isPaused()).toBe(false);
-    expect(gate.activePermitCount()).toBe(0);
+    await expect(
+      gate.runWithPermit(
+        async () => "initial-ok",
+        () => "paused",
+      ),
+    ).resolves.toBe("initial-ok");
+
+    let drainWhileActive = true;
 
     const completed = await gate.runWithPermit(
       async () => {
-        expect(gate.activePermitCount()).toBe(1);
         gate.beginMaintenance();
-        expect(gate.isPaused()).toBe(true);
+        drainWhileActive = await gate.waitForDrain(15);
+
+        const concurrentWhilePaused = await createWorkGate({
+          isPersistedMaintenance: async () => true,
+        }).runWithPermit(
+          async () => "should-not-run",
+          () => "persisted-paused",
+        );
+
+        expect(concurrentWhilePaused).toBe("persisted-paused");
 
         const nested = await gate.runWithPermit(
-          async () => {
-            expect(gate.activePermitCount()).toBe(1);
-
-            return "nested-ok";
-          },
+          async () => "nested-ok",
           () => "nested-paused",
         );
 
@@ -30,8 +40,9 @@ describe("shared application work gate", () => {
       () => "outer-paused",
     );
 
+    expect(drainWhileActive).toBe(false);
     expect(completed).toBe("outer-ok");
-    expect(gate.activePermitCount()).toBe(0);
+    await expect(gate.waitForDrain(25)).resolves.toBe(true);
 
     const rejected = await gate.runWithPermit(
       async () => "should-not-run",
@@ -41,7 +52,6 @@ describe("shared application work gate", () => {
     expect(rejected).toBe("paused");
 
     gate.endMaintenance();
-    expect(gate.isPaused()).toBe(false);
 
     const resumed = await gate.runWithPermit(
       async () => "resumed-ok",
@@ -80,7 +90,6 @@ describe("shared application work gate", () => {
     const streamPermit = await gate.acquireDetachedPermit();
 
     expect(streamPermit).not.toBeNull();
-    expect(gate.activePermitCount()).toBe(2);
 
     gate.beginMaintenance();
     expect(await gate.acquireDetachedPermit()).toBeNull();
@@ -98,12 +107,11 @@ describe("shared application work gate", () => {
 
     streamPermit?.release();
     streamPermit?.release();
-    expect(gate.activePermitCount()).toBe(1);
+    await expect(gate.waitForDrain(20)).resolves.toBe(false);
     expect(drained).toBe(false);
 
     releaseWork();
     await expect(inFlightWork).resolves.toBe("done");
-    expect(gate.activePermitCount()).toBe(0);
     await expect(drainPromise).resolves.toBe(true);
     expect(drained).toBe(true);
 
@@ -114,9 +122,14 @@ describe("shared application work gate", () => {
 
     gate.beginMaintenance();
     await expect(gate.waitForDrain(25)).resolves.toBe(false);
-    expect(gate.isPaused()).toBe(true);
+    await expect(
+      gate.runWithPermit(
+        async () => "should-not-run",
+        () => "paused",
+      ),
+    ).resolves.toBe("paused");
     stuckPermit?.release();
-    expect(gate.activePermitCount()).toBe(0);
+    await expect(gate.waitForDrain(25)).resolves.toBe(true);
   });
 
   it("AC-UMUM.03 checks persisted maintenance fail-closed without racing concurrent quiesce", async () => {
@@ -139,13 +152,13 @@ describe("shared application work gate", () => {
         () => "paused",
       ),
     ).resolves.toBe("paused");
-    expect(gate.activePermitCount()).toBe(0);
+    await expect(gate.waitForDrain(25)).resolves.toBe(true);
 
     persistedMaintenance = false;
     throwCheck = true;
 
     await expect(gate.acquireDetachedPermit()).resolves.toBeNull();
-    expect(gate.activePermitCount()).toBe(0);
+    await expect(gate.waitForDrain(25)).resolves.toBe(true);
 
     throwCheck = false;
 
@@ -168,6 +181,6 @@ describe("shared application work gate", () => {
     resolveCheck(false);
 
     await expect(pendingWork).resolves.toBe("paused");
-    expect(racingGate.activePermitCount()).toBe(0);
+    await expect(racingGate.waitForDrain(25)).resolves.toBe(true);
   });
 });

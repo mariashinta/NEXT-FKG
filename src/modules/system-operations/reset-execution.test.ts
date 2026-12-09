@@ -12,17 +12,20 @@ describe("resumable test stack reset coordinator", () => {
   it("AC-UMUM.03 executes quiescing, database, auth, storage, seeding, and verification in order and opens stack after verification", async () => {
     const workGate = createWorkGate();
     let observedMaintenanceDuringDatabase = false;
-    let observedPausedDuringStorage = false;
+    let admissionDuringStorage: "admitted" | "paused" = "admitted";
 
     const adapter = new MemoryResetStackAdapter({
       workGate,
-      onPhaseRun: (phase) => {
+      onPhaseRun: async (phase) => {
         if (phase === "database") {
           observedMaintenanceDuringDatabase = adapter.state.maintenance;
         }
 
         if (phase === "storage") {
-          observedPausedDuringStorage = workGate.isPaused();
+          admissionDuringStorage = await workGate.runWithPermit<"admitted" | "paused">(
+            async () => "admitted",
+            () => "paused",
+          );
         }
       },
     });
@@ -47,7 +50,7 @@ describe("resumable test stack reset coordinator", () => {
       "verification",
     ]);
     expect(observedMaintenanceDuringDatabase).toBe(true);
-    expect(observedPausedDuringStorage).toBe(true);
+    expect(admissionDuringStorage).toBe("paused");
     expect(adapter.state).toEqual({
       stackId: "next-fkg-test-local",
       maintenance: false,
@@ -59,7 +62,12 @@ describe("resumable test stack reset coordinator", () => {
     expect([...adapter.authUsers]).toEqual(["qa-admin"]);
     expect(adapter.seededProfiles).toEqual(["qa"]);
     expect(adapter.lockActive).toBe(false);
-    expect(workGate.isPaused()).toBe(false);
+    await expect(
+      workGate.runWithPermit(
+        async () => "admitted",
+        () => "paused",
+      ),
+    ).resolves.toBe("admitted");
   });
 
   it("AC-UMUM.03 rejects concurrent reset requests with 409 RESET_CONFLICT without disturbing active reset", async () => {
@@ -108,7 +116,12 @@ describe("resumable test stack reset coordinator", () => {
       seedProfile: "qa",
       phase: "database",
     });
-    expect(workGate.isPaused()).toBe(true);
+    await expect(
+      workGate.runWithPermit(
+        async () => "admitted",
+        () => "paused",
+      ),
+    ).resolves.toBe("paused");
     expect(adapter.lockActive).toBe(true);
 
     releaseDatabase();
@@ -116,7 +129,12 @@ describe("resumable test stack reset coordinator", () => {
 
     expect(firstResponse.status).toBe(200);
     expect(adapter.lockActive).toBe(false);
-    expect(workGate.isPaused()).toBe(false);
+    await expect(
+      workGate.runWithPermit(
+        async () => "admitted",
+        () => "paused",
+      ),
+    ).resolves.toBe("admitted");
   });
 
   it("AC-UMUM.03 keeps maintenance active and records failed phase on partial failure across every phase", async () => {
@@ -153,7 +171,12 @@ describe("resumable test stack reset coordinator", () => {
         seedProfile: "qa",
         phase: failingPhase,
       });
-      expect(workGate.isPaused()).toBe(true);
+      await expect(
+        workGate.runWithPermit(
+          async () => "admitted",
+          () => "paused",
+        ),
+      ).resolves.toBe("paused");
       expect(adapter.lockActive).toBe(false);
     }
   });

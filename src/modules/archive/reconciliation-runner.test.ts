@@ -213,9 +213,16 @@ describe("archive reconciler runner lifecycle", () => {
     allowHead = true;
     const sweepPromise = runner.reconcileOnce();
     await enteredHead.promise;
-    expect(gate.activePermitCount()).toBe(1);
+    await expect(gate.waitForDrain(20)).resolves.toBe(false);
 
     gate.beginMaintenance();
+    await expect(
+      gate.runWithPermit(
+        async () => "admitted",
+        () => "paused",
+      ),
+    ).resolves.toBe("paused");
+
     let drained = false;
 
     const drainPromise = gate.waitForDrain(2_000).then((result) => {
@@ -230,7 +237,14 @@ describe("archive reconciler runner lifecycle", () => {
     headGate.resolve();
     await expect(sweepPromise).resolves.toMatchObject({ pendingProcessed: 1, succeeded: 1 });
     await expect(drainPromise).resolves.toBe(true);
-    expect(gate.activePermitCount()).toBe(0);
+    await expect(gate.waitForDrain(20)).resolves.toBe(true);
+    gate.endMaintenance();
+    await expect(
+      gate.runWithPermit(
+        async () => "admitted",
+        () => "paused",
+      ),
+    ).resolves.toBe("admitted");
     await runner.stop();
   });
 });

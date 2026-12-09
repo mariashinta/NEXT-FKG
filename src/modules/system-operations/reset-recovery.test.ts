@@ -62,7 +62,12 @@ describe("resumable test stack reset recovery and conflicts", () => {
       seedProfile: null,
       phase: "idle",
     });
-    expect(restartedGate.isPaused()).toBe(false);
+    await expect(
+      restartedGate.runWithPermit(
+        async () => "admitted",
+        () => "paused",
+      ),
+    ).resolves.toBe("admitted");
   });
 
   it("AC-UMUM.03 rejects conflicting seed retries and out-of-order states with 409 RESET_CONFLICT", async () => {
@@ -100,7 +105,12 @@ describe("resumable test stack reset recovery and conflicts", () => {
       phase: "storage",
     });
     expect(adapter.executedPhases).toEqual([]);
-    expect(workGate.isPaused()).toBe(true);
+    await expect(
+      workGate.runWithPermit(
+        async () => "admitted",
+        () => "paused",
+      ),
+    ).resolves.toBe("paused");
 
     const invalidCases = [
       { maintenance: false, seedProfile: "qa" as const, phase: "storage" as const },
@@ -155,7 +165,12 @@ describe("resumable test stack reset recovery and conflicts", () => {
       seedProfile: "qa",
       phase: "quiescing",
     });
-    expect(workGate.isPaused()).toBe(true);
+    await expect(
+      workGate.runWithPermit(
+        async () => "admitted",
+        () => "paused",
+      ),
+    ).resolves.toBe("paused");
 
     stuckPermit?.release();
 
@@ -169,6 +184,11 @@ describe("resumable test stack reset recovery and conflicts", () => {
       seedProfile: null,
       phase: "idle",
     });
-    expect(workGate.isPaused()).toBe(false);
+    await expect(
+      workGate.runWithPermit(
+        async () => "admitted",
+        () => "paused",
+      ),
+    ).resolves.toBe("admitted");
   });
 });

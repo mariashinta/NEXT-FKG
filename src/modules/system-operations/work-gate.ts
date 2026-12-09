@@ -9,8 +9,6 @@ export type WorkGateOptions = {
 };
 
 export type WorkGate = {
-  isPaused: () => boolean;
-  activePermitCount: () => number;
   runWithPermit: <ResultValue>(
     work: () => Promise<ResultValue>,
     onPaused: () => ResultValue | Promise<ResultValue>,
@@ -110,8 +108,6 @@ export function createWorkGate(options?: WorkGateOptions): WorkGate {
   }
 
   return {
-    isPaused: () => paused,
-    activePermitCount: () => activePermits,
     async runWithPermit<ResultValue>(
       work: () => Promise<ResultValue>,
       onPaused: () => ResultValue | Promise<ResultValue>,
