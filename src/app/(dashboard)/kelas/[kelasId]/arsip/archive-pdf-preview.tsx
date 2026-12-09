@@ -132,12 +132,6 @@ export function ArchivePdfPreview({ label, src }: ArchivePdfPreviewProps): React
     let loadingTask: PDFDocumentLoadingTask | null = null;
 
     void openPdfDocument(src, controller.signal, (task) => {
-      if (cancelled) {
-        void task.destroy();
-
-        return;
-      }
-
       loadingTask = task;
     })
       .then((doc) => {
