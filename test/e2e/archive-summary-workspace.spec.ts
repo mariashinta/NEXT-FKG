@@ -115,6 +115,9 @@ async function verifyFiltersEmptyExportAndHistoryLink(
 
   await expect(page.getByText("Tidak ada kelas yang cocok dengan filter.")).toBeVisible();
   await expect(stats.getByTestId("archive-summary-total")).toHaveText("0");
+  await expect(stats.getByTestId("archive-summary-complete")).toHaveText("0");
+  await expect(stats.getByTestId("archive-summary-dhk")).toHaveText("0");
+  await expect(stats.getByTestId("archive-summary-dhun")).toHaveText("0");
   await captureSummaryState(page, "empty-filter");
 
   const emptyDownloadPromise = page.waitForEvent("download");

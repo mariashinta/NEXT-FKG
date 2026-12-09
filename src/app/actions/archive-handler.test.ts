@@ -107,6 +107,9 @@ async function createTestHarness(identity: Result<Administrator> = success(admin
         return historyService.getLastChangedAt(actor, targetClassId);
       },
     },
+    revalidatePath(path) {
+      revalidatedPaths.push(path);
+    },
   });
 
   return {
@@ -222,7 +225,7 @@ describe("archive action handlers", () => {
     expect(harness.revalidatedPaths).toEqual([]);
   });
 
-  it("SEC-01 AC-AR-003.05 AC-UMUM.02 verifies administrator session and loads refreshed class archive snapshot", async () => {
+  it("SEC-01 AC-AR-003.04 AC-AR-003.05 AC-AR-005.03 AC-UMUM.02 verifies administrator session, loads refreshed class archive snapshot, and revalidates archive views", async () => {
     const unauthorized = failure<Administrator>("UNAUTHENTICATED", "Sesi tidak sah.");
     const unauthHarness = await createTestHarness(unauthorized);
 
@@ -230,6 +233,7 @@ describe("archive action handlers", () => {
       unauthorized,
     );
     expect(unauthHarness.snapshotCalls()).toBe(0);
+    expect(unauthHarness.revalidatedPaths).toEqual([]);
 
     const harness = await createTestHarness();
     const snapshot = await harness.snapshotHandlers.getClassArchiveSnapshot(classId.toUpperCase());
@@ -248,9 +252,17 @@ describe("archive action handlers", () => {
         lastChangedAt: "2026-12-01T08:00:00.000Z",
       },
     });
+    expect(harness.revalidatedPaths).toEqual([
+      `/kelas/${classId}`,
+      `/kelas/${classId}/arsip`,
+      "/arsip/verifikasi",
+      "/dashboard",
+    ]);
 
+    harness.revalidatedPaths.length = 0;
     await expect(
       harness.snapshotHandlers.getClassArchiveSnapshot("99999999-9999-4999-8999-999999999999"),
     ).resolves.toMatchObject({ ok: false, error: { code: "NOT_FOUND" } });
+    expect(harness.revalidatedPaths).toEqual([]);
   });
 });

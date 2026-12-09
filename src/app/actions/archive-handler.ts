@@ -28,6 +28,7 @@ export type ArchiveOperationActionDependencies = {
 export type ArchiveSnapshotActionDependencies = {
   requireAdministrator(): Promise<Result<Administrator>>;
   archiveService: Pick<ArchiveService, "listHistory" | "getLastChangedAt">;
+  revalidatePath(path: string): void;
 };
 
 /** Build testable Server Action handler for reading archive operation status. */
@@ -59,6 +60,8 @@ export function createArchiveSnapshotHandler(dependencies: ArchiveSnapshotAction
       if (!historyResult.ok) return { ok: false, error: historyResult.error };
 
       if (!lastChangedAtResult.ok) return { ok: false, error: lastChangedAtResult.error };
+
+      revalidateArchiveViews(dependencies.revalidatePath, classId);
 
       return success({
         entries: historyResult.data,
