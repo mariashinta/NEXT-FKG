@@ -16,6 +16,7 @@ const addressPortSchema = z.object({ port: z.number().int().positive() });
 
 const environmentKeys = [
   "APP_ENV",
+  "ENABLE_RESET_API",
   "DATABASE_URL",
   "RESET_CONTROL_DATABASE_URL",
   "SUPABASE_URL",
@@ -199,5 +200,31 @@ describe("health route handler integration", () => {
     } finally {
       await Promise.all([authServer.close(), resetControlServer.close()]);
     }
+  });
+
+  it("AC-UMUM.03 returns 503 when reset is enabled without RESET_CONTROL_DATABASE_URL", async () => {
+    process.env.APP_ENV = "test";
+    process.env.ENABLE_RESET_API = "true";
+    delete process.env.RESET_CONTROL_DATABASE_URL;
+
+    const liveProbes = createLiveHealthProbes();
+
+    const handler = createHealthHandler({
+      postgres: async () => {},
+      supabaseAuth: async () => {},
+      seaweedfs: async () => {},
+      isMaintenance: liveProbes.isMaintenance,
+    });
+
+    const response = await handler(new Request("http://127.0.0.1:3100/health"));
+    const payloadText = await response.text();
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(JSON.parse(payloadText)).toEqual({
+      status: "unavailable",
+      dependencies: { postgres: "ok", supabaseAuth: "ok", seaweedfs: "ok" },
+    });
+    expect(payloadText).not.toContain("RESET_CONTROL_DATABASE_URL");
   });
 });

@@ -111,13 +111,19 @@ export function createLiveHealthProbes(options?: HealthProbeOptions): HealthProb
       }
     },
     async isMaintenance(signal) {
-      if (readEnvironment().APP_ENV !== "test") {
+      const environment = readEnvironment();
+
+      if (environment.APP_ENV !== "test") {
         return false;
       }
 
       const resetControlDatabaseUrl = readResetControlDatabaseUrl();
 
       if (!resetControlDatabaseUrl) {
+        if (environment.ENABLE_RESET_API === "true") {
+          throw new Error("RESET_CONTROL_DATABASE_URL is not configured.");
+        }
+
         return false;
       }
 
