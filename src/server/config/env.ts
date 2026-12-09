@@ -185,3 +185,5 @@ export function readStackConfiguration(stack: StackName): StackConfiguration {
 export function isScaffoldEnvironment(): boolean {
   return readEnvironment().APP_ENV !== "production";
 }
+
+export { readResetEnvironment } from "./reset-env";

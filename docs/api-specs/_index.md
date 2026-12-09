@@ -118,7 +118,7 @@
 | Operasi | Status |
 | --- | --- |
 | [`GET /health`](09-system.md#91-get-health) | `OK` |
-| [`POST /admin/reset-state`](09-system.md#92-post-adminreset-state) | `SCAFFOLD` |
+| [`POST /admin/reset-state`](09-system.md#92-post-adminreset-state) | `WIP` |
 
 ## 2. Berkas spesifikasi
 
