@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { readArchiveReconcilerDatabaseUrl, readEnvironment, readStackConfiguration } from "./env";
+import {
+  readArchiveReconcilerDatabaseUrl,
+  readEnvironment,
+  readResetControlDatabaseUrl,
+  readStackConfiguration,
+} from "./env";
 
 const testStackEnvironment = {
   APP_ENV: "test",
@@ -8,6 +13,8 @@ const testStackEnvironment = {
   DATABASE_URL: "postgresql://postgres:postgres@127.0.0.1:55322/postgres",
   ARCHIVE_RECONCILER_DATABASE_URL:
     "postgresql://app_archive_reconciler:local-only-reconciler-password@127.0.0.1:55322/postgres",
+  RESET_CONTROL_DATABASE_URL:
+    "postgresql://app_reset_control:local-only-reset-password@127.0.0.1:55322/postgres",
   SUPABASE_URL: "http://127.0.0.1:55321",
   SUPABASE_PUBLISHABLE_KEY: "local-placeholder",
   S3_ENDPOINT: "http://127.0.0.1:8334",
@@ -46,6 +53,7 @@ describe("application environment", () => {
     withEnvironment(testStackEnvironment, () => {
       expect(readEnvironment()).not.toHaveProperty("S3_PROVISIONER_SECRET_ACCESS_KEY");
       expect(readEnvironment()).not.toHaveProperty("ARCHIVE_RECONCILER_DATABASE_URL");
+      expect(readEnvironment()).not.toHaveProperty("RESET_CONTROL_DATABASE_URL");
 
       const stackConfiguration = readStackConfiguration("test");
 
@@ -70,6 +78,25 @@ describe("application environment", () => {
 
     withEnvironment({ ...testStackEnvironment, ARCHIVE_RECONCILER_DATABASE_URL: "" }, () => {
       expect(readArchiveReconcilerDatabaseUrl()).toBeUndefined();
+    });
+  });
+
+  it("SEC-11 reads and validates RESET_CONTROL_DATABASE_URL separately from application config", () => {
+    withEnvironment(testStackEnvironment, () => {
+      expect(readResetControlDatabaseUrl()).toBe(testStackEnvironment.RESET_CONTROL_DATABASE_URL);
+    });
+
+    withEnvironment(
+      { ...testStackEnvironment, RESET_CONTROL_DATABASE_URL: "http://127.0.0.1:55322/postgres" },
+      () => {
+        expect(() => readResetControlDatabaseUrl()).toThrow(
+          "RESET_CONTROL_DATABASE_URL must be a PostgreSQL URL.",
+        );
+      },
+    );
+
+    withEnvironment({ ...testStackEnvironment, RESET_CONTROL_DATABASE_URL: "   " }, () => {
+      expect(readResetControlDatabaseUrl()).toBeUndefined();
     });
   });
 });

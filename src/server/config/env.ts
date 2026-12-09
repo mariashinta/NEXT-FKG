@@ -119,8 +119,8 @@ function validateStackConfiguration(stack: StackName, configuration: StackConfig
   }
 }
 
-const archiveReconcilerDatabaseSchema = z.object({
-  ARCHIVE_RECONCILER_DATABASE_URL: z
+function optionalPostgresUrlSchema(variableName: string) {
+  return z
     .string()
     .trim()
     .transform((value) => (value.length > 0 ? value : undefined))
@@ -132,19 +132,27 @@ const archiveReconcilerDatabaseSchema = z.object({
           const protocol = new URL(value).protocol;
 
           return protocol === "postgres:" || protocol === "postgresql:";
-        }, "ARCHIVE_RECONCILER_DATABASE_URL must be a PostgreSQL URL.")
+        }, `${variableName} must be a PostgreSQL URL.`)
         .optional(),
-    ),
-});
+    );
+}
+
+const archiveReconcilerDatabaseSchema = optionalPostgresUrlSchema(
+  "ARCHIVE_RECONCILER_DATABASE_URL",
+);
+
+const resetControlDatabaseSchema = optionalPostgresUrlSchema("RESET_CONTROL_DATABASE_URL");
 
 export function readEnvironment(): ApplicationEnvironment {
   return environmentSchema.parse(process.env);
 }
 
 export function readArchiveReconcilerDatabaseUrl(): string | undefined {
-  return archiveReconcilerDatabaseSchema.parse({
-    ARCHIVE_RECONCILER_DATABASE_URL: process.env.ARCHIVE_RECONCILER_DATABASE_URL ?? "",
-  }).ARCHIVE_RECONCILER_DATABASE_URL;
+  return archiveReconcilerDatabaseSchema.parse(process.env.ARCHIVE_RECONCILER_DATABASE_URL ?? "");
+}
+
+export function readResetControlDatabaseUrl(): string | undefined {
+  return resetControlDatabaseSchema.parse(process.env.RESET_CONTROL_DATABASE_URL ?? "");
 }
 
 export function readStackConfiguration(stack: StackName): StackConfiguration {
