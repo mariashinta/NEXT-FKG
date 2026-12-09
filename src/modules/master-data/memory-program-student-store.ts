@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { masterDataMocks } from "./mocks";
 import { dashboardCountsSchema } from "./dashboard-counts-schemas";
 import { programDtoSchema, studentChangesSchema, studentDtoSchema } from "./schemas";
+import { StudentRepositoryError } from "./student-repository";
 import type {
   DashboardCounts,
   MasterFilters,
@@ -166,6 +167,12 @@ export class MemoryProgramStudentStore {
     if (!current) return studentDtoSchema.parse(masterDataMocks.student);
 
     const updated = mergeStudentPatch(current, changes);
+
+    const nimInUse = [...this.students.values()].some(
+      (student) => student.id !== id && student.nim === updated.nim,
+    );
+
+    if (nimInUse) throw new StudentRepositoryError("CONFLICT");
 
     this.students.set(id, updated);
 

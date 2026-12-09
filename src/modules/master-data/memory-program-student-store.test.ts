@@ -61,7 +61,7 @@ describe("memory master-data program and student store", () => {
     });
   });
 
-  it("AC-MD-004.01 AC-MD-004.02 lists newly created students and persists student profile edits", async () => {
+  it("AC-MD-004.01 AC-MD-004.03 lists newly created students and persists student profile edits", async () => {
     if (!actorResult.ok) {
       throw new Error("Scaffold identity fixture must be available.");
     }
@@ -124,6 +124,91 @@ describe("memory master-data program and student store", () => {
     expect(cleared).toMatchObject({
       ok: true,
       data: { id: second.data.id, name: "After", email: null },
+    });
+  });
+
+  it("rejects invalid student edits with VALIDATION_ERROR while preserving stored data", async () => {
+    if (!actorResult.ok) {
+      throw new Error("Scaffold identity fixture must be available.");
+    }
+
+    const service = createMasterDataService(new MemoryMasterDataRepository());
+
+    const created = await service.create(actorResult.data, "student", {
+      nim: "042111009",
+      name: "Nama Awal",
+      cohortYear: 2026,
+      programId: seededProgramId,
+    });
+
+    expect(created.ok).toBe(true);
+
+    if (!created.ok) return;
+
+    const result = await service.update(actorResult.data, "student", created.data.id, {
+      name: "",
+    });
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: "VALIDATION_ERROR" },
+    });
+    expect(await service.get(actorResult.data, "student", created.data.id)).toMatchObject({
+      ok: true,
+      data: { id: created.data.id, name: "Nama Awal" },
+    });
+  });
+
+  it("AC-MD-004.02 rejects duplicate NIM student edits with CONFLICT and preserves the original NIM", async () => {
+    if (!actorResult.ok) {
+      throw new Error("Scaffold identity fixture must be available.");
+    }
+
+    const service = createMasterDataService(new MemoryMasterDataRepository());
+
+    const first = await service.create(actorResult.data, "student", {
+      nim: "00000001",
+      name: "Pertama",
+      cohortYear: 2026,
+      programId: seededProgramId,
+    });
+
+    const second = await service.create(actorResult.data, "student", {
+      nim: "00000002",
+      name: "Kedua",
+      cohortYear: 2026,
+      programId: seededProgramId,
+    });
+
+    expect(first.ok).toBe(true);
+    expect(second.ok).toBe(true);
+
+    if (!second.ok) return;
+
+    const conflict = await service.update(actorResult.data, "student", second.data.id, {
+      nim: "00000001",
+    });
+
+    expect(conflict).toEqual({
+      ok: false,
+      error: {
+        code: "CONFLICT",
+        message: "NIM harus unik. Gunakan NIM yang belum terdaftar.",
+      },
+    });
+    expect(await service.get(actorResult.data, "student", second.data.id)).toMatchObject({
+      ok: true,
+      data: { id: second.data.id, nim: "00000002" },
+    });
+
+    const selfUpdate = await service.update(actorResult.data, "student", second.data.id, {
+      nim: "00000002",
+      name: "Kedua Diperbarui",
+    });
+
+    expect(selfUpdate).toMatchObject({
+      ok: true,
+      data: { id: second.data.id, nim: "00000002", name: "Kedua Diperbarui" },
     });
   });
 });
