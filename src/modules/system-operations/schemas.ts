@@ -10,4 +10,4 @@ export const healthResponseSchema = z.object({
   reason: z.literal("maintenance").optional(),
 });
 
-export const resetRequestSchema = z.object({ seed: z.enum(["dev", "qa"]) });
+export const resetRequestSchema = z.strictObject({ seed: z.enum(["dev", "qa"]) });
