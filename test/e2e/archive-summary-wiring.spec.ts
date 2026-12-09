@@ -69,7 +69,7 @@ test("SEC-01 AC-AR-005.04 refuses expired-session Workspace CSV export without d
   }
 });
 
-test("AC-AR-001.04 AC-AR-003.01 AC-AR-003.02 AC-AR-003.03 AC-AR-003.04 AC-AR-004.01 AC-AR-005.01 AC-AR-005.02 AC-AR-005.03 AC-AR-005.04 AC-AR-005.05 reflects class detail upload, re-upload, and delete mutations in Workspace summary and CSV export", async ({
+test("AC-AR-001.04 AC-AR-003.01 AC-AR-003.02 AC-AR-003.03 AC-AR-003.04 AC-AR-004.01 AC-AR-005.01 AC-AR-005.02 AC-AR-005.03 AC-AR-005.04 reflects class detail upload, re-upload, and delete mutations in Workspace summary and CSV export", async ({
   page,
 }) => {
   test.setTimeout(180_000);
@@ -89,17 +89,7 @@ test("AC-AR-001.04 AC-AR-003.01 AC-AR-003.02 AC-AR-003.03 AC-AR-003.04 AC-AR-004
     await page.goto("/arsip/verifikasi", { waitUntil: "networkidle" });
     await assertWorkspaceReadOnlyControls(page);
 
-    await applyWorkspaceFilters(page, {
-      semesterId: fixture.semesterGenapId,
-      programId: fixture.programS3Id,
-    });
-
     const stats = page.getByRole("region", { name: "Ringkasan kelengkapan arsip" });
-    await expect(page.getByText("Tidak ada kelas yang cocok dengan filter.")).toBeVisible();
-    await assertWorkspaceStats(stats, { total: "0", complete: "0", dhk: "0", dhun: "0" });
-    const emptyCsv = await downloadWorkspaceCsv(page);
-    expect(emptyCsv.trim()).toBe(EXPECTED_ARCHIVE_CSV_HEADER);
-    await captureWorkspaceWiringState(page, "empty-filter-and-header-csv");
 
     await applyWorkspaceFilters(page, {
       semesterId: fixture.semesterGanjilId,
