@@ -6,13 +6,22 @@ import { isIdentityRlsContextActive, withIdentityRlsContext } from "@/server/db/
 import { kelas, mataKuliah, programStudi, tahunAjaran } from "@/server/db/schema";
 import { mapArchiveDatabaseError, readOnlyTransactionOptions } from "./postgres-errors";
 import { ArchiveRepositoryError } from "./repository";
-import { archiveCompletenessSchema, archiveSummarySchema } from "./schemas";
-import { countCompletedKinds, toArchiveStatus } from "./summary-status";
+import {
+  archiveCompletenessSchema,
+  archiveSummarySchema,
+  archiveWorkspaceSummarySchema,
+} from "./schemas";
+import {
+  countCompletedKinds,
+  summarizeArchiveCompleteness,
+  toArchiveStatus,
+} from "./summary-status";
 import type {
   ArchiveCompleteness,
   ArchiveKind,
   ArchiveScope,
   ArchiveSummaryRow,
+  ArchiveWorkspaceSummary,
   UUID,
 } from "./types";
 
@@ -37,6 +46,76 @@ function hasKindExpression(transaction: DatabaseTransaction, kind: ArchiveKind):
     .where(and(eq(arsipDokumen.kelasId, kelas.id), eq(arsipDokumen.jenisDokumen, kind)))})`;
 }
 
+async function queryArchiveSummaryRows(
+  transaction: DatabaseTransaction,
+  scope: ArchiveScope,
+): Promise<ArchiveSummaryRow[]> {
+  const rows = await transaction
+    .select({
+      classId: kelas.id,
+      className: kelas.namaKelas,
+      semesterId: tahunAjaran.id,
+      semesterStartYear: tahunAjaran.tahunMulai,
+      semesterEndYear: tahunAjaran.tahunSelesai,
+      semesterTerm: tahunAjaran.semester,
+      semesterActive: tahunAjaran.isActive,
+      programId: programStudi.id,
+      programCode: programStudi.kode,
+      programName: programStudi.nama,
+      programLevel: programStudi.jenjang,
+      courseId: mataKuliah.id,
+      courseCode: mataKuliah.kode,
+      courseName: mataKuliah.nama,
+      hasDhk: hasKindExpression(transaction, "dhk"),
+      hasDhun: hasKindExpression(transaction, "dhun"),
+      lastChangedAt: arsipRingkasanKelas.lastChangedAt,
+    })
+    .from(kelas)
+    .innerJoin(tahunAjaran, eq(tahunAjaran.id, kelas.tahunAjaranId))
+    .innerJoin(programStudi, eq(programStudi.id, kelas.programStudiId))
+    .innerJoin(mataKuliah, eq(mataKuliah.id, kelas.mataKuliahId))
+    .leftJoin(arsipRingkasanKelas, eq(arsipRingkasanKelas.kelasId, kelas.id))
+    .where(buildScopeFilter(scope))
+    .orderBy(
+      desc(tahunAjaran.tahunMulai),
+      sql`CASE WHEN ${tahunAjaran.semester} = 'Ganjil' THEN 0 ELSE 1 END ASC`,
+      asc(kelas.namaKelas),
+      asc(kelas.id),
+    );
+
+  return rows.map((row) => {
+    const dhk = toArchiveStatus(Boolean(row.hasDhk));
+    const dhun = toArchiveStatus(Boolean(row.hasDhun));
+
+    return archiveSummarySchema.parse({
+      classId: row.classId,
+      className: row.className,
+      semester: {
+        id: row.semesterId,
+        startYear: row.semesterStartYear,
+        endYear: row.semesterEndYear,
+        term: row.semesterTerm,
+        active: row.semesterActive,
+      },
+      program: {
+        id: row.programId,
+        code: row.programCode,
+        name: row.programName,
+        level: row.programLevel,
+      },
+      course: {
+        id: row.courseId,
+        code: row.courseCode,
+        name: row.courseName,
+      },
+      dhk,
+      dhun,
+      completedKinds: countCompletedKinds(dhk, dhun),
+      lastChangedAt: row.lastChangedAt ? row.lastChangedAt.toISOString() : null,
+    });
+  });
+}
+
 export async function listArchiveSummaryWithPostgres(
   actorId: UUID,
   scope: ArchiveScope,
@@ -44,70 +123,27 @@ export async function listArchiveSummaryWithPostgres(
   try {
     return await withIdentityRlsContext(
       actorId,
+      async (transaction) => queryArchiveSummaryRows(transaction, scope),
+      readOnlyTransactionOptions,
+    );
+  } catch (cause) {
+    throw mapArchiveDatabaseError(cause);
+  }
+}
+
+export async function getWorkspaceSummaryWithPostgres(
+  actorId: UUID,
+  scope: ArchiveScope,
+): Promise<ArchiveWorkspaceSummary> {
+  try {
+    return await withIdentityRlsContext(
+      actorId,
       async (transaction) => {
-        const rows = await transaction
-          .select({
-            classId: kelas.id,
-            className: kelas.namaKelas,
-            semesterId: tahunAjaran.id,
-            semesterStartYear: tahunAjaran.tahunMulai,
-            semesterEndYear: tahunAjaran.tahunSelesai,
-            semesterTerm: tahunAjaran.semester,
-            semesterActive: tahunAjaran.isActive,
-            programId: programStudi.id,
-            programCode: programStudi.kode,
-            programName: programStudi.nama,
-            programLevel: programStudi.jenjang,
-            courseId: mataKuliah.id,
-            courseCode: mataKuliah.kode,
-            courseName: mataKuliah.nama,
-            hasDhk: hasKindExpression(transaction, "dhk"),
-            hasDhun: hasKindExpression(transaction, "dhun"),
-            lastChangedAt: arsipRingkasanKelas.lastChangedAt,
-          })
-          .from(kelas)
-          .innerJoin(tahunAjaran, eq(tahunAjaran.id, kelas.tahunAjaranId))
-          .innerJoin(programStudi, eq(programStudi.id, kelas.programStudiId))
-          .innerJoin(mataKuliah, eq(mataKuliah.id, kelas.mataKuliahId))
-          .leftJoin(arsipRingkasanKelas, eq(arsipRingkasanKelas.kelasId, kelas.id))
-          .where(buildScopeFilter(scope))
-          .orderBy(
-            desc(tahunAjaran.tahunMulai),
-            sql`CASE WHEN ${tahunAjaran.semester} = 'Ganjil' THEN 0 ELSE 1 END ASC`,
-            asc(kelas.namaKelas),
-            asc(kelas.id),
-          );
+        const rows = await queryArchiveSummaryRows(transaction, scope);
 
-        return rows.map((row) => {
-          const dhk = toArchiveStatus(Boolean(row.hasDhk));
-          const dhun = toArchiveStatus(Boolean(row.hasDhun));
-
-          return archiveSummarySchema.parse({
-            classId: row.classId,
-            className: row.className,
-            semester: {
-              id: row.semesterId,
-              startYear: row.semesterStartYear,
-              endYear: row.semesterEndYear,
-              term: row.semesterTerm,
-              active: row.semesterActive,
-            },
-            program: {
-              id: row.programId,
-              code: row.programCode,
-              name: row.programName,
-              level: row.programLevel,
-            },
-            course: {
-              id: row.courseId,
-              code: row.courseCode,
-              name: row.courseName,
-            },
-            dhk,
-            dhun,
-            completedKinds: countCompletedKinds(dhk, dhun),
-            lastChangedAt: row.lastChangedAt ? row.lastChangedAt.toISOString() : null,
-          });
+        return archiveWorkspaceSummarySchema.parse({
+          rows,
+          completeness: summarizeArchiveCompleteness(rows),
         });
       },
       readOnlyTransactionOptions,

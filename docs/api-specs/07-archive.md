@@ -32,6 +32,10 @@ type ArchiveCompleteness = {
   dhunUploaded: number;
   completeClassCount: number;
 };
+type ArchiveWorkspaceSummary = {
+  rows: ArchiveSummaryRow[];
+  completeness: ArchiveCompleteness;
+};
 type PrivateFile = {
   stream: ReadableStream<Uint8Array>; size: number;
   contentType: ArchiveEntry["fileType"]; fileName: string;
@@ -157,3 +161,9 @@ Semester,Program Studi,Kelas,Status DHK,Status DHUN,Kelengkapan
 | `DEPENDENCY_UNAVAILABLE` | `503` | Snapshot tidak tersedia |
 
 [AC-AR-005.01–05](../business/acceptance-criteria.md#us-ar-005-rekapitulasi-kelengkapan-arsip-administrator-akademik-fkg) · [Ringkasan Arsip §12.5](../technical-specs/12-archive-storage.md#125-ringkasan-kinerja-dan-akses) · [SEC-12](../technical-specs/07-security.md#71-peta-ancaman-dan-kontrol)
+
+## 7.10 getWorkspaceSummary
+
+**Signature** `getWorkspaceSummary(actor, scope: ArchiveScope) → Promise<Result<ArchiveWorkspaceSummary>>`. Memuat baris tabel dan kartu kelengkapan untuk Workspace `/arsip/verifikasi` dalam satu panggilan, dengan `ArchiveWorkspaceSummary` sebagai payload sukses. Input `scope` wajib, `semesterId` dan `programId` opsional, dan `{}` mencakup semua kelas sesuai aturan cakupan §7.7.
+
+Server wajib membaca baris `rows` dan menghitung `completeness` dari satu snapshot transaksi baca-saja (`REPEATABLE READ`) yang sama agar kartu kelengkapan dan tabel tidak pernah menampilkan hasil dari snapshot berbeda saat mutasi arsip berlangsung bersamaan. Hasil mengembalikan `{ rows: ArchiveSummaryRow[], completeness: ArchiveCompleteness }` menggunakan urutan §7.7 dan hitungan §7.8; cakupan tanpa data mengembalikan `{ rows: [], completeness: { classCount: 0, dhkUploaded: 0, dhunUploaded: 0, completeClassCount: 0 } }`. Kode kesalahan mengikuti [konvensi](01-conventions.md#14-status-http-dan-kode-bersama) (`VALIDATION_ERROR` 400 untuk filter tidak valid, `DEPENDENCY_UNAVAILABLE` 503 bila snapshot gagal dibaca). [AC-AR-003.01–04 · AC-AR-005.01–03,.05](../business/acceptance-criteria.md#us-ar-005-rekapitulasi-kelengkapan-arsip-administrator-akademik-fkg) · [Ringkasan Arsip §12.5](../technical-specs/12-archive-storage.md#125-ringkasan-kinerja-dan-akses)

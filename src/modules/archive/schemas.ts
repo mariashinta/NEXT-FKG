@@ -89,3 +89,8 @@ export const archiveSummarySchema = z.object({
   completedKinds: z.union([z.literal(0), z.literal(1), z.literal(2)]),
   lastChangedAt: archiveLastChangedAtSchema,
 });
+
+export const archiveWorkspaceSummarySchema = z.object({
+  rows: archiveSummarySchema.array(),
+  completeness: archiveCompletenessSchema,
+});

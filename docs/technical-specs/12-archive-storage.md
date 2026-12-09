@@ -22,6 +22,10 @@ Bagian ini mendefinisikan kontrak unggah, riwayat, pratinjau, hapus, dan pemulih
 ```ts
 type ArchiveKind = "dhk" | "dhun";
 type ArchiveScope = { semesterId?: string; programId?: string };
+type ArchiveWorkspaceSummary = {
+  rows: ArchiveSummaryRow[];
+  completeness: ArchiveCompleteness;
+};
 
 type ArchiveMutation =
   | { status: "completed"; archiveId: string }
@@ -48,6 +52,8 @@ interface ArchiveService {
     Promise<ArchiveSummaryRow[]>;
   getCompleteness(actor: Administrator, scope: ArchiveScope):
     Promise<ArchiveCompleteness>;
+  getWorkspaceSummary(actor: Administrator, scope: ArchiveScope):
+    Promise<Result<ArchiveWorkspaceSummary>>;
   exportArchiveSummary(actor: Administrator, scope: ArchiveScope):
     Promise<Download>;
 }
@@ -93,7 +99,7 @@ interface ArchiveObjectStore {
 
 ## 12.5 Ringkasan, kinerja, dan akses
 
-Status per jenis adalah **Sudah Unggah** jika minimal satu entri masih tersimpan. Jika riwayat jenis itu kosong, statusnya **Menunggu**. Kelengkapan dihitung dari jumlah jenis yang sudah diunggah, `0/2`, `1/2`, atau `2/2`. Baris Arsip global berisi Semester, Kelas, Mata Kuliah, Program Studi, status DHK dan DHUN, Kelengkapan, Pembaruan Terakhir, serta tautan **Lihat riwayat**. Gunakan penanda kosong untuk tanggal ketika belum ada perubahan. Mutasi dan pratinjau berkas berada di detail kelas.
+Status per jenis adalah **Sudah Unggah** jika minimal satu entri masih tersimpan. Jika riwayat jenis itu kosong, statusnya **Menunggu**. Kelengkapan dihitung dari jumlah jenis yang sudah diunggah, `0/2`, `1/2`, atau `2/2`. Baris Arsip global berisi Semester, Kelas, Mata Kuliah, Program Studi, status DHK dan DHUN, Kelengkapan, Pembaruan Terakhir, serta tautan **Lihat riwayat**. Gunakan penanda kosong untuk tanggal ketika belum ada perubahan. Mutasi dan pratinjau berkas berada di detail kelas. Halaman Workspace `/arsip/verifikasi` memanggil `getWorkspaceSummary(actor, scope)` agar daftar baris (`rows`) dan kartu agregat (`completeness`) selalu berasal dari satu snapshot transaksi baca-saja (`REPEATABLE READ`) yang sama.
 
 Ekspor rekap mengikuti CSV UTF-8 pada prototipe, dengan kolom semester, program studi, kelas, status DHK, status DHUN, dan persentase `0%`, `50%`, atau `100%`. Ekspor tanpa hasil tetap memuat header. Terapkan kontrol spreadsheet [SEC-12](07-security.md#71-peta-ancaman-dan-kontrol). [Prototipe Arsip](../../dist/screens/arsip.html)
 

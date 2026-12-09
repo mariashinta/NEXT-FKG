@@ -217,6 +217,7 @@ export function createArchiveService(repository: ArchiveRepository): ArchiveServ
     openPreview: historyService.openPreview,
     listArchiveSummary: summaryService.listArchiveSummary,
     getCompleteness: summaryService.getCompleteness,
+    getWorkspaceSummary: summaryService.getWorkspaceSummary,
     exportArchiveSummary: summaryService.exportArchiveSummary,
   };
 }

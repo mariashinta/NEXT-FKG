@@ -105,6 +105,7 @@
 | [`listArchiveSummary`](07-archive.md#77-listarchivesummary) | `OK` |
 | [`getCompleteness`](07-archive.md#78-getcompleteness) | `OK` |
 | [`exportArchiveSummary`](07-archive.md#79-exportarchivesummary) | `OK` |
+| [`getWorkspaceSummary`](07-archive.md#710-getworkspacesummary) | `OK` |
 
 ### Dasbor
 

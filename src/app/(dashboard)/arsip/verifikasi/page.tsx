@@ -1,19 +1,31 @@
 import { redirect } from "next/navigation";
+import { archiveSummaryService } from "@/server/archive";
 import { requireAdministrator } from "@/server/identity";
-import { ScaffoldPage } from "@/components/scaffold-page";
+import { listAllSemesterOptions, listCourseStudyProgramOptions } from "@/server/master-data";
+import {
+  loadArchiveSummaryPageData,
+  type ArchiveSearchParamsInput,
+} from "./archive-summary-loader";
+import { ArchiveSummaryScreen } from "./archive-summary-screen";
 
-export default async function ArchiveVerificationPage(): Promise<React.JSX.Element> {
+type ArchiveVerificationPageProps = {
+  searchParams: Promise<ArchiveSearchParamsInput>;
+};
+
+export default async function ArchiveVerificationPage({
+  searchParams,
+}: ArchiveVerificationPageProps): Promise<React.JSX.Element> {
   const identity = await requireAdministrator();
 
   if (!identity.ok) {
     redirect("/login");
   }
 
-  return (
-    <ScaffoldPage
-      description="Ringkasan kelengkapan dan riwayat arsip akan ditampilkan di sini."
-      links={[{ href: "/kelas", label: "Buka daftar kelas" }]}
-      title="Verifikasi Arsip"
-    />
-  );
+  const pageData = await loadArchiveSummaryPageData(identity.data, await searchParams, {
+    summaryService: archiveSummaryService,
+    listSemesters: listAllSemesterOptions,
+    listPrograms: listCourseStudyProgramOptions,
+  });
+
+  return <ArchiveSummaryScreen {...pageData} />;
 }

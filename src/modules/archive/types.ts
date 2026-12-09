@@ -48,6 +48,11 @@ export type ArchiveCompleteness = {
   completeClassCount: number;
 };
 
+export type ArchiveWorkspaceSummary = {
+  rows: ArchiveSummaryRow[];
+  completeness: ArchiveCompleteness;
+};
+
 export type PrivateFile = {
   stream: ReadableStream<Uint8Array>;
   size: number;
@@ -92,6 +97,7 @@ export type ArchiveRepository = {
   openPreview(actorId: UUID, classId: UUID, archiveId: UUID): Promise<PrivateFile>;
   listArchiveSummary(actorId: UUID, scope: ArchiveScope): Promise<ArchiveSummaryRow[]>;
   getCompleteness(actorId: UUID, scope: ArchiveScope): Promise<ArchiveCompleteness>;
+  getWorkspaceSummary(actorId: UUID, scope: ArchiveScope): Promise<ArchiveWorkspaceSummary>;
 };
 
 export type ArchiveHistoryRepository = Pick<
@@ -107,7 +113,7 @@ export type ArchiveOperationRepository = Pick<ArchiveRepository, "getOperation">
 
 export type ArchiveSummaryRepository = Pick<
   ArchiveRepository,
-  "listArchiveSummary" | "getCompleteness"
+  "listArchiveSummary" | "getCompleteness" | "getWorkspaceSummary"
 >;
 
 export type ArchiveService = {
@@ -129,6 +135,10 @@ export type ArchiveService = {
     scope: ArchiveScope,
   ): Promise<Result<ArchiveSummaryRow[]>>;
   getCompleteness(actor: Administrator, scope: ArchiveScope): Promise<Result<ArchiveCompleteness>>;
+  getWorkspaceSummary(
+    actor: Administrator,
+    scope: ArchiveScope,
+  ): Promise<Result<ArchiveWorkspaceSummary>>;
   exportArchiveSummary(actor: Administrator, scope: ArchiveScope): Promise<Result<Download>>;
 };
 
@@ -145,7 +155,7 @@ export type ArchiveOperationService = Pick<ArchiveService, "getOperation">;
 
 export type ArchiveSummaryService = Pick<
   ArchiveService,
-  "listArchiveSummary" | "getCompleteness" | "exportArchiveSummary"
+  "listArchiveSummary" | "getCompleteness" | "getWorkspaceSummary" | "exportArchiveSummary"
 >;
 
 export type ArchiveReconciliationPolicy = {

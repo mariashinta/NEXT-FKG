@@ -70,6 +70,7 @@ export type {
   ArchiveSummaryService,
   ArchiveUploadRepository,
   ArchiveUploadService,
+  ArchiveWorkspaceSummary,
   DeleteArchiveInput,
   ObjectMetadata,
   PreparedArchiveUpload,

@@ -182,6 +182,9 @@ describe("archive summary export route handler", () => {
         async getCompleteness() {
           throw new ArchiveRepositoryError("DEPENDENCY_UNAVAILABLE");
         },
+        async getWorkspaceSummary() {
+          throw new ArchiveRepositoryError("DEPENDENCY_UNAVAILABLE");
+        },
       }),
     });
 
@@ -202,6 +205,9 @@ describe("archive summary export route handler", () => {
           throw new Error("CSV generation crash");
         },
         async getCompleteness() {
+          throw new Error("CSV generation crash");
+        },
+        async getWorkspaceSummary() {
           throw new Error("CSV generation crash");
         },
       }),
