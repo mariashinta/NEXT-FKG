@@ -217,6 +217,8 @@ describe("live stack health route and maintenance checks", () => {
       updated_at: "2026-12-01T00:00:00.000Z",
     };
 
+    let insertedFixtureRow = false;
+
     try {
       const preExisting = await readResetStateSnapshot(adminSql);
 
@@ -234,6 +236,7 @@ describe("live stack health route and maintenance checks", () => {
             ${expectedRow.updated_at}::text::timestamptz
           )
         `;
+        insertedFixtureRow = true;
       }
 
       await withResetStateRow(bootstrapUrl, async (txSql) => {
@@ -261,13 +264,13 @@ describe("live stack health route and maintenance checks", () => {
       expect(new Date(restoredRow.updated_at).toISOString()).toBe(
         new Date(expectedRow.updated_at).toISOString(),
       );
-
-      if (!preExisting && !tableState.createdTable) {
-        await adminSql`DELETE FROM ops.reset_state WHERE id = 1`;
-      }
     } finally {
       if (tableState.createdTable) {
         await adminSql`DROP TABLE IF EXISTS ops.reset_state`;
+      } else if (insertedFixtureRow) {
+        await adminSql`
+          DELETE FROM ops.reset_state WHERE id = 1 AND stack_id = ${originalRow.stack_id}
+        `;
       }
 
       if (tableState.createdSchema) {
