@@ -1,10 +1,17 @@
+import { randomUUID } from "node:crypto";
 import { createServer } from "node:net";
+import postgres from "postgres";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { GET } from "@/app/health/route";
 import { createLiveHealthProbes, createSystemOperationsService } from "@/modules/system-operations";
 import { readStackConfiguration } from "@/server/config";
-import { withResetStateRow } from "./health-fixtures";
+import {
+  ensureResetStateTable,
+  readResetStateSnapshot,
+  type ResetStateSnapshot,
+  withResetStateRow,
+} from "./health-fixtures";
 
 const configuration = readStackConfiguration("test");
 const addressPortSchema = z.object({ port: z.number().int().positive() });
@@ -13,6 +20,7 @@ const managedKeys = [
   "APP_ENV",
   "APP_ORIGIN",
   "APP_PORT",
+  "ENABLE_RESET_API",
   "DATABASE_URL",
   "RESET_CONTROL_DATABASE_URL",
   "SUPABASE_URL",
@@ -42,6 +50,7 @@ function applyTestRuntimeEnvironment(overrides: Record<string, string | undefine
     APP_ENV: "test",
     APP_ORIGIN: configuration.appOrigin,
     APP_PORT: configuration.appPort,
+    ENABLE_RESET_API: "false",
     DATABASE_URL: configuration.databaseUrl,
     SUPABASE_URL: configuration.supabaseUrl,
     SUPABASE_PUBLISHABLE_KEY: configuration.supabasePublishableKey,
@@ -188,5 +197,84 @@ describe("live stack health route and maintenance checks", () => {
         dependencies: { postgres: "ok", supabaseAuth: "ok", seaweedfs: "ok" },
       });
     });
+  });
+
+  it("AC-UMUM.03 preserves an existing ops.reset_state row after exercising the missing-row scenario", async () => {
+    const bootstrapUrl = process.env.DATABASE_BOOTSTRAP_URL;
+
+    if (!bootstrapUrl) {
+      throw new Error("DATABASE_BOOTSTRAP_URL is required for test stack health tests.");
+    }
+
+    const adminSql = postgres(bootstrapUrl, { max: 1 });
+    const tableState = await ensureResetStateTable(adminSql);
+
+    const originalRow: ResetStateSnapshot = {
+      stack_id: `existing-stack-${randomUUID()}`,
+      maintenance: false,
+      seed_profile: "dev",
+      phase: "idle",
+      updated_at: "2026-12-01T00:00:00.000Z",
+    };
+
+    try {
+      const preExisting = await readResetStateSnapshot(adminSql);
+
+      const expectedRow = preExisting ?? originalRow;
+
+      if (!preExisting) {
+        await adminSql`
+          INSERT INTO ops.reset_state (id, stack_id, maintenance, seed_profile, phase, updated_at)
+          VALUES (
+            1,
+            ${expectedRow.stack_id},
+            ${expectedRow.maintenance},
+            ${expectedRow.seed_profile},
+            ${expectedRow.phase},
+            ${expectedRow.updated_at}::text::timestamptz
+          )
+        `;
+      }
+
+      await withResetStateRow(bootstrapUrl, async (txSql) => {
+        applyTestRuntimeEnvironment({ RESET_CONTROL_DATABASE_URL: bootstrapUrl });
+
+        await txSql`DELETE FROM ops.reset_state WHERE id = 1`;
+
+        const missingStateResponse = await GET(new Request(`${configuration.appOrigin}/health`));
+
+        expect(missingStateResponse.status).toBe(503);
+      });
+
+      const restoredRow = await readResetStateSnapshot(adminSql);
+
+      expect(restoredRow).toBeDefined();
+
+      if (!restoredRow) {
+        return;
+      }
+
+      expect(restoredRow.stack_id).toBe(expectedRow.stack_id);
+      expect(restoredRow.maintenance).toBe(expectedRow.maintenance);
+      expect(restoredRow.seed_profile).toBe(expectedRow.seed_profile);
+      expect(restoredRow.phase).toBe(expectedRow.phase);
+      expect(new Date(restoredRow.updated_at).toISOString()).toBe(
+        new Date(expectedRow.updated_at).toISOString(),
+      );
+
+      if (!preExisting && !tableState.createdTable) {
+        await adminSql`DELETE FROM ops.reset_state WHERE id = 1`;
+      }
+    } finally {
+      if (tableState.createdTable) {
+        await adminSql`DROP TABLE IF EXISTS ops.reset_state`;
+      }
+
+      if (tableState.createdSchema) {
+        await adminSql`DROP SCHEMA IF EXISTS ops`;
+      }
+
+      await adminSql.end({ timeout: 5 });
+    }
   });
 });

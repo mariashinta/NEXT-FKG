@@ -1,10 +1,63 @@
 import { randomUUID } from "node:crypto";
 import postgres from "postgres";
 
-type ResetStateSnapshot = {
+export type ResetStateSnapshot = {
+  stack_id: string;
   maintenance: boolean;
+  seed_profile: string | null;
   phase: string;
+  updated_at: string;
 };
+
+export async function readResetStateSnapshot(
+  adminSql: postgres.Sql,
+): Promise<ResetStateSnapshot | undefined> {
+  const [row] = await adminSql<ResetStateSnapshot[]>`
+    SELECT stack_id, maintenance, seed_profile, phase, updated_at::text AS updated_at
+    FROM ops.reset_state
+    WHERE id = 1
+  `;
+
+  return row;
+}
+
+export async function ensureResetStateTable(
+  adminSql: postgres.Sql,
+): Promise<{ createdSchema: boolean; createdTable: boolean }> {
+  let createdSchema = false;
+  let createdTable = false;
+
+  const [schemaState] = await adminSql<{ exists: boolean }[]>`
+    SELECT EXISTS (
+      SELECT 1 FROM information_schema.schemata WHERE schema_name = 'ops'
+    ) AS exists
+  `;
+
+  if (!schemaState.exists) {
+    await adminSql`CREATE SCHEMA ops`;
+    createdSchema = true;
+  }
+
+  const [tableState] = await adminSql<{ regclass: string | null }[]>`
+    SELECT to_regclass('ops.reset_state')::text AS regclass
+  `;
+
+  if (!tableState.regclass) {
+    await adminSql`
+      CREATE TABLE ops.reset_state (
+        id smallint PRIMARY KEY,
+        stack_id text NOT NULL,
+        maintenance boolean NOT NULL DEFAULT false,
+        seed_profile text,
+        phase text NOT NULL DEFAULT 'idle',
+        updated_at timestamptz NOT NULL DEFAULT now()
+      )
+    `;
+    createdTable = true;
+  }
+
+  return { createdSchema, createdTable };
+}
 
 export async function withResetStateRow(
   bootstrapUrl: string,
@@ -16,38 +69,12 @@ export async function withResetStateRow(
   let previousRow: ResetStateSnapshot | undefined;
 
   try {
-    const [schemaState] = await adminSql<{ exists: boolean }[]>`
-      SELECT EXISTS (
-        SELECT 1 FROM information_schema.schemata WHERE schema_name = 'ops'
-      ) AS exists
-    `;
+    const tableState = await ensureResetStateTable(adminSql);
 
-    if (!schemaState.exists) {
-      await adminSql`CREATE SCHEMA ops`;
-      createdSchema = true;
-    }
+    createdSchema = tableState.createdSchema;
+    createdTable = tableState.createdTable;
 
-    const [tableState] = await adminSql<{ regclass: string | null }[]>`
-      SELECT to_regclass('ops.reset_state')::text AS regclass
-    `;
-
-    if (!tableState.regclass) {
-      await adminSql`
-        CREATE TABLE ops.reset_state (
-          id smallint PRIMARY KEY,
-          stack_id text NOT NULL,
-          maintenance boolean NOT NULL DEFAULT false,
-          seed_profile text,
-          phase text NOT NULL DEFAULT 'idle',
-          updated_at timestamptz NOT NULL DEFAULT now()
-        )
-      `;
-      createdTable = true;
-    }
-
-    const [existingRow] = await adminSql<ResetStateSnapshot[]>`
-      SELECT maintenance, phase FROM ops.reset_state WHERE id = 1
-    `;
+    const existingRow = await readResetStateSnapshot(adminSql);
 
     previousRow = existingRow;
 
@@ -78,12 +105,24 @@ async function restoreResetState(
   if (state.createdTable) {
     await adminSql`DROP TABLE IF EXISTS ops.reset_state`;
   } else if (state.previousRow) {
+    const row = state.previousRow;
+
     await adminSql`
-      INSERT INTO ops.reset_state (id, stack_id, maintenance, phase)
-      VALUES (1, 'restored', ${state.previousRow.maintenance}, ${state.previousRow.phase})
+      INSERT INTO ops.reset_state (id, stack_id, maintenance, seed_profile, phase, updated_at)
+      VALUES (
+        1,
+        ${row.stack_id},
+        ${row.maintenance},
+        ${row.seed_profile},
+        ${row.phase},
+        ${row.updated_at}::text::timestamptz
+      )
       ON CONFLICT (id) DO UPDATE
-        SET maintenance = EXCLUDED.maintenance,
-            phase = EXCLUDED.phase
+        SET stack_id = EXCLUDED.stack_id,
+            maintenance = EXCLUDED.maintenance,
+            seed_profile = EXCLUDED.seed_profile,
+            phase = EXCLUDED.phase,
+            updated_at = EXCLUDED.updated_at
     `;
   } else {
     await adminSql`DELETE FROM ops.reset_state WHERE id = 1`;
