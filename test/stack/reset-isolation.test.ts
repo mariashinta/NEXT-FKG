@@ -243,15 +243,15 @@ describe("live test stack reset isolation", () => {
           body: JSON.stringify({ seed: "qa" }),
         });
 
-        expect(verifiedBoundaryResponse.status).toBe(503);
-        await expect(verifiedBoundaryResponse.json()).resolves.toMatchObject({
-          error: {
-            code: "DEPENDENCY_UNAVAILABLE",
-            phase: "database",
-            message:
-              "Pemulihan stack belum tersedia. Ulangi dengan profil seed yang sama setelah stack disiapkan.",
-          },
+        expect(verifiedBoundaryResponse.status).toBe(200);
+        await expect(verifiedBoundaryResponse.json()).resolves.toEqual({
+          status: "ready",
+          seed: "qa",
         });
+
+        const healthResponse = await fetch(new URL("/health", origin));
+
+        expect(healthResponse.status).toBe(200);
       },
     );
 

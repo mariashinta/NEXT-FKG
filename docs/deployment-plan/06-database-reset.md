@@ -5,17 +5,17 @@
 | Lingkungan | Reset database | Seed | Keadaan saat ini |
 | --- | --- | --- | --- |
 | Lokal development | Tidak tersedia sebagai perintah reset | Profil Administrator sintetis `dev` | Migrasi lokal mencakup profil, master data, kelas, peserta, dan penugasan |
-| Test atau QA | Reset API tidak tersedia; stack dapat dibuang secara manual | Profil Administrator sintetis `qa` dan fixture tes | Stack terisolasi; tes membersihkan fixture sendiri |
+| Test atau QA | `POST /admin/reset-state` (build uji saja) dan pembersihan stack manual | Profil Administrator sintetis `qa` dan fixture tes | Stack terisolasi dengan reset stateful ber-lock eksklusif (`quiescing` hingga `verification`) |
 | SIT atau UAT | Tidak tersedia | Tidak ada | Stack tidak dikonfigurasi |
 | Produksi | **Dilarang** | Tidak ada | Belum ada deployment produksi |
 
-Isolasi build uji, provisioning `app_reset_control` beserta tabel marker `ops.reset_state`, identitas reset bucket `test-archive-reset`, serta validasi pra-mutasi (loopback, origin, token, input, target DB/Auth/bucket, dan `RESET_STACK_ID`) untuk `POST /admin/reset-state` sudah tersedia. Eksekusi fase reset stateful (`quiescing`, `database`, `auth`, `storage`, `seeding`, `verification`) dan lock eksklusif reset belum tersedia dan masih menolak permintaan dengan `503`.
+Isolasi build uji, provisioning `app_reset_control` beserta tabel marker `ops.reset_state`, identitas reset bucket `test-archive-reset`, validasi pra-mutasi (`loopback`, `origin`, token, input, target DB/Auth/bucket, dan `RESET_STACK_ID`), lock eksklusif reset, jeda permit kerja terpadu, serta eksekusi fase reset stateful (`quiescing`, `database`, `auth`, `storage`, `seeding`, `verification`) untuk `POST /admin/reset-state` sudah tersedia pada build uji. Jika satu fase gagal sebagian, state `maintenance` dan fase aktif dipertahankan di `ops.reset_state` sehingga permintaan ulang dengan seed yang sama dapat melanjutkan proses pemulihan secara idempoten.
 
 ## Definisi keadaan awal
 
 Keadaan awal berarti skema pada migrasi Drizzle terbaru beserta profil Administrator sintetis `dev` atau `qa`. `bun run db:migrate` menerapkan migrasi versioned; `bun run db:seed -- --profile dev` atau `bun run db:seed -- --profile qa` membuat atau memperbarui profil melalui Auth Admin API. Seed tidak menghapus data lain dan bukan perintah reset.
 
-Migrasi mencakup profil, tabel master, kelas, peserta, dan penugasan. Fixture akademik tes dibuat dan dibersihkan oleh tes stack. Belum ada prosedur untuk mengosongkan database tanpa membuang volume stack test.
+Migrasi mencakup profil, tabel master, kelas, peserta, dan penugasan. Fixture akademik tes dibuat dan dibersihkan oleh tes stack, atau dikosongkan ulang lewat endpoint uji `POST /admin/reset-state` tanpa membuang volume stack test.
 
 ## Menghapus data stack lokal
 
@@ -71,4 +71,4 @@ bun --env-file=.env.local run db:seed -- --profile dev
 bun --env-file=.env.test.local run db:seed -- --profile qa
 ```
 
-Seed hanya membuat atau memperbarui akun dan profil Administrator. Dataset akademik untuk tes disediakan sebagai fixture relasional dalam transaksi tes. Eksekusi reset stateful via `POST /admin/reset-state` belum tersedia sampai implementasi fase pemulihan selesai, sehingga pemanggilan ke endpoint uji yang lolos pra-validasi masih mengembalikan `503 DEPENDENCY_UNAVAILABLE`. Produksi tetap dilarang untuk reset.
+Seed hanya membuat atau memperbarui akun dan profil Administrator. Dataset akademik untuk tes disediakan sebagai fixture relasional dalam transaksi tes. Eksekusi reset stateful via `POST /admin/reset-state` membatasi akses tulis dengan gerbang permit kerja dan lock eksklusif, lalu menjalankan fase `quiescing`, `database`, `auth`, `storage`, `seeding`, dan `verification` yang dapat dilanjutkan ulang jika terjadi kegagalan sementara. Produksi tetap dilarang untuk reset.
