@@ -154,7 +154,7 @@ test("SEC-01 redirects unauthenticated Workspace archive access to login", async
   await expect(page).toHaveURL(/\/login$/);
 });
 
-test("AC-AR-001.04 AC-AR-003.01 AC-AR-003.02 AC-AR-003.03 AC-AR-003.04 AC-AR-004.01 AC-AR-005.01 AC-AR-005.02 AC-AR-005.03 AC-AR-005.04 AC-AR-005.05 displays read-only archive summary, filters, export, and history links", async ({
+test("AC-AR-001.04 AC-AR-003.01 AC-AR-003.02 AC-AR-003.03 AC-AR-004.01 AC-AR-005.01 AC-AR-005.02 AC-AR-005.04 AC-AR-005.05 displays read-only archive summary, filters, export, and history links", async ({
   page,
 }) => {
   test.setTimeout(120_000);

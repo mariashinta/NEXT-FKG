@@ -68,7 +68,7 @@ describe("Archive summary screen", () => {
     );
   });
 
-  it("AC-AR-003.01 AC-AR-003.02 AC-AR-003.04 AC-AR-005.02 AC-AR-005.03 displays statuses, completeness scale, timestamps, and empty timestamp dash marker", () => {
+  it("AC-AR-003.01 AC-AR-003.02 AC-AR-005.02 displays preloaded archive statuses, completeness scale, formatted timestamps, and dash markers", () => {
     render(
       <ArchiveSummaryScreen
         completeness={summaryCompletenessFixture}
