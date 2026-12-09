@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { afterAll, afterEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { GET as healthGet } from "@/app/health/route";
 import {
   type ArchiveObjectStore,
@@ -30,6 +30,7 @@ import {
   listLiveTestBucketKeys,
   polluteLiveTestStack,
   requiredTestEnv,
+  resetControlRowToIdle,
 } from "./reset-execution-fixtures";
 
 const configuration = readStackConfiguration("test");
@@ -48,10 +49,15 @@ function createResetRequest(seed: string): Request {
 }
 
 describe("live test stack reset recovery and drain", () => {
+  beforeEach(async () => {
+    await resetControlRowToIdle();
+  });
+
   afterEach(async () => {
     applicationWorkGate.endMaintenance();
     await stopArchiveReconciler();
     await closeDatabase();
+    await resetControlRowToIdle();
     restoreEnvironment();
   });
 
@@ -265,7 +271,7 @@ describe("live test stack reset recovery and drain", () => {
     const resetPromise = handler(createResetRequest("qa"));
 
     await quiescingEntered;
-    await Promise.resolve();
+    await new Promise((resolveDelay) => setTimeout(resolveDelay, 150));
     expect(databaseTouched).toBe(false);
     expect(await secondaryRunner.reconcileOnce()).toBeNull();
 

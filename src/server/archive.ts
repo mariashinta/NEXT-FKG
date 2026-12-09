@@ -30,12 +30,21 @@ export const archiveRemoveService = createArchiveRemoveService(repository);
 
 export const archiveSummaryService = createArchiveSummaryService(repository);
 
-let activeReconciler:
-  | {
-      store: PostgresArchiveReconciliationStore;
-      runner: ArchiveReconcilerRunner;
-    }
-  | undefined;
+type ArchiveReconcilerRuntimeState = {
+  activeReconciler?: {
+    store: PostgresArchiveReconciliationStore;
+    runner: ArchiveReconcilerRunner;
+  };
+  pausedForReset: boolean;
+};
+
+declare global {
+  var __nextFkgArchiveReconcilerState: ArchiveReconcilerRuntimeState | undefined;
+}
+
+const archiveReconcilerState = (globalThis.__nextFkgArchiveReconcilerState ??= {
+  pausedForReset: false,
+});
 
 function hasCompleteStorageConfiguration(): boolean {
   const environment = readEnvironment();
@@ -49,12 +58,12 @@ function hasCompleteStorageConfiguration(): boolean {
   );
 }
 
-let reconcilerPausedForReset = false;
-
 export function startArchiveReconciler(): ArchiveReconcilerRunner | null {
-  reconcilerPausedForReset = false;
+  archiveReconcilerState.pausedForReset = false;
 
-  if (activeReconciler) return activeReconciler.runner;
+  if (archiveReconcilerState.activeReconciler) {
+    return archiveReconcilerState.activeReconciler.runner;
+  }
 
   const reconcilerUrl = readArchiveReconcilerDatabaseUrl();
 
@@ -72,38 +81,38 @@ export function startArchiveReconciler(): ArchiveReconcilerRunner | null {
     },
   );
 
-  activeReconciler = { store, runner };
+  archiveReconcilerState.activeReconciler = { store, runner };
   runner.start();
 
   return runner;
 }
 
 export async function stopArchiveReconciler(): Promise<void> {
-  reconcilerPausedForReset = false;
+  archiveReconcilerState.pausedForReset = false;
 
-  if (!activeReconciler) return;
+  if (!archiveReconcilerState.activeReconciler) return;
 
-  const current = activeReconciler;
-  activeReconciler = undefined;
+  const current = archiveReconcilerState.activeReconciler;
+  archiveReconcilerState.activeReconciler = undefined;
 
   await current.runner.stop();
   await current.store.close();
 }
 
 export async function pauseArchiveReconcilerForReset(): Promise<void> {
-  if (!activeReconciler) return;
+  if (!archiveReconcilerState.activeReconciler) return;
 
-  const current = activeReconciler;
-  activeReconciler = undefined;
-  reconcilerPausedForReset = true;
+  const current = archiveReconcilerState.activeReconciler;
+  archiveReconcilerState.activeReconciler = undefined;
+  archiveReconcilerState.pausedForReset = true;
 
   await current.runner.stop();
   await current.store.close();
 }
 
 export function resumeArchiveReconcilerAfterReset(): void {
-  if (!reconcilerPausedForReset) return;
+  if (!archiveReconcilerState.pausedForReset) return;
 
-  reconcilerPausedForReset = false;
+  archiveReconcilerState.pausedForReset = false;
   startArchiveReconciler();
 }

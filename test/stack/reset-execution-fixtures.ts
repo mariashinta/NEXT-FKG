@@ -267,3 +267,17 @@ export function createTrackedLiveResetAdapter(options: {
     resumeApplication: (config) => base.resumeApplication(config),
   };
 }
+
+export async function resetControlRowToIdle(): Promise<void> {
+  const bootstrapSql = postgres(requiredTestEnv("DATABASE_BOOTSTRAP_URL"), { max: 1 });
+
+  try {
+    await bootstrapSql`
+      UPDATE ops.reset_state
+      SET maintenance = false, seed_profile = NULL, phase = 'idle'
+      WHERE id = 1
+    `;
+  } finally {
+    await bootstrapSql.end({ timeout: 5 });
+  }
+}

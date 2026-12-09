@@ -1,7 +1,7 @@
 import "server-only";
 import postgres from "postgres";
 import { z } from "zod";
-import { createWorkGate, type WorkPermit } from "@/modules/system-operations";
+import { createWorkGate, type WorkGate, type WorkPermit } from "@/modules/system-operations";
 import { failure, type Result } from "@/modules/shared";
 import { readEnvironment, readResetControlDatabaseUrl } from "@/server/config";
 
@@ -10,7 +10,12 @@ export const MAINTENANCE_UNAVAILABLE_MESSAGE =
 
 const postgresErrorSchema = z.object({ code: z.string().optional() }).passthrough();
 
-let cachedControlClient: { url: string; client: ReturnType<typeof postgres> } | undefined;
+type ResetControlClientCache = { url: string; client: ReturnType<typeof postgres> };
+
+declare global {
+  var __nextFkgApplicationWorkGate: WorkGate | undefined;
+  var __nextFkgResetControlClient: ResetControlClientCache | undefined;
+}
 
 export class WorkGateMaintenanceError extends Error {
   readonly code = "57P03";
@@ -22,22 +27,24 @@ export class WorkGateMaintenanceError extends Error {
 }
 
 export async function closeResetControlPool(): Promise<void> {
-  if (!cachedControlClient) return;
+  const active = globalThis.__nextFkgResetControlClient;
 
-  const active = cachedControlClient;
-  cachedControlClient = undefined;
+  if (!active) return;
+
+  globalThis.__nextFkgResetControlClient = undefined;
   await active.client.end({ timeout: 5 });
 }
 
 function getResetControlClient(connectionString: string): ReturnType<typeof postgres> {
-  if (cachedControlClient && cachedControlClient.url === connectionString) {
-    return cachedControlClient.client;
+  const cached = globalThis.__nextFkgResetControlClient;
+
+  if (cached && cached.url === connectionString) {
+    return cached.client;
   }
 
-  if (cachedControlClient) {
-    const stale = cachedControlClient.client;
-    cachedControlClient = undefined;
-    void stale.end({ timeout: 2 });
+  if (cached) {
+    globalThis.__nextFkgResetControlClient = undefined;
+    void cached.client.end({ timeout: 2 });
   }
 
   const client = postgres(connectionString, {
@@ -47,7 +54,7 @@ function getResetControlClient(connectionString: string): ReturnType<typeof post
     connection: { statement_timeout: 1_500 },
   });
 
-  cachedControlClient = { url: connectionString, client };
+  globalThis.__nextFkgResetControlClient = { url: connectionString, client };
 
   return client;
 }
@@ -103,9 +110,9 @@ export async function isPersistedTestMaintenance(): Promise<boolean> {
   }
 }
 
-export const applicationWorkGate = createWorkGate({
+export const applicationWorkGate = (globalThis.__nextFkgApplicationWorkGate ??= createWorkGate({
   isPersistedMaintenance: isPersistedTestMaintenance,
-});
+}));
 
 export function runWithApplicationWorkPermit<ResultValue>(
   work: () => Promise<ResultValue>,
