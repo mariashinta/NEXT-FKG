@@ -6,6 +6,10 @@ import { createIdentityService, findAdministratorByVerifiedAuthUserId } from "@/
 import type { Administrator, IdentityService, SignInCredentials } from "@/modules/identity";
 import { createSupabaseIdentityRepository } from "@/modules/identity/supabase-repository";
 import { readEnvironment } from "@/server/config";
+import {
+  MAINTENANCE_UNAVAILABLE_MESSAGE,
+  runWithApplicationWorkPermit,
+} from "@/server/system/work-gate";
 import { AUTH_COOKIE_NAME, createSupabaseAuthClient } from "./supabase-auth-client";
 
 const serviceUnavailableMessage = "Layanan autentikasi tidak tersedia. Coba lagi nanti.";
@@ -56,11 +60,16 @@ async function createRequestIdentityService(): Promise<IdentityService> {
 async function withIdentityService<T>(
   operation: (service: IdentityService) => Promise<Result<T>>,
 ): Promise<Result<T>> {
-  try {
-    return await operation(await createRequestIdentityService());
-  } catch {
-    return failure("DEPENDENCY_UNAVAILABLE", serviceUnavailableMessage);
-  }
+  return runWithApplicationWorkPermit(
+    async () => {
+      try {
+        return await operation(await createRequestIdentityService());
+      } catch {
+        return failure("DEPENDENCY_UNAVAILABLE", serviceUnavailableMessage);
+      }
+    },
+    () => failure("DEPENDENCY_UNAVAILABLE", MAINTENANCE_UNAVAILABLE_MESSAGE),
+  );
 }
 
 export function signInAdministrator(
@@ -70,21 +79,26 @@ export function signInAdministrator(
 }
 
 export async function requireAdministrator(): Promise<Result<Administrator>> {
-  try {
-    const cookieStore = await cookies();
+  return runWithApplicationWorkPermit(
+    async () => {
+      try {
+        const cookieStore = await cookies();
 
-    const hasSessionCookie = cookieStore
-      .getAll()
-      .some(({ name }) => name === AUTH_COOKIE_NAME || name.startsWith(`${AUTH_COOKIE_NAME}.`));
+        const hasSessionCookie = cookieStore
+          .getAll()
+          .some(({ name }) => name === AUTH_COOKIE_NAME || name.startsWith(`${AUTH_COOKIE_NAME}.`));
 
-    if (!hasSessionCookie) {
-      return failure("UNAUTHENTICATED", expiredSessionMessage);
-    }
-  } catch {
-    return failure("DEPENDENCY_UNAVAILABLE", serviceUnavailableMessage);
-  }
+        if (!hasSessionCookie) {
+          return failure("UNAUTHENTICATED", expiredSessionMessage);
+        }
+      } catch {
+        return failure("DEPENDENCY_UNAVAILABLE", serviceUnavailableMessage);
+      }
 
-  return withIdentityService((service) => service.requireAdministrator());
+      return withIdentityService((service) => service.requireAdministrator());
+    },
+    () => failure("DEPENDENCY_UNAVAILABLE", MAINTENANCE_UNAVAILABLE_MESSAGE),
+  );
 }
 
 export function signOutAdministrator(): Promise<Result<null>> {

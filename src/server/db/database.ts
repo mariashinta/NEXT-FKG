@@ -2,6 +2,7 @@ import "server-only";
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { readEnvironment } from "@/server/config";
+import { closeResetControlPool } from "@/server/system/work-gate";
 import * as archiveSchema from "./archive-schema";
 import * as coreSchema from "./schema";
 
@@ -30,6 +31,8 @@ export function getDatabase(): Database {
 }
 
 export async function closeDatabase(): Promise<void> {
+  await closeResetControlPool();
+
   if (!client) return;
 
   const activeClient = client;

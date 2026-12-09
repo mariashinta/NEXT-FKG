@@ -14,6 +14,7 @@ import {
   createSeaweedFsArchiveObjectStoreFromEnvironment,
 } from "@/modules/archive/server";
 import { readArchiveReconcilerDatabaseUrl, readEnvironment } from "@/server/config";
+import { runWithApplicationWorkPermit } from "@/server/system/work-gate";
 
 const repository = new PostgresArchiveRepository(
   createSeaweedFsArchiveObjectStoreFromEnvironment(),
@@ -48,7 +49,11 @@ function hasCompleteStorageConfiguration(): boolean {
   );
 }
 
+let reconcilerPausedForReset = false;
+
 export function startArchiveReconciler(): ArchiveReconcilerRunner | null {
+  reconcilerPausedForReset = false;
+
   if (activeReconciler) return activeReconciler.runner;
 
   const reconcilerUrl = readArchiveReconcilerDatabaseUrl();
@@ -62,6 +67,9 @@ export function startArchiveReconciler(): ArchiveReconcilerRunner | null {
   const runner = createArchiveReconcilerRunner(
     store,
     createSeaweedFsArchiveObjectStoreFromEnvironment(),
+    {
+      runSweep: (sweep) => runWithApplicationWorkPermit(sweep, () => null),
+    },
   );
 
   activeReconciler = { store, runner };
@@ -71,6 +79,8 @@ export function startArchiveReconciler(): ArchiveReconcilerRunner | null {
 }
 
 export async function stopArchiveReconciler(): Promise<void> {
+  reconcilerPausedForReset = false;
+
   if (!activeReconciler) return;
 
   const current = activeReconciler;
@@ -78,4 +88,22 @@ export async function stopArchiveReconciler(): Promise<void> {
 
   await current.runner.stop();
   await current.store.close();
+}
+
+export async function pauseArchiveReconcilerForReset(): Promise<void> {
+  if (!activeReconciler) return;
+
+  const current = activeReconciler;
+  activeReconciler = undefined;
+  reconcilerPausedForReset = true;
+
+  await current.runner.stop();
+  await current.store.close();
+}
+
+export function resumeArchiveReconcilerAfterReset(): void {
+  if (!reconcilerPausedForReset) return;
+
+  reconcilerPausedForReset = false;
+  startArchiveReconciler();
 }

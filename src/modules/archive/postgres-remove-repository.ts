@@ -1,4 +1,5 @@
 import "server-only";
+import { runWithApplicationWorkPermit } from "@/server/system/work-gate";
 import { mapArchiveDatabaseError } from "./postgres-errors";
 import { withArchiveOperationLock } from "./postgres-operation-lock";
 import { prepareDeleteOperation, type ActiveDeleteOperation } from "./postgres-remove-journal";
@@ -7,7 +8,7 @@ import {
   recordFailedDeleteState,
   recordPendingDeleteState,
 } from "./postgres-remove-outcomes";
-import { ArchiveObjectStoreError } from "./repository";
+import { ArchiveObjectStoreError, ArchiveRepositoryError } from "./repository";
 import type { ArchiveMutation, ArchiveObjectStore, DeleteArchiveInput, UUID } from "./types";
 
 async function resolveRetryBeforeDelete(
@@ -57,19 +58,25 @@ export async function removeArchiveWithPostgres(
   input: DeleteArchiveInput,
 ): Promise<ArchiveMutation> {
   try {
-    return await withArchiveOperationLock(input.requestId, async () => {
-      const step = await prepareDeleteOperation(actorId, input);
+    return await runWithApplicationWorkPermit(
+      () =>
+        withArchiveOperationLock(input.requestId, async () => {
+          const step = await prepareDeleteOperation(actorId, input);
 
-      if (step.kind === "return") return step.mutation;
+          if (step.kind === "return") return step.mutation;
 
-      if (step.isRetry) {
-        const verified = await resolveRetryBeforeDelete(actorId, objectStore, step.operation);
+          if (step.isRetry) {
+            const verified = await resolveRetryBeforeDelete(actorId, objectStore, step.operation);
 
-        if (verified) return verified;
-      }
+            if (verified) return verified;
+          }
 
-      return deleteObjectAndCommit(actorId, objectStore, step.operation);
-    });
+          return deleteObjectAndCommit(actorId, objectStore, step.operation);
+        }),
+      () => {
+        throw new ArchiveRepositoryError("DEPENDENCY_UNAVAILABLE");
+      },
+    );
   } catch (cause) {
     throw mapArchiveDatabaseError(cause);
   }

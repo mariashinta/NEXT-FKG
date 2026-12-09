@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { archiveUploadService } from "@/server/archive";
 import { authorizeAdministrator } from "@/server/identity";
+import { withRouteHandlerWorkPermit } from "@/server/system/work-gate";
 import { createArchiveUploadPostHandler } from "./upload-handler";
 
 type RouteContext = { params: Promise<{ classId: string }> };
@@ -12,5 +13,5 @@ const handleRoutePost = createArchiveUploadPostHandler({
 });
 
 export async function POST(request: Request, context: RouteContext): Promise<Response> {
-  return handleRoutePost(request, context);
+  return withRouteHandlerWorkPermit(() => handleRoutePost(request, context));
 }

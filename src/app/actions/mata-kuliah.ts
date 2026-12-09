@@ -7,21 +7,24 @@ import type { CourseChanges, CourseInput } from "@/modules/master-data";
 import type { CourseDto, UUID } from "@/modules/master-data";
 import { courseDataService } from "@/server/master-data";
 import { requireAdministrator } from "@/server/identity";
+import { withServerActionWorkPermit } from "@/server/system/work-gate";
 
 const coursePagePath = "/master-data/mata-kuliah";
 
 async function withAdministrator<T>(
   operation: (administrator: Administrator) => Promise<Result<T>>,
 ): Promise<Result<T>> {
-  const identity = await requireAdministrator();
+  return withServerActionWorkPermit(async () => {
+    const identity = await requireAdministrator();
 
-  if (!identity.ok) return { ok: false, error: identity.error };
+    if (!identity.ok) return { ok: false, error: identity.error };
 
-  const result = await operation(identity.data);
+    const result = await operation(identity.data);
 
-  if (result.ok) revalidatePath(coursePagePath);
+    if (result.ok) revalidatePath(coursePagePath);
 
-  return result;
+    return result;
+  });
 }
 
 export async function createCourseAction(input: CourseInput): Promise<Result<CourseDto>> {

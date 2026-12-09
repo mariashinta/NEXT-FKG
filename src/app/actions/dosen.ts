@@ -6,21 +6,24 @@ import type { LecturerChanges, LecturerInput, LecturerDto, UUID } from "@/module
 import type { Result } from "@/modules/shared";
 import { lecturerDataService } from "@/server/master-data";
 import { requireAdministrator } from "@/server/identity";
+import { withServerActionWorkPermit } from "@/server/system/work-gate";
 
 const lecturerPagePath = "/master-data/dosen";
 
 async function withAdministrator<T>(
   operation: (administrator: Administrator) => Promise<Result<T>>,
 ): Promise<Result<T>> {
-  const identity = await requireAdministrator();
+  return withServerActionWorkPermit(async () => {
+    const identity = await requireAdministrator();
 
-  if (!identity.ok) return { ok: false, error: identity.error };
+    if (!identity.ok) return { ok: false, error: identity.error };
 
-  const result = await operation(identity.data);
+    const result = await operation(identity.data);
 
-  if (result.ok) revalidatePath(lecturerPagePath);
+    if (result.ok) revalidatePath(lecturerPagePath);
 
-  return result;
+    return result;
+  });
 }
 
 export async function createLecturerAction(input: LecturerInput): Promise<Result<LecturerDto>> {

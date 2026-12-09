@@ -9,6 +9,7 @@ import {
   archiveRemoveService,
 } from "@/server/archive";
 import { requireAdministrator } from "@/server/identity";
+import { withServerActionWorkPermit } from "@/server/system/work-gate";
 import {
   createArchiveActionHandlers,
   createArchiveOperationHandler,
@@ -36,17 +37,19 @@ export async function getArchiveOperationAction(
   classId: UUID,
   requestId: UUID,
 ): Promise<Result<ArchiveMutation>> {
-  return archiveOperationActions.getArchiveOperation(classId, requestId);
+  return withServerActionWorkPermit(() =>
+    archiveOperationActions.getArchiveOperation(classId, requestId),
+  );
 }
 
 export async function getClassArchiveSnapshotAction(
   classId: UUID,
 ): Promise<Result<ClassArchiveSnapshot>> {
-  return archiveSnapshotActions.getClassArchiveSnapshot(classId);
+  return withServerActionWorkPermit(() => archiveSnapshotActions.getClassArchiveSnapshot(classId));
 }
 
 export async function removeArchiveAction(
   input: DeleteArchiveInput,
 ): Promise<Result<ArchiveMutation>> {
-  return archiveActions.removeArchive(input);
+  return withServerActionWorkPermit(() => archiveActions.removeArchive(input));
 }

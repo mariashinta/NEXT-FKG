@@ -7,21 +7,24 @@ import type { StudentChanges, StudentInput } from "@/modules/master-data";
 import type { StudentDto, UUID } from "@/modules/master-data";
 import { studentDataService } from "@/server/master-data";
 import { requireAdministrator } from "@/server/identity";
+import { withServerActionWorkPermit } from "@/server/system/work-gate";
 
 const studentPagePath = "/master-data/mahasiswa";
 
 async function withAdministrator<T>(
   operation: (administrator: Administrator) => Promise<Result<T>>,
 ): Promise<Result<T>> {
-  const identity = await requireAdministrator();
+  return withServerActionWorkPermit(async () => {
+    const identity = await requireAdministrator();
 
-  if (!identity.ok) return { ok: false, error: identity.error };
+    if (!identity.ok) return { ok: false, error: identity.error };
 
-  const result = await operation(identity.data);
+    const result = await operation(identity.data);
 
-  if (result.ok) revalidatePath(studentPagePath);
+    if (result.ok) revalidatePath(studentPagePath);
 
-  return result;
+    return result;
+  });
 }
 
 export async function createStudentAction(input: StudentInput): Promise<Result<StudentDto>> {

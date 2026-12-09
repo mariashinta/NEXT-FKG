@@ -1,8 +1,10 @@
 import "server-only";
 import { and, desc, eq } from "drizzle-orm";
+import type { WorkPermit } from "@/modules/system-operations";
 import { arsipDokumen, arsipOperasi } from "@/server/db/archive-schema";
 import { withIdentityRlsContext } from "@/server/db/identity-context";
 import { kelas } from "@/server/db/schema";
+import { acquireApplicationStreamPermit } from "@/server/system/work-gate";
 import { mapJournalStateToMutation } from "./operation-outcomes";
 import { mapArchiveDatabaseError, readOnlyTransactionOptions } from "./postgres-errors";
 import { removeArchiveWithPostgres } from "./postgres-remove-repository";
@@ -33,6 +35,50 @@ import type {
   PrivateFile,
   UUID,
 } from "./types";
+
+function wrapStreamWithPermit(
+  rawStream: ReadableStream<Uint8Array>,
+  permit: WorkPermit,
+): ReadableStream<Uint8Array> {
+  const reader = rawStream.getReader();
+
+  const cleanup = () => {
+    try {
+      reader.releaseLock();
+    } catch {
+      // Lock may already be released after stream teardown.
+    }
+
+    permit.release();
+  };
+
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const result = await reader.read();
+
+        if (result.done) {
+          cleanup();
+          controller.close();
+
+          return;
+        }
+
+        controller.enqueue(result.value);
+      } catch (error) {
+        cleanup();
+        controller.error(error);
+      }
+    },
+    async cancel(reason) {
+      try {
+        await reader.cancel(reason);
+      } finally {
+        cleanup();
+      }
+    },
+  });
+}
 
 export class PostgresArchiveRepository
   implements
@@ -148,16 +194,23 @@ export class PostgresArchiveRepository
       throw new ArchiveRepositoryError("INTERNAL_ERROR");
     }
 
+    const permit = await acquireApplicationStreamPermit();
+
+    if (!permit) {
+      throw new ArchiveRepositoryError("DEPENDENCY_UNAVAILABLE");
+    }
+
     try {
       const stream = await this.objectStore.open(target.objectKey);
 
       return {
-        stream,
+        stream: wrapStreamWithPermit(stream, permit),
         size: target.fileSize,
         contentType: contentType.data,
         fileName: target.fileName,
       };
     } catch (cause) {
+      permit.release();
       throw new ArchiveRepositoryError("STORAGE_UNAVAILABLE", { cause });
     }
   }

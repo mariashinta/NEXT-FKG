@@ -6,21 +6,24 @@ import type { SemesterChanges, SemesterDto, SemesterInput, UUID } from "@/module
 import type { Result } from "@/modules/shared";
 import { semesterDataService } from "@/server/master-data";
 import { requireAdministrator } from "@/server/identity";
+import { withServerActionWorkPermit } from "@/server/system/work-gate";
 
 const semesterPagePath = "/master-data/tahun-ajaran";
 
 async function withAdministrator<T>(
   operation: (administrator: Administrator) => Promise<Result<T>>,
 ): Promise<Result<T>> {
-  const identity = await requireAdministrator();
+  return withServerActionWorkPermit(async () => {
+    const identity = await requireAdministrator();
 
-  if (!identity.ok) return { ok: false, error: identity.error };
+    if (!identity.ok) return { ok: false, error: identity.error };
 
-  const result = await operation(identity.data);
+    const result = await operation(identity.data);
 
-  if (result.ok) revalidatePath(semesterPagePath);
+    if (result.ok) revalidatePath(semesterPagePath);
 
-  return result;
+    return result;
+  });
 }
 
 export async function createSemesterAction(input: SemesterInput): Promise<Result<SemesterDto>> {

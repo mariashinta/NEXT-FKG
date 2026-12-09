@@ -7,21 +7,24 @@ import type { ProgramChanges, ProgramInput } from "@/modules/master-data";
 import type { ProgramDto, UUID } from "@/modules/master-data";
 import { programDataService } from "@/server/master-data";
 import { requireAdministrator } from "@/server/identity";
+import { withServerActionWorkPermit } from "@/server/system/work-gate";
 
 const programPagePath = "/master-data/program-studi";
 
 async function withAdministrator<T>(
   operation: (administrator: Administrator) => Promise<Result<T>>,
 ): Promise<Result<T>> {
-  const identity = await requireAdministrator();
+  return withServerActionWorkPermit(async () => {
+    const identity = await requireAdministrator();
 
-  if (!identity.ok) return { ok: false, error: identity.error };
+    if (!identity.ok) return { ok: false, error: identity.error };
 
-  const result = await operation(identity.data);
+    const result = await operation(identity.data);
 
-  if (result.ok) revalidatePath(programPagePath);
+    if (result.ok) revalidatePath(programPagePath);
 
-  return result;
+    return result;
+  });
 }
 
 export async function createProgramAction(input: ProgramInput): Promise<Result<ProgramDto>> {
