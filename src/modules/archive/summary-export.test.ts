@@ -286,6 +286,9 @@ describe("archive summary CSV export", () => {
       async getCompleteness() {
         throw new ArchiveRepositoryError("INTERNAL_ERROR");
       },
+      async getWorkspaceSummary() {
+        throw new ArchiveRepositoryError("DEPENDENCY_UNAVAILABLE");
+      },
     });
 
     await expect(failingService.exportArchiveSummary(actor, {})).resolves.toMatchObject({

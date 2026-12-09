@@ -37,7 +37,7 @@ export type ArchiveSummaryPageData = {
 };
 
 export type ArchiveSummaryLoaderDependencies = {
-  summaryService: Pick<ArchiveSummaryService, "listArchiveSummary" | "getCompleteness">;
+  summaryService: Pick<ArchiveSummaryService, "getWorkspaceSummary">;
   listSemesters: (actor: Administrator) => Promise<Result<SemesterDto[]>>;
   listPrograms: (actor: Administrator) => Promise<Result<ProgramDto[]>>;
 };
@@ -53,14 +53,6 @@ function readArchiveSummaryFilters(rawSearchParams: ArchiveSearchParamsInput): A
   if (parsed.programId) filters.programId = parsed.programId;
 
   return filters;
-}
-
-function firstErrorMessage<T>(...results: Result<T>[]): string | null {
-  for (const result of results) {
-    if (!result.ok) return result.error.message;
-  }
-
-  return null;
 }
 
 function combineOptionsError(
@@ -82,23 +74,19 @@ export async function loadArchiveSummaryPageData(
 ): Promise<ArchiveSummaryPageData> {
   const filters = readArchiveSummaryFilters(rawSearchParams);
 
-  const [summaryResult, completenessResult, semestersResult, programsResult] = await Promise.all([
-    dependencies.summaryService.listArchiveSummary(actor, filters),
-    dependencies.summaryService.getCompleteness(actor, filters),
+  const [snapshotResult, semestersResult, programsResult] = await Promise.all([
+    dependencies.summaryService.getWorkspaceSummary(actor, filters),
     dependencies.listSemesters(actor),
     dependencies.listPrograms(actor),
   ]);
 
   return {
-    rows: summaryResult.ok ? summaryResult.data : [],
-    completeness: completenessResult.ok ? completenessResult.data : emptyCompleteness,
+    rows: snapshotResult.ok ? snapshotResult.data.rows : [],
+    completeness: snapshotResult.ok ? snapshotResult.data.completeness : emptyCompleteness,
     filters,
     semesters: semestersResult.ok ? semestersResult.data : [],
     programs: programsResult.ok ? programsResult.data : [],
-    loadError: firstErrorMessage<ArchiveSummaryRow[] | ArchiveCompleteness>(
-      summaryResult,
-      completenessResult,
-    ),
+    loadError: snapshotResult.ok ? null : snapshotResult.error.message,
     optionsError: combineOptionsError(semestersResult, programsResult),
   };
 }

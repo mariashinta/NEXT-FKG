@@ -79,7 +79,7 @@ const seededRepository = new MemoryArchiveRepository({
 });
 
 describe("Archive summary page loader", () => {
-  it("AC-AR-005.01 AC-AR-005.03 loads scoped archive rows, completeness, and filter options", async () => {
+  it("AC-AR-005.01 loads scoped archive rows, completeness, and filter options from one snapshot", async () => {
     const summaryService = createArchiveSummaryService(seededRepository);
 
     const data = await loadArchiveSummaryPageData(
@@ -104,6 +104,12 @@ describe("Archive summary page loader", () => {
       dhun: "sudah_unggah",
       completedKinds: 2,
       lastChangedAt: "2026-12-09T04:30:00Z",
+    });
+    expect(data.completeness).toEqual({
+      classCount: data.rows.length,
+      dhkUploaded: data.rows.filter((row) => row.dhk === "sudah_unggah").length,
+      dhunUploaded: data.rows.filter((row) => row.dhun === "sudah_unggah").length,
+      completeClassCount: data.rows.filter((row) => row.completedKinds === 2).length,
     });
     expect(data.completeness).toEqual({
       classCount: 1,

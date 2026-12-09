@@ -171,6 +171,9 @@ describe("archive summary scope filters and failure handling", () => {
       async getCompleteness() {
         throw new Error("Unexpected snapshot failure");
       },
+      async getWorkspaceSummary() {
+        throw new ArchiveRepositoryError("DEPENDENCY_UNAVAILABLE");
+      },
     });
 
     await expect(unavailableService.listArchiveSummary(actor, {})).resolves.toMatchObject({

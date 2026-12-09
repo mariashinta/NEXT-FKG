@@ -1,9 +1,23 @@
 import type { ClassContext } from "@/modules/classes";
 import { ArchiveRepositoryError } from "./repository";
-import { archiveCompletenessSchema, archiveSummarySchema } from "./schemas";
-import { countCompletedKinds, toArchiveStatus } from "./summary-status";
+import {
+  archiveCompletenessSchema,
+  archiveSummarySchema,
+  archiveWorkspaceSummarySchema,
+} from "./schemas";
+import {
+  countCompletedKinds,
+  summarizeArchiveCompleteness,
+  toArchiveStatus,
+} from "./summary-status";
 import type { MemoryArchiveEntryRecord } from "./memory-upload";
-import type { ArchiveCompleteness, ArchiveScope, ArchiveSummaryRow, UUID } from "./types";
+import type {
+  ArchiveCompleteness,
+  ArchiveScope,
+  ArchiveSummaryRow,
+  ArchiveWorkspaceSummary,
+  UUID,
+} from "./types";
 
 export type MemoryArchiveClassSeed = {
   id: UUID;
@@ -203,23 +217,21 @@ export function getMemoryArchiveCompleteness(
   scope: ArchiveScope,
 ): ArchiveCompleteness {
   const rows = listMemoryArchiveSummary(classes, entries, lastChangedByClass, scope);
-  let dhkUploaded = 0;
-  let dhunUploaded = 0;
-  let completeClassCount = 0;
 
-  for (const row of rows) {
-    if (row.dhk === "sudah_unggah") dhkUploaded += 1;
+  return archiveCompletenessSchema.parse(summarizeArchiveCompleteness(rows));
+}
 
-    if (row.dhun === "sudah_unggah") dhunUploaded += 1;
+export function getMemoryWorkspaceSummary(
+  classes: ReadonlyMap<UUID, MemoryArchiveClassRecord>,
+  entries: MemoryArchiveEntryRecord[],
+  lastChangedByClass: ReadonlyMap<UUID, string>,
+  scope: ArchiveScope,
+): ArchiveWorkspaceSummary {
+  const rows = listMemoryArchiveSummary(classes, entries, lastChangedByClass, scope);
 
-    if (row.completedKinds === 2) completeClassCount += 1;
-  }
-
-  return archiveCompletenessSchema.parse({
-    classCount: rows.length,
-    dhkUploaded,
-    dhunUploaded,
-    completeClassCount,
+  return archiveWorkspaceSummarySchema.parse({
+    rows,
+    completeness: summarizeArchiveCompleteness(rows),
   });
 }
 

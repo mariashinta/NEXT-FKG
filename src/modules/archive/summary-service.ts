@@ -1,7 +1,12 @@
 import type { Administrator } from "@/modules/identity";
 import { csvDownload, success } from "@/modules/shared";
 import type { Download, Result } from "@/modules/shared";
-import { archiveCompletenessSchema, archiveScopeSchema, archiveSummarySchema } from "./schemas";
+import {
+  archiveCompletenessSchema,
+  archiveScopeSchema,
+  archiveSummarySchema,
+  archiveWorkspaceSummarySchema,
+} from "./schemas";
 import { invalidInput, mapRepositoryError } from "./service-errors";
 import { formatArchiveSummaryCsv } from "./summary-csv";
 import type {
@@ -10,6 +15,7 @@ import type {
   ArchiveSummaryRepository,
   ArchiveSummaryRow,
   ArchiveSummaryService,
+  ArchiveWorkspaceSummary,
 } from "./types";
 
 const archiveSummaryExportFileName = "rekap-arsip.csv";
@@ -52,6 +58,27 @@ export function createArchiveSummaryService(
         return success(archiveCompletenessSchema.parse(summary));
       } catch (error) {
         return mapRepositoryError<ArchiveCompleteness>(error);
+      }
+    },
+    async getWorkspaceSummary(
+      actor: Administrator,
+      scope: ArchiveScope,
+    ): Promise<Result<ArchiveWorkspaceSummary>> {
+      const parsed = archiveScopeSchema.safeParse(scope);
+
+      if (!parsed.success) {
+        return invalidInput<ArchiveWorkspaceSummary>(
+          parsed.error,
+          "Cakupan filter arsip tidak sah.",
+        );
+      }
+
+      try {
+        const summary = await repository.getWorkspaceSummary(actor.id, parsed.data);
+
+        return success(archiveWorkspaceSummarySchema.parse(summary));
+      } catch (error) {
+        return mapRepositoryError<ArchiveWorkspaceSummary>(error);
       }
     },
     async exportArchiveSummary(

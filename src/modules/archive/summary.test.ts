@@ -35,9 +35,30 @@ describe("archive summary and completeness service", () => {
         completeClassCount: 0,
       },
     });
+    await expect(service.getWorkspaceSummary(actor, {})).resolves.toEqual({
+      ok: true,
+      data: {
+        rows: [],
+        completeness: {
+          classCount: 0,
+          dhkUploaded: 0,
+          dhunUploaded: 0,
+          completeClassCount: 0,
+        },
+      },
+    });
 
     await expect(
       service.listArchiveSummary(actor, { semesterId: "not-a-uuid" }),
+    ).resolves.toMatchObject({
+      ok: false,
+      error: {
+        code: "VALIDATION_ERROR",
+        issues: [expect.objectContaining({ field: "semesterId" })],
+      },
+    });
+    await expect(
+      service.getWorkspaceSummary(actor, { semesterId: "not-a-uuid" }),
     ).resolves.toMatchObject({
       ok: false,
       error: {
@@ -145,6 +166,7 @@ describe("archive summary and completeness service", () => {
     const service = createArchiveService(repository);
     const summary = await service.listArchiveSummary(actor, {});
     const completeness = await service.getCompleteness(actor, {});
+    const workspace = await service.getWorkspaceSummary(actor, {});
 
     expect(summary).toEqual({
       ok: true,
@@ -203,6 +225,18 @@ describe("archive summary and completeness service", () => {
         dhkUploaded: 2,
         dhunUploaded: 2,
         completeClassCount: 1,
+      },
+    });
+
+    if (!summary.ok || !completeness.ok) {
+      throw new Error("Expected summary and completeness to succeed.");
+    }
+
+    expect(workspace).toEqual({
+      ok: true,
+      data: {
+        rows: summary.data,
+        completeness: completeness.data,
       },
     });
   });

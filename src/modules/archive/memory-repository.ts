@@ -6,6 +6,7 @@ import {
   buildMemoryArchiveClassState,
   getMemoryArchiveCompleteness,
   getMemoryClassLastChangedAt,
+  getMemoryWorkspaceSummary,
   listMemoryArchiveSummary,
   type MemoryArchiveClassRecord,
   type MemoryArchiveClassSeed,
@@ -24,6 +25,7 @@ import type {
   ArchiveRepository,
   ArchiveScope,
   ArchiveSummaryRow,
+  ArchiveWorkspaceSummary,
   DeleteArchiveInput,
   PreparedArchiveUpload,
   PrivateFile,
@@ -285,5 +287,9 @@ export class MemoryArchiveRepository implements ArchiveRepository, ArchiveReconc
 
   async getCompleteness(_actorId: UUID, scope: ArchiveScope): Promise<ArchiveCompleteness> {
     return getMemoryArchiveCompleteness(this.classes, this.entries, this.lastChangedByClass, scope);
+  }
+
+  async getWorkspaceSummary(_actorId: UUID, scope: ArchiveScope): Promise<ArchiveWorkspaceSummary> {
+    return getMemoryWorkspaceSummary(this.classes, this.entries, this.lastChangedByClass, scope);
   }
 }

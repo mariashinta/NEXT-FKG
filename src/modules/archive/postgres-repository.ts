@@ -9,6 +9,7 @@ import { removeArchiveWithPostgres } from "./postgres-remove-repository";
 import {
   getArchiveCompletenessWithPostgres,
   getClassLastChangedAtWithPostgres,
+  getWorkspaceSummaryWithPostgres,
   listArchiveSummaryWithPostgres,
 } from "./postgres-summary-repository";
 import { uploadArchiveWithPostgres } from "./postgres-upload-repository";
@@ -26,6 +27,7 @@ import type {
   ArchiveSummaryRepository,
   ArchiveSummaryRow,
   ArchiveUploadRepository,
+  ArchiveWorkspaceSummary,
   DeleteArchiveInput,
   PreparedArchiveUpload,
   PrivateFile,
@@ -211,5 +213,9 @@ export class PostgresArchiveRepository
 
   async getCompleteness(actorId: UUID, scope: ArchiveScope): Promise<ArchiveCompleteness> {
     return getArchiveCompletenessWithPostgres(actorId, scope);
+  }
+
+  async getWorkspaceSummary(actorId: UUID, scope: ArchiveScope): Promise<ArchiveWorkspaceSummary> {
+    return getWorkspaceSummaryWithPostgres(actorId, scope);
   }
 }

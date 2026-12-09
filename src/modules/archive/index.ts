@@ -27,6 +27,7 @@ export {
   archiveScopeSchema,
   archiveSummarySchema,
   archiveUploadInputSchema,
+  archiveWorkspaceSummarySchema,
 } from "./schemas";
 
 export { defaultArchiveReconciliationPolicy, reconcileArchiveOperations } from "./reconciliation";
@@ -65,6 +66,7 @@ export type {
   ArchiveSummaryService,
   ArchiveUploadRepository,
   ArchiveUploadService,
+  ArchiveWorkspaceSummary,
   DeleteArchiveInput,
   ObjectMetadata,
   PreparedArchiveUpload,
