@@ -8,11 +8,7 @@ import type {
   ArchiveSummaryRow,
 } from "@/modules/archive/client";
 import type { ProgramDto, SemesterDto } from "@/modules/master-data";
-import {
-  buildArchiveSummaryExportUrl,
-  fetchArchiveSummaryExport,
-  type ArchiveSummaryExportResult,
-} from "./archive-summary-client";
+import { buildArchiveSummaryExportUrl, fetchArchiveSummaryExport } from "./archive-summary-client";
 import { ArchiveSummaryStats } from "./archive-summary-stats";
 import { ArchiveSummaryTable } from "./archive-summary-table";
 
@@ -24,7 +20,6 @@ export type ArchiveSummaryScreenProps = {
   programs: ProgramDto[];
   loadError?: string | null;
   optionsError?: string | null;
-  onExport?: (exportUrl: string) => Promise<ArchiveSummaryExportResult>;
 };
 
 export function ArchiveSummaryScreen({
@@ -35,7 +30,6 @@ export function ArchiveSummaryScreen({
   programs,
   loadError = null,
   optionsError = null,
-  onExport = fetchArchiveSummaryExport,
 }: ArchiveSummaryScreenProps): React.JSX.Element {
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -49,7 +43,7 @@ export function ArchiveSummaryScreen({
     setIsExporting(true);
 
     try {
-      const result = await onExport(exportUrl);
+      const result = await fetchArchiveSummaryExport(exportUrl);
 
       if (!result.ok) {
         setExportError(result.error.message);

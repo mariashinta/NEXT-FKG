@@ -15,7 +15,8 @@ const errorResponseSchema = z.object({
 
 export type ArchiveSummaryExportResult = { ok: true } | { ok: false; error: ApiError };
 
-function buildScopedUrl(basePath: string, scope: ArchiveScope): string {
+/** Build the `/api/archive/summary/export` URL matching the active summary scope. */
+export function buildArchiveSummaryExportUrl(scope: ArchiveScope): string {
   const params = new URLSearchParams();
 
   if (scope.semesterId) params.set("semesterId", scope.semesterId);
@@ -24,17 +25,7 @@ function buildScopedUrl(basePath: string, scope: ArchiveScope): string {
 
   const query = params.toString();
 
-  return query.length > 0 ? `${basePath}?${query}` : basePath;
-}
-
-/** Build the `/arsip/verifikasi` route URL preserving active semester and program filters. */
-export function buildArchiveSummaryPageHref(scope: ArchiveScope): string {
-  return buildScopedUrl("/arsip/verifikasi", scope);
-}
-
-/** Build the `/api/archive/summary/export` URL matching the active summary scope. */
-export function buildArchiveSummaryExportUrl(scope: ArchiveScope): string {
-  return buildScopedUrl("/api/archive/summary/export", scope);
+  return query.length > 0 ? `/api/archive/summary/export?${query}` : "/api/archive/summary/export";
 }
 
 function fallbackExportErrorForStatus(status: number): ApiError {

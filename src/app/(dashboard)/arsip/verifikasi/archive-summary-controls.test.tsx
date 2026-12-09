@@ -3,7 +3,6 @@
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ArchiveSummaryExportResult } from "./archive-summary-client";
 import { ArchiveSummaryScreen } from "./archive-summary-screen";
 import ArchiveVerificationLoading from "./loading";
 import {
@@ -20,7 +19,11 @@ const unavailableSemesterId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const unavailableProgramId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 
 describe("Archive summary filters, states, and export", () => {
-  afterEach(() => cleanup());
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
   it("AC-AR-005.01 preserves semester and program filter selections including inactive and unavailable values", () => {
     render(
@@ -125,22 +128,47 @@ describe("Archive summary filters, states, and export", () => {
     expect(screen.getByRole("button", { name: "Ekspor Rekap" })).toBeDisabled();
   });
 
-  it("AC-AR-005.04 AC-AR-005.05 exports scoped CSV rekap and shows inline alert when export fails", async () => {
+  it("AC-AR-005.04 AC-AR-005.05 exports scoped CSV rekap through fetchArchiveSummaryExport and recovers on retry", async () => {
     const user = userEvent.setup();
 
-    const onExport = vi
-      .fn<(exportUrl: string) => Promise<ArchiveSummaryExportResult>>()
-      .mockResolvedValueOnce({
-        ok: false,
-        error: { code: "DEPENDENCY_UNAVAILABLE", message: "Ekspor rekap arsip gagal." },
-      })
-      .mockResolvedValueOnce({ ok: true });
+    const csvContent = "Semester,Program Studi,Kelas,Status DHK,Status DHUN,Kelengkapan\n";
+
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: { code: "DEPENDENCY_UNAVAILABLE", message: "Ekspor rekap arsip gagal." },
+          }),
+          { status: 503, headers: { "Content-Type": "application/json" } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(csvContent, {
+          status: 200,
+          headers: {
+            "Content-Type": "text/csv; charset=utf-8",
+            "Content-Disposition": 'attachment; filename="rekap-s2.csv"',
+          },
+        }),
+      );
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    const createObjectUrlSpy = vi
+      .spyOn(URL, "createObjectURL")
+      .mockReturnValue("blob:https://127.0.0.1/export-rekap");
+
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => undefined);
 
     render(
       <ArchiveSummaryScreen
         completeness={emptyCompletenessFixture}
         filters={{ semesterId: inactiveSemesterId, programId: programS2Id }}
-        onExport={onExport}
         programs={summaryProgramsFixture}
         rows={summaryRowsFixture.slice(0, 1)}
         semesters={summarySemestersFixture}
@@ -148,21 +176,27 @@ describe("Archive summary filters, states, and export", () => {
     );
 
     const exportButton = screen.getByRole("button", { name: "Ekspor Rekap" });
+    const expectedUrl = `/api/archive/summary/export?semesterId=${inactiveSemesterId}&programId=${programS2Id}`;
 
     await user.click(exportButton);
 
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent("Ekspor rekap arsip gagal."),
     );
-    expect(onExport).toHaveBeenNthCalledWith(
-      1,
-      `/api/archive/summary/export?semesterId=${inactiveSemesterId}&programId=${programS2Id}`,
-    );
+    expect(fetchMock).toHaveBeenNthCalledWith(1, expectedUrl, {
+      cache: "no-store",
+      credentials: "same-origin",
+    });
 
     await user.click(exportButton);
 
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
-    expect(onExport).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenNthCalledWith(2, expectedUrl, {
+      cache: "no-store",
+      credentials: "same-origin",
+    });
+    expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
+    expect(clickSpy).toHaveBeenCalledTimes(1);
   });
 
   it("announces loading while the archive summary route is pending", () => {

@@ -1,11 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  buildArchiveSummaryExportUrl,
-  buildArchiveSummaryPageHref,
-  fetchArchiveSummaryExport,
-} from "./archive-summary-client";
+import { buildArchiveSummaryExportUrl, fetchArchiveSummaryExport } from "./archive-summary-client";
 
 const semesterId = "11111111-1111-4111-8111-111111111111";
 const programId = "22222222-2222-4222-8222-222222222222";
@@ -16,15 +12,7 @@ afterEach(() => {
 });
 
 describe("Archive summary client helpers", () => {
-  it("AC-AR-005.01 AC-AR-005.04 builds scoped page and export URLs for active semester and program filters", () => {
-    expect(buildArchiveSummaryPageHref({})).toBe("/arsip/verifikasi");
-    expect(buildArchiveSummaryPageHref({ semesterId })).toBe(
-      `/arsip/verifikasi?semesterId=${semesterId}`,
-    );
-    expect(buildArchiveSummaryPageHref({ semesterId, programId })).toBe(
-      `/arsip/verifikasi?semesterId=${semesterId}&programId=${programId}`,
-    );
-
+  it("AC-AR-005.04 builds scoped export URLs for active semester and program filters", () => {
     expect(buildArchiveSummaryExportUrl({})).toBe("/api/archive/summary/export");
     expect(buildArchiveSummaryExportUrl({ programId })).toBe(
       `/api/archive/summary/export?programId=${programId}`,
