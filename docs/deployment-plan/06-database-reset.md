@@ -9,7 +9,7 @@
 | SIT atau UAT | Tidak tersedia | Tidak ada | Stack tidak dikonfigurasi |
 | Produksi | **Dilarang** | Tidak ada | Belum ada deployment produksi |
 
-Rancangan reset API hanya ada di spesifikasi. Route `POST /admin/reset-state`, role operator, token reset, marker stack, dan database kontrol reset belum tersedia.
+Isolasi build uji, provisioning `app_reset_control` beserta tabel marker `ops.reset_state`, identitas reset bucket `test-archive-reset`, serta validasi pra-mutasi (loopback, origin, token, input, target DB/Auth/bucket, dan `RESET_STACK_ID`) untuk `POST /admin/reset-state` sudah tersedia. Eksekusi fase reset stateful (`quiescing`, `database`, `auth`, `storage`, `seeding`, `verification`) dan lock eksklusif reset belum tersedia dan masih menolak permintaan dengan `503`.
 
 ## Definisi keadaan awal
 
@@ -71,4 +71,4 @@ bun --env-file=.env.local run db:seed -- --profile dev
 bun --env-file=.env.test.local run db:seed -- --profile qa
 ```
 
-Seed hanya membuat atau memperbarui akun dan profil Administrator. Dataset akademik untuk tes disediakan sebagai fixture relasional dalam transaksi tes. Reset API tidak tersedia, jadi tidak ada pemanggilan `curl` yang berlaku. Produksi tetap dilarang untuk reset.
+Seed hanya membuat atau memperbarui akun dan profil Administrator. Dataset akademik untuk tes disediakan sebagai fixture relasional dalam transaksi tes. Eksekusi reset stateful via `POST /admin/reset-state` belum tersedia sampai implementasi fase pemulihan selesai, sehingga pemanggilan ke endpoint uji yang lolos pra-validasi masih mengembalikan `503 DEPENDENCY_UNAVAILABLE`. Produksi tetap dilarang untuk reset.

@@ -33,6 +33,8 @@ Jalankan `bun run services:work:start` atau `bun run services:test:start` setela
 
 Sebelum menerapkan migrasi `0003_archive_history_recovery`, tambahkan `ARCHIVE_RECONCILER_DATABASE_URL` ke file env stack yang sudah ada. Gunakan format dari `.env.example` untuk stack kerja atau `.env.test.example` untuk stack uji. URL harus menunjuk ke database yang sama dengan URL migrasi, dengan pengguna `app_archive_reconciler` dan kata sandinya sendiri.
 
+Untuk menyiapkan role kontrol reset `app_reset_control`, marker `ops.reset_state`, dan identitas bucket `test-archive-reset` pada stack uji, pastikan `.env.test.local` juga memuat `RESET_API_TOKEN`, `RESET_STACK_ID`, `RESET_CONTROL_DATABASE_URL`, `RESET_S3_ACCESS_KEY_ID`, dan `RESET_S3_SECRET_ACCESS_KEY` sesuai `.env.test.example`, lalu jalankan ulang `stack:render-s3 test` dan `db:provision`.
+
 Jalankan ulang provisioning, lalu terapkan migrasi. Untuk stack kerja:
 
 ```bash
