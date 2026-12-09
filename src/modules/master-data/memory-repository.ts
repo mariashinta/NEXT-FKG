@@ -3,8 +3,9 @@ import { randomUUID } from "node:crypto";
 import ExcelJS from "exceljs";
 import { lecturerImportHeaders, studentImportHeaders } from "./import-reader";
 import { downloadSchema, masterDtoSchema, semesterDtoSchema } from "./schemas";
-import { masterDataMocks, mockDashboardCounts } from "./mocks";
+import { masterDataMocks } from "./mocks";
 import { MemoryCourseStore } from "./memory-course-store";
+import { MemoryProgramStudentStore } from "./memory-program-student-store";
 import type { ClassCreationOptionsFilters } from "./course-schemas";
 import type { Download, Result } from "@/modules/shared";
 import type {
@@ -22,6 +23,7 @@ import type {
   MasterFilters,
   Page,
   ParsedMasterImport,
+  ProgramDto,
   RemovedMasterDto,
   SemesterDto,
   StudentDto,
@@ -29,10 +31,27 @@ import type {
   UpdateInput,
 } from "./types";
 
+export type MemoryMasterDataSeed = {
+  programs?: ProgramDto[];
+  semesters?: SemesterDto[];
+  students?: StudentDto[];
+};
+
 export class MemoryMasterDataRepository implements MasterDataRepository {
   private readonly semesters = new Map<UUID, SemesterDto>();
 
   private readonly courses = new MemoryCourseStore();
+
+  private readonly programsAndStudents: MemoryProgramStudentStore;
+
+  constructor(seed: MemoryMasterDataSeed = {}) {
+    this.programsAndStudents = new MemoryProgramStudentStore(seed.programs, seed.students);
+
+    for (const semester of seed.semesters ?? []) {
+      const parsed = semesterDtoSchema.parse(semester);
+      this.semesters.set(parsed.id, parsed);
+    }
+  }
 
   list(entity: MasterEntity, filters?: MasterFilters): Page<MasterDto> {
     if (entity === "semester") {
@@ -67,7 +86,11 @@ export class MemoryMasterDataRepository implements MasterDataRepository {
   }
 
   get(entity: MasterEntity, id: UUID): MasterDto {
+    if (entity === "program") return this.programsAndStudents.getProgram(id);
+
     if (entity === "semester") return this.semesters.get(id) ?? masterDataMocks.semester;
+
+    if (entity === "student") return this.programsAndStudents.getStudent(id);
 
     if (entity === "course") return this.courses.get(id);
 
@@ -75,59 +98,84 @@ export class MemoryMasterDataRepository implements MasterDataRepository {
   }
 
   create(entity: MasterEntity, input: CreateInput): MasterDto {
-    if (entity === "semester" && "startYear" in input && "endYear" in input && "term" in input) {
-      const timestamp = new Date().toISOString();
+    switch (entity) {
+      case "program":
+        return "defaultCapacity" in input
+          ? this.programsAndStudents.createProgram(input)
+          : this.get(entity, "68cc047d-0864-4207-a41b-1674139a1fac");
+      case "semester":
+        return this.createSemester(input);
+      case "student":
+        return "nim" in input
+          ? this.programsAndStudents.createStudent(input)
+          : this.get(entity, "68cc047d-0864-4207-a41b-1674139a1fac");
+      case "course":
+        return "code" in input && "programId" in input
+          ? this.courses.create(input)
+          : this.get(entity, "68cc047d-0864-4207-a41b-1674139a1fac");
+      default:
+        return this.get(entity, "68cc047d-0864-4207-a41b-1674139a1fac");
+    }
+  }
 
-      const semester = semesterDtoSchema.parse({
-        id: randomUUID(),
-        startYear: input.startYear,
-        endYear: input.endYear,
-        term: input.term,
-        active: input.active ?? false,
-        createdAt: timestamp,
-        updatedAt: timestamp,
-      });
-
-      this.semesters.set(semester.id, semester);
-
-      return semester;
+  private createSemester(input: CreateInput): MasterDto {
+    if (!("startYear" in input) || !("term" in input)) {
+      return this.get("semester", "68cc047d-0864-4207-a41b-1674139a1fac");
     }
 
-    if (entity === "course" && "code" in input && "programId" in input) {
-      return this.courses.create(input);
-    }
+    const timestamp = new Date().toISOString();
 
-    return this.get(entity, "68cc047d-0864-4207-a41b-1674139a1fac");
+    const semester = semesterDtoSchema.parse({
+      id: randomUUID(),
+      startYear: input.startYear,
+      endYear: input.endYear,
+      term: input.term,
+      active: input.active ?? false,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    });
+
+    this.semesters.set(semester.id, semester);
+
+    return semester;
   }
 
   update(entity: MasterEntity, id: UUID, changes: UpdateInput): MasterDto {
-    if (entity === "semester") {
-      const current = this.semesters.get(id);
+    if (entity === "semester") return this.updateSemester(id, changes);
 
-      if (!current) return masterDataMocks.semester;
+    if (entity === "student") return this.programsAndStudents.updateStudent(id, changes);
 
-      const updated = semesterDtoSchema.parse({
-        ...current,
-        startYear:
-          "startYear" in changes ? (changes.startYear ?? current.startYear) : current.startYear,
-        endYear: "endYear" in changes ? (changes.endYear ?? current.endYear) : current.endYear,
-        term: "term" in changes ? (changes.term ?? current.term) : current.term,
-        updatedAt: new Date().toISOString(),
-      });
-
-      this.semesters.set(id, updated);
-
-      return updated;
-    }
-
-    if (entity === "course") {
-      return this.courses.update(id, changes);
-    }
+    if (entity === "course") return this.courses.update(id, changes);
 
     return this.get(entity, id);
   }
 
+  private updateSemester(id: UUID, changes: UpdateInput): SemesterDto {
+    const current = this.semesters.get(id);
+
+    if (!current) return semesterDtoSchema.parse(masterDataMocks.semester);
+
+    const updated = semesterDtoSchema.parse({
+      ...current,
+      startYear:
+        "startYear" in changes ? (changes.startYear ?? current.startYear) : current.startYear,
+      endYear: "endYear" in changes ? (changes.endYear ?? current.endYear) : current.endYear,
+      term: "term" in changes ? (changes.term ?? current.term) : current.term,
+      updatedAt: new Date().toISOString(),
+    });
+
+    this.semesters.set(id, updated);
+
+    return updated;
+  }
+
   remove(entity: MasterEntity, id: UUID): RemovedMasterDto {
+    if (entity === "program") this.programsAndStudents.removeProgram(id);
+
+    if (entity === "semester") this.semesters.delete(id);
+
+    if (entity === "student") this.programsAndStudents.removeStudent(id);
+
     if (entity === "course") this.courses.remove(id);
 
     return { id };
@@ -174,7 +222,7 @@ export class MemoryMasterDataRepository implements MasterDataRepository {
   }
 
   dashboardCounts(): DashboardCounts {
-    return mockDashboardCounts();
+    return this.programsAndStudents.dashboardCounts();
   }
 
   async getImportTemplate(kind: ImportKind, format: DownloadFormat): Promise<Download> {

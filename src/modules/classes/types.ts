@@ -73,6 +73,7 @@ export type ClassesRepository<TTransaction = TransactionToken> = {
   addLecturers(actorId: UUID, classId: UUID, lecturerIds: UUID[]): Promise<ClassContext>;
   removeAssignment(actorId: UUID, classId: UUID, assignmentId: UUID): Promise<ClassContext>;
   listActiveRoster(actorId: UUID, classId: UUID): Promise<ActiveRoster>;
+  countClassesInActiveSemesters(actorId: UUID): Promise<number>;
   lockRosterForGradeWrite(
     actorId: UUID,
     classId: UUID,
@@ -107,6 +108,7 @@ export type ClassesService<TTransaction = TransactionToken> = {
     assignmentId: UUID,
   ): Promise<Result<ClassContext>>;
   listActiveRoster(actor: Administrator, classId: UUID): Promise<Result<ActiveRoster>>;
+  countClassesInActiveSemesters(actor: Administrator): Promise<Result<number>>;
   lockRosterForGradeWrite(
     actor: Administrator,
     classId: UUID,

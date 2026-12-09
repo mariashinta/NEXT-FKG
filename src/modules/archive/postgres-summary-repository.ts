@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, desc, eq, sql, type SQL } from "drizzle-orm";
 import { arsipDokumen, arsipRingkasanKelas } from "@/server/db/archive-schema";
 import type { DatabaseTransaction } from "@/server/db/database";
-import { withIdentityRlsContext } from "@/server/db/identity-context";
+import { isIdentityRlsContextActive, withIdentityRlsContext } from "@/server/db/identity-context";
 import { kelas, mataKuliah, programStudi, tahunAjaran } from "@/server/db/schema";
 import { mapArchiveDatabaseError, readOnlyTransactionOptions } from "./postgres-errors";
 import { ArchiveRepositoryError } from "./repository";
@@ -117,6 +117,37 @@ export async function listArchiveSummaryWithPostgres(
   }
 }
 
+async function readArchiveCompleteness(
+  transaction: DatabaseTransaction,
+  scope: ArchiveScope,
+): Promise<ArchiveCompleteness> {
+  const classStatus = transaction.$with("class_status").as(
+    transaction
+      .select({
+        hasDhk: hasKindExpression(transaction, "dhk").as("has_dhk"),
+        hasDhun: hasKindExpression(transaction, "dhun").as("has_dhun"),
+      })
+      .from(kelas)
+      .where(buildScopeFilter(scope)),
+  );
+
+  const [row] = await transaction
+    .with(classStatus)
+    .select({
+      classCount: sql<number>`count(*)::int`,
+      dhkUploaded: sql<number>`count(*) FILTER (WHERE ${classStatus.hasDhk})::int`,
+      dhunUploaded: sql<number>`count(*) FILTER (WHERE ${classStatus.hasDhun})::int`,
+      completeClassCount: sql<number>`count(*) FILTER (WHERE ${classStatus.hasDhk} AND ${classStatus.hasDhun})::int`,
+    })
+    .from(classStatus);
+
+  if (!row) {
+    throw new ArchiveRepositoryError("INTERNAL_ERROR");
+  }
+
+  return archiveCompletenessSchema.parse(row);
+}
+
 export async function getArchiveCompletenessWithPostgres(
   actorId: UUID,
   scope: ArchiveScope,
@@ -124,35 +155,25 @@ export async function getArchiveCompletenessWithPostgres(
   try {
     return await withIdentityRlsContext(
       actorId,
-      async (transaction) => {
-        const classStatus = transaction.$with("class_status").as(
-          transaction
-            .select({
-              hasDhk: hasKindExpression(transaction, "dhk").as("has_dhk"),
-              hasDhun: hasKindExpression(transaction, "dhun").as("has_dhun"),
-            })
-            .from(kelas)
-            .where(buildScopeFilter(scope)),
-        );
-
-        const [row] = await transaction
-          .with(classStatus)
-          .select({
-            classCount: sql<number>`count(*)::int`,
-            dhkUploaded: sql<number>`count(*) FILTER (WHERE ${classStatus.hasDhk})::int`,
-            dhunUploaded: sql<number>`count(*) FILTER (WHERE ${classStatus.hasDhun})::int`,
-            completeClassCount: sql<number>`count(*) FILTER (WHERE ${classStatus.hasDhk} AND ${classStatus.hasDhun})::int`,
-          })
-          .from(classStatus);
-
-        if (!row) {
-          throw new ArchiveRepositoryError("INTERNAL_ERROR");
-        }
-
-        return archiveCompletenessSchema.parse(row);
-      },
+      (transaction) => readArchiveCompleteness(transaction, scope),
       readOnlyTransactionOptions,
     );
+  } catch (cause) {
+    throw mapArchiveDatabaseError(cause);
+  }
+}
+
+export async function getArchiveCompletenessInTransaction(
+  actorId: UUID,
+  scope: ArchiveScope,
+  transaction: DatabaseTransaction,
+): Promise<ArchiveCompleteness> {
+  try {
+    if (!(await isIdentityRlsContextActive(transaction, actorId))) {
+      throw new ArchiveRepositoryError("INTERNAL_ERROR");
+    }
+
+    return await readArchiveCompleteness(transaction, scope);
   } catch (cause) {
     throw mapArchiveDatabaseError(cause);
   }

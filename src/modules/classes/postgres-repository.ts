@@ -19,6 +19,10 @@ import {
   readClassContextInTransaction,
   readClassDocumentSnapshot,
 } from "./postgres-read-repository";
+import {
+  countPostgresClassesInActiveSemesters,
+  countPostgresClassesInActiveSemestersInTransaction,
+} from "./postgres-dashboard-read";
 import type {
   ActiveRoster,
   ClassChanges,
@@ -214,6 +218,17 @@ export class PostgresClassesRepository implements ClassesRepository<DatabaseTran
 
   listActiveRoster(actorId: UUID, classId: UUID): Promise<ActiveRoster> {
     return asAdministrator(actorId, (transaction) => listActiveRoster(transaction, classId));
+  }
+
+  countClassesInActiveSemesters(actorId: UUID): Promise<number> {
+    return countPostgresClassesInActiveSemesters(actorId);
+  }
+
+  countClassesInActiveSemestersInTransaction(
+    actorId: UUID,
+    transaction: DatabaseTransaction,
+  ): Promise<number> {
+    return countPostgresClassesInActiveSemestersInTransaction(actorId, transaction);
   }
 
   async lockRosterForGradeWrite(

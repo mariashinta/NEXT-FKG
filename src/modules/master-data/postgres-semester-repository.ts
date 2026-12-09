@@ -1,6 +1,6 @@
 import "server-only";
 import { asc, desc, eq, sql } from "drizzle-orm";
-import { withIdentityRlsContext } from "@/server/db/identity-context";
+import { isIdentityRlsContextActive, withIdentityRlsContext } from "@/server/db/identity-context";
 import type { DatabaseTransaction } from "@/server/db/database";
 import { tahunAjaran } from "@/server/db/schema";
 import {
@@ -12,7 +12,21 @@ import type { SemesterListRow } from "./postgres-semester-mapping";
 import { SemesterRepositoryError } from "./semester-repository";
 import type { SemesterRepository } from "./semester-repository";
 import type { SemesterChanges, SemesterInput, SemesterListFilters } from "./schemas";
-import type { UUID } from "./types";
+import type { SemesterDto, UUID } from "./types";
+
+async function readActiveSemesters(transaction: DatabaseTransaction): Promise<SemesterDto[]> {
+  const rows = await transaction
+    .select()
+    .from(tahunAjaran)
+    .where(eq(tahunAjaran.isActive, true))
+    .orderBy(
+      desc(tahunAjaran.tahunMulai),
+      sql`CASE WHEN ${tahunAjaran.semester} = 'Ganjil' THEN 0 ELSE 1 END`,
+      asc(tahunAjaran.id),
+    );
+
+  return rows.map(mapSemesterRecord);
+}
 
 async function asAdministrator<T>(
   actorId: UUID,
@@ -179,18 +193,14 @@ export class PostgresSemesterRepository implements SemesterRepository {
   }
 
   async activeSemesters(actorId: UUID) {
-    return asAdministrator(actorId, async (transaction) => {
-      const rows = await transaction
-        .select()
-        .from(tahunAjaran)
-        .where(eq(tahunAjaran.isActive, true))
-        .orderBy(
-          desc(tahunAjaran.tahunMulai),
-          sql`CASE WHEN ${tahunAjaran.semester} = 'Ganjil' THEN 0 ELSE 1 END`,
-          asc(tahunAjaran.id),
-        );
+    return asAdministrator(actorId, readActiveSemesters);
+  }
 
-      return rows.map(mapSemesterRecord);
-    });
+  async activeSemestersInTransaction(actorId: UUID, transaction: DatabaseTransaction) {
+    if (!(await isIdentityRlsContextActive(transaction, actorId))) {
+      throw new SemesterRepositoryError("INTERNAL_ERROR");
+    }
+
+    return readActiveSemesters(transaction);
   }
 }

@@ -22,3 +22,18 @@ export async function withIdentityRlsContext<T>(
     return operation(transaction);
   }, options);
 }
+
+export async function isIdentityRlsContextActive(
+  transaction: DatabaseTransaction,
+  authUserId: string,
+): Promise<boolean> {
+  const verifiedId = authUserIdSchema.safeParse(authUserId);
+
+  if (!verifiedId.success) return false;
+
+  const rows = await transaction.execute<{ actorId: string | null }>(sql`
+    SELECT NULLIF(current_setting('app.user_id', true), '')::text AS "actorId"
+  `);
+
+  return rows[0]?.actorId?.toLowerCase() === verifiedId.data.toLowerCase();
+}

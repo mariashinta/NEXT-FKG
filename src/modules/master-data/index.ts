@@ -30,6 +30,17 @@ export type {
 
 export { createCourseService } from "./course-service";
 
+export {
+  DashboardCountsRepositoryError,
+  type DashboardCountsRepository,
+  type DashboardCountsRepositoryErrorCode,
+} from "./dashboard-counts-repository";
+
+export {
+  createDashboardCountsService,
+  type DashboardCountsService,
+} from "./dashboard-counts-service";
+
 export type { MasterDataService } from "./types";
 
 export type { ProgramService } from "./program-service";
@@ -111,6 +122,8 @@ export {
 export { readMasterImportFile, readMasterImportUpload } from "./import-reader";
 
 export type { ImportFileReadResult } from "./import-reader";
+
+export { dashboardCountsSchema } from "./dashboard-counts-schemas";
 
 export { downloadSchema, importReportSchema, masterDtoSchema, programDtoSchema } from "./schemas";
 

@@ -1,12 +1,14 @@
 import "server-only";
 import { and, desc, eq } from "drizzle-orm";
 import { arsipDokumen, arsipOperasi } from "@/server/db/archive-schema";
+import type { DatabaseTransaction } from "@/server/db/database";
 import { withIdentityRlsContext } from "@/server/db/identity-context";
 import { kelas } from "@/server/db/schema";
 import { mapJournalStateToMutation } from "./operation-outcomes";
 import { mapArchiveDatabaseError, readOnlyTransactionOptions } from "./postgres-errors";
 import { removeArchiveWithPostgres } from "./postgres-remove-repository";
 import {
+  getArchiveCompletenessInTransaction,
   getArchiveCompletenessWithPostgres,
   getClassLastChangedAtWithPostgres,
   listArchiveSummaryWithPostgres,
@@ -211,5 +213,13 @@ export class PostgresArchiveRepository
 
   async getCompleteness(actorId: UUID, scope: ArchiveScope): Promise<ArchiveCompleteness> {
     return getArchiveCompletenessWithPostgres(actorId, scope);
+  }
+
+  async getCompletenessInTransaction(
+    actorId: UUID,
+    scope: ArchiveScope,
+    transaction: DatabaseTransaction,
+  ): Promise<ArchiveCompleteness> {
+    return getArchiveCompletenessInTransaction(actorId, scope, transaction);
   }
 }

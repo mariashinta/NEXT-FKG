@@ -7,6 +7,7 @@ export type ClassesRepositoryErrorCode =
   | "VALIDATION_ERROR"
   | "STUDENT_ALREADY_ENROLLED"
   | "INVALID_TRANSITION"
+  | "DEPENDENCY_UNAVAILABLE"
   | "INTERNAL_ERROR";
 
 export type ClassesRepositoryIssue = { field: string; message: string };

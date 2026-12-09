@@ -6,6 +6,8 @@ export { PostgresArchiveRepository } from "./postgres-repository";
 
 export { PostgresArchiveReconciliationStore } from "./postgres-reconciliation-store";
 
+export { getArchiveCompletenessInTransaction } from "./postgres-summary-repository";
+
 export {
   SeaweedFsArchiveObjectStore,
   createSeaweedFsArchiveObjectStoreFromEnvironment,
