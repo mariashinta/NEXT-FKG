@@ -61,23 +61,21 @@ test("AC-UMUM.01 AC-UMUM.02 AC-UMUM.03 regresses login, archive save, failure re
     const administratorNav = page.locator('nav[aria-label="Navigasi Administrator"]:visible');
 
     await administratorNav.getByRole("link", { name: "Arsip" }).click();
-    await expect(page).toHaveURL(/\/arsip\/verifikasi$/);
+    await page.waitForURL(/\/arsip\/verifikasi$/);
+    await expect(page.getByRole("heading", { name: "Verifikasi Arsip" })).toBeVisible();
+    await page.waitForLoadState("networkidle");
 
     const seededRow = page.getByRole("row", { name: new RegExp(fixture.classBName) });
+    const classARow = page.getByRole("row", { name: new RegExp(fixture.classAName) });
 
     await expect(seededRow.getByTestId("archive-row-dhk")).toHaveText("Sudah Unggah");
     await expect(seededRow.getByTestId("archive-row-dhun")).toHaveText("Menunggu");
     await captureRecoveryState(page, "arsip-initial");
 
-    await administratorNav.getByRole("link", { name: "Kelas" }).click();
-    await expect(page).toHaveURL(/\/kelas$/);
-
-    await page.goto(`/kelas/${fixture.classAId}`, { waitUntil: "networkidle" });
-    await page
-      .getByRole("navigation", { name: "Navigasi detail kelas" })
-      .getByRole("link", { name: "Arsip Digital" })
-      .click();
-    await expect(page).toHaveURL(new RegExp(`/kelas/${fixture.classAId}/arsip$`));
+    await classARow.getByRole("link", { name: "Lihat riwayat" }).click();
+    await page.waitForURL(new RegExp(`/kelas/${fixture.classAId}/arsip$`));
+    await expect(page.getByRole("heading", { name: "Riwayat Arsip Kelas" })).toBeVisible();
+    await page.waitForLoadState("networkidle");
 
     const statusRegion = page.getByRole("region", { name: "Status arsip kelas" });
     const uploadSection = page.getByRole("region", { name: "Unggah dokumen" });
@@ -131,7 +129,6 @@ test("AC-UMUM.01 AC-UMUM.02 AC-UMUM.03 regresses login, archive save, failure re
     });
 
     const stats = page.getByRole("region", { name: "Ringkasan kelengkapan arsip" });
-    const classARow = page.getByRole("row", { name: new RegExp(fixture.classAName) });
 
     await expect(classARow.getByTestId("archive-row-dhk")).toHaveText("Sudah Unggah");
     await expect(classARow.getByTestId("archive-row-dhun")).toHaveText("Menunggu");

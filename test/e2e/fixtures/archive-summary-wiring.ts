@@ -120,7 +120,8 @@ export async function assertWorkspaceStats(
 
 export async function openClassHistoryFromRow(row: Locator, page: Page, classId: string) {
   await row.getByRole("link", { name: "Lihat riwayat" }).click();
-  await expect(page).toHaveURL(new RegExp(`/kelas/${classId}/arsip$`));
+  await page.waitForURL(new RegExp(`/kelas/${classId}/arsip$`));
+  await page.waitForLoadState("networkidle");
   await expect(page.getByRole("heading", { name: "Riwayat Arsip Kelas" })).toBeVisible();
 }
 

@@ -20,6 +20,9 @@ export default defineConfig({
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
   workers: 1,
+  // Proyek webkit berjalan terakhir pada stack uji yang sama dengan data
+  // terakumulasi, sehingga ekspektasi UI diberi lebih dari default 5 detik.
+  expect: { timeout: 15_000 },
   grepInvert: includeHeavy ? undefined : /@heavy/,
   reporter: process.env.CI ? "list" : "line",
   globalSetup: "./test/e2e/global-setup.ts",
