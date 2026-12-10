@@ -233,17 +233,15 @@ export async function denyDashboardCountsRead(
     return async () => {
       if (restored) return;
 
-      restored = true;
+      const restoreDatabase = postgres(environment.DATABASE_MIGRATION_URL, { max: 1 });
 
       try {
-        await migrationDatabase.unsafe(
+        await restoreDatabase.unsafe(
           `GRANT SELECT ON TABLE academic.program_studi TO ${quotedRoleName}`,
         );
+        restored = true;
       } finally {
-        await Promise.all([
-          migrationDatabase.end({ timeout: 5 }),
-          runtimeDatabase.end({ timeout: 5 }),
-        ]);
+        await restoreDatabase.end({ timeout: 5 });
       }
     };
   } catch (error) {
@@ -253,8 +251,9 @@ export async function denyDashboardCountsRead(
         .catch(() => undefined);
     }
 
-    await Promise.all([migrationDatabase.end({ timeout: 5 }), runtimeDatabase.end({ timeout: 5 })]);
     throw error;
+  } finally {
+    await Promise.all([migrationDatabase.end({ timeout: 5 }), runtimeDatabase.end({ timeout: 5 })]);
   }
 }
 
