@@ -35,7 +35,7 @@ describe("archive upload failure integration", () => {
     await closeArchiveUploadFixtures();
   });
 
-  it("AC-AR-001.03 AC-AR-004.03 records terminal failure when SeaweedFS is unreachable, replays failure, and preserves prior history", async () => {
+  it("AC-AR-001.03 AC-AR-004.03 AC-UMUM.03 reports storage failure and preserves prior archive history", async () => {
     const liveStore = createSeaweedFsArchiveObjectStoreFromEnvironment();
 
     const unreachableStore = new SeaweedFsArchiveObjectStore({

@@ -9,7 +9,7 @@ import { closeDatabase } from "@/server/db/database";
 import { withIdentityRlsContext } from "@/server/db/identity-context";
 import { mahasiswa } from "@/server/db/schema";
 import { createQaAdministratorId } from "./master-data-fixtures";
-import { cleanupStudent, programService } from "./master-data-student-fixtures";
+import { cleanupStudent, programService, studentService } from "./master-data-student-fixtures";
 
 const studentImportRepository = new PostgresStudentImportRepository();
 const studentImportService = createStudentImportService(studentImportRepository);
@@ -31,7 +31,7 @@ describe("PostgreSQL student import transactions", () => {
 
   afterAll(async () => closeDatabase());
 
-  it("AC-MD-005.05 rolls back earlier batches when a later database insert fails", async () => {
+  it("AC-MD-005.05 AC-UMUM.03 rolls back failed import batches and preserves existing students", async () => {
     const actor = currentAdministrator();
     const suffix = randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase();
     const code = `IMP-${suffix}`;
@@ -47,6 +47,8 @@ describe("PostgreSQL student import transactions", () => {
 
     if (!program.ok) return;
 
+    const existingNim = `P${suffix.slice(0, 10)}`;
+
     const importRows = Array.from({ length: 501 }, (_, index) => ({
       row: index + 2,
       nim: `R${suffix.slice(0, 6)}${String(index).padStart(5, "0")}`,
@@ -59,6 +61,17 @@ describe("PostgreSQL student import transactions", () => {
     }));
 
     try {
+      const existing = await studentService.create(actor, {
+        nim: existingNim,
+        name: "Mahasiswa Sebelumnya",
+        cohortYear: 2026,
+        programId: program.data.id,
+      });
+
+      expect(existing.ok).toBe(true);
+
+      if (!existing.ok) return;
+
       const result = await studentImportService.importRows(actor, importRows);
 
       expect(result).toMatchObject({ ok: false, error: { code: "INTERNAL_ERROR" } });
@@ -67,15 +80,10 @@ describe("PostgreSQL student import transactions", () => {
         transaction
           .select({ nim: mahasiswa.nim })
           .from(mahasiswa)
-          .where(
-            inArray(
-              mahasiswa.nim,
-              importRows.map((row) => row.nim),
-            ),
-          ),
+          .where(inArray(mahasiswa.nim, [...importRows.map((row) => row.nim), existingNim])),
       );
 
-      expect(persistedRows).toEqual([]);
+      expect(persistedRows).toEqual([{ nim: existingNim }]);
     } finally {
       await cleanupStudent(actor.id, null, program.data.id);
     }
