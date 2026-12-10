@@ -16,12 +16,12 @@ import type {
 } from "@/modules/master-data";
 import type { Page, Result } from "@/modules/shared";
 import { classesDataService } from "@/server/classes";
-import { requireAdministrator } from "@/server/identity";
+import { requireAdministratorAction } from "@/server/identity";
 import { courseDataService, studentDataService } from "@/server/master-data";
 import { createClassActionHandlers } from "./classes-handler";
 
 const classActions = createClassActionHandlers({
-  requireAdministrator,
+  requireAdministrator: requireAdministratorAction,
   classesService: classesDataService,
   courseService: courseDataService,
   studentService: studentDataService,

@@ -8,6 +8,7 @@ export type SignInActionState = Result<Administrator> | null;
 export type SignOutActionState = Result<null> | null;
 
 export type IdentityActionDependencies = {
+  verifyOrigin(): Promise<Result<null>>;
   signIn(credentials: SignInCredentials): Promise<Result<Administrator>>;
   signOut(): Promise<Result<null>>;
   redirect(path: string): void;
@@ -19,6 +20,12 @@ export function createIdentityActionHandlers(dependencies: IdentityActionDepende
       _previousState: SignInActionState,
       formData: FormData,
     ): Promise<SignInActionState> {
+      const originCheck = await dependencies.verifyOrigin();
+
+      if (!originCheck.ok) {
+        return originCheck;
+      }
+
       const credentials = signInCredentialsSchema.safeParse({
         email: formData.get("email"),
         password: formData.get("password"),
@@ -40,6 +47,12 @@ export function createIdentityActionHandlers(dependencies: IdentityActionDepende
       _previousState: SignOutActionState,
       _formData: FormData,
     ): Promise<SignOutActionState> {
+      const originCheck = await dependencies.verifyOrigin();
+
+      if (!originCheck.ok) {
+        return originCheck;
+      }
+
       const result = await dependencies.signOut();
 
       if (result.ok) {

@@ -11,6 +11,13 @@ type ImportTemplateHandlerDependencies = {
   service: Pick<MasterDataService, "getImportTemplate">;
 };
 
+function jsonError(code: string, message: string, status: number): Response {
+  return Response.json(
+    { error: { code, message } },
+    { status, headers: { "Cache-Control": "no-store" } },
+  );
+}
+
 export function createImportTemplateGetHandler({
   authorize,
   service,
@@ -23,25 +30,20 @@ export function createImportTemplateGetHandler({
     const { kind } = await context.params;
 
     if (kind !== "student" && kind !== "lecturer") {
-      return Response.json(
-        { error: { code: "VALIDATION_ERROR", message: "Jenis templat tidak sah." } },
-        { status: 400 },
-      );
+      return jsonError("VALIDATION_ERROR", "Jenis templat tidak sah.", 400);
     }
 
-    const format = new URL(request.url).searchParams.get("format");
+    const formats = new URL(request.url).searchParams.getAll("format");
+    const format = formats.length === 1 ? formats[0] : null;
 
     if (format !== "csv" && format !== "xlsx") {
-      return Response.json(
-        { error: { code: "VALIDATION_ERROR", message: "Format templat tidak sah." } },
-        { status: 400 },
-      );
+      return jsonError("VALIDATION_ERROR", "Format templat tidak sah.", 400);
     }
 
     const result = await service.getImportTemplate(authorization.administrator, kind, format);
 
     if (!result.ok) {
-      return Response.json({ error: result.error }, { status: 503 });
+      return jsonError(result.error.code, result.error.message, 503);
     }
 
     return new Response(toArrayBuffer(result.data.bytes), {

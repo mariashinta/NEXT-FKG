@@ -1,11 +1,16 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { signInAdministrator, signOutAdministrator } from "@/server/identity";
+import {
+  signInAdministrator,
+  signOutAdministrator,
+  verifyServerActionOrigin,
+} from "@/server/identity";
 import { createIdentityActionHandlers } from "./identity-handler";
 import type { SignInActionState, SignOutActionState } from "./identity-handler";
 
 const identityActions = createIdentityActionHandlers({
+  verifyOrigin: verifyServerActionOrigin,
   signIn: signInAdministrator,
   signOut: signOutAdministrator,
   redirect,

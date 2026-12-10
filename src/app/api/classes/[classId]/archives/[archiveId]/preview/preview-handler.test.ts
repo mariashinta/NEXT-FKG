@@ -219,4 +219,35 @@ describe("archive preview route handler", () => {
     expect(storageDown.headers.get("Cache-Control")).toBe("no-store");
     expect(await storageDown.json()).toMatchObject({ error: { code: "STORAGE_UNAVAILABLE" } });
   });
+
+  it("AC-UMUM.01 rejects non-administrator preview requests before reading archive service", async () => {
+    let previewCalls = 0;
+
+    const forbiddenHandler = createArchivePreviewGetHandler({
+      authorize: async () => ({
+        ok: false,
+        response: Response.json(
+          { error: { code: "FORBIDDEN", message: "Akses Administrator diperlukan." } },
+          { status: 403, headers: { "Cache-Control": "no-store" } },
+        ),
+      }),
+      service: {
+        openPreview: async () => {
+          previewCalls += 1;
+
+          return { ok: false, error: { code: "UNEXPECTED", message: "Should not run." } };
+        },
+      },
+    });
+
+    const response = await forbiddenHandler(
+      new Request(`http://localhost/api/classes/${classAId}/archives/${pdfArchiveId}/preview`),
+      { params: Promise.resolve({ classId: classAId, archiveId: pdfArchiveId }) },
+    );
+
+    expect(response.status).toBe(403);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    await expect(response.json()).resolves.toMatchObject({ error: { code: "FORBIDDEN" } });
+    expect(previewCalls).toBe(0);
+  });
 });

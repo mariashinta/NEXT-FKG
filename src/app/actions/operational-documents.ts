@@ -2,12 +2,12 @@
 
 import type { DocumentRequest, OperationalDocumentModel } from "@/modules/operational-documents";
 import type { Result } from "@/modules/shared";
-import { requireAdministrator } from "@/server/identity";
+import { requireAdministratorAction } from "@/server/identity";
 import { operationalDocumentsService } from "@/server/operational-documents";
 import { createOperationalDocumentActionHandlers } from "./operational-documents-handler";
 
 const operationalDocumentActions = createOperationalDocumentActionHandlers({
-  requireAdministrator,
+  requireAdministrator: requireAdministratorAction,
   documentsService: operationalDocumentsService,
 });
 
