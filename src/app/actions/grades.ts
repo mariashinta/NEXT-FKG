@@ -5,12 +5,12 @@ import type { GradeEdits, GradeSheet, SavedGradeCount } from "@/modules/grades";
 import type { UUID } from "@/modules/master-data";
 import type { Result } from "@/modules/shared";
 import { gradesDataService } from "@/server/grades";
-import { requireAdministrator } from "@/server/identity";
+import { requireAdministratorAction } from "@/server/identity";
 import { withServerActionWorkPermit } from "@/server/system/work-gate";
 import { createGradeActionHandlers } from "./grades-handler";
 
 const gradeActions = createGradeActionHandlers({
-  requireAdministrator,
+  requireAdministrator: requireAdministratorAction,
   gradesService: gradesDataService,
   revalidatePath,
 });

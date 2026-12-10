@@ -137,7 +137,14 @@ export function createMasterDataService(
       kind: ImportKind,
       format: DownloadFormat,
     ): Promise<Result<Download>> {
-      return success(await repository.getImportTemplate(kind, format));
+      try {
+        return success(await repository.getImportTemplate(kind, format));
+      } catch {
+        return failure(
+          "DEPENDENCY_UNAVAILABLE",
+          "Templat impor tidak dapat dibuat. Coba lagi nanti.",
+        );
+      }
     },
     async importMasterRows(
       actor: Administrator,

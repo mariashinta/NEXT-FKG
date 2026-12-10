@@ -95,7 +95,12 @@ describe("Archive summary screen", () => {
     expect(within(completeRow).getAllByText("Sudah Unggah")).toHaveLength(2);
     expect(completeRow).toHaveTextContent("2/2");
     expect(completeRow).toHaveTextContent("2 dari 2 dokumen");
-    expect(completeRow).toHaveTextContent("09 Des 2026, 11.30");
+    expect(within(completeRow).getByTestId("archive-row-last-changed")).toHaveTextContent(
+      "09 Des 2026, 11.30",
+    );
+    expect(
+      within(completeRow).getByTestId("archive-row-last-changed").querySelector("time"),
+    ).toHaveAttribute("datetime", "2026-12-09T04:30:00Z");
 
     const partialRow = within(table).getByRole("row", { name: /S2 - MIKG - 2025/ });
 
@@ -104,7 +109,12 @@ describe("Archive summary screen", () => {
     expect(within(partialRow).getByTestId("archive-row-dhun")).toHaveTextContent("Menunggu");
     expect(partialRow).toHaveTextContent("1/2");
     expect(partialRow).toHaveTextContent("1 dari 2 dokumen");
-    expect(partialRow).toHaveTextContent("08 Des 2026, 17.15");
+    expect(within(partialRow).getByTestId("archive-row-last-changed")).toHaveTextContent(
+      "08 Des 2026, 17.15",
+    );
+    expect(
+      within(partialRow).getByTestId("archive-row-last-changed").querySelector("time"),
+    ).toHaveAttribute("datetime", "2026-12-08T10:15:00Z");
 
     const pendingRow = within(table).getByRole("row", { name: /S3 - DIKG - 2026/ });
 
@@ -112,5 +122,8 @@ describe("Archive summary screen", () => {
     expect(pendingRow).toHaveTextContent("0/2");
     expect(pendingRow).toHaveTextContent("0 dari 2 dokumen");
     expect(within(pendingRow).getByTestId("archive-row-last-changed")).toHaveTextContent("—");
+    expect(
+      within(pendingRow).getByTestId("archive-row-last-changed").querySelector("time"),
+    ).toBeNull();
   });
 });

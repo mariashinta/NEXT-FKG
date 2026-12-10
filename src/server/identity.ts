@@ -1,5 +1,5 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { failure } from "@/modules/shared";
 import type { ApiError, Result } from "@/modules/shared";
 import { createIdentityService, findAdministratorByVerifiedAuthUserId } from "@/modules/identity";
@@ -10,6 +10,11 @@ import {
   MAINTENANCE_UNAVAILABLE_MESSAGE,
   runWithApplicationWorkPermit,
 } from "@/server/system/work-gate";
+import {
+  forbiddenOriginResult,
+  rejectCrossOriginRequest,
+  verifyOriginValue,
+} from "./identity-origin";
 import { AUTH_COOKIE_NAME, createSupabaseAuthClient } from "./supabase-auth-client";
 
 const serviceUnavailableMessage = "Layanan autentikasi tidak tersedia. Coba lagi nanti.";
@@ -72,6 +77,17 @@ async function withIdentityService<T>(
   );
 }
 
+/** Reject Server Action invocations whose Origin header does not match APP_ORIGIN. */
+export async function verifyServerActionOrigin(): Promise<Result<null>> {
+  try {
+    const requestHeaders = await headers();
+
+    return verifyOriginValue(requestHeaders.get("origin"));
+  } catch {
+    return forbiddenOriginResult();
+  }
+}
+
 export function signInAdministrator(
   credentials: SignInCredentials,
 ): Promise<Result<Administrator>> {
@@ -101,31 +117,21 @@ export async function requireAdministrator(): Promise<Result<Administrator>> {
   );
 }
 
+/** Require a verified same-origin request and an active Administrator session for Server Actions. */
+export async function requireAdministratorAction(): Promise<Result<Administrator>> {
+  const originCheck = await verifyServerActionOrigin();
+
+  if (!originCheck.ok) return originCheck;
+
+  return requireAdministrator();
+}
+
 export function signOutAdministrator(): Promise<Result<null>> {
   return withIdentityService((service) => service.signOut());
 }
 
 export function rejectCrossOriginMutation(request: Request): Response | null {
-  let allowedOrigin: string | undefined;
-
-  try {
-    allowedOrigin = readEnvironment().APP_ORIGIN;
-  } catch {
-    return forbiddenOriginResponse();
-  }
-
-  if (allowedOrigin && request.headers.get("origin") === allowedOrigin) {
-    return null;
-  }
-
-  return forbiddenOriginResponse();
-}
-
-function forbiddenOriginResponse(): Response {
-  return Response.json(
-    { error: { code: "FORBIDDEN", message: "Origin permintaan tidak diizinkan." } },
-    { status: 403, headers: { "Cache-Control": "no-store" } },
-  );
+  return rejectCrossOriginRequest(request);
 }
 
 function statusForAuthorizationError(error: ApiError): number {

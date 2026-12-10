@@ -8,7 +8,7 @@ import {
   archiveOperationService,
   archiveRemoveService,
 } from "@/server/archive";
-import { requireAdministrator } from "@/server/identity";
+import { requireAdministratorAction } from "@/server/identity";
 import { withServerActionWorkPermit } from "@/server/system/work-gate";
 import {
   createArchiveActionHandlers,
@@ -18,19 +18,20 @@ import {
 } from "./archive-handler";
 
 const archiveActions = createArchiveActionHandlers({
-  requireAdministrator,
+  requireAdministrator: requireAdministratorAction,
   archiveService: archiveRemoveService,
   revalidatePath,
 });
 
 const archiveOperationActions = createArchiveOperationHandler({
-  requireAdministrator,
+  requireAdministrator: requireAdministratorAction,
   archiveService: archiveOperationService,
 });
 
 const archiveSnapshotActions = createArchiveSnapshotHandler({
-  requireAdministrator,
+  requireAdministrator: requireAdministratorAction,
   archiveService: archiveHistoryService,
+  revalidatePath,
 });
 
 export async function getArchiveOperationAction(
