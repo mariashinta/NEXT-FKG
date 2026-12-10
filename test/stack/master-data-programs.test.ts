@@ -66,7 +66,7 @@ describe("Program Studi service", () => {
     }
   });
 
-  it("AC-MD-001.02 returns updated program data in the list and detail", async () => {
+  it("AC-MD-001.02 AC-UMUM.02 returns updated program data from the next list and detail reads", async () => {
     if (!administrator) throw new Error("The QA user must have an Administrator profile.");
 
     const code = `TDD-${randomUUID().slice(0, 8)}`;

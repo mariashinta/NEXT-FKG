@@ -56,7 +56,7 @@ describe("archive remove PostgreSQL failure and recovery integration", () => {
     await closeArchiveRemoveFixtures();
   });
 
-  it("AC-AR-003.04 AC-AR-004.01 AC-AR-004.04 records failed on unreachable SeaweedFS, keeps entry and timestamp, restores preview, and succeeds with a new requestId", async () => {
+  it("AC-AR-003.04 AC-AR-004.01 AC-AR-004.04 AC-UMUM.03 reports storage failure and preserves the archive entry", async () => {
     const liveStore = createSeaweedFsArchiveObjectStoreFromEnvironment();
 
     const unreachableStore = new SeaweedFsArchiveObjectStore({

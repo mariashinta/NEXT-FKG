@@ -39,7 +39,7 @@ describe("archive upload PostgreSQL and SeaweedFS integration", () => {
     await closeArchiveUploadFixtures();
   });
 
-  it("AC-AR-001.01 AC-AR-001.04 AC-AR-002.01 AC-AR-002.03 AC-AR-002.04 AC-AR-003.04 AC-AR-004.03 persists versioned DHK/DHUN uploads, syncs summary timestamp, and enforces RLS", async () => {
+  it("AC-AR-001.01 AC-AR-001.04 AC-AR-002.01 AC-AR-002.03 AC-AR-002.04 AC-AR-003.04 AC-AR-004.03 AC-UMUM.02 rereads committed archive versions and summary", async () => {
     const store = createSeaweedFsArchiveObjectStoreFromEnvironment();
     const repository = new PostgresArchiveRepository(store);
     const uploadService = createArchiveUploadService(repository);

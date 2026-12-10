@@ -40,7 +40,7 @@ describe("class roster service", () => {
     }
   }
 
-  it("AC-KL-002.01 offers students by program and cohort, excluding active members", async () => {
+  it("AC-KL-002.01 AC-UMUM.02 offers eligible students and rereads the committed roster", async () => {
     await withFixture(async (fixture) => {
       const actor = requireAdministrator();
       const first = fixture.eligibleStudents[0];
@@ -69,6 +69,8 @@ describe("class roster service", () => {
         limit: 100,
       });
 
+      const rosterAfterAdd = await classesDataService.listActiveRoster(actor, fixture.classId);
+
       expect(candidates).toMatchObject({
         ok: true,
         data: {
@@ -85,6 +87,15 @@ describe("class roster service", () => {
         fixture.otherCohortStudentId,
       );
       expect(afterAdd).toMatchObject({ ok: true, data: { total: 0, items: [] } });
+      expect(rosterAfterAdd).toMatchObject({
+        ok: true,
+        data: {
+          students: expect.arrayContaining([
+            expect.objectContaining({ studentId: first.id }),
+            expect.objectContaining({ studentId: second.id }),
+          ]),
+        },
+      });
     });
   });
 

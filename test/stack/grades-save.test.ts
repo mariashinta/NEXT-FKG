@@ -59,7 +59,7 @@ describe("grade batch persistence", () => {
 
   afterAll(async () => closeDatabase());
 
-  it("AC-OP-003.03 saves numeric boundaries and their converted letters", async () => {
+  it("AC-OP-003.03 AC-UMUM.02 reads the latest committed numeric grades", async () => {
     await withGradeRoster(async ({ administrator: actor, classId, studentIds, rosterVersion }) => {
       const saved = await gradesDataService.saveGradeEdits(actor, classId, {
         rosterVersion,
@@ -134,7 +134,7 @@ describe("grade batch persistence", () => {
     });
   });
 
-  it("AC-OP-003.05 serializes concurrent writes and rejects a stale batch atomically", async () => {
+  it("AC-OP-003.05 AC-UMUM.03 serializes concurrent writes and preserves data after a stale batch", async () => {
     await withGradeRoster(async ({ administrator: actor, classId, studentIds, rosterVersion }) => {
       const concurrent = await Promise.all([
         gradesDataService.saveGradeEdits(actor, classId, {
