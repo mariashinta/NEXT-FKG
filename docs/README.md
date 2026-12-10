@@ -11,7 +11,7 @@ Dokumentasi membedakan kebutuhan produk, rancangan implementasi, dan kondisi yan
 | Arsitektur, model data, keamanan, dan stack target | [Spesifikasi teknis](technical-specs/_index.md) |
 | Kontrak antarmuka dan status operasi | [Spesifikasi API](api-specs/_index.md) |
 | Urutan implementasi dan dependensi | [Task breakdown](task-breakdown/_index.md), [tim dan proses](task-breakdown/team-and-process.md) |
-| Cara menjalankan repo dan verifikasinya | [Setup](guides/SETUP_GUIDE.md), [pengujian](guides/TESTING_STRATEGY.md), [package.json](../package.json) |
+| Cara menjalankan repo dan verifikasinya | [Setup](guides/SETUP_GUIDE.md), [pengujian](guides/TESTING_STRATEGY.md), [profil performa](guides/PERFORMANCE_PROFILE.md), [package.json](../package.json) |
 | Layanan lokal yang sudah tersedia dan gap operasi | [Deployment plan](deployment-plan/_index.md), [Docker Compose](../docker-compose.yml) |
 | Standar coding dan pemeriksaan PR | [Standar coding](coding-standard/_index.md), [checklist review](code-review-checklist/_index.md) |
 | Aturan kontribusi dan agen | [CLAUDE.md](../CLAUDE.md), [AGENTS.md](../AGENTS.md) |
