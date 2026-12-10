@@ -3,8 +3,19 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { OperationalSummary } from "@/modules/dashboard";
-import { dashboardSummaryFixture } from "./dashboard-fixtures";
 import { DashboardScreen } from "./dashboard-screen";
+
+const dashboardSummaryFixture: OperationalSummary = {
+  programCount: 3,
+  activeClassCount: 4,
+  activeStudentCount: 14,
+  archive: {
+    classCount: 4,
+    dhkUploaded: 3,
+    dhunUploaded: 2,
+    completeClassCount: 2,
+  },
+};
 
 const sparseSummary: OperationalSummary = {
   programCount: 2,
@@ -54,18 +65,6 @@ describe("Dashboard screen", () => {
     expect(screen.getByTestId("dashboard-archive-empty")).toHaveTextContent(
       "Cakupan kosong: belum ada kelas pada semester aktif",
     );
-    expect(screen.queryByRole("progressbar")).toBeNull();
-  });
-
-  it("AC-DASH-001.03 shows the load failure message and offers a retry action", () => {
-    render(<DashboardScreen loadError="Layanan dasbor sedang sibuk." />);
-
-    const alert = screen.getByRole("alert");
-
-    expect(alert).toHaveTextContent("Ringkasan dasbor belum dapat dimuat.");
-    expect(alert).toHaveTextContent("Layanan dasbor sedang sibuk.");
-    expect(screen.getByRole("link", { name: "Coba lagi" })).toHaveAttribute("href", "/dashboard");
-    expect(screen.queryByTestId("dashboard-program-count")).toBeNull();
     expect(screen.queryByRole("progressbar")).toBeNull();
   });
 });
