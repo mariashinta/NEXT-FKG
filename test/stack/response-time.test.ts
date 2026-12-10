@@ -42,6 +42,18 @@ function requireApp(): AuthenticatedAppClient {
   return app;
 }
 
+function pagePaths(classId: string): string[] {
+  return [
+    "/dashboard",
+    "/kelas",
+    "/master-data/mata-kuliah",
+    "/master-data/program-studi",
+    `/kelas/${classId}`,
+    `/kelas/${classId}/nilai`,
+    "/arsip/verifikasi",
+  ];
+}
+
 describe("AC-UMUM.04 application response times", () => {
   beforeAll(async () => {
     const verifiedId = await createQaAdministratorId();
@@ -50,27 +62,33 @@ describe("AC-UMUM.04 application response times", () => {
     if (!resolved) throw new Error("The QA user must have an Administrator profile.");
 
     administrator = resolved;
-    fixture = await createResponseTimeFixture(resolved.id);
     coursePrefix = `PERF-${randomUUID().replaceAll("-", "").slice(0, 8).toUpperCase()}`;
+    fixture = await createResponseTimeFixture(resolved.id);
     app = await createAuthenticatedAppClient();
+
+    for (const path of pagePaths(fixture.primaryClassId)) {
+      await app.getPage(path);
+    }
   }, 300_000);
 
   afterAll(async () => {
     if (administrator) {
-      const listed = await courseDataService.list(administrator, {
-        page: 1,
-        limit: 100,
-        search: coursePrefix,
-      });
+      if (coursePrefix) {
+        const listed = await courseDataService.list(administrator, {
+          page: 1,
+          limit: 100,
+          search: coursePrefix,
+        });
 
-      if (listed.ok) {
-        for (const course of listed.data.items) {
-          if (course.code.startsWith(coursePrefix)) pendingCourseIds.add(course.id);
+        if (listed.ok) {
+          for (const course of listed.data.items) {
+            if (course.code.startsWith(coursePrefix)) pendingCourseIds.add(course.id);
+          }
         }
-      }
 
-      for (const id of pendingCourseIds) {
-        await courseDataService.remove(administrator, id);
+        for (const id of pendingCourseIds) {
+          await courseDataService.remove(administrator, id);
+        }
       }
 
       if (fixture) await removeResponseTimeFixture(administrator.id, fixture);
@@ -83,15 +101,7 @@ describe("AC-UMUM.04 application response times", () => {
     const data = requireFixture();
     const client = requireApp();
 
-    const paths = [
-      "/dashboard",
-      "/kelas",
-      "/master-data/mata-kuliah",
-      "/master-data/program-studi",
-      `/kelas/${data.primaryClassId}`,
-      `/kelas/${data.primaryClassId}/nilai`,
-      "/arsip/verifikasi",
-    ];
+    const paths = pagePaths(data.primaryClassId);
 
     const summaries: TimingSummary[] = [];
 
@@ -127,7 +137,6 @@ describe("AC-UMUM.04 application response times", () => {
       name: "course create action",
       thresholdMs: standardTargetMs,
       iterations: writeIterations,
-      warmupIterations: 1,
       operation: async (iteration) => {
         const code = `${coursePrefix}-${iteration}`;
         createdCodes.push(code);

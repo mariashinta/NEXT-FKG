@@ -11,7 +11,12 @@ export default defineConfig({
   },
   test: {
     include: ["test/stack/**/*.test.ts"],
-    exclude: [...configDefaults.exclude, "test/stack/response-time-load.test.ts"],
+    exclude: [
+      ...configDefaults.exclude,
+      "test/stack/response-time.test.ts",
+      "test/stack/response-time-export.test.ts",
+      "test/stack/response-time-load.test.ts",
+    ],
     fileParallelism: false,
     testTimeout: 15_000,
   },

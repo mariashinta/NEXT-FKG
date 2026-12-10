@@ -3,13 +3,12 @@ import { performance } from "node:perf_hooks";
 import { createClient } from "@supabase/supabase-js";
 import { encodeReply } from "next/dist/compiled/react-server-dom-webpack/client.node.js";
 import { z } from "zod";
+import { readStackConfiguration } from "@/server/config";
+
+const stackConfiguration = readStackConfiguration("test");
 
 const appEnvironment = z
   .object({
-    APP_ORIGIN: z.string().url().optional(),
-    APP_PORT: z.string().min(1).optional(),
-    SUPABASE_URL: z.string().url(),
-    SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
     QA_SEED_ADMIN_EMAIL: z.email(),
     QA_SEED_ADMIN_PASSWORD: z.string().min(12),
   })
@@ -19,7 +18,14 @@ const actionManifestSchema = z.object({
   node: z.record(z.string(), z.object({ exportedName: z.string().optional() })).optional(),
 });
 
+const actionResultSchema = z.object({
+  ok: z.boolean(),
+  error: z.unknown().optional(),
+});
+
 type ActionManifest = z.infer<typeof actionManifestSchema>;
+
+type ActionResult = z.infer<typeof actionResultSchema>;
 
 export type AuthenticatedAppClient = {
   origin: string;
@@ -31,8 +37,32 @@ export type AuthenticatedAppClient = {
   ) => Promise<{ status: number; body: string; durationMs: number }>;
 };
 
-function appOrigin(): string {
-  return appEnvironment.APP_ORIGIN ?? `http://127.0.0.1:${appEnvironment.APP_PORT ?? "3100"}`;
+function parseActionResult(body: string): ActionResult {
+  const results = body.split("\n").flatMap((line) => {
+    const match = /^[0-9a-f]+:(.+)$/.exec(line);
+
+    if (!match) return [];
+
+    try {
+      const parsed = actionResultSchema.safeParse(JSON.parse(match[1]));
+
+      return parsed.success ? [parsed.data] : [];
+    } catch {
+      return [];
+    }
+  });
+
+  if (results.length === 0) {
+    throw new Error("The Server Action response did not contain a domain result.");
+  }
+
+  const failed = results.find((result) => !result.ok);
+
+  if (failed) {
+    throw new Error(`The Server Action returned a domain failure: ${JSON.stringify(failed.error)}`);
+  }
+
+  return results[0];
 }
 
 async function isServerReady(origin: string): Promise<boolean> {
@@ -78,8 +108,8 @@ function actionIds(exportedName: string): string[] {
 
 async function createSessionCookie(): Promise<string> {
   const supabase = createClient(
-    appEnvironment.SUPABASE_URL,
-    appEnvironment.SUPABASE_PUBLISHABLE_KEY,
+    stackConfiguration.supabaseUrl,
+    stackConfiguration.supabasePublishableKey,
     { auth: { autoRefreshToken: false, persistSession: false } },
   );
 
@@ -98,7 +128,7 @@ async function createSessionCookie(): Promise<string> {
 }
 
 export async function createAuthenticatedAppClient(): Promise<AuthenticatedAppClient> {
-  const origin = appOrigin();
+  const origin = stackConfiguration.appOrigin;
 
   if (!(await isServerReady(origin))) {
     throw new Error(
@@ -151,6 +181,8 @@ export async function createAuthenticatedAppClient(): Promise<AuthenticatedAppCl
       const durationMs = performance.now() - startedAt;
 
       if (response.status !== 409) {
+        if (response.status === 200) parseActionResult(responseBody);
+
         return { status: response.status, body: responseBody, durationMs };
       }
 
