@@ -21,7 +21,7 @@
     "test:unit": "vitest run src/modules test/unit",
     "test:integration": "vitest run test/integration",
     "test:stack": "vitest run --config test/stack/vitest.config.ts",
-    "test:stack:perf": "vitest run --config test/stack/vitest.config.ts test/stack/response-time.test.ts",
+    "test:stack:perf": "vitest run --config test/stack/vitest.config.ts test/stack/response-time.test.ts test/stack/response-time-export.test.ts",
     "test:stack:perf:run": "bun --env-file=.env.test.local run test:stack:perf",
     "test:stack:load": "vitest run --config test/stack/vitest.load.config.ts",
     "test:stack:load:run": "bun --env-file=.env.test.local run test:stack:load",

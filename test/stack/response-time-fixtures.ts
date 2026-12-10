@@ -35,13 +35,6 @@ function requireAt<Value>(values: Value[], index: number, label: string): Value 
   return value;
 }
 
-function idList(ids: string[]) {
-  return sql.join(
-    ids.map((id) => sql`${id}::uuid`),
-    sql`, `,
-  );
-}
-
 async function findUnusedStartYear(administratorId: string): Promise<number> {
   return withIdentityRlsContext(administratorId, async (transaction) => {
     for (let attempt = 0; attempt < 20; attempt += 1) {
@@ -274,39 +267,4 @@ export async function createResponseTimeFixture(
   });
 
   return fixture;
-}
-
-export async function removeResponseTimeFixture(
-  administratorId: string,
-  fixture: ResponseTimeFixture,
-): Promise<void> {
-  await withIdentityRlsContext(administratorId, async (transaction) => {
-    await transaction.execute(
-      sql`DELETE FROM academic.nilai WHERE kelas_id IN (${idList(fixture.classIds)})`,
-    );
-    await transaction.execute(
-      sql`DELETE FROM academic.kelas_mahasiswa WHERE kelas_id IN (${idList(fixture.classIds)})`,
-    );
-    await transaction.execute(
-      sql`DELETE FROM academic.kelas_dosen WHERE kelas_id IN (${idList(fixture.classIds)})`,
-    );
-    await transaction.execute(
-      sql`DELETE FROM academic.kelas WHERE id IN (${idList(fixture.classIds)})`,
-    );
-    await transaction.execute(
-      sql`DELETE FROM academic.mahasiswa WHERE id IN (${idList(fixture.studentIds)})`,
-    );
-    await transaction.execute(
-      sql`DELETE FROM academic.dosen WHERE id IN (${idList(fixture.lecturerIds)})`,
-    );
-    await transaction.execute(
-      sql`DELETE FROM academic.mata_kuliah WHERE id IN (${idList(fixture.courseIds)})`,
-    );
-    await transaction.execute(
-      sql`DELETE FROM academic.tahun_ajaran WHERE id IN (${idList(fixture.semesterIds)})`,
-    );
-    await transaction.execute(
-      sql`DELETE FROM academic.program_studi WHERE id IN (${idList(fixture.programIds)})`,
-    );
-  });
 }
