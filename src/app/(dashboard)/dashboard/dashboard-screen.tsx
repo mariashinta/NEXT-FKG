@@ -1,6 +1,6 @@
-import Link from "next/link";
 import type { ArchiveCompleteness } from "@/modules/archive/client";
 import type { OperationalSummary } from "@/modules/dashboard";
+import { DashboardRetryButton } from "./dashboard-retry-button";
 
 export type DashboardScreenProps =
   | { summary: OperationalSummary; loadError?: null }
@@ -171,12 +171,7 @@ function DashboardLoadError({ message }: { message: string }): React.JSX.Element
         Ringkasan dasbor belum dapat dimuat.
       </h2>
       <p className="mt-2 text-sm leading-6 text-rose-800">{message}</p>
-      <Link
-        className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl bg-rose-700 px-4 text-sm font-semibold text-white transition hover:bg-rose-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-800"
-        href="/dashboard"
-      >
-        Coba lagi
-      </Link>
+      <DashboardRetryButton />
     </section>
   );
 }

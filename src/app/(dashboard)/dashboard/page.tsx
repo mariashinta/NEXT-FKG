@@ -1,7 +1,10 @@
 import { redirect } from "next/navigation";
+import { createDashboardService } from "@/modules/dashboard";
+import { PostgresDashboardRepository } from "@/modules/dashboard/server";
 import { requireAdministrator } from "@/server/identity";
-import { dashboardSummaryFixture } from "./dashboard-fixtures";
 import { DashboardScreen } from "./dashboard-screen";
+
+const dashboardService = createDashboardService(new PostgresDashboardRepository());
 
 export default async function DashboardPage(): Promise<React.JSX.Element> {
   const identity = await requireAdministrator();
@@ -10,12 +13,15 @@ export default async function DashboardPage(): Promise<React.JSX.Element> {
     redirect("/login");
   }
 
+  const summary = await dashboardService.getOperationalSummary(identity.data);
+
   return (
     <div className="space-y-4">
-      <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-        Mode demo. Angka dasbor masih contoh sampai data operasional terhubung.
-      </p>
-      <DashboardScreen summary={dashboardSummaryFixture} />
+      {summary.ok ? (
+        <DashboardScreen summary={summary.data} />
+      ) : (
+        <DashboardScreen loadError={summary.error.message} />
+      )}
     </div>
   );
 }
