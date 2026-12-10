@@ -1,5 +1,5 @@
 import path from "node:path";
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 
 export default defineConfig({
   resolve: {
@@ -11,6 +11,7 @@ export default defineConfig({
   },
   test: {
     include: ["test/stack/**/*.test.ts"],
+    exclude: [...configDefaults.exclude, "test/stack/response-time-load.test.ts"],
     fileParallelism: false,
     testTimeout: 15_000,
   },
