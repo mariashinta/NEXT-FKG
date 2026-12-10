@@ -29,6 +29,12 @@ bun --env-file=.env.test.local run dev:test
 
 # terminal 2
 bun run test:stack:perf:run
+```
+
+Hentikan aplikasi uji sebelum menjalankan profil beban agar angka tidak
+terpengaruh proses aplikasi:
+
+```bash
 bun run test:stack:load:run
 ```
 
@@ -57,7 +63,7 @@ Jalankan suite tanpa proses berat lain di mesin yang sama.
 
 ## 3. Hasil pengukuran
 
-Run yang dilaporkan: 10 Desember 2026, 23:54 WIB, dari
+Run yang dilaporkan: 11 Desember 2026, 00:36 WIB, dari
 `bun run test:stack:perf:run` dan `bun run test:stack:load:run`. Semua angka
 berikut berasal dari run tersebut; PR menunjuk dokumen ini sebagai sumber angka.
 
@@ -69,17 +75,17 @@ Server Component atau action, dan pembacaan badan respons.
 
 | Operasi | p50 | p95 | Maks | Error |
 | --- | ---: | ---: | ---: | ---: |
-| Halaman dasbor | 143,5 ms | 238,1 ms | 238,1 ms | 0% |
-| Halaman daftar kelas | 133,9 ms | 230,2 ms | 230,2 ms | 0% |
-| Halaman daftar mata kuliah | 115,4 ms | 191,5 ms | 191,5 ms | 0% |
-| Halaman daftar program studi | 106,5 ms | 237,3 ms | 237,3 ms | 0% |
-| Halaman rincian kelas | 161,1 ms | 251,4 ms | 251,4 ms | 0% |
-| Halaman nilai kelas | 254,1 ms | 487,3 ms | 487,3 ms | 0% |
-| Halaman verifikasi arsip | 120,0 ms | 178,8 ms | 178,8 ms | 0% |
-| Action buat mata kuliah | 83,3 ms | 120,9 ms | 120,9 ms | 0% |
-| Action ubah mata kuliah | 67,8 ms | 85,0 ms | 85,0 ms | 0% |
-| Action hapus mata kuliah | 69,8 ms | 83,7 ms | 83,7 ms | 0% |
-| Action simpan nilai | 124,0 ms | 169,2 ms | 169,2 ms | 0% |
+| Halaman dasbor | 89,5 ms | 106,1 ms | 106,1 ms | 0% |
+| Halaman daftar kelas | 110,7 ms | 468,9 ms | 468,9 ms | 0% |
+| Halaman daftar mata kuliah | 81,7 ms | 129,0 ms | 129,0 ms | 0% |
+| Halaman daftar program studi | 64,3 ms | 73,5 ms | 73,5 ms | 0% |
+| Halaman rincian kelas | 77,7 ms | 96,8 ms | 96,8 ms | 0% |
+| Halaman nilai kelas | 90,0 ms | 125,3 ms | 125,3 ms | 0% |
+| Halaman verifikasi arsip | 75,7 ms | 286,0 ms | 286,0 ms | 0% |
+| Action buat mata kuliah | 70,5 ms | 85,7 ms | 85,7 ms | 0% |
+| Action ubah mata kuliah | 66,0 ms | 75,3 ms | 75,3 ms | 0% |
+| Action hapus mata kuliah | 65,8 ms | 74,4 ms | 74,4 ms | 0% |
+| Action simpan nilai | 93,8 ms | 117,6 ms | 117,6 ms | 0% |
 
 ### 3.2 Ekspor dan laporan (target 5.000 ms)
 
@@ -89,27 +95,27 @@ berada pada render, bukan transfer.
 
 | Ekspor | Tahap | p50 | p95 | Maks | Error |
 | --- | --- | ---: | ---: | ---: | ---: |
-| DHK PDF | Render | 131,5 ms | 262,6 ms | 262,6 ms | 0% |
-| DHK PDF | Transfer | 0,1 ms | 0,5 ms | 0,5 ms | 0% |
-| DHK PDF | Total | 131,6 ms | 263,1 ms | 263,1 ms | 0% |
-| DHK XLSX | Render | 20,3 ms | 24,9 ms | 24,9 ms | 0% |
+| DHK PDF | Render | 54,0 ms | 56,7 ms | 56,7 ms | 0% |
+| DHK PDF | Transfer | 0,0 ms | 0,1 ms | 0,1 ms | 0% |
+| DHK PDF | Total | 54,1 ms | 56,8 ms | 56,8 ms | 0% |
+| DHK XLSX | Render | 13,7 ms | 26,0 ms | 26,0 ms | 0% |
 | DHK XLSX | Transfer | 0,0 ms | 0,0 ms | 0,0 ms | 0% |
-| DHK XLSX | Total | 20,3 ms | 24,9 ms | 24,9 ms | 0% |
-| DHUN PDF | Render | 41,8 ms | 53,6 ms | 53,6 ms | 0% |
+| DHK XLSX | Total | 13,7 ms | 26,1 ms | 26,1 ms | 0% |
+| DHUN PDF | Render | 32,8 ms | 35,0 ms | 35,0 ms | 0% |
 | DHUN PDF | Transfer | 0,0 ms | 0,0 ms | 0,0 ms | 0% |
-| DHUN PDF | Total | 41,8 ms | 53,6 ms | 53,6 ms | 0% |
-| Formulir nilai terisi PDF | Render | 36,0 ms | 38,2 ms | 38,2 ms | 0% |
+| DHUN PDF | Total | 32,9 ms | 35,0 ms | 35,0 ms | 0% |
+| Formulir nilai terisi PDF | Render | 29,1 ms | 32,6 ms | 32,6 ms | 0% |
 | Formulir nilai terisi PDF | Transfer | 0,0 ms | 0,0 ms | 0,0 ms | 0% |
-| Formulir nilai terisi PDF | Total | 36,0 ms | 38,3 ms | 38,3 ms | 0% |
-| Rekap arsip CSV | Render | 6,9 ms | 7,1 ms | 7,1 ms | 0% |
+| Formulir nilai terisi PDF | Total | 29,1 ms | 32,6 ms | 32,6 ms | 0% |
+| Rekap arsip CSV | Render | 5,8 ms | 7,2 ms | 7,2 ms | 0% |
 | Rekap arsip CSV | Transfer | 0,0 ms | 0,0 ms | 0,0 ms | 0% |
-| Rekap arsip CSV | Total | 6,9 ms | 7,2 ms | 7,2 ms | 0% |
+| Rekap arsip CSV | Total | 5,8 ms | 7,2 ms | 7,2 ms | 0% |
 
 ### 3.3 Beban 200 pengguna konkuren
 
 | Profil | Sampel | p50 | p95 | Maks | Error | Target |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 200 pembaca paralel (daftar dan rincian kelas) | 200 | 511,0 ms | 582,9 ms | 589,9 ms | 0% | 2.000 ms |
+| 200 pembaca paralel (daftar dan rincian kelas) | 200 | 483,1 ms | 556,3 ms | 562,6 ms | 0% | 2.000 ms |
 
 Profil ini berjalan pada data layer agar antrean pool dan query terlihat tanpa
 biaya 200 sesi browser. Antrean pool 10 koneksi terlihat dari p50 yang naik
