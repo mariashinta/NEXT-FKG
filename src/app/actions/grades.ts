@@ -6,6 +6,7 @@ import type { UUID } from "@/modules/master-data";
 import type { Result } from "@/modules/shared";
 import { gradesDataService } from "@/server/grades";
 import { requireAdministratorAction } from "@/server/identity";
+import { withServerActionWorkPermit } from "@/server/system/work-gate";
 import { createGradeActionHandlers } from "./grades-handler";
 
 const gradeActions = createGradeActionHandlers({
@@ -15,12 +16,12 @@ const gradeActions = createGradeActionHandlers({
 });
 
 export async function getGradeSheetAction(classId: UUID): Promise<Result<GradeSheet>> {
-  return gradeActions.getGradeSheet(classId);
+  return withServerActionWorkPermit(() => gradeActions.getGradeSheet(classId));
 }
 
 export async function saveGradeEditsAction(
   classId: UUID,
   input: GradeEdits,
 ): Promise<Result<SavedGradeCount>> {
-  return gradeActions.saveGradeEdits(classId, input);
+  return withServerActionWorkPermit(() => gradeActions.saveGradeEdits(classId, input));
 }

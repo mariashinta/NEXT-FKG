@@ -147,6 +147,6 @@ export function createResetHandler(
 
     if (liveFailure) return liveFailure;
 
-    return executeReset(bodyResult.seed);
+    return executeReset(bodyResult.seed, config);
   };
 }

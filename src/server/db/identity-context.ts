@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { z } from "zod";
+import { WorkGateMaintenanceError, runWithApplicationWorkPermit } from "@/server/system/work-gate";
 import { getDatabase, type DatabaseTransaction } from "./database";
 
 const authUserIdSchema = z.uuid();
@@ -16,11 +17,17 @@ export async function withIdentityRlsContext<T>(
 ): Promise<T> {
   const verifiedId = authUserIdSchema.parse(authUserId);
 
-  return getDatabase().transaction(async (transaction) => {
-    await transaction.execute(sql`SELECT set_config('app.user_id', ${verifiedId}, true)`);
+  return runWithApplicationWorkPermit(
+    () =>
+      getDatabase().transaction(async (transaction) => {
+        await transaction.execute(sql`SELECT set_config('app.user_id', ${verifiedId}, true)`);
 
-    return operation(transaction);
-  }, options);
+        return operation(transaction);
+      }, options),
+    () => {
+      throw new WorkGateMaintenanceError();
+    },
+  );
 }
 
 export async function isIdentityRlsContextActive(

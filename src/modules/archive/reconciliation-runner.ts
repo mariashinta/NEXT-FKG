@@ -10,6 +10,7 @@ const defaultPollIntervalMs = 15_000;
 export type ArchiveReconcilerRunnerOptions = ArchiveReconciliationOptions & {
   intervalMs?: number;
   canRun?: () => boolean | Promise<boolean>;
+  runSweep?: <ResultValue>(sweep: () => Promise<ResultValue>) => Promise<ResultValue | null>;
   onError?: (code: string) => void;
 };
 
@@ -37,10 +38,13 @@ export function createArchiveReconcilerRunner(
         return null;
       }
 
-      return reconcileArchiveOperations(store, objectStore, {
-        now: options.now,
-        policy: options.policy,
-      });
+      const run = () =>
+        reconcileArchiveOperations(store, objectStore, {
+          now: options.now,
+          policy: options.policy,
+        });
+
+      return options.runSweep ? options.runSweep(run) : run();
     };
 
     activeSweep = execute().finally(() => {

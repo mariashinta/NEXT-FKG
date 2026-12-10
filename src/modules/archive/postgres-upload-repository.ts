@@ -1,4 +1,5 @@
 import "server-only";
+import { runWithApplicationWorkPermit } from "@/server/system/work-gate";
 import { mapArchiveDatabaseError } from "./postgres-errors";
 import { withArchiveOperationLock } from "./postgres-operation-lock";
 import { prepareUploadOperation } from "./postgres-upload-journal";
@@ -8,7 +9,7 @@ import {
   recordFailedUploadState,
   recordPendingUploadState,
 } from "./postgres-upload-outcomes";
-import { ArchiveObjectStoreError } from "./repository";
+import { ArchiveObjectStoreError, ArchiveRepositoryError } from "./repository";
 import type {
   ArchiveMutation,
   ArchiveObjectStore,
@@ -50,32 +51,47 @@ export async function uploadArchiveWithPostgres(
   input: PreparedArchiveUpload,
 ): Promise<ArchiveMutation> {
   try {
-    return await withArchiveOperationLock(input.requestId, async () => {
-      const step = await prepareUploadOperation(actorId, input);
+    return await runWithApplicationWorkPermit(
+      () =>
+        withArchiveOperationLock(input.requestId, async () => {
+          const step = await prepareUploadOperation(actorId, input);
 
-      if (step.kind === "return") return step.mutation;
+          if (step.kind === "return") return step.mutation;
 
-      if (step.isRetry) {
-        const verified = await verifyExistingObject(actorId, objectStore, step.operation, input);
+          if (step.isRetry) {
+            const verified = await verifyExistingObject(
+              actorId,
+              objectStore,
+              step.operation,
+              input,
+            );
 
-        if (verified) return verified;
-      }
+            if (verified) return verified;
+          }
 
-      try {
-        await objectStore.put(step.operation.objectKey, input.file, step.operation.contentSha256);
-      } catch (error) {
-        if (
-          error instanceof ArchiveObjectStoreError &&
-          (error.code === "TIMEOUT" || error.code === "AMBIGUOUS")
-        ) {
-          return recordPendingUploadState(actorId, step.operation.id, error.code);
-        }
+          try {
+            await objectStore.put(
+              step.operation.objectKey,
+              input.file,
+              step.operation.contentSha256,
+            );
+          } catch (error) {
+            if (
+              error instanceof ArchiveObjectStoreError &&
+              (error.code === "TIMEOUT" || error.code === "AMBIGUOUS")
+            ) {
+              return recordPendingUploadState(actorId, step.operation.id, error.code);
+            }
 
-        return recordFailedUploadState(actorId, step.operation.id);
-      }
+            return recordFailedUploadState(actorId, step.operation.id);
+          }
 
-      return commitPublishedUpload(actorId, step.operation.id, input);
-    });
+          return commitPublishedUpload(actorId, step.operation.id, input);
+        }),
+      () => {
+        throw new ArchiveRepositoryError("DEPENDENCY_UNAVAILABLE");
+      },
+    );
   } catch (cause) {
     throw mapArchiveDatabaseError(cause);
   }
