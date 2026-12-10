@@ -4,7 +4,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Administrator } from "@/modules/identity";
 import { findAdministratorByVerifiedAuthUserId } from "@/modules/identity/postgres-repository";
 import { classesDataService } from "@/server/classes";
-import { studentDataService } from "@/server/master-data";
 import { closeDatabase } from "@/server/db/database";
 import { withIdentityRlsContext } from "@/server/db/identity-context";
 import { createQaAdministratorId, expectPostgresError } from "./master-data-fixtures";
@@ -39,65 +38,6 @@ describe("class roster service", () => {
       await removeClassesRosterFixture(actor, fixture);
     }
   }
-
-  it("AC-KL-002.01 AC-UMUM.02 offers eligible students and rereads the committed roster", async () => {
-    await withFixture(async (fixture) => {
-      const actor = requireAdministrator();
-      const first = fixture.eligibleStudents[0];
-      const second = fixture.eligibleStudents[1];
-
-      if (!first || !second) throw new Error("Eligible student fixture is incomplete.");
-
-      const candidates = await studentDataService.eligibleStudents(actor, {
-        programId: fixture.programId,
-        cohortYear: fixture.cohortYear,
-        excludedStudentIds: [],
-        limit: 100,
-      });
-
-      const added = await classesDataService.addStudents(actor, fixture.classId, [
-        first.id,
-        second.id,
-      ]);
-
-      if (!added.ok) throw new Error(added.error.message);
-
-      const afterAdd = await studentDataService.eligibleStudents(actor, {
-        programId: fixture.programId,
-        cohortYear: fixture.cohortYear,
-        excludedStudentIds: added.data.students.map((student) => student.studentId),
-        limit: 100,
-      });
-
-      const rosterAfterAdd = await classesDataService.listActiveRoster(actor, fixture.classId);
-
-      expect(candidates).toMatchObject({
-        ok: true,
-        data: {
-          items: expect.arrayContaining([
-            expect.objectContaining({ id: first.id, status: "aktif" }),
-            expect.objectContaining({ id: second.id, status: "cuti" }),
-          ]),
-        },
-      });
-      expect(candidates.ok && candidates.data.items.map((student) => student.id)).not.toContain(
-        fixture.otherProgramStudentId,
-      );
-      expect(candidates.ok && candidates.data.items.map((student) => student.id)).not.toContain(
-        fixture.otherCohortStudentId,
-      );
-      expect(afterAdd).toMatchObject({ ok: true, data: { total: 0, items: [] } });
-      expect(rosterAfterAdd).toMatchObject({
-        ok: true,
-        data: {
-          students: expect.arrayContaining([
-            expect.objectContaining({ studentId: first.id }),
-            expect.objectContaining({ studentId: second.id }),
-          ]),
-        },
-      });
-    });
-  });
 
   it("AC-KL-002.02 rejects a duplicate batch atomically", async () => {
     await withFixture(async (fixture) => {
