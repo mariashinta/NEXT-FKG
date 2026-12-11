@@ -1,4 +1,4 @@
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { access, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import type { ChildProcess } from "node:child_process";
 import { closeSync, openSync } from "node:fs";
@@ -8,6 +8,11 @@ const processRegistryPath = resolve("test-results/e2e-processes.json");
 const serverLogPath = resolve("test-results/e2e-server.log");
 const startupTimeoutMs = 120_000;
 const retryIntervalMs = 250;
+
+// Mode produksi memakai hasil `next build` yang sudah dibuat `complete-check`,
+// sehingga tidak ada kompilasi rute saat test berjalan. Default `dev` menjaga
+// alur lokal yang tidak memerlukan build lebih dulu.
+const serverMode = process.env.PLAYWRIGHT_SERVER_MODE === "production" ? "start" : "dev";
 
 function baseUrl(): string {
   const port = process.env.APP_PORT ?? "3000";
@@ -35,8 +40,8 @@ function startServer(port: string): number {
       "node",
       [
         "node_modules/next/dist/bin/next",
-        "dev",
-        "--webpack",
+        serverMode,
+        ...(serverMode === "dev" ? ["--webpack"] : []),
         "--hostname",
         "127.0.0.1",
         "--port",
@@ -125,6 +130,16 @@ export default async function globalSetup(): Promise<void> {
 
   if (await isServerReady(origin)) {
     return;
+  }
+
+  if (serverMode === "start") {
+    const buildId = resolve(process.env.NEXT_DIST_DIR ?? ".next", "BUILD_ID");
+
+    await access(buildId).catch(() => {
+      throw new Error(
+        `PLAYWRIGHT_SERVER_MODE=production memerlukan hasil build pada ${buildId}. Jalankan \`bun run build\` lebih dulu.`,
+      );
+    });
   }
 
   await startLocalServer(origin, url);

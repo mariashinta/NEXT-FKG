@@ -183,9 +183,13 @@ jobs:
           bun run db:test-auth-hook
           bun --env-file=.env.test.local run db:seed -- --profile qa
       - name: Run Playwright suite
+        env:
+          PLAYWRIGHT_SERVER_MODE: production
         run: bun --env-file=.env.test.local run test:e2e -- --project=${{ matrix.project }}
       - name: Run production archive HTTP smoke
         if: matrix.project == 'chromium'
+        env:
+          PLAYWRIGHT_SERVER_MODE: production
         run: PLAYWRIGHT_INCLUDE_HEAVY=1 bun --env-file=.env.test.local run test:e2e -- test/e2e/archive-summary-export.spec.ts --project=chromium
       # Simpan trace kegagalan selama tujuh hari agar dapat ditinjau setelah run selesai.
       - name: Upload Playwright failure artifacts
