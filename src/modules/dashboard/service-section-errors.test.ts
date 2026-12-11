@@ -29,7 +29,7 @@ describe("dashboard section failures", () => {
           async activeSemesters() {
             return [activeGanjilSemester];
           },
-          async listClasses() {
+          async listActiveSemesterClasses() {
             throw new Error("postgres://app_runtime:secret@127.0.0.1:55322/postgres");
           },
           async getArchiveCompleteness() {
@@ -78,7 +78,7 @@ describe("dashboard section failures", () => {
           async activeSemesters() {
             return [activeGanjilSemester];
           },
-          async listClasses() {
+          async listActiveSemesterClasses() {
             return [classContextMock];
           },
           async getArchiveCompleteness() {

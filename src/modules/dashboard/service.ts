@@ -26,14 +26,6 @@ const sectionMessages = {
   ARCHIVE_UNAVAILABLE: "Status arsip semester aktif belum dapat dimuat. Silakan coba lagi.",
 } as const;
 
-function compareClasses(left: ClassContext, right: ClassContext): number {
-  if (left.name !== right.name) return left.name < right.name ? -1 : 1;
-
-  if (left.id === right.id) return 0;
-
-  return left.id < right.id ? -1 : 1;
-}
-
 function archiveStatus(
   statuses: Map<UUID, ArchiveSummaryRow> | null,
   classId: UUID,
@@ -84,23 +76,14 @@ async function readClassRows(
   reader: DashboardSnapshotReader,
   activeSemesters: SemesterDto[],
 ): Promise<Result<DashboardClassRow[]>> {
-  const candidates: ClassContext[] = [];
-
   try {
-    for (const semester of activeSemesters) {
-      const items = await reader.listClasses({ semesterId: semester.id, limit: CLASS_LIMIT });
+    const classes = await reader.listActiveSemesterClasses(CLASS_LIMIT);
+    const statuses = await readArchiveStatuses(reader, activeSemesters);
 
-      candidates.push(...items);
-    }
+    return success(classes.map((context) => toClassRow(context, statuses)));
   } catch {
     return failure("CLASSES_UNAVAILABLE", sectionMessages.CLASSES_UNAVAILABLE);
   }
-
-  candidates.sort(compareClasses);
-
-  const statuses = await readArchiveStatuses(reader, activeSemesters);
-
-  return success(candidates.slice(0, CLASS_LIMIT).map((context) => toClassRow(context, statuses)));
 }
 
 async function aggregateArchiveCompleteness(

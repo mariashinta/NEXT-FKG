@@ -59,18 +59,18 @@ export class PostgresDashboardRepository implements DashboardRepository {
               this.classes.countClassesInActiveSemestersInTransaction(actorId, transaction),
             activeSemesters: () =>
               this.semesters.activeSemestersInTransaction(actorId, transaction),
-            listClasses: async ({ semesterId, limit }) =>
-              (
-                await this.classes.listClassesInTransaction(
-                  actorId,
-                  { semesterId, page: 1, limit },
-                  transaction,
-                )
-              ).items,
+            listActiveSemesterClasses: (limit) =>
+              transaction.transaction((savepoint) =>
+                this.classes.listActiveSemesterClassesInTransaction(actorId, limit, savepoint),
+              ),
             getArchiveCompleteness: (scope) =>
-              getArchiveCompletenessInTransaction(actorId, scope, transaction),
+              transaction.transaction((savepoint) =>
+                getArchiveCompletenessInTransaction(actorId, scope, savepoint),
+              ),
             listArchiveSummary: (scope) =>
-              listArchiveSummaryInTransaction(actorId, scope, transaction),
+              transaction.transaction((savepoint) =>
+                listArchiveSummaryInTransaction(actorId, scope, savepoint),
+              ),
           }),
         readOnlyTransactionOptions,
       );

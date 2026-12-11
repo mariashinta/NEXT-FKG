@@ -71,7 +71,7 @@ describe("dashboard operational summary error handling", () => {
           async activeSemesters() {
             return [activeGanjilSemester, activeGenapSemester];
           },
-          async listClasses() {
+          async listActiveSemesterClasses() {
             return [];
           },
           async getArchiveCompleteness(scope) {
@@ -128,7 +128,7 @@ describe("dashboard operational summary error handling", () => {
           async activeSemesters() {
             return [];
           },
-          async listClasses() {
+          async listActiveSemesterClasses() {
             return [];
           },
           async getArchiveCompleteness() {

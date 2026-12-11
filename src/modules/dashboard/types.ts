@@ -30,16 +30,11 @@ export type OperationalSummary = {
   archive: Result<ArchiveCompleteness>;
 };
 
-export type DashboardClassFilter = {
-  semesterId: UUID;
-  limit: number;
-};
-
 export type DashboardSnapshotReader = {
   dashboardCounts(): Promise<DashboardCounts>;
   countClassesInActiveSemesters(): Promise<number>;
   activeSemesters(): Promise<SemesterDto[]>;
-  listClasses(filter: DashboardClassFilter): Promise<ClassContext[]>;
+  listActiveSemesterClasses(limit: number): Promise<ClassContext[]>;
   getArchiveCompleteness(scope: ArchiveScope): Promise<ArchiveCompleteness>;
   listArchiveSummary(scope: ArchiveScope): Promise<ArchiveSummaryRow[]>;
 };

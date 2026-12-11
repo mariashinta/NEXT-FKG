@@ -9,7 +9,7 @@ import type { DashboardRepository, DashboardSnapshotReader } from "./types";
 
 export type MemoryDashboardDependencies = {
   masterData?: Pick<MasterDataRepository, "dashboardCounts" | "activeSemesters">;
-  classes?: Pick<ClassesRepository, "countClassesInActiveSemesters" | "listClasses">;
+  classes?: Pick<ClassesRepository, "countClassesInActiveSemesters" | "listActiveSemesterClasses">;
   archive?: Pick<ArchiveSummaryRepository, "getCompleteness" | "listArchiveSummary">;
 };
 
@@ -18,7 +18,7 @@ export class MemoryDashboardRepository implements DashboardRepository {
 
   private readonly classes: Pick<
     ClassesRepository,
-    "countClassesInActiveSemesters" | "listClasses"
+    "countClassesInActiveSemesters" | "listActiveSemesterClasses"
   >;
 
   private readonly archive: Pick<
@@ -40,8 +40,7 @@ export class MemoryDashboardRepository implements DashboardRepository {
       dashboardCounts: async () => this.masterData.dashboardCounts(),
       countClassesInActiveSemesters: () => this.classes.countClassesInActiveSemesters(actorId),
       activeSemesters: async () => this.masterData.activeSemesters(),
-      listClasses: async ({ semesterId, limit }) =>
-        (await this.classes.listClasses(actorId, { semesterId, page: 1, limit })).items,
+      listActiveSemesterClasses: (limit) => this.classes.listActiveSemesterClasses(actorId, limit),
       getArchiveCompleteness: (scope) => this.archive.getCompleteness(actorId, scope),
       listArchiveSummary: (scope) => this.archive.listArchiveSummary(actorId, scope),
     });
