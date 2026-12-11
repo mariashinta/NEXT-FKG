@@ -16,7 +16,7 @@ const signOutAction = vi.fn<
 describe("Administrator workspace navigation", () => {
   afterEach(() => cleanup());
 
-  it("FE-S6-01 AC-AUTH-001.03 opens and closes the mobile navigation drawer", async () => {
+  it("FE-S6-01 opens and closes the mobile navigation drawer", async () => {
     const originalShowModal = Object.getOwnPropertyDescriptor(
       HTMLDialogElement.prototype,
       "showModal",
