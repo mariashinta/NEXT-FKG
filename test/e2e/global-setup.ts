@@ -129,6 +129,12 @@ export default async function globalSetup(): Promise<void> {
   const url = assertLoopbackOrigin(origin);
 
   if (await isServerReady(origin)) {
+    if (serverMode === "start") {
+      throw new Error(
+        `PLAYWRIGHT_SERVER_MODE=production memerlukan origin kosong; sudah ada server pada ${origin}. Hentikan server itu agar Playwright menjalankan build produksi sendiri.`,
+      );
+    }
+
     return;
   }
 
