@@ -19,6 +19,10 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
+  // Worker tunggal dipertahankan karena beberapa skenario mengubah state
+  // database global, mis. fixtures Dasbor mencabut SELECT pada
+  // academic.program_studi. Rincian dan jalur percepatannya ada pada
+  // docs/decisions/2026-12-11-durasi-ci-playwright.md.
   workers: 1,
   // Proyek webkit berjalan terakhir pada stack uji yang sama dengan data
   // terakumulasi, sehingga ekspektasi UI diberi lebih dari default 5 detik.
