@@ -22,7 +22,7 @@ jobs:
   detect:
     name: detect-docs-only
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # Batasi waktu deteksi agar runner yang macet tidak menahan antrian.
     timeout-minutes: 5
     outputs:
@@ -48,7 +48,9 @@ jobs:
     name: quality
     if: github.event_name == 'pull_request' && needs.detect.outputs.docs_only != 'true'
     needs: [detect]
-    runs-on: ubuntu-latest
+    # Pin the image: ubuntu-latest moved to 26.04, which lacks the Playwright
+    # system packages installed by this job.
+    runs-on: ubuntu-24.04
     # Sisakan ruang untuk pemeriksaan lengkap dan browser test.
     timeout-minutes: 60
     steps:
@@ -182,7 +184,7 @@ jobs:
 
   branch-check:
     name: branch-check
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # Pemeriksaan cepat memberi umpan balik pada PR dan setelah merge ke branch.
     timeout-minutes: 25
     steps:
@@ -210,7 +212,7 @@ jobs:
   pr-hygiene:
     name: pr-hygiene
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # Validasi metadata PR dan pesan commit hanya memerlukan waktu singkat.
     timeout-minutes: 10
     steps:

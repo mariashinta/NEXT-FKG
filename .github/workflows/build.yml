@@ -27,7 +27,9 @@ defaults:
 jobs:
   build-gate:
     name: build-gate
-    runs-on: ubuntu-latest
+    # Pin the image: ubuntu-latest moved to 26.04, which lacks the Playwright
+    # system packages installed by this gate.
+    runs-on: ubuntu-24.04
     # Gate memeriksa commit yang sama dengan workflow dispatch atau release.
     timeout-minutes: 90
     steps:
