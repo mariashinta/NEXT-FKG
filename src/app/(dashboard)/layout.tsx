@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { signOutAction } from "@/app/actions/identity";
 import { requireAdministrator } from "@/server/identity";
 import { semesterDataService } from "@/server/master-data";
-import { activeSemesterLabel } from "./admin-navigation";
+import { AdminSemesterIndicator, semesterIndicatorState } from "./admin-semester-indicator";
 import { AdminBrand } from "./admin-brand";
 import { AdminBreadcrumb } from "./admin-breadcrumb";
 import { AdminProfile } from "./admin-profile";
@@ -18,7 +18,7 @@ export default async function DashboardLayout({
   }
 
   const activeSemesters = await semesterDataService.activeSemesters(identity.data);
-  const semesterLabel = activeSemesters.ok ? activeSemesterLabel(activeSemesters.data) : null;
+  const semesterState = semesterIndicatorState(activeSemesters);
 
   return (
     <div className="min-h-screen bg-app text-ink">
@@ -38,18 +38,7 @@ export default async function DashboardLayout({
             <AdminBreadcrumb />
           </div>
           <div className="flex shrink-0 items-center gap-3">
-            {semesterLabel ? (
-              <span
-                className="hidden items-center gap-2 rounded-full border border-line bg-[#fbfcfd] px-2.5 py-1.5 text-[10px] font-bold text-navy nav:inline-flex"
-                data-testid="active-semester-indicator"
-              >
-                <span
-                  aria-hidden="true"
-                  className="size-[7px] rounded-full bg-[#30a16c] shadow-[0_0_0_3px_#e4f4eb]"
-                />
-                {semesterLabel}
-              </span>
-            ) : null}
+            <AdminSemesterIndicator state={semesterState} />
             <span
               aria-hidden="true"
               className="grid size-9 place-items-center rounded-full bg-[#d7e8f5] text-[11px] font-extrabold text-navy"
