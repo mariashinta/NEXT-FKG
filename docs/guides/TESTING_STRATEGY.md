@@ -21,11 +21,13 @@ bun run test:unit
 bun run test:integration
 bun run services:test:start
 bun run test:stack:run
+bun run test:stack:perf:run
+bun run test:stack:load:run
 bun run test
 bun run test:e2e
 ```
 
-Gunakan skrip `bun run test` untuk menjalankan Vitest. `bun run test:e2e:full` menyertakan tes berlabel `@heavy` jika nanti tersedia. Instalasi browser dan perilaku server uji dijelaskan pada [panduan setup](SETUP_GUIDE.md#6-smoke-test-browser).
+Gunakan skrip `bun run test` untuk menjalankan Vitest. `test:stack:perf:run` mengukur waktu tanggap standar, ekspor, dan pemisahan render/transfer; `test:stack:load:run` memprofilkan 200 pembaca konkuren secara terpisah. Hasil dan keterbatasan lingkungan uji dicatat pada [profil performa](PERFORMANCE_PROFILE.md). `bun run test:e2e:full` menyertakan tes berlabel `@heavy` jika nanti tersedia. Instalasi browser dan perilaku server uji dijelaskan pada [panduan setup](SETUP_GUIDE.md#6-smoke-test-browser).
 
 ```bash
 bun run check:fast
