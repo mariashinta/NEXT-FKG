@@ -6,6 +6,10 @@ import {
   createClassArchiveWiringFixture,
   seedClassArchiveWiringFixture,
 } from "./fixtures/class-archive-wiring";
+import {
+  EXPECTED_ARCHIVE_CSV_HEADER,
+  readDownloadedArchiveCsv,
+} from "./fixtures/archive-summary-wiring";
 import { REAL_DHK_V1_PDF_BYTES } from "./fixtures/class-archive-preview-delete-helpers";
 import { readArchiveTestEnvironment } from "./fixtures/class-archive-storage-helpers";
 import { qaAdminEnvironment } from "./fixtures/qa-admin";
@@ -203,6 +207,33 @@ test("AC-UMUM.01 AC-UMUM.02 AC-UMUM.03 regresses login, archive save, failure re
     await expect(classARow).toContainText("2/2");
     await expect(stats.getByTestId("archive-summary-complete")).toHaveText("1");
     await expect(stats.getByTestId("archive-summary-dhun")).toHaveText("1");
+
+    const exportPattern = "**/api/archive/summary/export*";
+    const exportButton = page.getByRole("button", { name: "Ekspor Rekap" });
+    const downloadedFiles: string[] = [];
+
+    page.on("download", (download) => downloadedFiles.push(download.suggestedFilename()));
+
+    await page.route(exportPattern, (route) => route.abort(), { times: 1 });
+    await exportButton.click();
+
+    await expect(page.getByRole("main").getByRole("alert")).toHaveText(
+      "Rekap arsip belum dapat diekspor. Coba lagi.",
+    );
+    expect(downloadedFiles).toEqual([]);
+    await expect(classARow).toContainText("2/2");
+    await expect(stats.getByTestId("archive-summary-complete")).toHaveText("1");
+
+    const retriedExport = page.waitForEvent("download");
+
+    await expect(exportButton).toBeEnabled();
+    await exportButton.click();
+
+    const retriedCsv = await readDownloadedArchiveCsv(await retriedExport);
+
+    expect(retriedCsv).toContain(EXPECTED_ARCHIVE_CSV_HEADER);
+    expect(retriedCsv).toContain(fixture.classAName);
+    expect(retriedCsv).toContain("Sudah Unggah,Sudah Unggah,100%");
 
     await page.goto(`/kelas/${fixture.classAId}/arsip`, { waitUntil: "networkidle" });
 
