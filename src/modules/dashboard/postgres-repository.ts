@@ -2,6 +2,7 @@ import "server-only";
 import {
   ArchiveRepositoryError,
   getArchiveCompletenessInTransaction,
+  listArchiveSummaryInTransaction,
 } from "@/modules/archive/server";
 import { ClassesRepositoryError, PostgresClassesRepository } from "@/modules/classes/server";
 import { DashboardCountsRepositoryError, type UUID } from "@/modules/master-data";
@@ -58,8 +59,18 @@ export class PostgresDashboardRepository implements DashboardRepository {
               this.classes.countClassesInActiveSemestersInTransaction(actorId, transaction),
             activeSemesters: () =>
               this.semesters.activeSemestersInTransaction(actorId, transaction),
+            listClasses: async ({ semesterId, limit }) =>
+              (
+                await this.classes.listClassesInTransaction(
+                  actorId,
+                  { semesterId, page: 1, limit },
+                  transaction,
+                )
+              ).items,
             getArchiveCompleteness: (scope) =>
               getArchiveCompletenessInTransaction(actorId, scope, transaction),
+            listArchiveSummary: (scope) =>
+              listArchiveSummaryInTransaction(actorId, scope, transaction),
           }),
         readOnlyTransactionOptions,
       );

@@ -7,6 +7,8 @@ export { DashboardRepositoryError, type DashboardRepositoryErrorCode } from "./r
 export { operationalSummarySchema } from "./schemas";
 
 export type {
+  DashboardClassFilter,
+  DashboardClassRow,
   DashboardRepository,
   DashboardService,
   DashboardSnapshotReader,

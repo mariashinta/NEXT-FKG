@@ -1,7 +1,8 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import type { DatabaseTransaction } from "@/server/db/database";
-import { asAdministrator } from "./postgres-repository-common";
+import { isIdentityRlsContextActive } from "@/server/db/identity-context";
+import { asAdministrator, mapClassesDatabaseError } from "./postgres-repository-common";
 import { listActiveRoster } from "./postgres-roster-repository";
 import { classContextSchema } from "./schemas";
 import { ClassesRepositoryError } from "./repository";
@@ -223,6 +224,22 @@ export function listClassContexts(
   filters: ClassFilterData,
 ): Promise<Page<ClassContext>> {
   return asAdministrator(actorId, (transaction) => readPage(transaction, filters));
+}
+
+export async function listClassContextsInTransaction(
+  actorId: UUID,
+  transaction: DatabaseTransaction,
+  filters: ClassFilterData,
+): Promise<Page<ClassContext>> {
+  try {
+    if (!(await isIdentityRlsContextActive(transaction, actorId))) {
+      throw new ClassesRepositoryError("INTERNAL_ERROR");
+    }
+
+    return await readPage(transaction, filters);
+  } catch (cause) {
+    throw mapClassesDatabaseError(cause);
+  }
 }
 
 export function readClassContext(actorId: UUID, classId: UUID): Promise<ClassContext> {
