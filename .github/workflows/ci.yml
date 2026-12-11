@@ -72,12 +72,26 @@ jobs:
           key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
           restore-keys: |
             ${{ runner.os }}-bun-
+      # Browser binaries jarang berubah; kunci mengikuti versi di bun.lock.
+      - name: Cache Playwright browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('bun.lock') }}
       - name: Install locked dependencies
         run: bun install --frozen-lockfile
       - name: Complete project check
         run: bun run complete-check
       - name: Install Playwright browsers and system dependencies
-        run: bunx playwright install --with-deps
+        run: |
+          # Image runner memuat sumber apt Microsoft yang kadang menjawab 403;
+          # --with-deps menjalankan apt-get update dan gagal total karenanya.
+          for source in /etc/apt/sources.list /etc/apt/sources.list.d/*; do
+            if grep -qs "packages.microsoft.com" "$source"; then
+              sudo rm -f "$source"
+            fi
+          done
+          bunx playwright install --with-deps
       - name: Start test Auth, PostgreSQL, and storage stack
         run: |
           bun run stack:network test
