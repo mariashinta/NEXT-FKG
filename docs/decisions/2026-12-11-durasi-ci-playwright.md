@@ -26,7 +26,7 @@ Waktu eksekusi test per project pada suite yang sama:
 
 | # | Pertanyaan | Keputusan | Alasan |
 | --- | --- | --- | --- |
-| Q1 | Apakah browser Playwright di-cache? | Ya, `~/.cache/ms-playwright` dengan kunci `bun.lock`. | Binary hanya berubah saat `@playwright/test` naik. Unduhan dan ekstraksi 15 s hilang, sehingga langkah instalasi turun dari 48 s menjadi 23 s pada run dengan cache terisi. |
+| Q1 | Apakah browser Playwright di-cache? | Ya, `~/.cache/ms-playwright` dengan kunci hash `bun.lock` penuh. | Kunci cache berubah setiap kali `bun.lock` berubah, bukan hanya saat `@playwright/test` naik, sehingga unduhan dan ekstraksi 15 s hilang selama lockfile tetap. Langkah instalasi turun dari 48 s menjadi 23 s pada run dengan cache terisi. |
 | Q2 | Bagaimana menangani kegagalan `apt` dari sumber Microsoft? | Hapus sumber apt yang memuat `packages.microsoft.com` sebelum `playwright install --with-deps`. | Run [48708917908](https://github.com/mariashinta/NEXT-FKG/actions/runs/48708917908) gagal karena 403 dari sumber tersebut, lalu harus dijalankan ulang penuh (~30 menit terbuang). Sumber itu tidak lagi ada pada image run [48715235710](https://github.com/mariashinta/NEXT-FKG/actions/runs/48715235710), jadi langkah ini menjadi penjaga bila image memuatnya kembali. |
 | Q3 | Apakah `workers` dinaikkan menjadi 2? | Tidak. Tetap 1. | Beberapa skenario bergantung pada state database global sehingga worker paralel saling merusak, lihat bagian berikut. |
 
