@@ -1,46 +1,56 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { signOutAction } from "@/app/actions/identity";
 import { requireAdministrator } from "@/server/identity";
-import { DashboardNavigation } from "./dashboard-navigation";
-import { SignOutButton } from "./sign-out-button";
+import { semesterDataService } from "@/server/master-data";
+import { AdminSemesterIndicator, semesterIndicatorState } from "./admin-semester-indicator";
+import { AdminBrand } from "./admin-brand";
+import { AdminBreadcrumb } from "./admin-breadcrumb";
+import { AdminProfile } from "./admin-profile";
+import { DashboardNavigation, MobileAdminNavigation } from "./dashboard-navigation";
 
 export default async function DashboardLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>): Promise<React.JSX.Element> {
-  const result = await requireAdministrator();
+  const identity = await requireAdministrator();
 
-  if (!result.ok) {
+  if (!identity.ok) {
     redirect("/login");
   }
 
+  const activeSemesters = await semesterDataService.activeSemesters(identity.data);
+  const semesterState = semesterIndicatorState(activeSemesters);
+
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-3 px-5 py-3 sm:gap-x-5 sm:px-8 sm:py-4">
-          <Link className="inline-flex items-center gap-3" href="/dashboard">
-            <span className="grid size-10 place-items-center rounded-xl bg-[#0b4544] text-sm font-bold text-white">
-              N
-            </span>
-            <span>
-              <span className="block text-sm font-bold tracking-wide text-slate-950">NEXT</span>
-              <span className="block text-[0.6rem] font-semibold tracking-[0.2em] text-slate-500">
-                FKG
-              </span>
-            </span>
-          </Link>
+    <div className="min-h-screen bg-app text-ink">
+      <aside
+        aria-label="Navigasi utama"
+        className="fixed inset-y-0 left-0 z-20 hidden w-[230px] flex-col overflow-y-auto bg-navy-deep px-[15px] pb-[18px] pt-6 text-[#d8e2ed] nav:flex min-[1081px]:w-[258px]"
+      >
+        <AdminBrand />
+        <DashboardNavigation />
+        <AdminProfile signOutAction={signOutAction} />
+      </aside>
 
-          <DashboardNavigation />
-
-          <div className="ml-auto flex items-center gap-3">
-            <span className="hidden text-sm font-medium text-slate-600 sm:inline">
-              Administrator
-            </span>
-            <SignOutButton action={signOutAction} />
+      <div className="min-w-0 nav:ml-[230px] min-[1081px]:ml-[258px]">
+        <header className="sticky top-0 z-10 flex h-[60px] items-center justify-between gap-3 border-b border-line bg-white px-[15px] nav:h-[68px] nav:px-8">
+          <div className="flex min-w-0 items-center gap-3">
+            <MobileAdminNavigation signOutAction={signOutAction} />
+            <AdminBreadcrumb />
           </div>
+          <div className="flex shrink-0 items-center gap-3">
+            <AdminSemesterIndicator state={semesterState} />
+            <span
+              aria-hidden="true"
+              className="grid size-9 place-items-center rounded-full bg-[#d7e8f5] text-[11px] font-extrabold text-navy"
+            >
+              AA
+            </span>
+          </div>
+        </header>
+        <div className="mx-auto w-full max-w-[1460px] min-w-0 px-[15px] pb-9 pt-[22px] nav:px-8 nav:pb-12 nav:pt-[29px]">
+          {children}
         </div>
-      </header>
-      <div className="mx-auto w-full max-w-7xl px-5 py-7 sm:px-8 sm:py-9">{children}</div>
+      </div>
     </div>
   );
 }

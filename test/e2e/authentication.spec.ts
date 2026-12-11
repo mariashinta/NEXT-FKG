@@ -55,10 +55,14 @@ test(
   async ({ page }) => {
     const credentials = qaCredentials();
 
+    await page.setViewportSize({ width: 390, height: 844 });
     await submitLogin(page, credentials.QA_SEED_ADMIN_PASSWORD);
     await expect(page).toHaveURL(/\/dashboard$/);
 
-    await page.getByRole("button", { name: "Keluar" }).click();
+    await page.getByRole("button", { name: "Menu", exact: true }).click();
+    const drawer = page.getByRole("dialog", { name: "Menu Administrator" });
+    await expect(drawer).toBeVisible();
+    await drawer.getByRole("button", { name: "Keluar" }).click();
     await expect(page).toHaveURL(/\/login$/);
 
     await page.goto("/dashboard");
