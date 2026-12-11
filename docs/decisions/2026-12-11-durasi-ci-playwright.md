@@ -26,10 +26,9 @@ Waktu eksekusi test per project pada suite yang sama:
 
 | # | Pertanyaan | Keputusan | Alasan |
 | --- | --- | --- | --- |
-| Q1 | Apakah browser Playwright di-cache? | Ya, `~/.cache/ms-playwright` dengan kunci `bun.lock`. | Binary hanya berubah saat `@playwright/test` naik; unduhan 15 s per run hilang. Pemasangan paket sistem tetap berjalan sehingga langkah ini turun dari 48 s menjadi sekitar 33 s. |
+| Q1 | Apakah browser Playwright di-cache? | Ya, `~/.cache/ms-playwright` dengan kunci `bun.lock`. | Binary hanya berubah saat `@playwright/test` naik. Unduhan dan ekstraksi 15 s hilang, sehingga langkah instalasi turun dari 48 s menjadi 23 s pada run dengan cache terisi. |
 | Q2 | Bagaimana menangani kegagalan `apt` dari sumber Microsoft? | Hapus sumber apt yang memuat `packages.microsoft.com` sebelum `playwright install --with-deps`. | Run [48708917908](https://github.com/mariashinta/NEXT-FKG/actions/runs/48708917908) gagal karena 403 dari sumber tersebut, lalu harus dijalankan ulang penuh (~30 menit terbuang). Sumber itu tidak lagi ada pada image run [48715235710](https://github.com/mariashinta/NEXT-FKG/actions/runs/48715235710), jadi langkah ini menjadi penjaga bila image memuatnya kembali. |
 | Q3 | Apakah `workers` dinaikkan menjadi 2? | Tidak. Tetap 1. | Beberapa skenario bergantung pada state database global sehingga worker paralel saling merusak, lihat bagian berikut. |
-| Q4 | Apakah project browser dipisah menjadi job paralel? | Ditunda, perlu persetujuan pemilik produk dan revisi anggaran menit runner. | Perlengkapan tiap job sekitar 4,5 menit (checkout, dependensi, `complete-check`, stack) ditambah project terlama 8,4 menit, jadi gate turun ke ~13 menit. Biayanya ~3 kali menit runner. |
 
 ## Alasan `workers` tetap 1
 
@@ -46,7 +45,9 @@ Menaikkan `workers` memerlukan isolasi data per worker (database atau skema terp
 
 ## Verifikasi
 
-Hasil run pertama setelah perubahan ([48715235710](https://github.com/mariashinta/NEXT-FKG/actions/runs/48715235710)): job `quality` 26,9 menit, suite Playwright 22,3 menit, langkah instalasi browser 48 s tanpa kegagalan apt. Cache browser belum terisi pada run ini sehingga unduhan 15 s masih terjadi; selisih terhadap 27 menit sebelumnya berada dalam rentang variasi normal.
+Hasil run pertama setelah perubahan ([48715235710](https://github.com/mariashinta/NEXT-FKG/actions/runs/48715235710)): job `quality` 26,9 menit, suite Playwright 22,3 menit, langkah instalasi browser 48 s tanpa kegagalan apt. Cache browser belum terisi pada run ini.
 
-- Bandingkan durasi job `quality` pada run berikutnya setelah cache browser terisi.
+Hasil run kedua dengan cache browser terisi ([48718780198](https://github.com/mariashinta/NEXT-FKG/actions/runs/48718780198)): job `quality` 26,0 menit, langkah instalasi browser 23 s. Jadi cache menghemat ~25 s dari 27 menit, sedangkan suite Playwright tetap menjadi bagian terbesar.
+
+- Bandingkan durasi job `quality` pada run berikutnya untuk memastikan cache tetap terpulihkan.
 - Pastikan langkah `Install Playwright browsers and system dependencies` tidak lagi gagal karena sumber apt eksternal.
