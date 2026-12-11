@@ -51,7 +51,7 @@ export function DashboardMetrics({ summary }: { summary: OperationalSummary }): 
   return (
     <section
       aria-label="Ringkasan indikator utama"
-      className="grid grid-cols-2 gap-3 xl:grid-cols-4"
+      className="grid grid-cols-2 gap-3 min-[1081px]:grid-cols-4"
     >
       <MetricCard
         caption={programCaption(summary.programCount)}

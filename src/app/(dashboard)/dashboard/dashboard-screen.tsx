@@ -73,7 +73,7 @@ export function DashboardScreen(props: DashboardScreenProps): React.JSX.Element 
     <main className="space-y-3.5">
       <DashboardHeader updatedAt={summary.updatedAt} />
       <DashboardMetrics summary={summary} />
-      <div className="grid grid-cols-1 gap-3.5 xl:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.8fr)]">
+      <div className="grid grid-cols-1 gap-3.5 min-[1081px]:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.8fr)]">
         <DashboardClassesCard classes={summary.classes} />
         <DashboardArchiveCard archive={summary.archive} />
       </div>
