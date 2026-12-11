@@ -120,29 +120,31 @@ test("FE-S6-01 keeps admin content inside the viewport at 1440 and 900", async (
   page.setDefaultTimeout(15_000);
 
   await signInAsQaAdmin(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/dashboard", { waitUntil: "networkidle" });
 
-  const adminRoutes = [
-    "/dashboard",
-    "/kelas",
-    "/arsip/verifikasi",
-    "/master-data/program-studi",
-    "/master-data/tahun-ajaran",
-    "/master-data/mata-kuliah",
-    "/master-data/mahasiswa",
-    "/master-data/dosen",
-    "/master-data/mahasiswa/impor",
-    "/master-data/dosen/impor",
-  ];
+  const sidebar = page.getByRole("complementary", { name: "Navigasi utama" });
 
   for (const width of [1440, 900]) {
     await page.setViewportSize({ width, height: 900 });
 
-    for (const route of adminRoutes) {
-      await page.goto(route, { waitUntil: "networkidle" });
-      await expect(page.getByRole("complementary", { name: "Navigasi utama" })).toBeVisible();
+    for (const [name, href] of productionLinks) {
+      await sidebar.getByRole("link", { name, exact: true }).click();
+      await expect(page).toHaveURL(new RegExp(`${href}$`));
+      await page.waitForLoadState("networkidle");
       await expectNoPageOverflow(page);
     }
   }
+
+  await sidebar.getByRole("link", { name: "Mahasiswa" }).click();
+  await page.getByRole("link", { name: "Impor mahasiswa" }).click();
+  await expect(page).toHaveURL(/\/master-data\/mahasiswa\/impor$/);
+  await expectNoPageOverflow(page);
+
+  await sidebar.getByRole("link", { name: "Dosen" }).click();
+  await page.getByRole("link", { name: "Impor dosen" }).click();
+  await expect(page).toHaveURL(/\/master-data\/dosen\/impor$/);
+  await expectNoPageOverflow(page);
 });
 
 test("FE-S6-01 keeps admin navigation aligned across routes and viewports", async ({ page }) => {
@@ -180,7 +182,10 @@ test("FE-S6-01 keeps admin navigation aligned across routes and viewports", asyn
     );
 
     await page.setViewportSize({ width: 900, height: 900 });
-    await page.goto("/master-data/mahasiswa/impor", { waitUntil: "networkidle" });
+    await sidebar.getByRole("link", { name: "Mahasiswa" }).click();
+    await expect(page).toHaveURL(/\/master-data\/mahasiswa$/);
+    await page.getByRole("link", { name: "Impor mahasiswa" }).click();
+    await expect(page).toHaveURL(/\/master-data\/mahasiswa\/impor$/);
     await expect(sidebar).toBeVisible();
     expect((await sidebar.boundingBox())?.width).toBe(230);
     await expect(sidebar.getByRole("link", { name: "Mahasiswa" })).toHaveAttribute(
@@ -189,16 +194,17 @@ test("FE-S6-01 keeps admin navigation aligned across routes and viewports", asyn
     );
     await expectNoPageOverflow(page);
 
-    await page.goto("/master-data/tahun-ajaran", { waitUntil: "networkidle" });
+    await sidebar.getByRole("link", { name: "Tahun Ajaran & Semester" }).click();
+    await expect(page).toHaveURL(/\/master-data\/tahun-ajaran$/);
     await expectNoPageOverflow(page);
 
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/master-data/program-studi", { waitUntil: "networkidle" });
+    await sidebar.getByRole("link", { name: "Program Studi" }).click();
+    await expect(page).toHaveURL(/\/master-data\/program-studi$/);
     expect((await sidebar.boundingBox())?.width).toBe(258);
     await expectNoPageOverflow(page);
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/dashboard", { waitUntil: "networkidle" });
     await expect(sidebar).toBeHidden();
     await expectNoPageOverflow(page);
 
@@ -208,7 +214,7 @@ test("FE-S6-01 keeps admin navigation aligned across routes and viewports", asyn
 
     const drawer = page.getByRole("dialog", { name: "Menu Administrator" });
     await expect(drawer).toBeVisible();
-    await expect(drawer.getByRole("link", { name: "Dashboard" })).toHaveAttribute(
+    await expect(drawer.getByRole("link", { name: "Program Studi" })).toHaveAttribute(
       "aria-current",
       "page",
     );
@@ -218,26 +224,29 @@ test("FE-S6-01 keeps admin navigation aligned across routes and viewports", asyn
     await expect(drawer).toBeHidden();
     await expect(menuButton).toBeFocused();
 
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/kelas", { waitUntil: "networkidle" });
-    await page.getByRole("button", { name: "Menu" }).click();
-    await expect(drawer).toBeVisible();
+    await menuButton.click();
+    await drawer.getByRole("link", { name: "Dashboard" }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(drawer).toBeHidden();
 
+    await menuButton.click();
+    await expect(drawer).toBeVisible();
     await page.setViewportSize({ width: 900, height: 900 });
     await expect(drawer).toBeHidden();
     await sidebar.getByRole("link", { name: "Dashboard" }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/kelas", { waitUntil: "networkidle" });
-    await page.getByRole("button", { name: "Menu" }).click();
-    await expect(drawer).toBeVisible();
+    await menuButton.click();
+    await drawer.getByRole("link", { name: "Manajemen Kelas" }).click();
+    await expect(page).toHaveURL(/\/kelas$/);
+    await expect(drawer).toBeHidden();
+    await menuButton.click();
     await drawer.getByRole("link").first().click();
     await expect(page).toHaveURL(/\/dashboard$/);
     await expect(drawer).toBeHidden();
 
     await page.setViewportSize({ width: 760, height: 900 });
-    await page.goto("/dashboard", { waitUntil: "networkidle" });
     await expect(sidebar).toBeHidden();
 
     const boundaryMenuButton = page.getByRole("button", { name: "Menu" });
@@ -247,7 +256,9 @@ test("FE-S6-01 keeps admin navigation aligned across routes and viewports", asyn
     await page.keyboard.press("Escape");
     await expect(drawer).toBeHidden();
 
-    await page.goto("/master-data/program-studi", { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Menu" }).click();
+    await drawer.getByRole("link", { name: "Program Studi" }).click();
+    await expect(page).toHaveURL(/\/master-data\/program-studi$/);
     await expectNoPageOverflow(page);
   } finally {
     await removeActiveSemester(fixture, session.user.id);
