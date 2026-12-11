@@ -55,9 +55,9 @@ test("AC-UMUM.01 AC-UMUM.02 AC-UMUM.03 regresses login, archive save, failure re
   const environment = readArchiveTestEnvironment();
   const fixture = createClassArchiveWiringFixture();
 
-  await seedClassArchiveWiringFixture(environment, session.user.id, fixture);
-
   try {
+    await seedClassArchiveWiringFixture(environment, session.user.id, fixture);
+
     const administratorNav = page.locator('nav[aria-label="Navigasi Administrator"]:visible');
 
     await administratorNav.getByRole("link", { name: "Arsip" }).click();
