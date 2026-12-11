@@ -18,7 +18,7 @@ export function AdminProfile({
         <span className="block truncate text-[10px] text-[#91a5ba]">Administrator FKG</span>
       </span>
       <div className="ml-auto">
-        <SignOutButton action={signOutAction} appearance="sidebar" />
+        <SignOutButton action={signOutAction} />
       </div>
     </div>
   );
