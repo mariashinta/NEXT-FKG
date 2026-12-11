@@ -6,6 +6,9 @@ import { z } from "zod";
 import { readStackConfiguration } from "@/server/config";
 
 const stackConfiguration = readStackConfiguration("test");
+const readinessProbeTimeoutMs = 5_000;
+const readinessRetryMs = 250;
+const serverStartupWindowMs = 120_000;
 
 const appEnvironment = z
   .object({
@@ -29,6 +32,7 @@ type ActionResult = z.infer<typeof actionResultSchema>;
 
 export type AuthenticatedAppClient = {
   origin: string;
+  warmUp: (paths: string[]) => Promise<void>;
   getPage: (path: string) => Promise<{ status: number; bytes: number; durationMs: number }>;
   invokeAction: (
     exportedName: string,
@@ -68,7 +72,7 @@ function parseActionResult(body: string): ActionResult {
 async function isServerReady(origin: string): Promise<boolean> {
   try {
     const response = await fetch(new URL("/login", origin), {
-      signal: AbortSignal.timeout(1_000),
+      signal: AbortSignal.timeout(readinessProbeTimeoutMs),
     });
 
     await response.body?.cancel();
@@ -77,6 +81,18 @@ async function isServerReady(origin: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+async function waitForServer(origin: string): Promise<boolean> {
+  const deadline = Date.now() + serverStartupWindowMs;
+
+  while (Date.now() < deadline) {
+    if (await isServerReady(origin)) return true;
+
+    await new Promise((resolveDelay) => setTimeout(resolveDelay, readinessRetryMs));
+  }
+
+  return false;
 }
 
 function readActionManifest(path: string): ActionManifest | null {
@@ -130,15 +146,15 @@ async function createSessionCookie(): Promise<string> {
 export async function createAuthenticatedAppClient(): Promise<AuthenticatedAppClient> {
   const origin = stackConfiguration.appOrigin;
 
-  if (!(await isServerReady(origin))) {
+  if (!(await waitForServer(origin))) {
     throw new Error(
-      `The test application is not running at ${origin}. Start it with "bun --env-file=.env.test.local run dev:test".`,
+      `The test application did not answer at ${origin} within 120 seconds. Start it with "bun --env-file=.env.test.local run dev:test".`,
     );
   }
 
   const cookie = await createSessionCookie();
 
-  async function getPage(path: string) {
+  async function requestPage(path: string) {
     const startedAt = performance.now();
 
     const response = await fetch(new URL(path, origin), {
@@ -151,6 +167,27 @@ export async function createAuthenticatedAppClient(): Promise<AuthenticatedAppCl
 
     return { status: response.status, bytes, durationMs };
   }
+
+  async function warmUp(paths: string[]) {
+    for (const path of paths) {
+      let lastError: unknown;
+
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          await requestPage(path);
+          lastError = undefined;
+          break;
+        } catch (error) {
+          lastError = error;
+          await new Promise((resolveDelay) => setTimeout(resolveDelay, 500));
+        }
+      }
+
+      if (lastError) throw lastError;
+    }
+  }
+
+  const getPage = (path: string) => requestPage(path);
 
   async function invokeAction(exportedName: string, path: string, args: unknown[]) {
     const body = await encodeReply(args);
@@ -194,5 +231,5 @@ export async function createAuthenticatedAppClient(): Promise<AuthenticatedAppCl
     );
   }
 
-  return { origin, getPage, invokeAction };
+  return { origin, warmUp, getPage, invokeAction };
 }

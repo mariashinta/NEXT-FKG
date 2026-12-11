@@ -21,7 +21,8 @@ bun --env-file=.env.test.local run db:seed -- --profile qa
 
 Jalankan aplikasi uji dan dua suite secara terpisah. Aplikasi harus sudah
 berjalan pada `APP_ORIGIN` (stack uji: `http://127.0.0.1:3100`) sebelum suite
-performa dimulai:
+performa dimulai. Suite menunggu hingga 120 detik untuk respons pertama, karena
+request pertama pada dev server dingin dapat memicu kompilasi Next.js:
 
 ```bash
 # terminal 1

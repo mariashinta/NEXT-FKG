@@ -66,9 +66,7 @@ describe("AC-UMUM.04 application response times", () => {
     fixture = await createResponseTimeFixture(resolved.id);
     app = await createAuthenticatedAppClient();
 
-    for (const path of pagePaths(fixture.primaryClassId)) {
-      await app.getPage(path);
-    }
+    await app.warmUp(pagePaths(fixture.primaryClassId));
   }, 300_000);
 
   afterAll(async () => {
