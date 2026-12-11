@@ -24,8 +24,9 @@ export default defineConfig({
   // academic.program_studi. Rincian dan jalur percepatannya ada pada
   // docs/decisions/2026-12-11-durasi-ci-playwright.md.
   workers: 1,
-  // Proyek webkit berjalan terakhir pada stack uji yang sama dengan data
-  // terakumulasi, sehingga ekspektasi UI diberi lebih dari default 5 detik.
+  // Tiap project browser berjalan pada job CI sendiri, tetapi halaman webkit
+  // tetap lebih lambat daripada chromium sehingga ekspektasi UI diberi lebih
+  // dari default 5 detik.
   expect: { timeout: 15_000 },
   grepInvert: includeHeavy ? undefined : /@heavy/,
   reporter: process.env.CI ? "list" : "line",
