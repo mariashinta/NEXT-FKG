@@ -68,6 +68,10 @@ Hasil run kedua dengan cache browser terisi ([48718780198](https://github.com/ma
 
 Hasil matriks job ([48722250709](https://github.com/mariashinta/NEXT-FKG/actions/runs/48722250709)): wall clock gate 14,5 menit dengan chromium 10,2 menit, firefox 11,3 menit, dan webkit 14,2 menit pada percobaan pertama.
 
+Hasil akhir dengan `next start` ([48729471382](https://github.com/mariashinta/NEXT-FKG/actions/runs/48729471382)): gate 10,5 menit; chromium 7,1 menit, firefox 7,6 menit, webkit 10,2 menit, ketiganya lulus.
+
+Satu penyesuaian test diperlukan: `cross-feature-recovery.spec.ts` menunggu `waitForLoadState("networkidle")` setelah membuka Arsip, sedangkan empat request prefetch `/dashboard?_rsc=...` tidak pernah selesai pada build produksi sehingga `networkidle` tidak tercapai. Kedua penantian itu diganti dengan assertion pada tabel dan status yang sudah diperiksa skenario tersebut.
+
 Flake sudah tercatat sebelum perubahan ini pada run [48708917908](https://github.com/mariashinta/NEXT-FKG/actions/runs/48708917908): 4 failed, 155 passed, suite 36,1 menit karena retry.
 
 - Bandingkan durasi job `quality` pada run berikutnya untuk memastikan cache tetap terpulihkan.
