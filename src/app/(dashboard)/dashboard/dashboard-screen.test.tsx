@@ -185,4 +185,25 @@ describe("Dashboard screen", () => {
     expect(screen.getByTestId("dashboard-archive-percentage")).toHaveTextContent("—");
     expect(screen.getByTestId("dashboard-program-count")).toHaveTextContent("3");
   });
+
+  it("AC-UI-001.03 shows recovery instructions when only the row archive status is unavailable", () => {
+    render(
+      <DashboardScreen
+        summary={summaryWithSections(
+          {
+            ok: true,
+            data: classRows.map((row) => ({ ...row, dhk: null, dhun: null })),
+          },
+          dashboardSummaryFixture.archive,
+        )}
+      />,
+    );
+
+    expect(screen.getByTestId("dashboard-class-archive-error")).toHaveTextContent(
+      "Status arsip per kelas belum dapat dimuat. Muat ulang ringkasan untuk mencoba lagi.",
+    );
+    expect(screen.getAllByTestId("dashboard-class-row")).toHaveLength(3);
+    expect(screen.getByTestId("dashboard-archive-class-count")).toHaveTextContent("4");
+    expect(screen.queryByTestId("dashboard-archive-error")).toBeNull();
+  });
 });

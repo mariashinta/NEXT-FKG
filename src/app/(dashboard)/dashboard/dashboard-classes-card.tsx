@@ -55,6 +55,22 @@ function ClassesError({ message }: { message: string }): React.JSX.Element {
   );
 }
 
+function ClassesArchiveStatusError(): React.JSX.Element {
+  return (
+    <p
+      className="mx-4 mb-4 mt-3 rounded-xl border border-warn/25 bg-warn-soft px-3 py-2 text-xs font-medium text-warn"
+      data-testid="dashboard-class-archive-error"
+      role="alert"
+    >
+      Status arsip per kelas belum dapat dimuat. Muat ulang ringkasan untuk mencoba lagi.
+    </p>
+  );
+}
+
+function hasUnavailableArchiveStatus(rows: Extract<ClassesResult, { ok: true }>["data"]): boolean {
+  return rows.some((row) => row.dhk === null || row.dhun === null);
+}
+
 function ClassesTable({
   rows,
 }: {
@@ -160,7 +176,10 @@ export function DashboardClassesCard({ classes }: { classes: ClassesResult }): R
       ) : classes.data.length === 0 ? (
         <ClassesEmpty />
       ) : (
-        <ClassesTable rows={classes.data} />
+        <>
+          {hasUnavailableArchiveStatus(classes.data) ? <ClassesArchiveStatusError /> : null}
+          <ClassesTable rows={classes.data} />
+        </>
       )}
     </section>
   );
