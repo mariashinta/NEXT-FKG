@@ -13,6 +13,14 @@ async function readActiveSemesterClasses(
   limit: number,
 ): Promise<ClassContext[]> {
   const rows = await transaction.execute<ClassContextRow>(sql`
+    WITH selected_classes AS (
+      SELECT kelas.*
+      FROM academic.kelas
+      INNER JOIN academic.tahun_ajaran AS semester ON semester.id = kelas.tahun_ajaran_id
+      WHERE semester.is_active = true
+      ORDER BY kelas.nama_kelas ASC, kelas.id ASC
+      LIMIT ${limit}
+    )
     SELECT
       0::int AS total,
       kelas.id,
@@ -40,7 +48,7 @@ async function readActiveSemesterClasses(
       lecturer.nama AS "lecturerName",
       lecturer.departemen AS "lecturerDepartment",
       count(DISTINCT membership.mahasiswa_id)::int AS "activeStudentCount"
-    FROM academic.kelas
+    FROM selected_classes AS kelas
     INNER JOIN academic.tahun_ajaran AS semester ON semester.id = kelas.tahun_ajaran_id
     INNER JOIN academic.program_studi AS program ON program.id = kelas.program_studi_id
     INNER JOIN academic.mata_kuliah AS course ON course.id = kelas.mata_kuliah_id
@@ -48,7 +56,6 @@ async function readActiveSemesterClasses(
     LEFT JOIN academic.dosen AS lecturer ON lecturer.id = assignment.dosen_id
     LEFT JOIN academic.kelas_mahasiswa AS membership
       ON membership.kelas_id = kelas.id AND membership.is_active = true
-    WHERE semester.is_active = true
     GROUP BY
       kelas.id, kelas.tahun_ajaran_id, kelas.program_studi_id,
       kelas.mata_kuliah_id, kelas.tahun_angkatan, kelas.nama_kelas,
@@ -59,7 +66,6 @@ async function readActiveSemesterClasses(
       lecturer.id, lecturer.nip, lecturer.nama, lecturer.departemen
     ORDER BY kelas.nama_kelas ASC, kelas.id ASC,
       lecturer.nip ASC NULLS LAST, assignment.id ASC NULLS LAST
-    LIMIT ${limit}
   `);
 
   const contexts = new Map<UUID, ClassContext>();
