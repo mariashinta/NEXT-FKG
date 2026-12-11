@@ -1,4 +1,3 @@
-import { mkdir } from "node:fs/promises";
 import { createClient, type Session } from "@supabase/supabase-js";
 import { expect, test, type Page } from "@playwright/test";
 import {
@@ -12,14 +11,8 @@ import {
 } from "./fixtures/archive-summary-wiring";
 import { REAL_DHK_V1_PDF_BYTES } from "./fixtures/class-archive-preview-delete-helpers";
 import { readArchiveTestEnvironment } from "./fixtures/class-archive-storage-helpers";
+import { captureRecoveryState } from "./fixtures/cross-feature-recovery-screenshots";
 import { qaAdminEnvironment } from "./fixtures/qa-admin";
-
-async function captureRecoveryState(page: Page, name: string): Promise<void> {
-  if (process.env.PLAYWRIGHT_CAPTURE_TMP !== "1") return;
-
-  await mkdir("tmp", { recursive: true });
-  await page.screenshot({ path: `tmp/FE-S5-03-${name}.png`, fullPage: true });
-}
 
 async function signInThroughLoginForm(page: Page): Promise<Session> {
   const config = qaAdminEnvironment();
