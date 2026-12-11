@@ -60,7 +60,7 @@ test("AC-UMUM.01 AC-UMUM.02 AC-UMUM.03 regresses login, archive save, failure re
     await administratorNav.getByRole("link", { name: "Arsip" }).click();
     await page.waitForURL(/\/arsip\/verifikasi$/);
     await expect(page.getByRole("heading", { name: "Verifikasi Arsip" })).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await expect(page.getByRole("table", { name: "Rekap kelengkapan arsip" })).toBeVisible();
 
     const seededRow = page.getByRole("row", { name: new RegExp(fixture.classBName) });
     const classARow = page.getByRole("row", { name: new RegExp(fixture.classAName) });
@@ -72,7 +72,6 @@ test("AC-UMUM.01 AC-UMUM.02 AC-UMUM.03 regresses login, archive save, failure re
     await classARow.getByRole("link", { name: "Lihat riwayat" }).click();
     await page.waitForURL(new RegExp(`/kelas/${fixture.classAId}/arsip$`));
     await expect(page.getByRole("heading", { name: "Riwayat Arsip Kelas" })).toBeVisible();
-    await page.waitForLoadState("networkidle");
 
     const statusRegion = page.getByRole("region", { name: "Status arsip kelas" });
     const uploadSection = page.getByRole("region", { name: "Unggah dokumen" });
