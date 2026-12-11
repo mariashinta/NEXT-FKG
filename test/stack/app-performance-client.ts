@@ -187,8 +187,6 @@ export async function createAuthenticatedAppClient(): Promise<AuthenticatedAppCl
     }
   }
 
-  const getPage = (path: string) => requestPage(path);
-
   async function invokeAction(exportedName: string, path: string, args: unknown[]) {
     const body = await encodeReply(args);
 
@@ -231,5 +229,5 @@ export async function createAuthenticatedAppClient(): Promise<AuthenticatedAppCl
     );
   }
 
-  return { origin, warmUp, getPage, invokeAction };
+  return { origin, warmUp, getPage: requestPage, invokeAction };
 }
