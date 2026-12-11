@@ -10,7 +10,7 @@ Sumber: run [48686890427](https://github.com/mariashinta/NEXT-FKG/actions/runs/4
 | --- | --- |
 | Checkout, setup Node/Bun, cache | 13 s |
 | Install dependensi dan `complete-check` | 96 s |
-| Install browser Playwright | 42–48 s, terdiri dari 33 s paket sistem dan 15 s unduhan binary |
+| Install browser Playwright | 48 s tanpa cache, 23 s dengan cache: 33 s paket sistem dan 15 s unduhan serta ekstraksi |
 | Start stack Auth, PostgreSQL, storage | 68–83 s |
 | Suite Playwright | 22,5 menit |
 
@@ -29,6 +29,8 @@ Waktu eksekusi test per project pada suite yang sama:
 | Q1 | Apakah browser Playwright di-cache? | Ya, `~/.cache/ms-playwright` dengan kunci hash `bun.lock` penuh. | Kunci cache berubah setiap kali `bun.lock` berubah, bukan hanya saat `@playwright/test` naik, sehingga unduhan dan ekstraksi 15 s hilang selama lockfile tetap. Langkah instalasi turun dari 48 s menjadi 23 s pada run dengan cache terisi. |
 | Q2 | Bagaimana menangani kegagalan `apt` dari sumber Microsoft? | Hapus sumber apt yang memuat `packages.microsoft.com` sebelum `playwright install --with-deps`. | Run [48708917908](https://github.com/mariashinta/NEXT-FKG/actions/runs/48708917908) gagal karena 403 dari sumber tersebut, lalu harus dijalankan ulang penuh (~30 menit terbuang). Sumber itu tidak lagi ada pada image run [48715235710](https://github.com/mariashinta/NEXT-FKG/actions/runs/48715235710), jadi langkah ini menjadi penjaga bila image memuatnya kembali. |
 | Q3 | Apakah `workers` dinaikkan menjadi 2? | Tidak. Tetap 1. | Beberapa skenario bergantung pada state database global sehingga worker paralel saling merusak, lihat bagian berikut. |
+| Q4 | Apakah project browser dipisah menjadi job paralel? | Ya. Tiga job `quality` berjalan bersamaan, satu per project, masing-masing dengan stack uji sendiri. Tes HTTP smoke arsip tetap hanya pada job chromium. | Perlengkapan tiap job sekitar 4,5 menit ditambah project terlama 8,4 menit, jadi gate turun ke ~13 menit. Repositori publik sehingga tambahan menit runner tidak ditagih, dan tiap job mendapat basis data bersih sehingga ketergantungan antar project hilang. |
+| Q5 | Apakah `@heavy` ikut berjalan pada ketiga job? | Tidak. Smoke arsip `@heavy` hanya pada job chromium. | Skenario itu memvalidasi permukaan HTTP arsip, bukan perilaku layout lintas browser. |
 
 ## Alasan `workers` tetap 1
 
@@ -47,7 +49,7 @@ Menaikkan `workers` memerlukan isolasi data per worker (database atau skema terp
 
 Hasil run pertama setelah perubahan ([48715235710](https://github.com/mariashinta/NEXT-FKG/actions/runs/48715235710)): job `quality` 26,9 menit, suite Playwright 22,3 menit, langkah instalasi browser 48 s tanpa kegagalan apt. Cache browser belum terisi pada run ini.
 
-Hasil run kedua dengan cache browser terisi ([48718780198](https://github.com/mariashinta/NEXT-FKG/actions/runs/48718780198)): job `quality` 26,0 menit, langkah instalasi browser 23 s. Jadi cache menghemat ~25 s dari 27 menit, sedangkan suite Playwright tetap menjadi bagian terbesar.
+Hasil run kedua dengan cache browser terisi ([48718780198](https://github.com/mariashinta/NEXT-FKG/actions/runs/48718780198)): job `quality` 26,0 menit, langkah instalasi browser 23 s. Jadi cache menghemat ~25 s dari 27 menit, sedangkan suite Playwright 21,8–22,3 menit tetap menjadi bagian terbesar.
 
 - Bandingkan durasi job `quality` pada run berikutnya untuk memastikan cache tetap terpulihkan.
 - Pastikan langkah `Install Playwright browsers and system dependencies` tidak lagi gagal karena sumber apt eksternal.

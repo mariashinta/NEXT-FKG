@@ -45,7 +45,7 @@ jobs:
           fi
 
   quality:
-    name: quality
+    name: quality (${{ matrix.project }})
     if: github.event_name == 'pull_request' && needs.detect.outputs.docs_only != 'true'
     needs: [detect]
     # Pin the image: ubuntu-latest moved to 26.04, which lacks the Playwright
@@ -53,6 +53,12 @@ jobs:
     runs-on: ubuntu-24.04
     # Sisakan ruang untuk pemeriksaan lengkap dan browser test.
     timeout-minutes: 60
+    # Tiap project memakai stack uji sendiri agar suite tidak berjalan serial
+    # selama ~22 menit. Konsumsi menit runner bertambah, waktu gate turun.
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium, firefox, webkit]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -177,15 +183,16 @@ jobs:
           bun run db:test-auth-hook
           bun --env-file=.env.test.local run db:seed -- --profile qa
       - name: Run Playwright suite
-        run: bun --env-file=.env.test.local run test:e2e
+        run: bun --env-file=.env.test.local run test:e2e -- --project=${{ matrix.project }}
       - name: Run production archive HTTP smoke
+        if: matrix.project == 'chromium'
         run: PLAYWRIGHT_INCLUDE_HEAVY=1 bun --env-file=.env.test.local run test:e2e -- test/e2e/archive-summary-export.spec.ts --project=chromium
       # Simpan trace kegagalan selama tujuh hari agar dapat ditinjau setelah run selesai.
       - name: Upload Playwright failure artifacts
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-failure-${{ github.run_id }}
+          name: playwright-failure-${{ github.run_id }}-${{ matrix.project }}
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
