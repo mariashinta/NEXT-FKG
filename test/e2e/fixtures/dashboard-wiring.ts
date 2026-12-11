@@ -265,5 +265,5 @@ export async function captureDashboardState(page: Page, state: string): Promise<
   if (process.env.PLAYWRIGHT_CAPTURE_TMP !== "1") return;
 
   await mkdir("tmp", { recursive: true });
-  await page.screenshot({ path: `tmp/FE-S5-02-dashboard-${state}.png`, fullPage: true });
+  await page.screenshot({ path: `tmp/FE-S6-03-dashboard-${state}.png`, fullPage: true });
 }

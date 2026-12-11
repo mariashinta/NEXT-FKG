@@ -181,6 +181,10 @@ export class MemoryClassesRepository implements ClassesRepository {
     return this.readModel.listClasses(filters);
   }
 
+  async listActiveSemesterClasses(_actorId: UUID, limit: number): Promise<ClassContext[]> {
+    return this.readModel.listActiveSemesterClasses(limit);
+  }
+
   async getClassContext(_actorId: UUID, classId: UUID): Promise<ClassContext> {
     return this.readModel.getClassContext(classId);
   }

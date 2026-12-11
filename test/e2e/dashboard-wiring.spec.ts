@@ -36,6 +36,7 @@ test("AC-DASH-001.01 AC-DASH-001.02 AC-UMUM.02 wires current dashboard counts an
     await expect(page.getByTestId("dashboard-student-count")).toHaveText(
       String(fixture.baselineActiveStudentCount + 1),
     );
+    await expect(page.getByTestId("dashboard-classes-empty")).toBeVisible();
     await expect(page.getByTestId("dashboard-archive-empty")).toBeVisible();
     await captureDashboardState(page, "empty");
 
@@ -52,6 +53,13 @@ test("AC-DASH-001.01 AC-DASH-001.02 AC-UMUM.02 wires current dashboard counts an
     await expect(page.getByTestId("dashboard-archive-class-count")).toHaveText("2");
     await expect(page.getByTestId("dashboard-archive-dhk-count")).toHaveText("0");
     await expect(page.getByTestId("dashboard-archive-dhun-count")).toHaveText("0");
+    await expect(page.getByTestId("dashboard-updated-at")).toContainText("Data diperbarui");
+
+    const classRows = page.getByTestId("dashboard-class-row");
+    await expect(classRows).toHaveCount(2);
+    await expect(classRows.first()).toContainText(fixture.classGanjilName);
+    await expect(classRows.first()).toContainText("Menunggu");
+    await expect(classRows.last()).toContainText(fixture.classGenapName);
     await captureDashboardState(page, "two-active-semesters");
 
     const uploadResponse = await page.request.post(
@@ -80,7 +88,8 @@ test("AC-DASH-001.01 AC-DASH-001.02 AC-UMUM.02 wires current dashboard counts an
     await expect(page.getByTestId("dashboard-archive-dhk-count")).toHaveText("1");
     await expect(page.getByTestId("dashboard-archive-dhun-count")).toHaveText("0");
     await expect(page.getByTestId("dashboard-archive-complete-count")).toHaveText("0");
-    await expect(page.getByTestId("dashboard-archive-pending-count")).toHaveText("3");
+    await expect(page.getByTestId("dashboard-archive-pending-count")).toHaveText("2");
+    await expect(page.getByTestId("dashboard-class-row").first()).toContainText("Sebagian");
     await captureDashboardState(page, "archive-updated");
   } finally {
     await cleanupDashboardWiringFixture(environment, fixture);

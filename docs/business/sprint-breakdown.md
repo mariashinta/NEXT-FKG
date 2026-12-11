@@ -1,6 +1,6 @@
 # Pembagian Sprint
 
-Urutan dan fokus sprint mengikuti lima milestone proyek. Lihat [cerita pengguna](user-story.md) dan [indeks AC](acceptance-criteria.md).
+Urutan dan fokus sprint mengikuti lima milestone awal proyek, dilanjutkan sprint penyelarasan tampilan. Lihat [cerita pengguna](user-story.md) dan [indeks AC](acceptance-criteria.md).
 
 ## Sprint 1: Fondasi & Data Master
 
@@ -50,3 +50,7 @@ Tampilan dasbor utama eksekutif (ringkasan prodi, kelas aktif, mahasiswa aktif, 
 1. US-DASH-001: Ringkasan Operasional (Administrator Akademik FKG)
 
 Sprint ini juga memuat empat kriteria umum lintas fitur.
+
+## Sprint 6 — Penyelarasan Tampilan dengan `dist`
+
+Gunakan prototipe `dist` untuk menyelaraskan navigasi dan seluruh halaman produksi yang memiliki padanan. Mulai dari Login dan Dashboard, lalu terapkan pola yang sama pada Data Master, Manajemen Kelas, Dokumen Operasional, Nilai, dan Arsip. Verifikasi tampilan dan perilaku lintas layar. [Workcard Sprint 6](../task-breakdown/sprint-6.md)

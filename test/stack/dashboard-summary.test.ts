@@ -56,13 +56,17 @@ describe("dashboard operational summary PostgreSQL integration", () => {
   it("AC-DASH-001.02 SEC-04 enforces RLS for non-administrator callers and maps invalid actor failures safely", async () => {
     const nonAdmin = { ...administrator, id: randomUUID() };
 
-    await expect(dashboardService.getOperationalSummary(nonAdmin)).resolves.toEqual({
+    await expect(dashboardService.getOperationalSummary(nonAdmin)).resolves.toMatchObject({
       ok: true,
       data: {
         programCount: 0,
         activeClassCount: 0,
         activeStudentCount: 0,
-        archive: { classCount: 0, dhkUploaded: 0, dhunUploaded: 0, completeClassCount: 0 },
+        classes: { ok: true, data: [] },
+        archive: {
+          ok: true,
+          data: { classCount: 0, dhkUploaded: 0, dhunUploaded: 0, completeClassCount: 0 },
+        },
       },
     });
 
@@ -100,13 +104,17 @@ describe("dashboard operational summary PostgreSQL integration", () => {
         bytes: pdfV1,
       });
 
-      await expect(dashboardService.getOperationalSummary(administrator)).resolves.toEqual({
+      await expect(dashboardService.getOperationalSummary(administrator)).resolves.toMatchObject({
         ok: true,
         data: {
           programCount: expectedPrograms,
           activeClassCount: 0,
           activeStudentCount: expectedActiveStudents,
-          archive: { classCount: 0, dhkUploaded: 0, dhunUploaded: 0, completeClassCount: 0 },
+          classes: { ok: true, data: [] },
+          archive: {
+            ok: true,
+            data: { classCount: 0, dhkUploaded: 0, dhunUploaded: 0, completeClassCount: 0 },
+          },
         },
       });
       await expect(masterCountsService.dashboardCounts(administrator)).resolves.toEqual({
@@ -162,28 +170,52 @@ describe("dashboard operational summary PostgreSQL integration", () => {
         bytes: pngBytes,
       });
 
-      await expect(dashboardService.getOperationalSummary(administrator)).resolves.toEqual({
+      const activeSummary = await dashboardService.getOperationalSummary(administrator);
+
+      expect(activeSummary).toMatchObject({
         ok: true,
         data: {
           programCount: expectedPrograms,
           activeClassCount: 3,
           activeStudentCount: expectedActiveStudents,
-          archive: { classCount: 3, dhkUploaded: 2, dhunUploaded: 2, completeClassCount: 1 },
+          archive: {
+            ok: true,
+            data: { classCount: 3, dhkUploaded: 2, dhunUploaded: 2, completeClassCount: 1 },
+          },
         },
       });
+
+      if (!activeSummary.ok || !activeSummary.data.classes.ok) {
+        throw new Error("Expected the active class table to be available.");
+      }
+
+      expect(activeSummary.data.classes.data.map((row) => row.id)).toEqual([
+        fixture.classGanjilPartialId,
+        fixture.classGenapPartialId,
+        fixture.classGanjilCompleteId,
+      ]);
+      expect(activeSummary.data.classes.data).toEqual([
+        expect.objectContaining({ dhk: "sudah_unggah", dhun: "menunggu" }),
+        expect.objectContaining({ dhk: "menunggu", dhun: "sudah_unggah" }),
+        expect.objectContaining({ dhk: "sudah_unggah", dhun: "sudah_unggah" }),
+      ]);
       await expect(classesService.countClassesInActiveSemesters(administrator)).resolves.toEqual({
         ok: true,
         data: 3,
       });
       await expect(
         dashboardService.getOperationalSummary({ ...administrator, id: randomUUID() }),
-      ).resolves.toEqual({
+      ).resolves.toMatchObject({
         ok: true,
         data: {
           programCount: 0,
           activeClassCount: 0,
           activeStudentCount: 0,
-          archive: { classCount: 0, dhkUploaded: 0, dhunUploaded: 0, completeClassCount: 0 },
+          classes: { ok: true, data: [] },
+          archive: {
+            ok: true,
+            data: { classCount: 0, dhkUploaded: 0, dhunUploaded: 0, completeClassCount: 0 },
+          },
         },
       });
 
@@ -230,13 +262,16 @@ describe("dashboard operational summary PostgreSQL integration", () => {
         archiveClassCount: 3,
       });
 
-      await expect(dashboardService.getOperationalSummary(administrator)).resolves.toEqual({
+      await expect(dashboardService.getOperationalSummary(administrator)).resolves.toMatchObject({
         ok: true,
         data: {
           programCount: expectedPrograms + 1,
           activeClassCount: 4,
           activeStudentCount: expectedActiveStudents,
-          archive: { classCount: 4, dhkUploaded: 2, dhunUploaded: 2, completeClassCount: 1 },
+          archive: {
+            ok: true,
+            data: { classCount: 4, dhkUploaded: 2, dhunUploaded: 2, completeClassCount: 1 },
+          },
         },
       });
     });

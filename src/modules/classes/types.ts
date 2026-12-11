@@ -67,6 +67,7 @@ export type ClassesRepository<TTransaction = TransactionToken> = {
   createClass(actorId: UUID, input: ClassInput): Promise<ClassRecord>;
   updateClassInfo(actorId: UUID, classId: UUID, changes: ClassChanges): Promise<ClassRecord>;
   listClasses(actorId: UUID, filters: ClassFilterData): Promise<Page<ClassContext>>;
+  listActiveSemesterClasses(actorId: UUID, limit: number): Promise<ClassContext[]>;
   getClassContext(actorId: UUID, classId: UUID): Promise<ClassContext>;
   getClassDocumentSnapshot(actorId: UUID, classId: UUID): Promise<ClassDocumentSnapshot>;
   setPjmk(actorId: UUID, classId: UUID, lecturerId: UUID): Promise<ClassContext>;

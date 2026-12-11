@@ -20,6 +20,10 @@ import {
   readClassDocumentSnapshot,
 } from "./postgres-read-repository";
 import {
+  listActiveSemesterClasses,
+  listActiveSemesterClassesInTransaction,
+} from "./postgres-active-semester-read";
+import {
   countPostgresClassesInActiveSemesters,
   countPostgresClassesInActiveSemestersInTransaction,
 } from "./postgres-dashboard-read";
@@ -114,6 +118,18 @@ function classUpdateValues(
 export class PostgresClassesRepository implements ClassesRepository<DatabaseTransaction> {
   listClasses(actorId: UUID, filters: ClassFilterData): Promise<Page<ClassContext>> {
     return listClassContexts(actorId, filters);
+  }
+
+  listActiveSemesterClasses(actorId: UUID, limit: number): Promise<ClassContext[]> {
+    return listActiveSemesterClasses(actorId, limit);
+  }
+
+  listActiveSemesterClassesInTransaction(
+    actorId: UUID,
+    limit: number,
+    transaction: DatabaseTransaction,
+  ): Promise<ClassContext[]> {
+    return listActiveSemesterClassesInTransaction(actorId, limit, transaction);
   }
 
   getClassContext(actorId: UUID, classId: UUID): Promise<ClassContext> {

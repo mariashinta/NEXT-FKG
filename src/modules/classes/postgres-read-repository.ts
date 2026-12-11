@@ -8,7 +8,7 @@ import { ClassesRepositoryError } from "./repository";
 import type { ClassContext, ClassDocumentSnapshot, ClassFilterData, UUID } from "./types";
 import type { Page } from "@/modules/shared";
 
-type ClassContextRow = {
+export type ClassContextRow = {
   total: number;
   id: UUID | null;
   semesterId: UUID | null;
@@ -59,7 +59,7 @@ function toDateTime(value: Date | string | null): string {
   return date.toISOString();
 }
 
-function baseContext(row: ClassContextRow): ClassContext {
+export function baseContext(row: ClassContextRow): ClassContext {
   return classContextSchema.parse({
     id: required(row.id),
     semesterId: required(row.semesterId),
@@ -94,7 +94,7 @@ function baseContext(row: ClassContextRow): ClassContext {
   });
 }
 
-function addAssignment(context: ClassContext, row: ClassContextRow): void {
+export function addAssignment(context: ClassContext, row: ClassContextRow): void {
   if (row.assignmentId === null) return;
 
   const assigned = {

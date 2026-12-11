@@ -58,7 +58,7 @@ describe("dashboard operational summary error handling", () => {
     });
   });
 
-  it("AC-DASH-001.03 maps mid-aggregation failures without leaking internal details", async () => {
+  it("AC-UI-001.03 contains archive section failures without leaking internal details", async () => {
     const repository: DashboardRepository = {
       async readInSnapshot(_actorId, operation) {
         return operation({
@@ -70,6 +70,9 @@ describe("dashboard operational summary error handling", () => {
           },
           async activeSemesters() {
             return [activeGanjilSemester, activeGenapSemester];
+          },
+          async listActiveSemesterClasses() {
+            return [];
           },
           async getArchiveCompleteness(scope) {
             if (scope.semesterId === activeGenapSemester.id) {
@@ -83,17 +86,29 @@ describe("dashboard operational summary error handling", () => {
               completeClassCount: 0,
             };
           },
+          async listArchiveSummary() {
+            return [];
+          },
         });
       },
     };
 
     const result = await createDashboardService(repository).getOperationalSummary(actor);
 
-    expect(result).toEqual({
-      ok: false,
-      error: {
-        code: "INTERNAL_ERROR",
-        message: "Ringkasan dasbor belum dapat diproses. Silakan coba lagi.",
+    expect(result).toMatchObject({
+      ok: true,
+      data: {
+        programCount: 2,
+        activeClassCount: 2,
+        activeStudentCount: 5,
+        classes: { ok: true, data: [] },
+        archive: {
+          ok: false,
+          error: {
+            code: "ARCHIVE_UNAVAILABLE",
+            message: "Status arsip semester aktif belum dapat dimuat. Silakan coba lagi.",
+          },
+        },
       },
     });
     expect(JSON.stringify(result)).not.toContain("app_runtime");
@@ -113,6 +128,9 @@ describe("dashboard operational summary error handling", () => {
           async activeSemesters() {
             return [];
           },
+          async listActiveSemesterClasses() {
+            return [];
+          },
           async getArchiveCompleteness() {
             return {
               classCount: 0,
@@ -120,6 +138,9 @@ describe("dashboard operational summary error handling", () => {
               dhunUploaded: 0,
               completeClassCount: 0,
             };
+          },
+          async listArchiveSummary() {
+            return [];
           },
         });
       },

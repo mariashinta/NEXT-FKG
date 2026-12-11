@@ -9,16 +9,22 @@ import type { DashboardRepository, DashboardSnapshotReader } from "./types";
 
 export type MemoryDashboardDependencies = {
   masterData?: Pick<MasterDataRepository, "dashboardCounts" | "activeSemesters">;
-  classes?: Pick<ClassesRepository, "countClassesInActiveSemesters">;
-  archive?: Pick<ArchiveSummaryRepository, "getCompleteness">;
+  classes?: Pick<ClassesRepository, "countClassesInActiveSemesters" | "listActiveSemesterClasses">;
+  archive?: Pick<ArchiveSummaryRepository, "getCompleteness" | "listArchiveSummary">;
 };
 
 export class MemoryDashboardRepository implements DashboardRepository {
   private readonly masterData: Pick<MasterDataRepository, "dashboardCounts" | "activeSemesters">;
 
-  private readonly classes: Pick<ClassesRepository, "countClassesInActiveSemesters">;
+  private readonly classes: Pick<
+    ClassesRepository,
+    "countClassesInActiveSemesters" | "listActiveSemesterClasses"
+  >;
 
-  private readonly archive: Pick<ArchiveSummaryRepository, "getCompleteness">;
+  private readonly archive: Pick<
+    ArchiveSummaryRepository,
+    "getCompleteness" | "listArchiveSummary"
+  >;
 
   constructor(dependencies: MemoryDashboardDependencies = {}) {
     this.masterData = dependencies.masterData ?? new MemoryMasterDataRepository();
@@ -34,7 +40,9 @@ export class MemoryDashboardRepository implements DashboardRepository {
       dashboardCounts: async () => this.masterData.dashboardCounts(),
       countClassesInActiveSemesters: () => this.classes.countClassesInActiveSemesters(actorId),
       activeSemesters: async () => this.masterData.activeSemesters(),
+      listActiveSemesterClasses: (limit) => this.classes.listActiveSemesterClasses(actorId, limit),
       getArchiveCompleteness: (scope) => this.archive.getCompleteness(actorId, scope),
+      listArchiveSummary: (scope) => this.archive.listArchiveSummary(actorId, scope),
     });
   }
 }

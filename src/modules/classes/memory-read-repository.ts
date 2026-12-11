@@ -132,6 +132,14 @@ export class MemoryClassReadModel {
     };
   }
 
+  listActiveSemesterClasses(limit: number): ClassContext[] {
+    return [...this.state.classes.values()]
+      .filter((record) => this.state.semesters.get(record.semesterId)?.active === true)
+      .flatMap((record) => [makeClassContext(record, this.state)])
+      .sort((left, right) => compareText(left.name, right.name) || compareText(left.id, right.id))
+      .slice(0, limit);
+  }
+
   getClassContext(classId: UUID): ClassContext {
     const record = this.state.classes.get(classId);
 

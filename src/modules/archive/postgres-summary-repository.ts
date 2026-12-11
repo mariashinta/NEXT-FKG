@@ -131,6 +131,22 @@ export async function listArchiveSummaryWithPostgres(
   }
 }
 
+export async function listArchiveSummaryInTransaction(
+  actorId: UUID,
+  scope: ArchiveScope,
+  transaction: DatabaseTransaction,
+): Promise<ArchiveSummaryRow[]> {
+  try {
+    if (!(await isIdentityRlsContextActive(transaction, actorId))) {
+      throw new ArchiveRepositoryError("INTERNAL_ERROR");
+    }
+
+    return await queryArchiveSummaryRows(transaction, scope);
+  } catch (cause) {
+    throw mapArchiveDatabaseError(cause);
+  }
+}
+
 export async function getWorkspaceSummaryWithPostgres(
   actorId: UUID,
   scope: ArchiveScope,
