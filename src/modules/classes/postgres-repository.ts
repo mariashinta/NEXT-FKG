@@ -15,7 +15,6 @@ import { isCourseInProgram } from "./class-rules";
 import type { ClassesRepository } from "./repository";
 import {
   listClassContexts,
-  listClassContextsInTransaction,
   readClassContext,
   readClassContextInTransaction,
   readClassDocumentSnapshot,
@@ -119,14 +118,6 @@ function classUpdateValues(
 export class PostgresClassesRepository implements ClassesRepository<DatabaseTransaction> {
   listClasses(actorId: UUID, filters: ClassFilterData): Promise<Page<ClassContext>> {
     return listClassContexts(actorId, filters);
-  }
-
-  listClassesInTransaction(
-    actorId: UUID,
-    filters: ClassFilterData,
-    transaction: DatabaseTransaction,
-  ): Promise<Page<ClassContext>> {
-    return listClassContextsInTransaction(actorId, transaction, filters);
   }
 
   listActiveSemesterClasses(actorId: UUID, limit: number): Promise<ClassContext[]> {
