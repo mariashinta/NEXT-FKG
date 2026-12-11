@@ -44,7 +44,7 @@
   --color-danger-soft: var(--red-pale);
   --radius-card: var(--radius);
   --shadow-card: var(--shadow);
-  --breakpoint-nav: 760px;
+  --breakpoint-nav: 761px;
 }
 
 @layer base {

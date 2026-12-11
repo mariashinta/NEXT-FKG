@@ -16,7 +16,7 @@ const signOutAction = vi.fn<
 describe("Administrator workspace navigation", () => {
   afterEach(() => cleanup());
 
-  it("AC-UI-001.01 AC-AUTH-001.03 opens and closes the mobile navigation drawer", async () => {
+  it("FE-S6-01 AC-AUTH-001.03 opens and closes the mobile navigation drawer", async () => {
     const originalShowModal = Object.getOwnPropertyDescriptor(
       HTMLDialogElement.prototype,
       "showModal",
@@ -82,7 +82,7 @@ describe("Administrator workspace navigation", () => {
     }
   });
 
-  it("AC-UI-001.01 links workspace and data master groups to production routes", () => {
+  it("FE-S6-01 links workspace and data master groups to production routes", () => {
     render(<DashboardNavigation />);
 
     const expectedLinks = [

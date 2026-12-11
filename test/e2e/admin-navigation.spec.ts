@@ -115,7 +115,7 @@ const productionLinks = [
   ["Dosen", "/master-data/dosen"],
 ] as const;
 
-test("AC-UI-001.01 keeps admin content inside the viewport at 1440 and 900", async ({ page }) => {
+test("FE-S6-01 keeps admin content inside the viewport at 1440 and 900", async ({ page }) => {
   test.setTimeout(180_000);
   page.setDefaultTimeout(15_000);
 
@@ -145,9 +145,7 @@ test("AC-UI-001.01 keeps admin content inside the viewport at 1440 and 900", asy
   }
 });
 
-test("AC-UI-001.01 keeps admin navigation aligned across routes and viewports", async ({
-  page,
-}) => {
+test("FE-S6-01 keeps admin navigation aligned across routes and viewports", async ({ page }) => {
   test.setTimeout(120_000);
   page.setDefaultTimeout(15_000);
 
@@ -219,6 +217,35 @@ test("AC-UI-001.01 keeps admin navigation aligned across routes and viewports", 
     await page.keyboard.press("Escape");
     await expect(drawer).toBeHidden();
     await expect(menuButton).toBeFocused();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/kelas", { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Menu" }).click();
+    await expect(drawer).toBeVisible();
+
+    await page.setViewportSize({ width: 900, height: 900 });
+    await expect(drawer).toBeHidden();
+    await sidebar.getByRole("link", { name: "Dashboard" }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/kelas", { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Menu" }).click();
+    await expect(drawer).toBeVisible();
+    await drawer.getByRole("link").first().click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(drawer).toBeHidden();
+
+    await page.setViewportSize({ width: 760, height: 900 });
+    await page.goto("/dashboard", { waitUntil: "networkidle" });
+    await expect(sidebar).toBeHidden();
+
+    const boundaryMenuButton = page.getByRole("button", { name: "Menu" });
+    await expect(boundaryMenuButton).toBeVisible();
+    await boundaryMenuButton.click();
+    await expect(drawer).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(drawer).toBeHidden();
 
     await page.goto("/master-data/program-studi", { waitUntil: "networkidle" });
     await expectNoPageOverflow(page);

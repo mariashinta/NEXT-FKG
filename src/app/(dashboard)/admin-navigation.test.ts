@@ -29,7 +29,7 @@ describe("Administrator navigation active state", () => {
     ["/master-data/mahasiswa/impor", "/master-data/mahasiswa"],
     ["/master-data/dosen", "/master-data/dosen"],
     ["/master-data/dosen/impor", "/master-data/dosen"],
-  ])("AC-UI-001.01 marks %s as active for %s", (pathname, href) => {
+  ])("FE-S6-01 marks %s as active for %s", (pathname, href) => {
     expect(isNavigationItemActive(pathname, href)).toBe(true);
   });
 
@@ -38,11 +38,11 @@ describe("Administrator navigation active state", () => {
     ["/master-data/dosen", "/master-data/mahasiswa"],
     ["/kelas-arsip", "/kelas"],
     ["/dashboard-other", "/dashboard"],
-  ])("AC-UI-001.01 does not mark %s as active for %s", (pathname, href) => {
+  ])("FE-S6-01 does not mark %s as active for %s", (pathname, href) => {
     expect(isNavigationItemActive(pathname, href)).toBe(false);
   });
 
-  it("AC-UI-001.01 ignores an unavailable pathname", () => {
+  it("FE-S6-01 ignores an unavailable pathname", () => {
     expect(isNavigationItemActive(null, "/kelas")).toBe(false);
   });
 
@@ -53,17 +53,17 @@ describe("Administrator navigation active state", () => {
     ["/master-data/dosen/impor", "Dosen"],
     ["/login", null],
     ["/", null],
-  ])("AC-UI-001.01 names the active route for %s", (pathname, expected) => {
+  ])("FE-S6-01 names the active route for %s", (pathname, expected) => {
     expect(activeNavigationLabel(pathname)).toBe(expected);
   });
 });
 
 describe("Administrator active semester indicator", () => {
-  it("AC-UI-001.01 hides the indicator when no semester is active", () => {
+  it("FE-S6-01 hides the indicator when no semester is active", () => {
     expect(activeSemesterLabel([])).toBeNull();
   });
 
-  it("AC-UI-001.01 labels the newest active semester", () => {
+  it("FE-S6-01 labels the newest active semester", () => {
     const semesters = [
       semester({ id: "older", startYear: 2025, endYear: 2026 }),
       semester({ id: "newest", startYear: 2026, endYear: 2027, term: "Genap" }),
@@ -73,7 +73,7 @@ describe("Administrator active semester indicator", () => {
     expect(semesters.map(({ id }) => id)).toEqual(["older", "newest"]);
   });
 
-  it("AC-UI-001.01 prefers Ganjil when two active semesters share a year", () => {
+  it("FE-S6-01 prefers Ganjil when two active semesters share a year", () => {
     const semesters = [
       semester({ id: "genap", term: "Genap" }),
       semester({ id: "ganjil", term: "Ganjil" }),

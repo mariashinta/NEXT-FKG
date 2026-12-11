@@ -140,6 +140,24 @@ export function MobileAdminNavigation({
   const hasOpenedMenu = useRef(false);
 
   useEffect(() => {
+    const desktop = window.matchMedia?.("(min-width: 761px)");
+
+    if (!desktop) {
+      return;
+    }
+
+    function closeOnDesktop(): void {
+      if (desktop?.matches) {
+        drawerRef.current?.close();
+      }
+    }
+
+    desktop.addEventListener("change", closeOnDesktop);
+
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, []);
+
+  useEffect(() => {
     if (!isMenuOpen) {
       if (hasOpenedMenu.current) {
         menuButtonRef.current?.focus();
@@ -197,7 +215,7 @@ export function MobileAdminNavigation({
           </button>
         </div>
         <div className="flex min-h-[calc(100dvh-8rem)] flex-col pt-4">
-          <AdminBrand />
+          <AdminBrand onNavigate={() => drawerRef.current?.close()} />
           <NavigationLinks onNavigate={() => drawerRef.current?.close()} />
           <AdminProfile signOutAction={signOutAction} />
         </div>
