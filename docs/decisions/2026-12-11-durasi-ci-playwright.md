@@ -10,8 +10,8 @@ Sumber: run [48686890427](https://github.com/mariashinta/NEXT-FKG/actions/runs/4
 | --- | --- |
 | Checkout, setup Node/Bun, cache | 13 s |
 | Install dependensi dan `complete-check` | 96 s |
-| Install browser Playwright | 42 s |
-| Start stack Auth, PostgreSQL, storage | 83 s |
+| Install browser Playwright | 42–48 s, terdiri dari 33 s paket sistem dan 15 s unduhan binary |
+| Start stack Auth, PostgreSQL, storage | 68–83 s |
 | Suite Playwright | 22,5 menit |
 
 Waktu eksekusi test per project pada suite yang sama:
@@ -26,10 +26,10 @@ Waktu eksekusi test per project pada suite yang sama:
 
 | # | Pertanyaan | Keputusan | Alasan |
 | --- | --- | --- | --- |
-| Q1 | Apakah browser Playwright di-cache? | Ya, `~/.cache/ms-playwright` dengan kunci `bun.lock`. | Binary hanya berubah saat `@playwright/test` naik; menghemat 40–115 s per run. |
-| Q2 | Bagaimana menangani kegagalan `apt` dari sumber Microsoft? | Hapus sumber apt yang memuat `packages.microsoft.com` sebelum `playwright install --with-deps`. | Run [48708917908](https://github.com/mariashinta/NEXT-FKG/actions/runs/48708917908) gagal karena 403 dari sumber tersebut, lalu harus dijalankan ulang penuh (~30 menit terbuang). |
+| Q1 | Apakah browser Playwright di-cache? | Ya, `~/.cache/ms-playwright` dengan kunci `bun.lock`. | Binary hanya berubah saat `@playwright/test` naik; unduhan 15 s per run hilang. Pemasangan paket sistem tetap berjalan sehingga langkah ini turun dari 48 s menjadi sekitar 33 s. |
+| Q2 | Bagaimana menangani kegagalan `apt` dari sumber Microsoft? | Hapus sumber apt yang memuat `packages.microsoft.com` sebelum `playwright install --with-deps`. | Run [48708917908](https://github.com/mariashinta/NEXT-FKG/actions/runs/48708917908) gagal karena 403 dari sumber tersebut, lalu harus dijalankan ulang penuh (~30 menit terbuang). Sumber itu tidak lagi ada pada image run [48715235710](https://github.com/mariashinta/NEXT-FKG/actions/runs/48715235710), jadi langkah ini menjadi penjaga bila image memuatnya kembali. |
 | Q3 | Apakah `workers` dinaikkan menjadi 2? | Tidak. Tetap 1. | Beberapa skenario bergantung pada state database global sehingga worker paralel saling merusak, lihat bagian berikut. |
-| Q4 | Apakah project browser dipisah menjadi job paralel? | Ditunda, perlu persetujuan pemilik produk dan revisi anggaran menit runner. | Tiga job berjalan paralel memperkirakan waktu gate turun ke ~13–14 menit, tetapi memakai ~3 kali menit runner. |
+| Q4 | Apakah project browser dipisah menjadi job paralel? | Ditunda, perlu persetujuan pemilik produk dan revisi anggaran menit runner. | Perlengkapan tiap job sekitar 4,5 menit (checkout, dependensi, `complete-check`, stack) ditambah project terlama 8,4 menit, jadi gate turun ke ~13 menit. Biayanya ~3 kali menit runner. |
 
 ## Alasan `workers` tetap 1
 
@@ -46,5 +46,7 @@ Menaikkan `workers` memerlukan isolasi data per worker (database atau skema terp
 
 ## Verifikasi
 
-- Bandingkan durasi job `quality` sebelum dan sesudah PR ini pada run pertama dan kedua setelah cache browser terisi.
-- Pastikan langkah `Install Playwright browsers and system dependencies` tidak lagi memanggil `packages.microsoft.com`.
+Hasil run pertama setelah perubahan ([48715235710](https://github.com/mariashinta/NEXT-FKG/actions/runs/48715235710)): job `quality` 26,9 menit, suite Playwright 22,3 menit, langkah instalasi browser 48 s tanpa kegagalan apt. Cache browser belum terisi pada run ini sehingga unduhan 15 s masih terjadi; selisih terhadap 27 menit sebelumnya berada dalam rentang variasi normal.
+
+- Bandingkan durasi job `quality` pada run berikutnya setelah cache browser terisi.
+- Pastikan langkah `Install Playwright browsers and system dependencies` tidak lagi gagal karena sumber apt eksternal.
