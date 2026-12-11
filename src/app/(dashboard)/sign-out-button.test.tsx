@@ -28,4 +28,19 @@ describe("Administrator sign-out control", () => {
     expect(screen.queryByText("Fixture detail stays private.")).not.toBeInTheDocument();
     expect(action).toHaveBeenCalledWith(null, expect.any(FormData));
   });
+
+  it("AC-AUTH-001.04 keeps the profile sign-out control named Keluar", async () => {
+    const action =
+      vi.fn<
+        (previousState: SignOutActionState, formData: FormData) => Promise<SignOutActionState>
+      >();
+
+    action.mockResolvedValue({ ok: true, data: null });
+    const user = userEvent.setup();
+    render(<SignOutButton action={action} appearance="sidebar" />);
+
+    await user.click(screen.getByRole("button", { name: "Keluar" }));
+
+    expect(action).toHaveBeenCalledWith(null, expect.any(FormData));
+  });
 });

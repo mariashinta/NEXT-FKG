@@ -1,31 +1,110 @@
 "use client";
 
+import type { LucideIcon } from "lucide-react";
+import {
+  Archive,
+  BookOpen,
+  CalendarRange,
+  GraduationCap,
+  LayoutDashboard,
+  Menu,
+  School,
+  UserRound,
+  Users,
+  X,
+} from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { AdminProfile } from "./admin-profile";
+import type { SignOutAction } from "./sign-out-button";
+import { AdminBrand } from "./admin-brand";
+import {
+  adminNavigationGroups,
+  isNavigationItemActive,
+  type AdminNavigationGroup,
+} from "./admin-navigation";
 
-const navigation = [
-  { href: "/dashboard", label: "Dasbor" },
-  { href: "/master-data/program-studi", label: "Data Master" },
-  { href: "/master-data/tahun-ajaran", label: "Tahun Ajaran" },
-  { href: "/kelas", label: "Kelas" },
-  { href: "/arsip/verifikasi", label: "Arsip" },
-];
+const navigationIcons = [
+  ["/dashboard", LayoutDashboard],
+  ["/kelas", School],
+  ["/arsip/verifikasi", Archive],
+  ["/master-data/program-studi", GraduationCap],
+  ["/master-data/tahun-ajaran", CalendarRange],
+  ["/master-data/mata-kuliah", BookOpen],
+  ["/master-data/mahasiswa", Users],
+  ["/master-data/dosen", UserRound],
+] as const satisfies readonly (readonly [string, LucideIcon])[];
+
+function navigationIcon(href: string): LucideIcon {
+  return navigationIcons.find(([candidate]) => candidate === href)?.[1] ?? LayoutDashboard;
+}
+
+const linkBaseClassName =
+  "flex items-center gap-2.5 rounded-[9px] border-l-[3px] border-transparent px-2.5 py-2 text-[13px] font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold";
+
+const activeLinkClassName = "border-gold bg-[#244d72] text-white";
+
+const inactiveLinkClassName = "text-[#bdcad8] hover:bg-white/[0.07] hover:text-white";
+
+function NavigationGroupLinks({
+  group,
+  pathname,
+  onNavigate,
+}: {
+  group: AdminNavigationGroup;
+  pathname: string | null;
+  onNavigate?: () => void;
+}): React.JSX.Element {
+  return (
+    <div className="mb-4">
+      <p className="px-3 pb-2 text-[9px] font-bold uppercase tracking-[0.15em] text-[#8299b0]">
+        {group.label}
+      </p>
+      {group.items.map((item) => {
+        const isActive = isNavigationItemActive(pathname, item.href);
+        const Icon = navigationIcon(item.href);
+
+        return (
+          <Link
+            aria-current={isActive ? "page" : undefined}
+            className={`${linkBaseClassName} ${isActive ? activeLinkClassName : inactiveLinkClassName}`}
+            href={item.href}
+            key={item.href}
+            onClick={onNavigate}
+          >
+            <Icon
+              aria-hidden="true"
+              className="size-[17px] shrink-0 opacity-90"
+              strokeWidth={1.8}
+            />
+            <span className="min-w-0">{item.label}</span>
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
 
 function NavigationLinks({ onNavigate }: { onNavigate?: () => void }): React.JSX.Element {
+  const pathname = usePathname();
+
   return (
-    <>
-      {navigation.map((item) => (
-        <Link
-          className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
-          href={item.href}
-          key={item.href}
-          onClick={onNavigate}
-        >
-          {item.label}
-        </Link>
+    <nav aria-label="Navigasi Administrator" className="flex flex-col">
+      {adminNavigationGroups.map((group) => (
+        <NavigationGroupLinks
+          group={group}
+          key={group.label}
+          onNavigate={onNavigate}
+          pathname={pathname}
+        />
       ))}
-    </>
+    </nav>
   );
+}
+
+export function DashboardNavigation(): React.JSX.Element {
+  return <NavigationLinks />;
 }
 
 function keepDrawerFocusInside(event: React.KeyboardEvent<HTMLDialogElement>): void {
@@ -49,7 +128,11 @@ function keepDrawerFocusInside(event: React.KeyboardEvent<HTMLDialogElement>): v
   }
 }
 
-export function DashboardNavigation(): React.JSX.Element {
+export function MobileAdminNavigation({
+  signOutAction,
+}: {
+  signOutAction: SignOutAction;
+}): React.JSX.Element {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const drawerRef = useRef<HTMLDialogElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -71,17 +154,11 @@ export function DashboardNavigation(): React.JSX.Element {
 
   return (
     <>
-      <nav
-        aria-label="Navigasi Administrator"
-        className="hidden flex-1 items-center gap-x-1 xl:flex"
-      >
-        <NavigationLinks />
-      </nav>
-
       <button
         aria-controls="mobile-admin-navigation"
         aria-expanded={isMenuOpen}
-        className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 xl:hidden"
+        aria-label="Menu"
+        className="grid size-10 place-items-center rounded-lg text-navy transition hover:bg-app-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy nav:hidden"
         onClick={() => {
           drawerRef.current?.showModal();
           setIsMenuOpen(true);
@@ -89,17 +166,12 @@ export function DashboardNavigation(): React.JSX.Element {
         ref={menuButtonRef}
         type="button"
       >
-        <span aria-hidden="true" className="grid gap-1">
-          <span className="h-0.5 w-4 rounded bg-current" />
-          <span className="h-0.5 w-4 rounded bg-current" />
-          <span className="h-0.5 w-4 rounded bg-current" />
-        </span>
-        Menu
+        <Menu aria-hidden="true" className="size-5" strokeWidth={2} />
       </button>
 
       <dialog
         aria-label="Menu Administrator"
-        className="fixed inset-y-0 left-0 right-auto m-0 h-dvh max-h-none w-72 max-w-[85vw] overflow-y-auto bg-white p-5 shadow-2xl backdrop:bg-slate-950/40 xl:hidden"
+        className="fixed inset-y-0 left-0 right-auto m-0 h-dvh max-h-none w-[258px] max-w-[85vw] overflow-y-auto bg-navy-deep p-[15px] text-[#d8e2ed] shadow-2xl backdrop:bg-slate-950/40 nav:hidden"
         id="mobile-admin-navigation"
         onKeyDown={keepDrawerFocusInside}
         onClick={(event) => {
@@ -112,23 +184,23 @@ export function DashboardNavigation(): React.JSX.Element {
         onClose={() => setIsMenuOpen(false)}
         ref={drawerRef}
       >
-        <div className="flex items-center justify-between border-b border-slate-200 pb-4">
-          <p className="text-base font-semibold text-slate-950">Menu</p>
+        <div className="flex items-center justify-between border-b border-white/12 pb-4">
+          <p className="text-base font-semibold text-white">Menu</p>
           <button
             aria-label="Tutup panel navigasi"
-            className="grid size-10 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+            className="grid size-10 place-items-center rounded-lg text-[#91a5ba] transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
             onClick={() => drawerRef.current?.close()}
             ref={closeButtonRef}
             type="button"
           >
-            <span aria-hidden="true" className="text-xl leading-none">
-              ×
-            </span>
+            <X aria-hidden="true" className="size-5" strokeWidth={2} />
           </button>
         </div>
-        <nav aria-label="Navigasi Administrator" className="flex flex-col gap-1 pt-4">
+        <div className="flex min-h-[calc(100dvh-8rem)] flex-col pt-4">
+          <AdminBrand />
           <NavigationLinks onNavigate={() => drawerRef.current?.close()} />
-        </nav>
+          <AdminProfile signOutAction={signOutAction} />
+        </div>
       </dialog>
     </>
   );

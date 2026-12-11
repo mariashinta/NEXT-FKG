@@ -1,0 +1,228 @@
+import { randomUUID } from "node:crypto";
+import { expect, test, type Page } from "@playwright/test";
+import postgres from "postgres";
+import { qaAdminEnvironment, signInAsQaAdmin } from "./fixtures/qa-admin";
+
+type SemesterFixture = {
+  database: ReturnType<typeof postgres>;
+  previousActiveSemesterIds: string[];
+  semesterId: string;
+  startYear: number;
+};
+
+async function createActiveSemester(administratorId: string): Promise<SemesterFixture> {
+  const environment = qaAdminEnvironment();
+  const database = postgres(environment.DATABASE_URL, { max: 1 });
+  let semesterId = "";
+  let startYear = 0;
+  let previousActiveSemesterIds: string[] = [];
+
+  try {
+    await database.begin(async (transaction) => {
+      await transaction`SELECT set_config('app.user_id', ${administratorId}, true)`;
+
+      const active = await transaction<{ id: string }[]>`
+        SELECT id FROM academic.tahun_ajaran WHERE is_active = true
+      `;
+
+      previousActiveSemesterIds = active.map(({ id }) => id);
+
+      const [latest] = await transaction<{ year: number }[]>`
+        SELECT COALESCE(MAX(tahun_mulai), 2000)::int AS year FROM academic.tahun_ajaran
+      `;
+
+      startYear = Number(latest?.year ?? 2000) + 1;
+
+      await transaction`UPDATE academic.tahun_ajaran SET is_active = false WHERE is_active = true`;
+
+      const [inserted] = await transaction<{ id: string }[]>`
+        INSERT INTO academic.tahun_ajaran (
+          id, tahun_mulai, tahun_selesai, semester, is_active
+        ) VALUES (
+          ${randomUUID()}, ${startYear}, ${startYear + 1}, 'Ganjil', true
+        )
+        RETURNING id
+      `;
+
+      if (!inserted) {
+        throw new Error("Gagal membuat semester aktif untuk uji navigasi.");
+      }
+
+      semesterId = inserted.id;
+    });
+  } catch (error) {
+    try {
+      await database.begin(async (transaction) => {
+        await transaction`SELECT set_config('app.user_id', ${administratorId}, true)`;
+
+        if (semesterId) {
+          await transaction`DELETE FROM academic.tahun_ajaran WHERE id = ${semesterId}`;
+        }
+
+        for (const previousId of previousActiveSemesterIds) {
+          await transaction`
+            UPDATE academic.tahun_ajaran SET is_active = true WHERE id = ${previousId}
+          `;
+        }
+      });
+    } finally {
+      await database.end({ timeout: 5 });
+    }
+
+    throw error;
+  }
+
+  return { database, previousActiveSemesterIds, semesterId, startYear };
+}
+
+async function removeActiveSemester(
+  fixture: SemesterFixture,
+  administratorId: string,
+): Promise<void> {
+  try {
+    await fixture.database.begin(async (transaction) => {
+      await transaction`SELECT set_config('app.user_id', ${administratorId}, true)`;
+      await transaction`DELETE FROM academic.tahun_ajaran WHERE id = ${fixture.semesterId}`;
+
+      for (const semesterId of fixture.previousActiveSemesterIds) {
+        await transaction`
+          UPDATE academic.tahun_ajaran SET is_active = true WHERE id = ${semesterId}
+        `;
+      }
+    });
+  } finally {
+    await fixture.database.end({ timeout: 5 });
+  }
+}
+
+async function expectNoPageOverflow(page: Page): Promise<void> {
+  const overflow = await page.evaluate(() => ({
+    document: document.documentElement.scrollWidth > window.innerWidth,
+    body: document.body.scrollWidth > window.innerWidth,
+  }));
+
+  expect(overflow).toEqual({ document: false, body: false });
+}
+
+const productionLinks = [
+  ["Dashboard", "/dashboard"],
+  ["Manajemen Kelas", "/kelas"],
+  ["Arsip", "/arsip/verifikasi"],
+  ["Program Studi", "/master-data/program-studi"],
+  ["Tahun Ajaran & Semester", "/master-data/tahun-ajaran"],
+  ["Mata Kuliah", "/master-data/mata-kuliah"],
+  ["Mahasiswa", "/master-data/mahasiswa"],
+  ["Dosen", "/master-data/dosen"],
+] as const;
+
+test("AC-UI-001.01 keeps admin content inside the viewport at 1440 and 900", async ({ page }) => {
+  test.setTimeout(180_000);
+  page.setDefaultTimeout(15_000);
+
+  await signInAsQaAdmin(page);
+
+  const adminRoutes = [
+    "/dashboard",
+    "/kelas",
+    "/arsip/verifikasi",
+    "/master-data/program-studi",
+    "/master-data/tahun-ajaran",
+    "/master-data/mata-kuliah",
+    "/master-data/mahasiswa",
+    "/master-data/dosen",
+    "/master-data/mahasiswa/impor",
+    "/master-data/dosen/impor",
+  ];
+
+  for (const width of [1440, 900]) {
+    await page.setViewportSize({ width, height: 900 });
+
+    for (const route of adminRoutes) {
+      await page.goto(route, { waitUntil: "networkidle" });
+      await expect(page.getByRole("complementary", { name: "Navigasi utama" })).toBeVisible();
+      await expectNoPageOverflow(page);
+    }
+  }
+});
+
+test("AC-UI-001.01 keeps admin navigation aligned across routes and viewports", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  page.setDefaultTimeout(15_000);
+
+  const session = await signInAsQaAdmin(page);
+  const fixture = await createActiveSemester(session.user.id);
+
+  try {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/dashboard", { waitUntil: "networkidle" });
+
+    const sidebar = page.getByRole("complementary", { name: "Navigasi utama" });
+
+    await expect(sidebar).toBeVisible();
+
+    for (const [name, href] of productionLinks) {
+      await expect(sidebar.getByRole("link", { name, exact: true })).toHaveAttribute("href", href);
+    }
+
+    await expect(sidebar.getByRole("link", { name: "Dashboard" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(page.getByTestId("active-semester-indicator")).toHaveText(
+      `Ganjil ${fixture.startYear}/${fixture.startYear + 1}`,
+    );
+
+    await sidebar.getByRole("link", { name: "Manajemen Kelas" }).click();
+    await expect(page).toHaveURL(/\/kelas$/);
+    await expect(sidebar.getByRole("link", { name: "Manajemen Kelas" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+
+    await page.setViewportSize({ width: 900, height: 900 });
+    await page.goto("/master-data/mahasiswa/impor", { waitUntil: "networkidle" });
+    await expect(sidebar).toBeVisible();
+    expect((await sidebar.boundingBox())?.width).toBe(230);
+    await expect(sidebar.getByRole("link", { name: "Mahasiswa" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expectNoPageOverflow(page);
+
+    await page.goto("/master-data/tahun-ajaran", { waitUntil: "networkidle" });
+    await expectNoPageOverflow(page);
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/master-data/program-studi", { waitUntil: "networkidle" });
+    expect((await sidebar.boundingBox())?.width).toBe(258);
+    await expectNoPageOverflow(page);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/dashboard", { waitUntil: "networkidle" });
+    await expect(sidebar).toBeHidden();
+    await expectNoPageOverflow(page);
+
+    const menuButton = page.getByRole("button", { name: "Menu" });
+    await menuButton.focus();
+    await page.keyboard.press("Enter");
+
+    const drawer = page.getByRole("dialog", { name: "Menu Administrator" });
+    await expect(drawer).toBeVisible();
+    await expect(drawer.getByRole("link", { name: "Dashboard" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(drawer.getByRole("button", { name: "Keluar" })).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(drawer).toBeHidden();
+    await expect(menuButton).toBeFocused();
+
+    await page.goto("/master-data/program-studi", { waitUntil: "networkidle" });
+    await expectNoPageOverflow(page);
+  } finally {
+    await removeActiveSemester(fixture, session.user.id);
+  }
+});
