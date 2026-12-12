@@ -32,6 +32,6 @@ Tangkapan layar Chromium untuk Login, dibandingkan dengan
   mempertahankan kontrol dan perilaku form yang sudah ada.
 - Catatan akun demo pada mockup tidak ditampilkan karena build produksi tidak
   memakai kredensial demo.
-- Tinggi kontrol 44 px dan label 11 px dipakai agar target sentuh dan
-  keterbacaan tetap terjaga; mockup memakai kontrol sekitar 33 px dan label
-  10 px.
+- Tinggi kontrol 44 px, label 11 px, dan teks input 16 px dipakai agar target
+  sentuh dan keterbacaan tetap terjaga; mockup memakai kontrol sekitar 33 px
+  dan label 10 px.

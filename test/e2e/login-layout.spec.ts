@@ -29,6 +29,11 @@ test("AC-UI-001.02 keeps the identity panel and form side by side at 1440 and 90
 
     await expect(panel).toBeVisible();
     await expect(form).toBeVisible();
+    await expect(form.getByRole("textbox", { name: "Alamat surel" })).toHaveCSS(
+      "font-size",
+      "16px",
+    );
+    await expect(form.getByLabel("Kata sandi")).toHaveCSS("font-size", "16px");
 
     const [panelBox, formBox] = await Promise.all([panel.boundingBox(), form.boundingBox()]);
 
@@ -72,14 +77,24 @@ test("AC-UI-001.02 keeps the login controls reachable and visibly focused by key
 
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("textbox", { name: "Alamat surel" })).toBeFocused();
+
+  const email = page.getByRole("textbox", { name: "Alamat surel" });
+  await expect(email).toBeFocused();
+  await expect(email).toHaveCSS("border-color", "rgb(52, 120, 168)");
   await capture(page, "900-focus");
 
   await page.keyboard.press("Tab");
-  await expect(page.getByLabel("Kata sandi")).toBeFocused();
+
+  const password = page.getByLabel("Kata sandi");
+  await expect(password).toBeFocused();
+  await expect(password).toHaveCSS("border-color", "rgb(52, 120, 168)");
 
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Masuk" })).toBeFocused();
+
+  const submit = page.getByRole("button", { name: "Masuk" });
+  await expect(submit).toBeFocused();
+  await expect(submit).toHaveCSS("outline-style", "solid");
+  await expect(submit).toHaveCSS("outline-width", "2px");
 });
 
 test(

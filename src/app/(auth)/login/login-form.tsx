@@ -72,7 +72,7 @@ function CredentialField({
       </label>
       <input
         autoComplete={autoComplete}
-        className="block min-h-11 w-full rounded-lg border border-[#dce4eb] bg-white px-[11px] text-sm text-ink outline-none transition placeholder:text-[#9aa7b4] focus:border-blue focus:ring-4 focus:ring-blue-pale aria-[invalid=true]:border-danger aria-[invalid=true]:focus:ring-danger-soft"
+        className="block min-h-11 w-full rounded-lg border border-[#dce4eb] bg-white px-[11px] text-base text-ink outline-none transition placeholder:text-[#9aa7b4] focus:border-blue focus:ring-4 focus:ring-blue-pale aria-[invalid=true]:border-danger aria-[invalid=true]:focus:ring-danger-soft"
         id={id}
         inputMode={type === "email" ? "email" : undefined}
         placeholder={placeholder}
