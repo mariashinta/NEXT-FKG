@@ -18,10 +18,13 @@ type ContrastSample = {
 type Rgb = { blue: number; green: number; red: number };
 
 function parseRgb(value: string): Rgb {
-  const channels = value.match(/[\d.]+/g)?.map(Number) ?? [];
-  const [red = 0, green = 0, blue = 0] = channels;
+  const match = /^rgb\((\d{1,3}),\s*(\d{1,3}),\s*(\d{1,3})\)$/.exec(value);
 
-  return { blue, green, red };
+  if (!match) throw new Error(`Expected opaque 8-bit RGB, received ${value}`);
+
+  const [, red, green, blue] = match;
+
+  return { blue: Number(blue), green: Number(green), red: Number(red) };
 }
 
 function linearChannel(value: number): number {
