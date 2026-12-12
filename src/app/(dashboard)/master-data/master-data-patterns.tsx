@@ -58,7 +58,7 @@ const statusToneClass: Record<StatusTone, string> = {
   active: "bg-ok-soft text-ok",
   inactive: "bg-danger-soft text-danger",
   info: "bg-blue-pale text-blue",
-  pending: "bg-[#f0f3f6] text-[#8793a0]",
+  pending: "bg-[#f0f3f6] text-[#506174]",
 };
 
 export function MasterDataHeader({
