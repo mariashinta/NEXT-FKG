@@ -98,7 +98,19 @@ export function MahasiswaScreen({
       ? await onUpdate(editingStudent.id, input)
       : await onCreate(input);
 
-    if (result.ok) setDialog(null);
+    if (result.ok) {
+      setDialog(null);
+
+      const savedStudent = result.data;
+      const outsideProgram = initialProgramId !== "" && initialProgramId !== savedStudent.programId;
+      const outsideStatus = initialStatus !== "" && initialStatus !== savedStudent.status;
+
+      if (outsideProgram || outsideStatus) {
+        window.location.replace(
+          pageHref({ programId: "", search: savedStudent.nim, status: "" }, 1),
+        );
+      }
+    }
 
     return result;
   }
@@ -186,7 +198,7 @@ export function MahasiswaScreen({
             </option>
           ))}
         </select>
-        <button className="sr-only" type="submit">
+        <button className={masterDataSecondaryButton} type="submit">
           Cari
         </button>
       </form>
