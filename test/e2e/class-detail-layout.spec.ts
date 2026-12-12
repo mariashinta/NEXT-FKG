@@ -126,11 +126,17 @@ test("AC-UI-001.08 aligns the class list and detail with the mockup across width
 
     await expect(row.getByRole("link", { name: "Rincian" })).toBeVisible();
     await page.goto(`/kelas?programId=${fixture.otherProgramId}`, { waitUntil: "networkidle" });
+    await expect(page.getByText("Tidak ada kelas yang sesuai dengan penyaring.")).toBeVisible();
     await capture(page, "kelas-empty-390");
 
     await page.goto("/kelas?semesterId=not-a-uuid&semesterId=not-a-uuid", {
       waitUntil: "networkidle",
     });
+
+    const filterError = page.getByRole("main").getByRole("alert");
+
+    await expect(filterError).toBeVisible();
+    await expect(filterError).toHaveText("Periksa kembali informasi kelas yang diisi.");
     await capture(page, "kelas-error-390");
 
     await page.goto(`/kelas/${summary.classId}`, { waitUntil: "networkidle" });
