@@ -2,7 +2,12 @@ import type { z } from "zod";
 import type { Administrator } from "@/modules/identity";
 import type { Page, Result } from "@/modules/shared";
 import type { UUID } from "@/modules/master-data";
-import type { classChangesSchema, classFiltersSchema, classInputSchema } from "./schemas";
+import type {
+  classChangesSchema,
+  classFiltersSchema,
+  classInputSchema,
+  classPickerFiltersSchema,
+} from "./schemas";
 
 export type { UUID } from "@/modules/master-data";
 
@@ -57,6 +62,28 @@ export type ClassFilters = z.input<typeof classFiltersSchema>;
 
 export type ClassFilterData = z.output<typeof classFiltersSchema>;
 
+export type ClassPickerFilters = z.input<typeof classPickerFiltersSchema>;
+
+export type ClassPickerFilterData = z.output<typeof classPickerFiltersSchema>;
+
+export type ClassPickerClass = {
+  id: UUID;
+  name: string;
+  cohortYear: number;
+  programId: UUID;
+  courseId: UUID;
+};
+
+export type ClassPickerProgramOption = { id: UUID; code: string; name: string };
+
+export type ClassPickerCourseOption = { id: UUID; code: string; name: string };
+
+export type ClassPickerOptions = {
+  classes: { items: ClassPickerClass[]; total: number };
+  programs: ClassPickerProgramOption[];
+  courses: ClassPickerCourseOption[];
+};
+
 export type ClassInput = z.infer<typeof classInputSchema>;
 
 export type ClassChanges = z.infer<typeof classChangesSchema>;
@@ -67,6 +94,10 @@ export type ClassesRepository<TTransaction = TransactionToken> = {
   createClass(actorId: UUID, input: ClassInput): Promise<ClassRecord>;
   updateClassInfo(actorId: UUID, classId: UUID, changes: ClassChanges): Promise<ClassRecord>;
   listClasses(actorId: UUID, filters: ClassFilterData): Promise<Page<ClassContext>>;
+  listClassPickerOptions(
+    actorId: UUID,
+    filters: ClassPickerFilterData,
+  ): Promise<ClassPickerOptions>;
   listActiveSemesterClasses(actorId: UUID, limit: number): Promise<ClassContext[]>;
   getClassContext(actorId: UUID, classId: UUID): Promise<ClassContext>;
   getClassDocumentSnapshot(actorId: UUID, classId: UUID): Promise<ClassDocumentSnapshot>;
@@ -92,6 +123,10 @@ export type ClassesService<TTransaction = TransactionToken> = {
     changes: ClassChanges,
   ): Promise<Result<ClassRecord>>;
   listClasses(actor: Administrator, filters?: ClassFilters): Promise<Result<Page<ClassContext>>>;
+  listClassPickerOptions(
+    actor: Administrator,
+    filters: ClassPickerFilters,
+  ): Promise<Result<ClassPickerOptions>>;
   getClassContext(actor: Administrator, classId: UUID): Promise<Result<ClassContext>>;
   getClassDocumentSnapshot(
     actor: Administrator,

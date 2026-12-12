@@ -155,3 +155,28 @@ Kunci baris kelas, pastikan semua ID ada dan belum menjadi anggota aktif, lalu b
 ## 4.13 countClassesInActiveSemesters
 
 **Signature** `countClassesInActiveSemesters(actor) → number`. Memberi hitungan kelas untuk Dasbor. Input tambahan kosong. Gunakan snapshot baca dasbor untuk menghitung kelas milik semua semester berstatus aktif. Contoh hasil `0` jika belum ada semester aktif atau kelas di dalamnya. Kegagalan mengikuti [kode bersama](01-conventions.md#14-status-http-dan-kode-bersama). [AC-DASH-001.01–03](../business/acceptance-criteria.md#us-dash-001-ringkasan-operasional-administrator-akademik-fkg)
+
+## 4.14 listClassPickerOptions
+
+**Signature** `listClassPickerOptions(actor, filters) → ClassPickerOptions`. Memuat pilihan kelas untuk dialog **Akses Cepat Kelas** pada Dasbor. `semesterId: UUID` wajib; `programId`, `courseId`, dan `query` opsional; `limit` default 25 dengan maksimum 50.
+
+```ts
+type ClassPickerOptions = {
+  classes: {
+    items: { id: UUID; name: string; cohortYear: number; programId: UUID; courseId: UUID }[];
+    total: number;
+  };
+  programs: { id: UUID; code: string; name: string }[];
+  courses: { id: UUID; code: string; name: string }[];
+};
+```
+
+Terapkan Semester, Program Studi, Mata Kuliah, dan pencarian pada seluruh cakupan sebelum membatasi hasil. `query` mencocokkan Nama Kelas tanpa membedakan huruf besar-kecil atau Tahun Angkatan, sehingga kelas di luar halaman pertama tetap ditemukan. Urutkan kelas menurut Nama Kelas ASC lalu ID ASC. Turunkan `programs` dari kelas pada Semester terpilih dan `courses` dari kelas pada Semester serta Program Studi terpilih. Baca ketiga hasil dari satu snapshot baca. Cakupan tanpa kelas memberi `classes: { items: [], total: 0 }`.
+
+| Kode | Kondisi |
+| --- | --- |
+| `VALIDATION_ERROR` | `semesterId` atau filter UUID lain tidak sah, `query` melebihi 120 karakter, atau `limit` di luar 1–50 |
+| `DEPENDENCY_UNAVAILABLE` | Database tidak tersedia |
+| `INTERNAL_ERROR` | Pembacaan gagal |
+
+[AC-UI-001.04](../task-breakdown/sprint-6.md#ac-ui-00104--pintasan-membuka-tab-untuk-kelas-terpilih)

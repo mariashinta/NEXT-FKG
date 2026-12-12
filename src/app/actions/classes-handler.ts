@@ -3,6 +3,8 @@ import type {
   ClassChanges,
   ClassContext,
   ClassInput,
+  ClassPickerFilters,
+  ClassPickerOptions,
   ClassRecord,
   ClassesService,
   UUID,
@@ -23,6 +25,7 @@ export type ClassActionDependencies = {
     ClassesService,
     | "createClass"
     | "updateClassInfo"
+    | "listClassPickerOptions"
     | "setPjmk"
     | "addLecturers"
     | "removeAssignment"
@@ -63,6 +66,12 @@ export function createClassActionHandlers(dependencies: ClassActionDependencies)
     async classCreationOptions(programId: UUID): Promise<Result<ClassCreationOptions>> {
       return withAdministrator(dependencies.requireAdministrator, (administrator) =>
         dependencies.courseService.classCreationOptions(administrator, { programId }),
+      );
+    },
+
+    async listClassPickerOptions(filters: ClassPickerFilters): Promise<Result<ClassPickerOptions>> {
+      return withAdministrator(dependencies.requireAdministrator, (administrator) =>
+        dependencies.classesService.listClassPickerOptions(administrator, filters),
       );
     },
 

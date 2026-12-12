@@ -61,6 +61,7 @@ describe("countClassesInActiveSemesters", () => {
       createClass: baseRepository.createClass.bind(baseRepository),
       updateClassInfo: baseRepository.updateClassInfo.bind(baseRepository),
       listClasses: baseRepository.listClasses.bind(baseRepository),
+      listClassPickerOptions: baseRepository.listClassPickerOptions.bind(baseRepository),
       listActiveSemesterClasses: baseRepository.listActiveSemesterClasses.bind(baseRepository),
       getClassContext: baseRepository.getClassContext.bind(baseRepository),
       getClassDocumentSnapshot: baseRepository.getClassDocumentSnapshot.bind(baseRepository),

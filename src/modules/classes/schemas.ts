@@ -45,6 +45,26 @@ export const classFiltersSchema = z
   })
   .strict();
 
+export const classPickerFiltersSchema = z
+  .object({
+    semesterId: writeUuid("Pilih semester."),
+    programId: writeUuid("Identitas Program Studi tidak sah.").optional(),
+    courseId: writeUuid("Identitas Mata Kuliah tidak sah.").optional(),
+    query: z
+      .string({ error: "Kata kunci harus berupa teks." })
+      .trim()
+      .max(120, "Kata kunci maksimal 120 karakter.")
+      .optional()
+      .transform((value) => (value === undefined || value === "" ? undefined : value)),
+    limit: z
+      .number({ error: "Jumlah data harus berupa bilangan bulat." })
+      .int()
+      .min(1)
+      .max(50)
+      .default(25),
+  })
+  .strict();
+
 const assignmentClassId = writeUuid("Identitas kelas tidak sah.");
 const assignmentLecturerId = writeUuid("Identitas dosen tidak sah.");
 const assignmentId = writeUuid("Identitas penugasan tidak sah.");

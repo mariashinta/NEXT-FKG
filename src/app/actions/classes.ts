@@ -6,6 +6,8 @@ import type {
   ClassChanges,
   ClassContext,
   ClassInput,
+  ClassPickerFilters,
+  ClassPickerOptions,
   ClassRecord,
   UUID,
 } from "@/modules/classes";
@@ -33,6 +35,12 @@ export async function classCreationOptionsAction(
   programId: UUID,
 ): Promise<Result<ClassCreationOptions>> {
   return withServerActionWorkPermit(() => classActions.classCreationOptions(programId));
+}
+
+export async function searchClassShortcutOptionsAction(
+  filters: ClassPickerFilters,
+): Promise<Result<ClassPickerOptions>> {
+  return withServerActionWorkPermit(() => classActions.listClassPickerOptions(filters));
 }
 
 export async function createClassAction(input: ClassInput): Promise<Result<ClassRecord>> {

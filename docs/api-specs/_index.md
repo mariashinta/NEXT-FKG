@@ -76,6 +76,7 @@
 | [`addLecturers`](04-classes.md#411-addlecturers) | `OK` |
 | [`removeAssignment`](04-classes.md#412-removeassignment) | `OK` |
 | [`countClassesInActiveSemesters`](04-classes.md#413-countclassesinactivesemesters) | `OK` |
+| [`listClassPickerOptions`](04-classes.md#414-listclasspickeroptions) | `OK` |
 
 ### Nilai
 

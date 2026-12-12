@@ -1,6 +1,11 @@
 export { createClassesService } from "./service";
 
-export { classChangesSchema, classFiltersSchema, classInputSchema } from "./schemas";
+export {
+  classChangesSchema,
+  classFiltersSchema,
+  classInputSchema,
+  classPickerFiltersSchema,
+} from "./schemas";
 
 export { MemoryClassesRepository } from "./memory-repository";
 
@@ -25,6 +30,11 @@ export type {
   ClassDocumentSnapshotReader,
   ClassFilters,
   ClassInput,
+  ClassPickerClass,
+  ClassPickerCourseOption,
+  ClassPickerFilters,
+  ClassPickerOptions,
+  ClassPickerProgramOption,
   ClassRecord,
   ClassesService,
   RosterMember,

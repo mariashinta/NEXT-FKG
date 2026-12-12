@@ -241,6 +241,9 @@ describe("class information service", () => {
       listClasses: async () => {
         throw new Error("private repository detail");
       },
+      listClassPickerOptions: async () => {
+        throw new Error("private repository detail");
+      },
       listActiveSemesterClasses: async () => {
         throw new Error("private repository detail");
       },

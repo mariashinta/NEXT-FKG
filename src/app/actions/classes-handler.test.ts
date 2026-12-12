@@ -87,6 +87,34 @@ describe("class action handlers", () => {
     expect(harness.revalidatedPaths).toEqual([]);
   });
 
+  it("AC-UI-001.04 refuses unauthenticated picker reads without calling the service", async () => {
+    const unauthorized = failure<Administrator>("UNAUTHENTICATED", "Sesi tidak sah.");
+    const harness = createTestHarness(unauthorized);
+
+    const result = await harness.handlers.listClassPickerOptions({
+      semesterId: classRecordMock.semesterId,
+    });
+
+    expect(result).toEqual(unauthorized);
+  });
+
+  it("AC-UI-001.04 returns picker classes and filter options for an administrator", async () => {
+    const harness = createTestHarness();
+
+    const result = await harness.handlers.listClassPickerOptions({
+      semesterId: classRecordMock.semesterId,
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      data: {
+        classes: { items: [expect.objectContaining({ id: classRecordMock.id })] },
+        programs: [expect.objectContaining({ id: classRecordMock.programId })],
+        courses: [expect.objectContaining({ id: classRecordMock.courseId })],
+      },
+    });
+  });
+
   it("AC-KL-002.04 AC-KL-003.05 AC-OP-002.03 revalidates class detail, DHK, DHUN, and grade tabs when roster or assignments change", async () => {
     const harness = createTestHarness();
 
