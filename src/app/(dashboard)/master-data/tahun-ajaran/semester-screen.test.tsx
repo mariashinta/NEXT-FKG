@@ -94,10 +94,12 @@ describe("Semester screen", () => {
     expect(screen.queryByText("Belum ada semester.")).not.toBeInTheDocument();
   });
 
-  it("shows the server read error instead of an empty-list message", () => {
+  it("AC-UI-001.05 shows the server read error without empty or zero summaries", () => {
     renderScreen([], "Daftar semester belum dapat dimuat.");
 
     expect(screen.getByRole("alert")).toHaveTextContent("Daftar semester belum dapat dimuat.");
     expect(screen.queryByText("Belum ada semester.")).not.toBeInTheDocument();
+    expect(screen.queryByText("0 periode akademik")).not.toBeInTheDocument();
+    expect(screen.queryByText("0 semester aktif")).not.toBeInTheDocument();
   });
 });

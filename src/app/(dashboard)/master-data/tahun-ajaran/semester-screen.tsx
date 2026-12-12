@@ -223,37 +223,39 @@ export function SemesterScreen({
           />
         )}
 
-        <footer className={masterDataFooter}>
-          <p>{initialPage.total} periode akademik</p>
-          <div className="flex flex-wrap items-center gap-3">
-            <span>{activeCount} semester aktif</span>
-            {initialPage.total > initialPage.limit ? (
-              <nav aria-label="Paginasi semester" className="flex flex-wrap items-center gap-2">
-                <span>
-                  Halaman {initialPage.page} dari {pageCount}
-                </span>
-                {initialPage.page > 1 ? (
-                  <Link
-                    aria-label="Halaman sebelumnya"
-                    className={masterDataPageButton}
-                    href={`?page=${initialPage.page - 1}`}
-                  >
-                    <ChevronLeft aria-hidden="true" size={15} />
-                  </Link>
-                ) : null}
-                {initialPage.page * initialPage.limit < initialPage.total ? (
-                  <Link
-                    aria-label="Halaman berikutnya"
-                    className={masterDataPageButton}
-                    href={`?page=${initialPage.page + 1}`}
-                  >
-                    <ChevronRight aria-hidden="true" size={15} />
-                  </Link>
-                ) : null}
-              </nav>
-            ) : null}
-          </div>
-        </footer>
+        {!initialError ? (
+          <footer className={masterDataFooter}>
+            <p>{initialPage.total} periode akademik</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <span>{activeCount} semester aktif</span>
+              {initialPage.total > initialPage.limit ? (
+                <nav aria-label="Paginasi semester" className="flex flex-wrap items-center gap-2">
+                  <span>
+                    Halaman {initialPage.page} dari {pageCount}
+                  </span>
+                  {initialPage.page > 1 ? (
+                    <Link
+                      aria-label="Halaman sebelumnya"
+                      className={masterDataPageButton}
+                      href={`?page=${initialPage.page - 1}`}
+                    >
+                      <ChevronLeft aria-hidden="true" size={15} />
+                    </Link>
+                  ) : null}
+                  {initialPage.page * initialPage.limit < initialPage.total ? (
+                    <Link
+                      aria-label="Halaman berikutnya"
+                      className={masterDataPageButton}
+                      href={`?page=${initialPage.page + 1}`}
+                    >
+                      <ChevronRight aria-hidden="true" size={15} />
+                    </Link>
+                  ) : null}
+                </nav>
+              ) : null}
+            </div>
+          </footer>
+        ) : null}
       </section>
 
       <p aria-live="polite" className="sr-only" role="status">

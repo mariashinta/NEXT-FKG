@@ -42,6 +42,12 @@ uji dengan data sintetis yang dibersihkan setelah pengambilan gambar.
 - Status: semester aktif dan nonaktif memakai badge pola yang sama dengan
   mockup. Aksi baris memakai tombol kecil **Ubah** dan **Hapus**; **Lihat**
   dipertahankan karena aksi rincian sudah tersedia sebelumnya.
+- Kontras: judul kolom memakai `#506174` pada latar `#fcfdfe` (6.24:1).
+  `test/e2e/master-data-catalog.spec.ts` mengukur ketiga katalog pada 390 px
+  dan mensyaratkan rasio minimal 4.5:1.
+- Kegagalan baca semester: pesan galat tampil tanpa ringkasan `0 periode
+  akademik` atau `0 semester aktif`, sehingga keadaan gagal berbeda dari
+  daftar kosong.
 - Dialog: fokus awal masuk ke field pertama (`program-code`,
   `semester-start-year`, `course-code`), `Escape` menutup dialog, dan fokus
   kembali ke tombol pembuka. Tombol tutup, batal, dan simpan tetap dapat

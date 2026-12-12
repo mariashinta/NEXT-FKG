@@ -42,7 +42,7 @@ export const masterDataFormActions =
   "flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row sm:flex-wrap sm:justify-end";
 
 export const masterDataTableHeadCell =
-  "bg-[#fcfdfe] px-3 py-2.5 text-[9px] font-extrabold uppercase tracking-[0.08em] text-[#8290a0]";
+  "bg-[#fcfdfe] px-3 py-2.5 text-[9px] font-extrabold uppercase tracking-[0.08em] text-[#506174]";
 
 export const masterDataTableRow =
   "border-b border-[#edf1f4] transition-colors last:border-b-0 hover:bg-[#fbfcfd]";
