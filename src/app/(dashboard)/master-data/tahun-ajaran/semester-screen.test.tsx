@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it } from "vitest";
 import { renderScreen, semester } from "./semester-screen.test-utils";
 import { semesterFixtures } from "./semester-fixtures";
@@ -8,6 +9,35 @@ import { SemesterScreen } from "./semester-screen";
 
 describe("Semester screen", () => {
   afterEach(cleanup);
+
+  it("AC-UI-001.05 aligns the catalog header, table status, and dialog pattern", async () => {
+    const user = userEvent.setup();
+    renderScreen();
+
+    expect(screen.getByText("Data master")).toBeVisible();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Tahun Ajaran & Semester" }),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        "Kelola periode akademik. Lebih dari satu semester dapat berstatus aktif secara bersamaan.",
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        "Sistem mendukung beberapa semester aktif beriringan untuk memfasilitasi semester reguler dan transisi.",
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole("table", { name: "Daftar semester" })).toBeVisible();
+    expect(screen.getByText("Nonaktif")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Simpan semester" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Tambah semester" }));
+
+    expect(screen.getByRole("dialog", { name: "Tambah semester" })).toBeVisible();
+    expect(screen.getByLabelText("Tahun mulai")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Simpan semester" })).toBeVisible();
+  });
 
   it("shows both active semesters in the page fixture", () => {
     renderScreen();
@@ -64,10 +94,12 @@ describe("Semester screen", () => {
     expect(screen.queryByText("Belum ada semester.")).not.toBeInTheDocument();
   });
 
-  it("shows the server read error instead of an empty-list message", () => {
+  it("AC-UI-001.05 shows the server read error without empty or zero summaries", () => {
     renderScreen([], "Daftar semester belum dapat dimuat.");
 
     expect(screen.getByRole("alert")).toHaveTextContent("Daftar semester belum dapat dimuat.");
     expect(screen.queryByText("Belum ada semester.")).not.toBeInTheDocument();
+    expect(screen.queryByText("0 periode akademik")).not.toBeInTheDocument();
+    expect(screen.queryByText("0 semester aktif")).not.toBeInTheDocument();
   });
 });

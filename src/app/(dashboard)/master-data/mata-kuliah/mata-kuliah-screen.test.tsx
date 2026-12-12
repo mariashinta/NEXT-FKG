@@ -121,6 +121,29 @@ function renderScreen(
 describe("Mata Kuliah screen", () => {
   afterEach(() => cleanup());
 
+  it("AC-UI-001.05 aligns the catalog header, toolbar, table, and dialog pattern", async () => {
+    const user = userEvent.setup();
+    renderScreen();
+
+    expect(screen.getByText("Data master")).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1, name: "Mata Kuliah" })).toBeVisible();
+    expect(
+      screen.getByText("Kelola kode unik mata kuliah dan program studi terkait."),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("searchbox", { name: "Cari kode atau nama mata kuliah" }),
+    ).toBeVisible();
+    expect(screen.getByLabelText("Filter Program Studi")).toBeVisible();
+    expect(screen.getByRole("table", { name: "Daftar mata kuliah" })).toBeVisible();
+    expect(screen.getByRole("columnheader", { name: "Program studi" })).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Tambah mata kuliah" }));
+
+    expect(screen.getByRole("dialog", { name: "Tambah mata kuliah" })).toBeVisible();
+    expect(screen.getByLabelText("Kode mata kuliah")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Simpan mata kuliah" })).toBeVisible();
+  });
+
   it("AC-MD-003.01 creates a course with its study program and shows it in the list", async () => {
     const user = userEvent.setup();
     renderScreen();

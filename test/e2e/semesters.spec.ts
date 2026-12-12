@@ -20,7 +20,9 @@ test("AC-MD-002.01 AC-MD-002.02 AC-MD-002.03 AC-MD-002.04 wires semester managem
 
   try {
     await page.goto("/master-data/tahun-ajaran");
-    await expect(page.getByRole("heading", { exact: true, name: "Semester" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { exact: true, name: "Tahun Ajaran & Semester" }),
+    ).toBeVisible();
 
     await createSemester(page, startYear, "Ganjil", true);
     await createSemester(page, startYear, "Genap", false);

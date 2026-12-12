@@ -7,6 +7,13 @@ import type { UseFormRegister, UseFormSetValue } from "react-hook-form";
 import type { SemesterDto, SemesterInput } from "@/modules/master-data";
 import type { Result } from "@/modules/shared";
 import { semesterInputSchema } from "@/modules/master-data/browser";
+import {
+  MasterDataField,
+  masterDataFormActions,
+  masterDataInput,
+  masterDataPrimaryButton,
+  masterDataSecondaryButton,
+} from "../master-data-patterns";
 
 type SemesterFormProps = {
   semester?: SemesterDto;
@@ -19,9 +26,6 @@ type SemesterFieldProps = {
   error?: string;
 };
 
-const inputClassName =
-  "mt-2 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-950 outline-none transition focus:border-teal-700 focus:ring-4 focus:ring-teal-700/10 aria-[invalid=true]:border-rose-500";
-
 function initialFormValues(semester?: SemesterDto): SemesterInput {
   return {
     startYear: semester?.startYear ?? 2026,
@@ -29,16 +33,6 @@ function initialFormValues(semester?: SemesterDto): SemesterInput {
     term: semester?.term ?? "Ganjil",
     active: semester?.active ?? false,
   };
-}
-
-function FieldError({ error, id }: { error?: string; id?: string }): React.JSX.Element | null {
-  if (!error) return null;
-
-  return (
-    <p className="mt-1.5 text-sm font-medium text-rose-700" id={id} role="alert">
-      {error}
-    </p>
-  );
 }
 
 function StartYearField({
@@ -49,14 +43,16 @@ function StartYearField({
   const startYearField = register("startYear", { valueAsNumber: true });
 
   return (
-    <div>
-      <label className="block text-sm font-semibold text-slate-800" htmlFor="semester-start-year">
-        Tahun mulai
-      </label>
+    <MasterDataField
+      error={error}
+      errorId="semester-start-year-error"
+      htmlFor="semester-start-year"
+      label="Tahun mulai"
+    >
       <input
         aria-describedby={error ? "semester-start-year-error" : undefined}
         aria-invalid={Boolean(error)}
-        className={inputClassName}
+        className={masterDataInput}
         id="semester-start-year"
         max={2_147_483_646}
         min={1}
@@ -68,50 +64,51 @@ function StartYearField({
           setValue("endYear", Number(event.currentTarget.value) + 1, { shouldValidate: true });
         }}
       />
-      <FieldError error={error} id="semester-start-year-error" />
-    </div>
+    </MasterDataField>
   );
 }
 
 function EndYearField({ register, error }: SemesterFieldProps): React.JSX.Element {
   return (
-    <div>
-      <label className="block text-sm font-semibold text-slate-800" htmlFor="semester-end-year">
-        Tahun selesai
-      </label>
+    <MasterDataField
+      error={error}
+      errorId="semester-end-year-error"
+      htmlFor="semester-end-year"
+      label="Tahun selesai"
+    >
       <input
         aria-describedby={error ? "semester-end-year-error" : undefined}
         aria-invalid={Boolean(error)}
         aria-label="Tahun selesai"
-        className={`${inputClassName} bg-slate-50 text-slate-600`}
+        className={`${masterDataInput} bg-[#f8fafb] text-[#506174]`}
         id="semester-end-year"
         readOnly
         type="number"
         {...register("endYear", { valueAsNumber: true })}
       />
-      <FieldError error={error} id="semester-end-year-error" />
-    </div>
+    </MasterDataField>
   );
 }
 
 function TermField({ register, error }: SemesterFieldProps): React.JSX.Element {
   return (
-    <div>
-      <label className="block text-sm font-semibold text-slate-800" htmlFor="semester-term">
-        Tipe semester
-      </label>
+    <MasterDataField
+      error={error}
+      errorId="semester-term-error"
+      htmlFor="semester-term"
+      label="Tipe semester"
+    >
       <select
         aria-describedby={error ? "semester-term-error" : undefined}
         aria-invalid={Boolean(error)}
-        className={inputClassName}
+        className={masterDataInput}
         id="semester-term"
         {...register("term")}
       >
         <option value="Ganjil">Ganjil</option>
         <option value="Genap">Genap</option>
       </select>
-      <FieldError error={error} id="semester-term-error" />
-    </div>
+    </MasterDataField>
   );
 }
 
@@ -123,25 +120,22 @@ function InitialStatusField({
   semester?: SemesterDto;
 }): React.JSX.Element {
   return (
-    <div>
-      <label className="block text-sm font-semibold text-slate-800" htmlFor="semester-active">
-        Status awal
-      </label>
+    <MasterDataField errorId="semester-active-hint" htmlFor="semester-active" label="Status awal">
       <select
-        className={`${inputClassName} disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500`}
+        className={`${masterDataInput} disabled:cursor-not-allowed disabled:bg-[#f8fafb] disabled:text-[#506174]`}
         disabled={Boolean(semester)}
         id="semester-active"
         {...register("active", { setValueAs: (value: string) => value === "true" })}
       >
-        <option value="false">Tidak Aktif</option>
+        <option value="false">Nonaktif</option>
         <option value="true">Aktif</option>
       </select>
       {semester ? (
-        <p className="mt-1.5 text-xs leading-5 text-slate-500">
+        <p className="mt-1.5 text-[10px] leading-5 text-muted">
           Ubah status melalui tombol aktivasi pada daftar semester.
         </p>
       ) : null}
-    </div>
+    </MasterDataField>
   );
 }
 
@@ -157,7 +151,7 @@ function SemesterFields({
   setValue: UseFormSetValue<SemesterInput>;
 }): React.JSX.Element {
   return (
-    <div className="grid gap-5 sm:grid-cols-2">
+    <div className="grid gap-[13px] sm:grid-cols-2">
       <StartYearField error={errors.startYear} register={register} setValue={setValue} />
       <EndYearField error={errors.endYear} register={register} />
       <TermField error={errors.term} register={register} />
@@ -197,15 +191,10 @@ export function SemesterForm({ semester, onCancel, onSave }: SemesterFormProps):
   }
 
   return (
-    <form
-      className="space-y-5 px-6 py-5"
-      noValidate
-      onChange={clearSaveError}
-      onSubmit={handleSubmit(save)}
-    >
+    <form className="space-y-4" noValidate onChange={clearSaveError} onSubmit={handleSubmit(save)}>
       {saveError ? (
         <p
-          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800"
+          className="rounded-[9px] border border-danger/25 bg-danger-soft px-[13px] py-[11px] text-[10px] font-medium leading-[1.5] text-danger"
           role="alert"
         >
           {saveError}
@@ -217,19 +206,11 @@ export function SemesterForm({ semester, onCancel, onSave }: SemesterFormProps):
         semester={semester}
         setValue={setValue}
       />
-      <div className="flex flex-wrap justify-end gap-3 border-t border-slate-100 pt-4">
-        <button
-          className="min-h-10 rounded-lg px-4 text-sm font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
-          onClick={onCancel}
-          type="button"
-        >
+      <div className={masterDataFormActions}>
+        <button className={masterDataSecondaryButton} onClick={onCancel} type="button">
           Batal
         </button>
-        <button
-          className="min-h-10 rounded-lg bg-teal-800 px-4 text-sm font-semibold text-white hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 disabled:cursor-wait disabled:opacity-60"
-          disabled={isSubmitting}
-          type="submit"
-        >
+        <button className={masterDataPrimaryButton} disabled={isSubmitting} type="submit">
           Simpan semester
         </button>
       </div>
