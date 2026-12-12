@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DashboardClassShortcutCard } from "./dashboard-class-shortcut-card";
 import {
   activeSemesterId,
+  firstPageClasses,
   pickerOptions,
   renderCard,
   semesters,
@@ -114,6 +115,45 @@ describe("Dashboard class shortcut states", () => {
     expect(within(dialog).getByRole("button", { name: "Buka tab" })).toBeDisabled();
 
     resolvePending?.({ ok: true, data: pickerOptions });
+  });
+
+  it("AC-UI-001.04 reports loading instead of old counts while a search is pending", async () => {
+    const user = userEvent.setup();
+    let resolvePending: ((value: LoadResult) => void) | undefined;
+
+    const load = vi
+      .fn<ClassShortcutLoader>()
+      .mockResolvedValueOnce({ ok: true, data: pickerOptions })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolvePending = resolve;
+          }),
+      );
+
+    renderCard(load);
+    await user.click(screen.getByRole("button", { name: "Daftar Hadir Kuliah (DHK)" }));
+
+    const dialog = screen.getByRole("dialog");
+    await within(dialog).findByRole("option", { name: firstPageClasses[0]?.name });
+
+    await user.type(
+      within(dialog).getByRole("combobox", { name: /Kelas dan angkatan/ }),
+      "NO MATCH",
+    );
+
+    expect(within(dialog).getByRole("status")).toHaveTextContent("Memuat kelas...");
+    expect(within(dialog).queryByText(/Menampilkan 25 dari 30 kelas/)).toBeNull();
+
+    await waitFor(() => expect(resolvePending).toBeDefined());
+    resolvePending?.({
+      ok: true,
+      data: { classes: { items: [], total: 0 }, programs: [], courses: [] },
+    });
+
+    expect(
+      await within(dialog).findByText("Tidak ada kelas yang cocok. Ubah filter atau kata kunci."),
+    ).toBeVisible();
   });
 
   it("AC-UI-001.04 explains empty results and load failures while keeping the open action disabled", async () => {

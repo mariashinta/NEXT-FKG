@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ClassPickerClass, ClassPickerFilters, ClassPickerOptions } from "@/modules/classes";
 import type { SemesterDto } from "@/modules/master-data";
 import { ClassShortcutForm } from "./dashboard-class-shortcut-form";
+import { pickerStatus } from "./dashboard-class-shortcut-status";
 import {
   classShortcutDefinitions,
   classShortcutPath,
@@ -40,39 +41,6 @@ function buildFilters(
   if (query.trim()) filters.query = query.trim();
 
   return filters;
-}
-
-type PickerStatusInput = {
-  classesShown: number;
-  initialError: string | null;
-  isLoading: boolean;
-  options: ClassPickerOptions | null;
-  selectedClass: ClassPickerClass | null;
-};
-
-function pickerStatus({
-  classesShown,
-  initialError,
-  isLoading,
-  options,
-  selectedClass,
-}: PickerStatusInput): string {
-  if (initialError) return initialError;
-
-  if (isLoading) return "Memuat kelas...";
-
-  if (!options) return "Pilih semester untuk mencari kelas.";
-
-  if (options.classes.total === 0)
-    return "Tidak ada kelas yang cocok. Ubah filter atau kata kunci.";
-
-  if (selectedClass) return `${selectedClass.name} dipilih.`;
-
-  if (options.classes.total > classesShown) {
-    return `Menampilkan ${classesShown} dari ${options.classes.total} kelas. Persempit filter atau kata kunci.`;
-  }
-
-  return `${options.classes.total} kelas ditemukan.`;
 }
 
 export function ClassShortcutDialog({
@@ -184,12 +152,12 @@ export function ClassShortcutDialog({
 
   function changeSemester(value: string): void {
     setSemesterId(value);
-    setProgramId("");
-    setCourseId("");
     clearSelection();
     setOptions(null);
 
     if (!value) {
+      setProgramId("");
+      setCourseId("");
       setIsLoading(false);
       setLoadError(null);
     }
@@ -197,7 +165,6 @@ export function ClassShortcutDialog({
 
   function changeProgram(value: string): void {
     setProgramId(value);
-    setCourseId("");
     clearSelection();
   }
 
@@ -229,10 +196,13 @@ export function ClassShortcutDialog({
 
   const status = pickerStatus({
     classesShown: classes.length,
+    hasCurrentResults,
     initialError,
     isLoading,
+    loadError,
     options,
     selectedClass,
+    semesterId,
   });
 
   return (
