@@ -6,6 +6,15 @@ import { useForm } from "react-hook-form";
 import type { ProgramDto, StudentDto, StudentInput } from "@/modules/master-data";
 import { studentInputSchema } from "@/modules/master-data/client";
 import type { Result } from "@/modules/shared";
+import {
+  MasterDataField,
+  MasterDataNotice,
+  masterDataFormActions,
+  masterDataInput,
+  masterDataPrimaryButton,
+  masterDataSecondaryButton,
+} from "../master-data-patterns";
+import { studentStatusOptions } from "./mahasiswa-status";
 
 type MahasiswaFormProps = {
   student?: StudentDto;
@@ -13,9 +22,6 @@ type MahasiswaFormProps = {
   onSave: (input: StudentInput) => Promise<Result<StudentDto>>;
   programs: ProgramDto[];
 };
-
-const inputClassName =
-  "mt-2 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-950 outline-none transition focus:border-teal-700 focus:ring-4 focus:ring-teal-700/10 aria-[invalid=true]:border-rose-500";
 
 function initialValues(student?: StudentDto): StudentInput {
   if (student) {
@@ -82,133 +88,109 @@ export function MahasiswaForm({
   const duplicateNim = errors.nim?.message === "NIM harus unik. Gunakan NIM yang belum terdaftar.";
 
   return (
-    <form className="space-y-5 px-6 py-5" noValidate onSubmit={handleSubmit(submitStudent)}>
+    <form className="space-y-4" noValidate onSubmit={handleSubmit(submitStudent)}>
       {serverError ? (
-        <p
-          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800"
-          role="alert"
-        >
+        <MasterDataNotice role="alert" tone="danger">
           {serverError}
-        </p>
+        </MasterDataNotice>
       ) : null}
-      <div className="grid gap-5 sm:grid-cols-2">
-        <div>
-          <label className="block text-sm font-semibold text-slate-800" htmlFor="student-nim">
-            NIM
-          </label>
+      <div className="grid gap-[13px] sm:grid-cols-2">
+        <MasterDataField
+          error={errors.nim?.message}
+          errorId="student-nim-error"
+          htmlFor="student-nim"
+          label="NIM"
+        >
           <input
             aria-describedby={duplicateNim ? "student-nim-hint" : undefined}
             aria-invalid={Boolean(errors.nim)}
             autoComplete="off"
-            className={inputClassName}
+            className={masterDataInput}
             id="student-nim"
             maxLength={20}
             {...register("nim")}
           />
-          {errors.nim ? (
-            <p className="mt-1.5 text-sm text-rose-700" role="alert">
-              {errors.nim.message}
-            </p>
-          ) : null}
           {duplicateNim ? (
-            <p className="mt-1.5 text-xs leading-5 text-slate-600" id="student-nim-hint">
+            <p className="mt-1.5 text-[10px] leading-5 text-muted" id="student-nim-hint">
               Gunakan NIM yang belum terdaftar.
             </p>
           ) : null}
-        </div>
-        <div>
-          <label className="block text-sm font-semibold text-slate-800" htmlFor="student-name">
-            Nama mahasiswa
-          </label>
+        </MasterDataField>
+
+        <MasterDataField
+          error={errors.name?.message}
+          errorId="student-name-error"
+          htmlFor="student-name"
+          label="Nama mahasiswa"
+        >
           <input
             aria-invalid={Boolean(errors.name)}
             autoComplete="off"
-            className={inputClassName}
+            className={masterDataInput}
             id="student-name"
             maxLength={255}
             {...register("name")}
           />
-          {errors.name ? (
-            <p className="mt-1.5 text-sm text-rose-700" role="alert">
-              {errors.name.message}
-            </p>
-          ) : null}
-        </div>
-        <div>
-          <label
-            className="block text-sm font-semibold text-slate-800"
-            htmlFor="student-cohort-year"
-          >
-            Angkatan
-          </label>
+        </MasterDataField>
+
+        <MasterDataField
+          error={errors.cohortYear?.message}
+          errorId="student-cohort-year-error"
+          htmlFor="student-cohort-year"
+          label="Angkatan"
+        >
           <input
             aria-invalid={Boolean(errors.cohortYear)}
-            className={inputClassName}
+            className={masterDataInput}
             id="student-cohort-year"
             inputMode="numeric"
             type="number"
             {...register("cohortYear", { valueAsNumber: true })}
           />
-          {errors.cohortYear ? (
-            <p className="mt-1.5 text-sm text-rose-700" role="alert">
-              {errors.cohortYear.message}
-            </p>
-          ) : null}
-        </div>
-        <div>
-          <label className="block text-sm font-semibold text-slate-800" htmlFor="student-program">
-            Program Studi
-          </label>
+        </MasterDataField>
+
+        <MasterDataField
+          error={errors.programId?.message}
+          errorId="student-program-error"
+          htmlFor="student-program"
+          label="Program Studi"
+        >
           <select
             aria-invalid={Boolean(errors.programId)}
-            className={inputClassName}
+            className={masterDataInput}
             id="student-program"
             {...register("programId")}
           >
             <option value="">Pilih Program Studi</option>
             {programs.map((program) => (
               <option key={program.id} value={program.id}>
-                {program.code} — {program.name}
+                {program.name}
               </option>
             ))}
           </select>
-          {errors.programId ? (
-            <p className="mt-1.5 text-sm text-rose-700" role="alert">
-              {errors.programId.message}
-            </p>
-          ) : null}
           {programs.length === 0 ? (
-            <p className="mt-1.5 text-xs text-amber-800">
+            <p className="mt-1.5 text-[10px] leading-5 text-[#815a20]">
               Tambahkan Program Studi sebelum membuat mahasiswa.
             </p>
           ) : null}
-        </div>
-        <div>
-          <label className="block text-sm font-semibold text-slate-800" htmlFor="student-status">
-            Status
-          </label>
-          <select className={inputClassName} id="student-status" {...register("status")}>
-            <option value="aktif">Aktif</option>
-            <option value="cuti">Cuti</option>
-            <option value="lulus">Lulus</option>
-            <option value="mengundurkan_diri">Mengundurkan diri</option>
+        </MasterDataField>
+
+        <MasterDataField htmlFor="student-status" errorId="student-status-error" label="Status">
+          <select className={masterDataInput} id="student-status" {...register("status")}>
+            {studentStatusOptions.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
           </select>
-        </div>
+        </MasterDataField>
       </div>
 
-      <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
-        <button
-          className="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
-          onClick={onCancel}
-          type="button"
-        >
+      <div className={masterDataFormActions}>
+        <button className={masterDataSecondaryButton} onClick={onCancel} type="button">
           Batal
         </button>
-        <button
-          className="min-h-11 rounded-xl bg-teal-800 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 disabled:cursor-wait disabled:bg-teal-700"
-          disabled={isSubmitting}
-          type="submit"
-        >
+        <button className={masterDataPrimaryButton} disabled={isSubmitting} type="submit">
           Simpan mahasiswa
         </button>
       </div>

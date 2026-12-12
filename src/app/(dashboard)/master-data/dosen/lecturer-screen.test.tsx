@@ -39,10 +39,6 @@ function renderScreen(
     limit: 10,
     total: initialLecturers.length,
   },
-  initialSummary: { total: number; active: number } = {
-    total: initialPage.total,
-    active: initialLecturers.filter((item) => item.active).length,
-  },
 ): void {
   const departments = [...new Set(initialLecturers.map((item) => item.department))].sort();
   const actions = createActions(initialLecturers);
@@ -53,7 +49,6 @@ function renderScreen(
       departments={departments}
       initialLecturers={initialLecturers}
       initialPage={initialPage}
-      initialSummary={initialSummary}
     />,
     {
       wrapper: withNuqsTestingAdapter({
@@ -238,6 +233,19 @@ describe("Lecturer screen", () => {
     expect(screen.getByRole("button", { name: "Tambah dosen" })).toBeVisible();
   });
 
+  it("AC-UI-001.06 follows the mockup toolbar without the summary cards", async () => {
+    const user = userEvent.setup();
+    renderScreen();
+
+    expect(screen.getByRole("searchbox", { name: "Cari NIP atau nama" })).toBeVisible();
+    expect(screen.getByRole("combobox", { name: "Filter departemen" })).toBeVisible();
+    expect(screen.queryByText("Total dosen")).not.toBeInTheDocument();
+    expect(screen.queryByText("Dosen aktif")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Tambah dosen" }));
+    expect(screen.getByLabelText("Status dosen")).toHaveValue("true");
+  });
+
   it("AC-MD-007.01 links the lecturer screen to lecturer imports", () => {
     renderScreen();
 
@@ -261,7 +269,6 @@ describe("Lecturer screen", () => {
       "?search=Faculty&department=Periodonsia&page=2",
       undefined,
       { page: 2, limit: 10, total: 12 },
-      { total: 12, active: 12 },
     );
 
     expect(screen.getByRole("searchbox", { name: "Cari NIP atau nama" })).toHaveValue("Faculty");
@@ -275,17 +282,11 @@ describe("Lecturer screen", () => {
 
   it("FE-S1-11 clears a stale department URL", async () => {
     const urlUpdates: URLSearchParams[] = [];
-    renderScreen(
-      [],
-      "?department=Departemen+Lama",
-      (params) => urlUpdates.push(params),
-      {
-        page: 1,
-        limit: 10,
-        total: 0,
-      },
-      { total: 2, active: 1 },
-    );
+    renderScreen([], "?department=Departemen+Lama", (params) => urlUpdates.push(params), {
+      page: 1,
+      limit: 10,
+      total: 0,
+    });
 
     await waitFor(() => {
       expect(screen.getByRole("combobox", { name: "Filter departemen" })).toHaveValue("");

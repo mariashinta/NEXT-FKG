@@ -52,12 +52,13 @@ export const masterDataTableCell = "px-3 py-3 text-[11px] text-ink";
 export const masterDataFooter =
   "flex flex-wrap items-center justify-between gap-3 border-t border-line px-3.5 py-[11px] text-[10px] text-muted";
 
-type StatusTone = "active" | "inactive" | "info";
+type StatusTone = "active" | "inactive" | "info" | "pending";
 
 const statusToneClass: Record<StatusTone, string> = {
   active: "bg-ok-soft text-ok",
   inactive: "bg-danger-soft text-danger",
   info: "bg-blue-pale text-blue",
+  pending: "bg-[#f0f3f6] text-[#8793a0]",
 };
 
 export function MasterDataHeader({
@@ -80,7 +81,7 @@ export function MasterDataHeader({
         </h1>
         <p className="mt-1.5 max-w-2xl text-xs leading-5 text-muted">{description}</p>
       </div>
-      <div className="flex w-full flex-wrap items-center gap-2 [&>button]:w-full nav:w-auto nav:[&>button]:w-auto">
+      <div className="flex w-full flex-wrap items-center gap-2 [&>*]:w-full nav:w-auto nav:[&>*]:w-auto">
         {action}
       </div>
     </header>

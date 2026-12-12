@@ -1,9 +1,15 @@
 "use client";
 
-import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ProgramDto, StudentDto, StudentInput, UUID } from "@/modules/master-data";
 import type { Result } from "@/modules/shared";
+import {
+  MasterDataDialog,
+  MasterDataNotice,
+  masterDataDangerButton,
+  masterDataFormActions,
+  masterDataSecondaryButton,
+} from "../master-data-patterns";
 import { MahasiswaForm } from "./mahasiswa-form";
 
 export type MahasiswaDialogState =
@@ -23,23 +29,6 @@ function dialogTitle(dialog: MahasiswaDialogState): string {
   if (dialog.kind === "delete") return "Konfirmasi penghapusan";
 
   return dialog.mode === "create" ? "Tambah mahasiswa" : "Ubah mahasiswa";
-}
-
-function wrappedFocusTarget(dialog: HTMLElement, shiftKey: boolean): HTMLElement | undefined {
-  const focusable = dialog.querySelectorAll<HTMLElement>(
-    "button:not([disabled]), input:not([disabled]), select:not([disabled])",
-  );
-
-  if (focusable.length === 0) return undefined;
-
-  const first = focusable.item(0);
-  const last = focusable.item(focusable.length - 1);
-
-  if (shiftKey && document.activeElement === first) return last;
-
-  if (!shiftKey && document.activeElement === last) return first;
-
-  return undefined;
 }
 
 function DeleteStudent({
@@ -86,25 +75,22 @@ function DeleteStudent({
   }
 
   return (
-    <div className="space-y-5 px-6 py-5">
-      <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950">
+    <div className="space-y-4">
+      <MasterDataNotice tone="warning">
         Hapus mahasiswa <strong>{student.name}</strong>? Mahasiswa yang tercatat pada kelas tidak
         dapat dihapus dan riwayat kelasnya tetap tersimpan.
-      </div>
+      </MasterDataNotice>
       {error ? (
-        <div
-          className="space-y-1 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
-          role="alert"
-        >
-          <p className="font-semibold">{error}</p>
+        <MasterDataNotice role="alert" tone="danger">
+          <p className="font-bold">{error}</p>
           {relationBlocked ? (
             <p>Riwayat kelas tetap utuh. Hapus keikutsertaan kelas terlebih dahulu.</p>
           ) : null}
-        </div>
+        </MasterDataNotice>
       ) : null}
-      <footer className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+      <footer className={masterDataFormActions}>
         <button
-          className="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+          className={masterDataSecondaryButton}
           onClick={onCancel}
           ref={cancelRef}
           type="button"
@@ -113,12 +99,12 @@ function DeleteStudent({
         </button>
         {!relationBlocked ? (
           <button
-            className="min-h-11 rounded-xl bg-rose-700 px-4 text-sm font-semibold text-white transition hover:bg-rose-800 disabled:cursor-wait disabled:bg-rose-600"
+            className={masterDataDangerButton}
             disabled={isDeleting}
             onClick={() => void confirmDelete()}
             type="button"
           >
-            {isDeleting ? "Menghapus…" : "Konfirmasi hapus"}
+            {isDeleting ? "Menghapus..." : "Konfirmasi hapus"}
           </button>
         ) : null}
       </footer>
@@ -135,92 +121,49 @@ export function MahasiswaDialog({
 }: MahasiswaDialogProps): React.JSX.Element {
   const dialogRef = useRef<HTMLElement>(null);
   const title = dialogTitle(dialog);
+  const student = "student" in dialog ? dialog.student : undefined;
 
   useEffect(() => {
     const previouslyFocused = document.activeElement;
+    const dialog = dialogRef.current;
 
-    const initialFocus = dialogRef.current?.querySelector<HTMLElement>(
-      "input:not([disabled]), select:not([disabled]), button:not([disabled])",
-    );
+    const initialFocusTarget =
+      dialog?.querySelector<HTMLElement>("input:not([disabled])") ??
+      dialog?.querySelector<HTMLElement>("select:not([disabled])") ??
+      dialog?.querySelector<HTMLElement>("button:not([disabled])");
 
-    initialFocus?.focus();
+    initialFocusTarget?.focus();
 
     return () => {
-      if (previouslyFocused instanceof HTMLElement && previouslyFocused.isConnected) {
+      if (
+        previouslyFocused instanceof HTMLElement &&
+        previouslyFocused.isConnected &&
+        (!dialog || !document.body.contains(dialog))
+      ) {
         previouslyFocused.focus();
       }
     };
   }, []);
 
-  function handleKeyDown(event: React.KeyboardEvent<HTMLElement>): void {
-    if (event.key === "Escape") {
-      onClose();
-
-      return;
-    }
-
-    if (event.key !== "Tab") return;
-
-    const focusTarget = wrappedFocusTarget(event.currentTarget, event.shiftKey);
-
-    if (!focusTarget) return;
-
-    event.preventDefault();
-    focusTarget.focus();
-  }
-
-  const student = "student" in dialog ? dialog.student : undefined;
-
   return (
-    <div
-      className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-950/40 p-4 backdrop-blur-[2px]"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
+    <MasterDataDialog
+      onClose={onClose}
+      ref={dialogRef}
+      subtitle={student?.nim}
+      title={title}
+      titleId="student-dialog-title"
     >
-      <section
-        aria-labelledby="student-dialog-title"
-        aria-modal="true"
-        className="my-auto w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-950/20"
-        onKeyDown={handleKeyDown}
-        ref={dialogRef}
-        role="dialog"
-        tabIndex={-1}
-      >
-        <header className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-5">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-teal-800">
-              Data master
-            </p>
-            <h2
-              className="mt-1 text-xl font-bold tracking-tight text-slate-950"
-              id="student-dialog-title"
-            >
-              {title}
-            </h2>
-            {student ? <p className="mt-1 text-sm text-slate-600">{student.nim}</p> : null}
-          </div>
-          <button
-            aria-label="Tutup dialog"
-            className="grid size-9 shrink-0 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
-            onClick={onClose}
-            type="button"
-          >
-            <X aria-hidden="true" size={18} />
-          </button>
-        </header>
-        {dialog.kind === "form" ? (
-          <MahasiswaForm
-            key={student?.id ?? "new-student"}
-            student={student}
-            onCancel={onClose}
-            onSave={onSave}
-            programs={programs}
-          />
-        ) : (
-          <DeleteStudent student={dialog.student} onCancel={onClose} onConfirm={onConfirmDelete} />
-        )}
-      </section>
-    </div>
+      {dialog.kind === "form" ? (
+        <MahasiswaForm
+          key={student?.id ?? "new-student"}
+          onCancel={onClose}
+          onSave={onSave}
+          programs={programs}
+          student={student}
+        />
+      ) : (
+        <DeleteStudent student={dialog.student} onCancel={onClose} onConfirm={onConfirmDelete} />
+      )}
+    </MasterDataDialog>
   );
 }

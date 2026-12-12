@@ -51,7 +51,9 @@ const createdStudent: StudentDto = {
 };
 
 const defaultProps: MahasiswaScreenProps = {
+  initialProgramId: "",
   initialSearch: "",
+  initialStatus: "",
   initialStudents: [],
   limit: 25,
   page: 1,
@@ -98,6 +100,31 @@ async function enterStudent(
 
 describe("Mahasiswa screen", () => {
   afterEach(() => cleanup());
+
+  it("AC-UI-001.06 renders the mockup filters and prefills them from the URL", () => {
+    renderScreen({
+      initialProgramId: program.id,
+      initialSearch: "Rani",
+      initialStatus: "cuti",
+      initialStudents: [existingStudent],
+      total: 1,
+    });
+
+    expect(screen.getByRole("searchbox", { name: "Cari NIM atau nama mahasiswa" })).toHaveValue(
+      "Rani",
+    );
+    expect(screen.getByRole("combobox", { name: "Filter program studi" })).toHaveValue(program.id);
+    expect(screen.getByRole("combobox", { name: "Filter status" })).toHaveValue("cuti");
+  });
+
+  it("AC-UI-001.06 distinguishes an empty list from a filtered list", () => {
+    renderScreen({ initialSearch: "Tidak ada", total: 0 });
+
+    expect(screen.getByText("Mahasiswa tidak ditemukan.")).toBeVisible();
+    expect(
+      screen.getByText("Ubah kata kunci, program studi, atau status, lalu coba lagi."),
+    ).toBeVisible();
+  });
 
   it("AC-MD-005.01 links the student list to the import screen", () => {
     renderScreen();
