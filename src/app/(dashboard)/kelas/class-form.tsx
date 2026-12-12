@@ -18,6 +18,7 @@ import {
   SemesterField,
 } from "./class-form-fields";
 import { classFormActions, classPrimaryButton, classSecondaryButton } from "./class-patterns";
+import { useCourseOptions } from "./use-course-options";
 
 type ClassFormProps = {
   options: ClassCreationOptions;
@@ -25,21 +26,6 @@ type ClassFormProps = {
   loadOptions: (programId: UUID) => Promise<Result<ClassCreationOptions>>;
   onCancel: () => void;
   onSave: (input: ClassInput) => Promise<Result<ClassRecord>>;
-};
-
-type CourseOptionsState = {
-  programId: string;
-  status: "ready" | "loading" | "error";
-  courses: ClassCreationOptions["courses"];
-  error?: string;
-};
-
-type CourseOptionsController = {
-  courses: ClassCreationOptions["courses"];
-  isLoading: boolean;
-  error?: string;
-  changeProgram: (programId: string) => void;
-  retry: () => void;
 };
 
 type ClassSaveController = {
@@ -96,85 +82,6 @@ function useClassDialog(dialogRef: { current: HTMLDialogElement | null }): void 
       if (restoreFocusTo instanceof HTMLElement) restoreFocusTo.focus();
     };
   }, [dialogRef]);
-}
-
-function useCourseOptions(
-  selectedProgramId: string,
-  initialProgramId: string,
-  loadOptions: ClassFormProps["loadOptions"],
-  clearCourse: () => void,
-): CourseOptionsController {
-  const latestRequest = useRef(0);
-
-  const [retryCount, setRetryCount] = useState(0);
-
-  const [state, setState] = useState<CourseOptionsState>(() => ({
-    programId: initialProgramId,
-    status: initialProgramId ? "loading" : "ready",
-    courses: [],
-  }));
-
-  useEffect(() => {
-    const requestId = ++latestRequest.current;
-
-    if (!selectedProgramId) return;
-
-    void loadOptions(selectedProgramId)
-      .then((result) => {
-        if (requestId !== latestRequest.current) return;
-
-        setState(
-          result.ok
-            ? {
-                programId: selectedProgramId,
-                status: "ready",
-                courses: result.data.courses.filter(
-                  (course) => course.programId === selectedProgramId,
-                ),
-              }
-            : {
-                programId: selectedProgramId,
-                status: "error",
-                courses: [],
-                error: result.error.message,
-              },
-        );
-      })
-      .catch(() => {
-        if (requestId === latestRequest.current) {
-          setState({
-            programId: selectedProgramId,
-            status: "error",
-            courses: [],
-            error: "Mata Kuliah belum dapat dimuat. Coba lagi.",
-          });
-        }
-      });
-
-    return () => {
-      latestRequest.current += 1;
-    };
-  }, [loadOptions, retryCount, selectedProgramId]);
-
-  function changeProgram(programId: string): void {
-    clearCourse();
-    setState({ programId, status: programId ? "loading" : "ready", courses: [] });
-  }
-
-  function retry(): void {
-    setState({ programId: selectedProgramId, status: "loading", courses: [] });
-    setRetryCount((current) => current + 1);
-  }
-
-  const current = state.programId === selectedProgramId ? state : null;
-
-  return {
-    courses: current?.status === "ready" ? current.courses : [],
-    isLoading: Boolean(selectedProgramId) && (current === null || current.status === "loading"),
-    error: current?.status === "error" ? current.error : undefined,
-    changeProgram,
-    retry,
-  };
 }
 
 function useClassSave(onSave: ClassFormProps["onSave"]): ClassSaveController {

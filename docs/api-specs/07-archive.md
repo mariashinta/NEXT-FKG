@@ -17,6 +17,7 @@ type ArchiveMutation =
   | { status: "pending"; requestId: UUID }
   | { status: "failed"; code: string; message: string };
 type ArchiveStatus = "menunggu" | "sudah_unggah";
+type ArchiveClassStatus = { dhk: ArchiveStatus; dhun: ArchiveStatus };
 type ArchiveSummaryRow = {
   classId: UUID; className: string;
   semester: ClassContext["semester"];
@@ -167,3 +168,9 @@ Semester,Program Studi,Kelas,Status DHK,Status DHUN,Kelengkapan
 **Signature** `getWorkspaceSummary(actor, scope: ArchiveScope) → Promise<Result<ArchiveWorkspaceSummary>>`. Memuat baris tabel dan kartu kelengkapan untuk Workspace `/arsip/verifikasi` dalam satu panggilan, dengan `ArchiveWorkspaceSummary` sebagai payload sukses. Input `scope` wajib, `semesterId` dan `programId` opsional, dan `{}` mencakup semua kelas sesuai aturan cakupan §7.7.
 
 Server wajib membaca baris `rows` dan menghitung `completeness` dari satu snapshot transaksi baca-saja (`REPEATABLE READ`) yang sama agar kartu kelengkapan dan tabel tidak pernah menampilkan hasil dari snapshot berbeda saat mutasi arsip berlangsung bersamaan. Hasil mengembalikan `{ rows: ArchiveSummaryRow[], completeness: ArchiveCompleteness }` menggunakan urutan §7.7 dan hitungan §7.8; cakupan tanpa data mengembalikan `{ rows: [], completeness: { classCount: 0, dhkUploaded: 0, dhunUploaded: 0, completeClassCount: 0 } }`. Kode kesalahan mengikuti [konvensi](01-conventions.md#14-status-http-dan-kode-bersama) (`VALIDATION_ERROR` 400 untuk filter tidak valid, `DEPENDENCY_UNAVAILABLE` 503 bila snapshot gagal dibaca). [AC-AR-003.01–04 · AC-AR-005.01–03,.05](../business/acceptance-criteria.md#us-ar-005-rekapitulasi-kelengkapan-arsip-administrator-akademik-fkg) · [Ringkasan Arsip §12.5](../technical-specs/12-archive-storage.md#125-ringkasan-kinerja-dan-akses)
+
+## 7.11 getClassStatus
+
+**Signature** `getClassStatus(actor, classId) → ArchiveClassStatus`. Membaca status DHK dan DHUN untuk satu kelas tanpa memuat riwayatnya. Input wajib `classId: UUID`.
+
+Dari satu snapshot, periksa keberadaan entri per jenis dengan ekspresi yang sama seperti [ringkasan arsip](#77-listarchivesummary). Hasil hanya memuat dua flag, sehingga panjang riwayat tidak memengaruhi besar data. Contoh hasil `{ dhk: "sudah_unggah", dhun: "menunggu" }` untuk kelas dengan satu berkas DHK. Kembalikan `NOT_FOUND` jika kelas tidak ada dan `VALIDATION_ERROR` untuk UUID yang tidak sah. [AC-UI-001.08](../task-breakdown/sprint-6.md) · [Model Arsip §6.6](../technical-specs/06-data-model.md#66-arsip)

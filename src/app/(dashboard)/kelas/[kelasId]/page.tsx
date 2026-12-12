@@ -1,13 +1,12 @@
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { classCreationOptionsAction, updateClassInfoAction } from "@/app/actions/classes";
-import { archiveHistoryService } from "@/server/archive";
+import { archiveSummaryService } from "@/server/archive";
 import { classesDataService } from "@/server/classes";
 import { requireAdministrator } from "@/server/identity";
 import { courseDataService } from "@/server/master-data";
 import { ClassDetailScreen } from "../class-detail-screen";
 import type { ClassDetailArchiveStatus } from "../class-detail-screen";
-import { deriveArchiveStatusSummary } from "./arsip/class-archive-helpers";
 
 type ClassDetailPageProps = {
   params: Promise<{ kelasId: string }>;
@@ -43,20 +42,18 @@ export default async function ClassDetailPage({
 
   const classItem = result.data;
 
-  const [optionsResult, historyResult] = await Promise.all([
+  const [optionsResult, statusResult] = await Promise.all([
     courseDataService.classCreationOptions(identity.data, { programId: classItem.programId }),
-    archiveHistoryService.listHistory(identity.data, classItem.id),
+    archiveSummaryService.getClassStatus(identity.data, classItem.id),
   ]);
 
   let archiveStatus: ClassDetailArchiveStatus = { dhk: "menunggu", dhun: "menunggu" };
   let archiveStatusError: string | null = null;
 
-  if (historyResult.ok) {
-    const summary = deriveArchiveStatusSummary(historyResult.data, classItem.id);
-
-    archiveStatus = { dhk: summary.dhk, dhun: summary.dhun };
+  if (statusResult.ok) {
+    archiveStatus = statusResult.data;
   } else {
-    archiveStatusError = historyResult.error.message;
+    archiveStatusError = statusResult.error.message;
   }
 
   return (
@@ -64,6 +61,7 @@ export default async function ClassDetailPage({
       archiveStatus={archiveStatus}
       archiveStatusError={archiveStatusError}
       classItem={classItem}
+      editOptionsError={optionsResult.ok ? null : optionsResult.error.message}
       edit={
         optionsResult.ok
           ? {

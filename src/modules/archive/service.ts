@@ -12,6 +12,7 @@ import {
   archiveUploadInputSchema,
 } from "./schemas";
 import { invalidInput, mapRepositoryError } from "./service-errors";
+import { createArchiveClassStatusService } from "./class-status-service";
 import { createArchiveSummaryService } from "./summary-service";
 import { createArchiveObjectKey, validateArchiveUploadFile } from "./upload-validation";
 import type {
@@ -207,6 +208,7 @@ export function createArchiveService(repository: ArchiveRepository): ArchiveServ
   const removeService = createArchiveRemoveService(repository);
   const operationService = createArchiveOperationService(repository);
   const summaryService = createArchiveSummaryService(repository);
+  const classStatusService = createArchiveClassStatusService(repository);
 
   return {
     upload: uploadService.upload,
@@ -218,8 +220,11 @@ export function createArchiveService(repository: ArchiveRepository): ArchiveServ
     listArchiveSummary: summaryService.listArchiveSummary,
     getCompleteness: summaryService.getCompleteness,
     getWorkspaceSummary: summaryService.getWorkspaceSummary,
+    getClassStatus: classStatusService.getClassStatus,
     exportArchiveSummary: summaryService.exportArchiveSummary,
   };
 }
+
+export { createArchiveClassStatusService } from "./class-status-service";
 
 export { createArchiveSummaryService } from "./summary-service";

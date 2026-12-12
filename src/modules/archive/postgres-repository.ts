@@ -11,6 +11,7 @@ import { removeArchiveWithPostgres } from "./postgres-remove-repository";
 import {
   getArchiveCompletenessWithPostgres,
   getClassLastChangedAtWithPostgres,
+  getClassStatusWithPostgres,
   getWorkspaceSummaryWithPostgres,
   listArchiveSummaryWithPostgres,
 } from "./postgres-summary-repository";
@@ -18,6 +19,7 @@ import { uploadArchiveWithPostgres } from "./postgres-upload-repository";
 import { ArchiveRepositoryError } from "./repository";
 import { archiveEntrySchema } from "./schemas";
 import type {
+  ArchiveClassStatus,
   ArchiveCompleteness,
   ArchiveEntry,
   ArchiveHistoryRepository,
@@ -270,5 +272,9 @@ export class PostgresArchiveRepository
 
   async getWorkspaceSummary(actorId: UUID, scope: ArchiveScope): Promise<ArchiveWorkspaceSummary> {
     return getWorkspaceSummaryWithPostgres(actorId, scope);
+  }
+
+  async getClassStatus(actorId: UUID, classId: UUID): Promise<ArchiveClassStatus> {
+    return getClassStatusWithPostgres(actorId, classId);
   }
 }

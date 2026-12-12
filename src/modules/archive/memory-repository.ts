@@ -6,6 +6,7 @@ import {
   buildMemoryArchiveClassState,
   getMemoryArchiveCompleteness,
   getMemoryClassLastChangedAt,
+  getMemoryClassStatus,
   getMemoryWorkspaceSummary,
   listMemoryArchiveSummary,
   type MemoryArchiveClassRecord,
@@ -16,6 +17,7 @@ import { mapJournalStateToMutation } from "./operation-outcomes";
 import { ArchiveRepositoryError } from "./repository";
 import type { MemoryArchiveEntryRecord, MemoryArchiveOperationRecord } from "./memory-upload";
 import type {
+  ArchiveClassStatus,
   ArchiveCompleteness,
   ArchiveEntry,
   ArchiveMutation,
@@ -291,5 +293,9 @@ export class MemoryArchiveRepository implements ArchiveRepository, ArchiveReconc
 
   async getWorkspaceSummary(_actorId: UUID, scope: ArchiveScope): Promise<ArchiveWorkspaceSummary> {
     return getMemoryWorkspaceSummary(this.classes, this.entries, this.lastChangedByClass, scope);
+  }
+
+  async getClassStatus(_actorId: UUID, classId: UUID): Promise<ArchiveClassStatus> {
+    return getMemoryClassStatus(this.classes, this.entries, classId);
   }
 }
