@@ -17,6 +17,7 @@ import {
   ProgramField,
   SemesterField,
 } from "./class-form-fields";
+import { classFormActions, classPrimaryButton, classSecondaryButton } from "./class-patterns";
 
 type ClassFormProps = {
   options: ClassCreationOptions;
@@ -239,56 +240,59 @@ export function ClassForm({
     >
       <ClassFormHeading isEditing={Boolean(classItem)} />
 
-      <form className="space-y-5 px-6 py-5" noValidate onSubmit={handleSubmit(save)}>
+      <form
+        className="grid gap-[13px] px-[21px] pb-5 nav:grid-cols-2"
+        noValidate
+        onSubmit={handleSubmit(save)}
+      >
         {saveError ? (
           <p
-            className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+            className="rounded-[9px] border border-danger/25 bg-danger-soft px-[13px] py-[11px] text-[11px] leading-5 text-danger"
             role="alert"
           >
             {saveError}
           </p>
         ) : null}
-        <NoActiveSemesterNotice show={!classItem && options.semesters.length === 0} />
+        <div className="nav:col-span-2">
+          <NoActiveSemesterNotice show={!classItem && options.semesters.length === 0} />
+        </div>
 
-        <SemesterField
-          classItem={classItem}
-          error={errors.semesterId?.message}
-          options={options}
-          register={register}
-        />
         <ProgramField
           error={errors.programId?.message}
           onChange={courseOptions.changeProgram}
           options={options}
           register={register}
         />
-        <CourseField
-          courses={courseOptions.courses}
-          courseId={courseId}
-          error={errors.courseId?.message}
-          isLoading={courseOptions.isLoading}
-          loadError={courseOptions.error}
-          onRetry={courseOptions.retry}
-          programId={programId}
-          register={register}
-        />
         <CohortYearField error={errors.cohortYear?.message} register={register} />
+        <div className="nav:col-span-2">
+          <CourseField
+            courses={courseOptions.courses}
+            courseId={courseId}
+            error={errors.courseId?.message}
+            isLoading={courseOptions.isLoading}
+            loadError={courseOptions.error}
+            onRetry={courseOptions.retry}
+            programId={programId}
+            register={register}
+          />
+        </div>
+        <div className="nav:col-span-2">
+          <ClassNamePreview cohortYear={cohortYear} program={program} />
+        </div>
+        <div className="nav:col-span-2">
+          <SemesterField
+            classItem={classItem}
+            error={errors.semesterId?.message}
+            options={options}
+            register={register}
+          />
+        </div>
 
-        <ClassNamePreview cohortYear={cohortYear} program={program} />
-
-        <footer className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
-          <button
-            className="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-            onClick={onCancel}
-            type="button"
-          >
+        <footer className={`${classFormActions} nav:col-span-2`}>
+          <button className={classSecondaryButton} onClick={onCancel} type="button">
             Batal
           </button>
-          <button
-            className="min-h-11 rounded-xl bg-teal-800 px-4 text-sm font-semibold text-white transition hover:bg-teal-900 disabled:cursor-wait disabled:opacity-60"
-            disabled={isSubmitting}
-            type="submit"
-          >
+          <button className={classPrimaryButton} disabled={isSubmitting} type="submit">
             {classItem ? "Simpan perubahan" : "Simpan kelas"}
           </button>
         </footer>

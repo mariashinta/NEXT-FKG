@@ -154,12 +154,15 @@ test("AC-KL-001.01 AC-KL-001.02 AC-KL-001.03 AC-KL-001.04 AC-MD-002.02 AC-MD-003
     expect(targetPage).toBeLessThanOrEqual(pageCount);
 
     const row = page.getByRole("row").filter({ hasText: className });
-    const detailsLink = row.getByRole("link", { name: "Lihat rincian" });
+    const detailsLink = row.getByRole("link", { name: "Rincian" });
     await expect(detailsLink).toBeVisible();
     const classPath = await detailsLink.getAttribute("href");
 
     await detailsLink.click();
-    await expect(page.getByRole("heading", { name: className })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("heading", { name: "Rincian Kelas" })).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(page.getByRole("region", { name: "Identitas kelas" })).toContainText(className);
     const identity = page.getByRole("region", { name: "Identitas kelas" });
     await expect(identity).toContainText("2026");
     await expect(identity).toContainText(fixture.programName);
@@ -168,7 +171,7 @@ test("AC-KL-001.01 AC-KL-001.02 AC-KL-001.03 AC-KL-001.04 AC-MD-002.02 AC-MD-003
 
     await page.goto(targetListPath, { waitUntil: "networkidle" });
     const createdRow = page.getByRole("row").filter({ hasText: className });
-    await createdRow.getByRole("button", { name: "Ubah informasi kelas" }).click();
+    await createdRow.getByRole("button", { name: "Ubah" }).click();
     const editDialog = page.getByRole("dialog", { name: "Ubah informasi kelas" });
     await editDialog.getByLabel("Tahun Angkatan").selectOption("2027");
     await expect(editDialog.getByLabel("Nama Kelas")).toHaveValue(
@@ -179,11 +182,12 @@ test("AC-KL-001.01 AC-KL-001.02 AC-KL-001.03 AC-KL-001.04 AC-MD-002.02 AC-MD-003
 
     const updatedName = className.replace("2026", "2027");
     const updatedRow = page.getByRole("row").filter({ hasText: updatedName });
-    const updatedDetailsLink = updatedRow.getByRole("link", { name: "Lihat rincian" });
+    const updatedDetailsLink = updatedRow.getByRole("link", { name: "Rincian" });
     await expect(updatedDetailsLink).toBeVisible();
     await expect(updatedDetailsLink).toHaveAttribute("href", classPath ?? "");
     await updatedDetailsLink.click();
-    await expect(page.getByRole("heading", { name: updatedName })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Rincian Kelas" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Identitas kelas" })).toContainText(updatedName);
     await expect(page.getByRole("region", { name: "Identitas kelas" })).toContainText("2027");
     await captureState(page, "updated-class-detail");
 

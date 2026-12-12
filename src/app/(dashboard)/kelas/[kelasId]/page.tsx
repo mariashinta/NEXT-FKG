@@ -1,8 +1,13 @@
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
-import { requireAdministrator } from "@/server/identity";
+import { classCreationOptionsAction, updateClassInfoAction } from "@/app/actions/classes";
+import { archiveHistoryService } from "@/server/archive";
 import { classesDataService } from "@/server/classes";
+import { requireAdministrator } from "@/server/identity";
+import { courseDataService } from "@/server/master-data";
 import { ClassDetailScreen } from "../class-detail-screen";
+import type { ClassDetailArchiveStatus } from "../class-detail-screen";
+import { deriveArchiveStatusSummary } from "./arsip/class-archive-helpers";
 
 type ClassDetailPageProps = {
   params: Promise<{ kelasId: string }>;
@@ -36,5 +41,38 @@ export default async function ClassDetailPage({
     );
   }
 
-  return <ClassDetailScreen classItem={result.data} />;
+  const classItem = result.data;
+
+  const [optionsResult, historyResult] = await Promise.all([
+    courseDataService.classCreationOptions(identity.data, { programId: classItem.programId }),
+    archiveHistoryService.listHistory(identity.data, classItem.id),
+  ]);
+
+  let archiveStatus: ClassDetailArchiveStatus = { dhk: "menunggu", dhun: "menunggu" };
+  let archiveStatusError: string | null = null;
+
+  if (historyResult.ok) {
+    const summary = deriveArchiveStatusSummary(historyResult.data, classItem.id);
+
+    archiveStatus = { dhk: summary.dhk, dhun: summary.dhun };
+  } else {
+    archiveStatusError = historyResult.error.message;
+  }
+
+  return (
+    <ClassDetailScreen
+      archiveStatus={archiveStatus}
+      archiveStatusError={archiveStatusError}
+      classItem={classItem}
+      edit={
+        optionsResult.ok
+          ? {
+              loadOptions: classCreationOptionsAction,
+              options: optionsResult.data,
+              update: updateClassInfoAction,
+            }
+          : null
+      }
+    />
+  );
 }

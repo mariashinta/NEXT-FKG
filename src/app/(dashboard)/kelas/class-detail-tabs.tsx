@@ -30,24 +30,25 @@ export function ClassDetailTabs({
   const classPath = "/kelas/" + classId;
 
   return (
-    <nav
-      aria-label="Navigasi detail kelas"
-      className="flex flex-wrap gap-2 border-b border-slate-200"
-    >
-      {tabs.map((tab) => (
-        <Link
-          aria-current={tab.id === activeTab ? "page" : undefined}
-          className={
-            tab.id === activeTab
-              ? "border-b-2 border-teal-800 px-4 py-3 text-sm font-semibold text-teal-900"
-              : "px-4 py-3 text-sm font-semibold text-slate-600 hover:text-teal-800"
-          }
-          href={classPath + tab.href}
-          key={tab.id}
-        >
-          {tab.label}
-        </Link>
-      ))}
+    <nav aria-label="Navigasi detail kelas" className="flex overflow-x-auto border-b border-line">
+      {tabs.map((tab) => {
+        const isActive = tab.id === activeTab;
+
+        return (
+          <Link
+            aria-current={isActive ? "page" : undefined}
+            className={
+              isActive
+                ? "shrink-0 whitespace-nowrap border-b-2 border-gold px-[11px] py-[9px] pb-[10px] text-[10px] font-bold text-navy"
+                : "shrink-0 whitespace-nowrap border-b-2 border-transparent px-[11px] py-[9px] pb-[10px] text-[10px] font-bold text-muted transition hover:text-navy"
+            }
+            href={classPath + tab.href}
+            key={tab.id}
+          >
+            {tab.label}
+          </Link>
+        );
+      })}
     </nav>
   );
 }

@@ -5,8 +5,9 @@ import type { ClassChanges, ClassContext, ClassInput, ClassRecord, UUID } from "
 import type { ClassCreationOptions, SemesterDto } from "@/modules/master-data";
 import type { Result } from "@/modules/shared";
 import { ClassForm } from "./class-form";
-import { ClassList, ClassesHeader, ClassesPagination } from "./classes-list";
+import { ClassList, ClassesHeader } from "./classes-list";
 import type { ClassListFilters } from "./class-list-filters";
+import { ClassNotice } from "./class-patterns";
 
 type ClassesPaginationInfo = {
   page: number;
@@ -94,6 +95,25 @@ function createSaveHandler(
   };
 }
 
+function ActiveSemesterNotice({
+  semesters,
+}: {
+  semesters: SemesterDto[];
+}): React.JSX.Element | null {
+  const activeSemester = semesters.filter((semester) => semester.active).at(0);
+
+  if (!activeSemester) return null;
+
+  return (
+    <ClassNotice>
+      <b>
+        {activeSemester.term} {activeSemester.startYear}/{activeSemester.endYear}
+      </b>{" "}
+      · kelas baru terhubung ke semester yang dipilih.
+    </ClassNotice>
+  );
+}
+
 export function ClassesScreen({
   actions,
   initialClasses,
@@ -114,21 +134,23 @@ export function ClassesScreen({
   }
 
   const saveClass = createSaveHandler(actions, editingClass, cancelForm);
+  const filterSemesterOptions = filterSemesters ?? options.semesters;
 
   return (
-    <main className="space-y-6">
+    <main className="space-y-[13px]">
       <ClassesHeader disabled={Boolean(optionsError)} onCreate={() => setIsCreating(true)} />
       <OptionsLoadError message={optionsError} />
       <OptionsLoadError message={filterOptionsError} />
+      <ActiveSemesterNotice semesters={filterSemesterOptions} />
       <ClassList
         classes={initialClasses}
         filterPrograms={options.programs}
-        filterSemesters={filterSemesters ?? options.semesters}
+        filterSemesters={filterSemesterOptions}
         filters={filters}
         loadError={loadError}
         onEdit={setEditingClass}
+        pagination={pagination}
       />
-      {pagination ? <ClassesPagination {...pagination} filters={filters} /> : null}
       <ClassFormDialog
         classItem={editingClass ?? undefined}
         isOpen={isCreating || Boolean(editingClass)}
