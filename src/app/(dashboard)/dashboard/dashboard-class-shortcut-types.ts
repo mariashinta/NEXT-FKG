@@ -42,7 +42,7 @@ export function latestActiveSemesterId(semesters: SemesterDto[]): string {
       (left, right) =>
         right.startYear - left.startYear ||
         right.endYear - left.endYear ||
-        (left.term === right.term ? 0 : left.term === "Ganjil" ? -1 : 1) ||
+        (left.term === right.term ? 0 : left.term === "Genap" ? -1 : 1) ||
         left.id.localeCompare(right.id),
     );
 

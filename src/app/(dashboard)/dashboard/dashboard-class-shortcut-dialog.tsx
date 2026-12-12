@@ -92,6 +92,7 @@ export function ClassShortcutDialog({
   const [courseId, setCourseId] = useState("");
   const [query, setQuery] = useState("");
   const [options, setOptions] = useState<ClassPickerOptions | null>(null);
+  const [hasCurrentResults, setHasCurrentResults] = useState(false);
   const [selectedClass, setSelectedClass] = useState<ClassPickerClass | null>(null);
   const [listOpen, setListOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -137,12 +138,14 @@ export function ClassShortcutDialog({
 
           if (!result.ok) {
             setOptions(null);
+            setHasCurrentResults(false);
             setLoadError(result.error.message);
 
             return;
           }
 
           setOptions(result.data);
+          setHasCurrentResults(true);
           setSelectedClass((current) =>
             current && result.data.classes.items.some(({ id }) => id === current.id)
               ? current
@@ -162,6 +165,7 @@ export function ClassShortcutDialog({
 
           setIsLoading(false);
           setOptions(null);
+          setHasCurrentResults(false);
           setLoadError("Pilihan kelas belum dapat dimuat. Coba lagi.");
         });
     }, delay);
@@ -173,6 +177,7 @@ export function ClassShortcutDialog({
   }, [courseId, initialError, load, programId, query, reloadToken, semesterId]);
 
   function clearSelection(): void {
+    setHasCurrentResults(false);
     setSelectedClass(null);
     setActiveIndex(-1);
   }
@@ -183,6 +188,11 @@ export function ClassShortcutDialog({
     setCourseId("");
     clearSelection();
     setOptions(null);
+
+    if (!value) {
+      setIsLoading(false);
+      setLoadError(null);
+    }
   }
 
   function changeProgram(value: string): void {
@@ -209,12 +219,12 @@ export function ClassShortcutDialog({
   }
 
   function openSelectedClass(): void {
-    if (!selectedClass) return;
+    if (!hasCurrentResults || !selectedClass) return;
 
     navigate(classShortcutPath(destination, selectedClass.id));
   }
 
-  const classes = options?.classes.items ?? [];
+  const classes = hasCurrentResults ? (options?.classes.items ?? []) : [];
   const controlsDisabled = !semesterId || Boolean(initialError);
 
   const status = pickerStatus({
