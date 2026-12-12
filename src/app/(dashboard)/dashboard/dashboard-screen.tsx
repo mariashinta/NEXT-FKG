@@ -1,13 +1,18 @@
 import type { OperationalSummary } from "@/modules/dashboard";
 import { DashboardArchiveCard } from "./dashboard-archive-card";
+import { DashboardClassShortcutCard } from "./dashboard-class-shortcut-card";
+import type { DashboardClassShortcutProps } from "./dashboard-class-shortcut-card";
 import { DashboardClassesCard } from "./dashboard-classes-card";
 import { formatDashboardUpdatedAt } from "./dashboard-format";
 import { DashboardMetrics } from "./dashboard-metrics";
 import { DashboardReloadButton } from "./dashboard-reload-button";
 
-export type DashboardScreenProps =
-  | { summary: OperationalSummary; loadError?: null }
-  | { loadError: string };
+type DashboardScreenBase = {
+  classShortcut: DashboardClassShortcutProps;
+};
+
+export type DashboardScreenProps = DashboardScreenBase &
+  ({ summary: OperationalSummary; loadError?: null } | { loadError: string });
 
 function DashboardHeader({ updatedAt }: { updatedAt?: string }): React.JSX.Element {
   return (
@@ -63,6 +68,7 @@ export function DashboardScreen(props: DashboardScreenProps): React.JSX.Element 
       <main className="space-y-4">
         <DashboardHeader />
         <DashboardLoadError message={props.loadError} />
+        <DashboardClassShortcutCard {...props.classShortcut} />
       </main>
     );
   }
@@ -73,6 +79,7 @@ export function DashboardScreen(props: DashboardScreenProps): React.JSX.Element 
     <main className="space-y-3.5">
       <DashboardHeader updatedAt={summary.updatedAt} />
       <DashboardMetrics summary={summary} />
+      <DashboardClassShortcutCard {...props.classShortcut} />
       <div className="grid grid-cols-1 gap-3.5 min-[1081px]:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.8fr)]">
         <DashboardClassesCard classes={summary.classes} />
         <DashboardArchiveCard archive={summary.archive} />
