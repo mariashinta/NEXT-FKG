@@ -193,6 +193,8 @@ describe("Dashboard class shortcut states", () => {
     expect(await within(failureDialog).findByRole("alert")).toHaveTextContent(
       "Pilihan kelas belum dapat dimuat. Coba lagi.",
     );
+    expect(within(failureDialog).getByLabelText("Semester")).toHaveValue(activeSemesterId);
+    expect(within(failureDialog).getByRole("status")).toBeEmptyDOMElement();
     expect(within(failureDialog).getByRole("button", { name: "Buka tab" })).toBeDisabled();
 
     await user.click(within(failureDialog).getByRole("button", { name: "Coba lagi" }));

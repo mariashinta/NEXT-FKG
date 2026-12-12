@@ -15,9 +15,8 @@ function pickerIsLoading(
   isLoading: boolean,
   semesterId: string,
   hasCurrentResults: boolean,
-  loadError: string | null,
 ): boolean {
-  return isLoading || Boolean(semesterId && !hasCurrentResults && !loadError);
+  return isLoading || Boolean(semesterId && !hasCurrentResults);
 }
 
 export function pickerStatus({
@@ -32,7 +31,9 @@ export function pickerStatus({
 }: PickerStatusInput): string {
   if (initialError) return initialError;
 
-  if (pickerIsLoading(isLoading, semesterId, hasCurrentResults, loadError)) {
+  if (loadError) return "";
+
+  if (pickerIsLoading(isLoading, semesterId, hasCurrentResults)) {
     return "Memuat kelas...";
   }
 

@@ -112,19 +112,23 @@ export function ClassShortcutDialog({
             return;
           }
 
+          const nextProgramId = result.data.programs.some(({ id }) => id === programId)
+            ? programId
+            : "";
+
+          const nextCourseId = result.data.courses.some(({ id }) => id === courseId)
+            ? courseId
+            : "";
+
           setOptions(result.data);
-          setHasCurrentResults(true);
+          setHasCurrentResults(nextProgramId === programId && nextCourseId === courseId);
           setSelectedClass((current) =>
             current && result.data.classes.items.some(({ id }) => id === current.id)
               ? current
               : null,
           );
-          setProgramId((current) =>
-            current && !result.data.programs.some(({ id }) => id === current) ? "" : current,
-          );
-          setCourseId((current) =>
-            current && !result.data.courses.some(({ id }) => id === current) ? "" : current,
-          );
+          setProgramId(nextProgramId);
+          setCourseId(nextCourseId);
 
           if (document.activeElement === inputRef.current) setListOpen(true);
         })
