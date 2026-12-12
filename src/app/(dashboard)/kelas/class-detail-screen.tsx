@@ -24,6 +24,7 @@ export type ClassDetailScreenProps = {
   archiveStatusError?: string | null;
   classItem: ClassContext;
   edit?: ClassInfoEditConfig | null;
+  editOptionsError?: string | null;
 };
 
 type ClassDetailFieldProps = {
@@ -149,6 +150,7 @@ export function ClassDetailScreen({
   archiveStatusError = null,
   classItem,
   edit = null,
+  editOptionsError = null,
 }: ClassDetailScreenProps): React.JSX.Element {
   const semester = `${classItem.semester.term} ${classItem.semester.startYear}/${classItem.semester.endYear}`;
   const program = classItem.program.code + " — " + classItem.program.name;
@@ -171,6 +173,15 @@ export function ClassDetailScreen({
         action={edit ? <ClassInfoEditButton classItem={classItem} config={edit} /> : undefined}
         classItem={classItem}
       />
+
+      {editOptionsError ? (
+        <p
+          className="rounded-[9px] border border-danger/25 bg-danger-soft px-[13px] py-[11px] text-[11px] leading-5 text-danger"
+          role="alert"
+        >
+          {editOptionsError}
+        </p>
+      ) : null}
 
       <ClassDetailTabs activeTab="information" classId={classItem.id} />
 

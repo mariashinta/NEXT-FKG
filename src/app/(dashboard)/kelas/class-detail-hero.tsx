@@ -4,22 +4,17 @@ import { classCard } from "./class-patterns";
 
 type ClassDetailHeroProps = {
   action?: ReactNode;
-  className?: string;
   classItem: ClassContext;
 };
 
-export function ClassDetailHero({
-  action,
-  className = "",
-  classItem,
-}: ClassDetailHeroProps): React.JSX.Element {
+export function ClassDetailHero({ action, classItem }: ClassDetailHeroProps): React.JSX.Element {
   const semester = `${classItem.semester.term} ${classItem.semester.startYear}/${classItem.semester.endYear}`;
   const isActive = classItem.semester.active;
 
   return (
     <section
       aria-label="Identitas kelas"
-      className={`${classCard} flex flex-col gap-3 p-[18px] nav:flex-row nav:items-center nav:justify-between ${className}`}
+      className={`${classCard} flex flex-col gap-3 p-[18px] nav:flex-row nav:items-center nav:justify-between`}
     >
       <div className="flex min-w-0 items-center gap-3">
         <span className="grid size-[45px] shrink-0 place-items-center rounded-[13px] bg-blue-pale font-heading text-[13px] font-extrabold text-blue">

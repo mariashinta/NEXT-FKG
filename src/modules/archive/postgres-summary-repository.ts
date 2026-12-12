@@ -7,6 +7,7 @@ import { kelas, mataKuliah, programStudi, tahunAjaran } from "@/server/db/schema
 import { mapArchiveDatabaseError, readOnlyTransactionOptions } from "./postgres-errors";
 import { ArchiveRepositoryError } from "./repository";
 import {
+  archiveClassStatusSchema,
   archiveCompletenessSchema,
   archiveSummarySchema,
   archiveWorkspaceSummarySchema,
@@ -17,6 +18,7 @@ import {
   toArchiveStatus,
 } from "./summary-status";
 import type {
+  ArchiveClassStatus,
   ArchiveCompleteness,
   ArchiveKind,
   ArchiveScope,
@@ -142,6 +144,38 @@ export async function listArchiveSummaryInTransaction(
     }
 
     return await queryArchiveSummaryRows(transaction, scope);
+  } catch (cause) {
+    throw mapArchiveDatabaseError(cause);
+  }
+}
+
+export async function getClassStatusWithPostgres(
+  actorId: UUID,
+  classId: UUID,
+): Promise<ArchiveClassStatus> {
+  try {
+    return await withIdentityRlsContext(
+      actorId,
+      async (transaction) => {
+        const [row] = await transaction
+          .select({
+            hasDhk: hasKindExpression(transaction, "dhk"),
+            hasDhun: hasKindExpression(transaction, "dhun"),
+          })
+          .from(kelas)
+          .where(eq(kelas.id, classId));
+
+        if (!row) {
+          throw new ArchiveRepositoryError("NOT_FOUND");
+        }
+
+        return archiveClassStatusSchema.parse({
+          dhk: toArchiveStatus(Boolean(row.hasDhk)),
+          dhun: toArchiveStatus(Boolean(row.hasDhun)),
+        });
+      },
+      readOnlyTransactionOptions,
+    );
   } catch (cause) {
     throw mapArchiveDatabaseError(cause);
   }

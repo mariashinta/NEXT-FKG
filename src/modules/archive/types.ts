@@ -29,6 +29,11 @@ export type ArchiveMutation =
 
 export type ArchiveStatus = "menunggu" | "sudah_unggah";
 
+export type ArchiveClassStatus = {
+  dhk: ArchiveStatus;
+  dhun: ArchiveStatus;
+};
+
 export type ArchiveSummaryRow = {
   classId: UUID;
   className: string;
@@ -98,6 +103,7 @@ export type ArchiveRepository = {
   listArchiveSummary(actorId: UUID, scope: ArchiveScope): Promise<ArchiveSummaryRow[]>;
   getCompleteness(actorId: UUID, scope: ArchiveScope): Promise<ArchiveCompleteness>;
   getWorkspaceSummary(actorId: UUID, scope: ArchiveScope): Promise<ArchiveWorkspaceSummary>;
+  getClassStatus(actorId: UUID, classId: UUID): Promise<ArchiveClassStatus>;
 };
 
 export type ArchiveHistoryRepository = Pick<
@@ -139,6 +145,7 @@ export type ArchiveService = {
     actor: Administrator,
     scope: ArchiveScope,
   ): Promise<Result<ArchiveWorkspaceSummary>>;
+  getClassStatus(actor: Administrator, classId: UUID): Promise<Result<ArchiveClassStatus>>;
   exportArchiveSummary(actor: Administrator, scope: ArchiveScope): Promise<Result<Download>>;
 };
 
@@ -157,6 +164,10 @@ export type ArchiveSummaryService = Pick<
   ArchiveService,
   "listArchiveSummary" | "getCompleteness" | "getWorkspaceSummary" | "exportArchiveSummary"
 >;
+
+export type ArchiveClassStatusRepository = Pick<ArchiveRepository, "getClassStatus">;
+
+export type ArchiveClassStatusService = Pick<ArchiveService, "getClassStatus">;
 
 export type ArchiveReconciliationPolicy = {
   baseRetryDelayMs: number;

@@ -5,6 +5,12 @@ import {
   cleanupClassInformationFixture,
   createClassInformationFixture,
 } from "./fixtures/class-information";
+import {
+  cleanupArchiveSummaryWorkspaceFixture,
+  createArchiveSummaryWorkspaceFixture,
+  seedArchiveSummaryWorkspaceFixture,
+} from "./fixtures/archive-summary-workspace";
+import { readArchiveTestEnvironment } from "./fixtures/class-archive-storage-helpers";
 import { seedClassListFixture } from "./fixtures/class-list-summary";
 import { qaAdminEnvironment, signInAsQaAdmin } from "./fixtures/qa-admin";
 
@@ -126,11 +132,17 @@ test("AC-UI-001.08 aligns the class list and detail with the mockup across width
 
     await expect(row.getByRole("link", { name: "Rincian" })).toBeVisible();
     await page.goto(`/kelas?programId=${fixture.otherProgramId}`, { waitUntil: "networkidle" });
+    await expect(page.getByText("Tidak ada kelas yang sesuai dengan penyaring.")).toBeVisible();
     await capture(page, "kelas-empty-390");
 
     await page.goto("/kelas?semesterId=not-a-uuid&semesterId=not-a-uuid", {
       waitUntil: "networkidle",
     });
+
+    const filterError = page.getByRole("main").getByRole("alert");
+
+    await expect(filterError).toBeVisible();
+    await expect(filterError).toHaveText("Periksa kembali informasi kelas yang diisi.");
     await capture(page, "kelas-error-390");
 
     await page.goto(`/kelas/${summary.classId}`, { waitUntil: "networkidle" });
@@ -165,5 +177,27 @@ test("AC-UI-001.08 aligns the class list and detail with the mockup across width
     );
   } finally {
     await cleanupClassInformationFixture(config.DATABASE_URL, session.user.id, fixture);
+  }
+});
+
+test("AC-UI-001.08 shows the class archive status from PostgreSQL", async ({ page }) => {
+  test.setTimeout(120_000);
+
+  const session = await signInAsQaAdmin(page);
+
+  const environment = readArchiveTestEnvironment();
+  const fixture = createArchiveSummaryWorkspaceFixture();
+
+  await seedArchiveSummaryWorkspaceFixture(environment, session.user.id, fixture);
+
+  try {
+    await page.goto(`/kelas/${fixture.partialClassId}`, { waitUntil: "networkidle" });
+
+    const status = page.getByRole("region", { name: "Status arsip" });
+
+    await expect(status).toContainText(/DHK\s*Sudah Unggah/);
+    await expect(status).toContainText(/DHUN\s*Menunggu/);
+  } finally {
+    await cleanupArchiveSummaryWorkspaceFixture(environment, fixture);
   }
 });
