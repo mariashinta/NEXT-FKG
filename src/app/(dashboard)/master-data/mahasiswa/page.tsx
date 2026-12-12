@@ -49,7 +49,7 @@ function parseFilters(parameters: Record<string, string | string[] | undefined>)
   const requestedPage = Number(singleSearchParameter.parse(parameters.page) ?? 1);
 
   const parsed = studentFiltersSchema.safeParse({
-    page: requestedPage > 0 ? requestedPage : 1,
+    page: Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1,
     limit: pageLimit,
     search: optional(singleSearchParameter.parse(parameters.search)),
     programId: optional(singleSearchParameter.parse(parameters.programId)),
