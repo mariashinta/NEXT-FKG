@@ -32,6 +32,7 @@ type CredentialFieldProps = {
   errorMessage?: string;
   id: string;
   label: string;
+  placeholder: string;
   registration: UseFormRegisterReturn;
   type: "email" | "password";
 };
@@ -60,26 +61,28 @@ function CredentialField({
   errorMessage,
   id,
   label,
+  placeholder,
   registration,
   type,
 }: CredentialFieldProps): React.JSX.Element {
   return (
-    <div>
-      <label className="block text-sm font-semibold text-slate-800" htmlFor={id}>
+    <div className="grid gap-1.5">
+      <label className="text-[11px] font-bold text-[#506174]" htmlFor={id}>
         {label}
       </label>
       <input
         autoComplete={autoComplete}
-        className="mt-2 block min-h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-teal-700 focus:ring-4 focus:ring-teal-700/10 aria-[invalid=true]:border-rose-500 aria-[invalid=true]:focus:ring-rose-500/10"
+        className="block min-h-11 w-full rounded-lg border border-[#dce4eb] bg-white px-[11px] text-base text-ink outline-none transition placeholder:text-[#9aa7b4] focus:border-blue focus:ring-4 focus:ring-blue-pale aria-[invalid=true]:border-danger aria-[invalid=true]:focus:ring-danger-soft"
         id={id}
         inputMode={type === "email" ? "email" : undefined}
+        placeholder={placeholder}
         type={type}
         aria-describedby={errorMessage ? `${id}-error` : undefined}
         aria-invalid={Boolean(errorMessage)}
         {...registration}
       />
       {errorMessage ? (
-        <p className="mt-2 text-sm font-medium text-rose-700" id={`${id}-error`}>
+        <p className="text-[11px] font-medium text-danger" id={`${id}-error`}>
           {errorMessage}
         </p>
       ) : null}
@@ -96,7 +99,7 @@ function LoginFeedback({ result }: { result: SignInActionState }): React.JSX.Ele
     return (
       <p
         aria-live="polite"
-        className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800"
+        className="rounded-lg border border-danger/30 bg-danger-soft px-[13px] py-[11px] text-[11px] font-medium leading-[1.5] text-danger"
         role="alert"
       >
         {getAuthenticationMessage(result.error.code)}
@@ -106,11 +109,11 @@ function LoginFeedback({ result }: { result: SignInActionState }): React.JSX.Ele
 
   return (
     <div>
-      <p aria-live="polite" className="text-sm font-medium text-teal-800" role="status">
+      <p aria-live="polite" className="text-[11px] font-medium text-ok" role="status">
         Berhasil masuk. Silakan lanjut ke Dasbor.
       </p>
       <Link
-        className="mt-3 inline-block text-sm font-semibold text-teal-800 underline decoration-teal-300 underline-offset-4 hover:text-teal-950"
+        className="mt-2 inline-block text-[11px] font-bold text-ok underline decoration-ok/40 underline-offset-4 hover:text-ink"
         href="/dashboard"
       >
         Buka Dasbor
@@ -144,17 +147,20 @@ export function LoginForm({ action }: LoginFormProps): React.JSX.Element {
 
   return (
     <form
-      className="mt-8 space-y-5"
+      aria-labelledby="login-heading"
+      className="space-y-[14px]"
       action={formAction}
-      method="post"
       noValidate
       onSubmit={handleSubmit(submitCredentials)}
     >
+      <LoginFeedback result={dismissActionResult ? null : result} />
+
       <CredentialField
         autoComplete="username"
         errorMessage={errors.email?.message}
         id="email"
         label="Alamat surel"
+        placeholder="nama@fkg.ac.id"
         registration={register("email", { onChange: () => setDismissActionResult(true) })}
         type="email"
       />
@@ -163,14 +169,13 @@ export function LoginForm({ action }: LoginFormProps): React.JSX.Element {
         errorMessage={errors.password?.message}
         id="password"
         label="Kata sandi"
+        placeholder="Masukkan kata sandi"
         registration={register("password", { onChange: () => setDismissActionResult(true) })}
         type="password"
       />
 
-      <LoginFeedback result={dismissActionResult ? null : result} />
-
       <button
-        className="flex min-h-12 w-full items-center justify-center rounded-xl bg-teal-800 px-4 text-base font-semibold text-white shadow-sm transition hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 disabled:cursor-wait disabled:bg-teal-700"
+        className="flex min-h-11 w-full items-center justify-center rounded-lg border border-navy bg-navy px-4 text-sm font-bold text-white shadow-[0_4px_10px_rgba(24,58,92,0.14)] transition hover:border-blue hover:bg-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:cursor-wait disabled:border-navy/70 disabled:bg-navy/70"
         disabled={isPending}
         type="submit"
       >
