@@ -22,6 +22,8 @@ import type {
   ClassDocumentSnapshot,
   ClassFilterData,
   ClassInput,
+  ClassPickerFilterData,
+  ClassPickerOptions,
   ClassRecord,
   RosterSnapshot,
   TransactionToken,
@@ -179,6 +181,13 @@ export class MemoryClassesRepository implements ClassesRepository {
 
   async listClasses(_actorId: UUID, filters: ClassFilterData): Promise<Page<ClassContext>> {
     return this.readModel.listClasses(filters);
+  }
+
+  async listClassPickerOptions(
+    _actorId: UUID,
+    filters: ClassPickerFilterData,
+  ): Promise<ClassPickerOptions> {
+    return this.readModel.listClassPickerOptions(filters);
   }
 
   async listActiveSemesterClasses(_actorId: UUID, limit: number): Promise<ClassContext[]> {

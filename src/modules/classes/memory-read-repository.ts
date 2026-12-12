@@ -2,7 +2,17 @@ import { classContextSchema } from "./schemas";
 import { ClassesRepositoryError } from "./repository";
 import type { CourseDto, LecturerDto, ProgramDto, SemesterDto } from "@/modules/master-data";
 import type { Page } from "@/modules/shared";
-import type { ClassContext, ClassFilterData, ClassRecord, UUID } from "./types";
+import type {
+  ClassContext,
+  ClassFilterData,
+  ClassPickerClass,
+  ClassPickerCourseOption,
+  ClassPickerFilterData,
+  ClassPickerOptions,
+  ClassPickerProgramOption,
+  ClassRecord,
+  UUID,
+} from "./types";
 
 export type MemoryProgram = Pick<ProgramDto, "id" | "code" | "level"> &
   Partial<Pick<ProgramDto, "name">>;
@@ -31,6 +41,11 @@ export type MemoryClassReadState = {
   classes: ReadonlyMap<UUID, ClassRecord>;
   assignments: MemoryAssignment[];
   rosterMemberships: MemoryRosterMembership[];
+};
+
+type PickerFacets = {
+  programs: ClassPickerProgramOption[];
+  courses: ClassPickerCourseOption[];
 };
 
 function compareText(left: string, right: string): number {
@@ -130,6 +145,90 @@ export class MemoryClassReadModel {
       limit: filters.limit,
       total: contexts.length,
     };
+  }
+
+  listClassPickerOptions(filters: ClassPickerFilterData): ClassPickerOptions {
+    const semesterClasses = [...this.state.classes.values()].filter(
+      (record) => record.semesterId === filters.semesterId,
+    );
+
+    const facets = this.pickerFacets(semesterClasses, filters.programId);
+    const matches = this.pickerClasses(semesterClasses, filters);
+
+    return {
+      classes: { items: matches.slice(0, filters.limit), total: matches.length },
+      programs: facets.programs,
+      courses: facets.courses,
+    };
+  }
+
+  private pickerFacets(semesterClasses: ClassRecord[], programId: UUID | undefined): PickerFacets {
+    const programs = new Map<UUID, ClassPickerProgramOption>();
+    const courses = new Map<UUID, ClassPickerCourseOption>();
+
+    for (const record of semesterClasses) {
+      const program = this.state.programs.get(record.programId);
+      const course = this.state.courses.get(record.courseId);
+
+      if (!program || !course) throw new ClassesRepositoryError("NOT_FOUND");
+
+      programs.set(program.id, {
+        id: program.id,
+        code: program.code,
+        name: program.name ?? program.code,
+      });
+
+      if (programId === undefined || record.programId === programId) {
+        courses.set(course.id, {
+          id: course.id,
+          code: course.code ?? "",
+          name: course.name ?? course.code ?? "",
+        });
+      }
+    }
+
+    return {
+      programs: [...programs.values()].sort(
+        (left, right) => compareText(left.name, right.name) || compareText(left.id, right.id),
+      ),
+      courses: [...courses.values()].sort(
+        (left, right) => compareText(left.name, right.name) || compareText(left.id, right.id),
+      ),
+    };
+  }
+
+  private pickerClasses(
+    semesterClasses: ClassRecord[],
+    filters: ClassPickerFilterData,
+  ): ClassPickerClass[] {
+    const query = filters.query?.toLowerCase();
+    const matches: ClassPickerClass[] = [];
+
+    for (const record of semesterClasses) {
+      const matchesProgram =
+        filters.programId === undefined || record.programId === filters.programId;
+
+      const matchesCourse = filters.courseId === undefined || record.courseId === filters.courseId;
+
+      const matchesQuery =
+        query === undefined ||
+        record.name.toLowerCase().includes(query) ||
+        String(record.cohortYear).includes(query);
+
+      if (!matchesProgram || !matchesCourse || !matchesQuery) continue;
+
+      matches.push({
+        id: record.id,
+        name: record.name,
+        cohortYear: record.cohortYear,
+        programId: record.programId,
+        courseId: record.courseId,
+      });
+    }
+
+    return matches.sort(
+      (left, right) => compareText(left.name, right.name) || compareText(left.id, right.id),
+    );
   }
 
   listActiveSemesterClasses(limit: number): ClassContext[] {

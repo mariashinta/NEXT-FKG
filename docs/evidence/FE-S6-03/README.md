@@ -27,5 +27,6 @@ the Playwright `dashboard-wiring` scenario at the default 1280 px viewport.
   `Menunggu`, or `Belum tersedia` when the archive summary read fails. The
   DHK and DHUN counts remain in the archive card. When only the per-row status
   read fails, the class card shows a reload instruction above the table.
-- The Akses Cepat Kelas card is not rendered yet. FE-S6-04 (#181) owns the
-  card and its class picker dialog.
+- The Akses Cepat Kelas card was not rendered when these images were captured.
+  FE-S6-04 (#181) added the card and its class picker dialog; see
+  [FE-S6-04 evidence](../FE-S6-04/README.md).

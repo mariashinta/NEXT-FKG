@@ -3,7 +3,20 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { OperationalSummary } from "@/modules/dashboard";
+import type { DashboardClassShortcutProps } from "./dashboard-class-shortcut-card";
 import { DashboardScreen } from "./dashboard-screen";
+
+const classShortcutFixture: DashboardClassShortcutProps = {
+  semesters: [],
+  defaultSemesterId: "",
+  semestersError: null,
+  async load() {
+    return {
+      ok: true,
+      data: { classes: { items: [], total: 0 }, programs: [], courses: [] },
+    };
+  },
+};
 
 const classRows = [
   {
@@ -79,7 +92,9 @@ describe("Dashboard screen", () => {
   afterEach(() => cleanup());
 
   it("AC-DASH-001.01 shows four metrics, the update time, active classes, and archive completeness", () => {
-    render(<DashboardScreen summary={dashboardSummaryFixture} />);
+    render(
+      <DashboardScreen classShortcut={classShortcutFixture} summary={dashboardSummaryFixture} />,
+    );
 
     expect(screen.getByRole("heading", { level: 1, name: "Dasbor" })).toBeVisible();
     expect(screen.getByTestId("dashboard-program-count")).toHaveTextContent("3");
@@ -129,7 +144,7 @@ describe("Dashboard screen", () => {
   });
 
   it("AC-DASH-001.02 separates zero values from an empty scope and keeps the page usable", () => {
-    render(<DashboardScreen summary={emptySummary} />);
+    render(<DashboardScreen classShortcut={classShortcutFixture} summary={emptySummary} />);
 
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByTestId("dashboard-program-count")).toHaveTextContent("2");
@@ -142,7 +157,12 @@ describe("Dashboard screen", () => {
   });
 
   it("AC-DASH-001.03 shows a load failure with a retry action", () => {
-    render(<DashboardScreen loadError="Ringkasan dasbor belum dapat dimuat." />);
+    render(
+      <DashboardScreen
+        classShortcut={classShortcutFixture}
+        loadError="Ringkasan dasbor belum dapat dimuat."
+      />,
+    );
 
     expect(screen.getByRole("alert")).toHaveTextContent("Ringkasan dasbor belum dapat dimuat.");
     expect(screen.getByRole("button", { name: "Coba lagi" })).toBeEnabled();
@@ -152,6 +172,7 @@ describe("Dashboard screen", () => {
   it("AC-UI-001.03 keeps metrics and archive visible when only the class table fails", () => {
     render(
       <DashboardScreen
+        classShortcut={classShortcutFixture}
         summary={summaryWithSections(
           { ok: false, error: { code: "CLASSES_UNAVAILABLE", message: classesErrorMessage } },
           dashboardSummaryFixture.archive,
@@ -168,6 +189,7 @@ describe("Dashboard screen", () => {
   it("AC-UI-001.03 keeps the class table visible and marks archive status unavailable when archive reads fail", () => {
     render(
       <DashboardScreen
+        classShortcut={classShortcutFixture}
         summary={summaryWithSections(
           {
             ok: true,
@@ -189,6 +211,7 @@ describe("Dashboard screen", () => {
   it("AC-UI-001.03 shows recovery instructions when only the row archive status is unavailable", () => {
     render(
       <DashboardScreen
+        classShortcut={classShortcutFixture}
         summary={summaryWithSections(
           {
             ok: true,

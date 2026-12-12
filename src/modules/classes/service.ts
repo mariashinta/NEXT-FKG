@@ -8,6 +8,7 @@ import {
   classChangesSchema,
   classFiltersSchema,
   classInputSchema,
+  classPickerFiltersSchema,
   lecturerIdsInputSchema,
   pjmkInputSchema,
   removeStudentSchema,
@@ -21,6 +22,8 @@ import type {
   ClassDocumentSnapshot,
   ClassFilters,
   ClassInput,
+  ClassPickerFilters,
+  ClassPickerOptions,
   ClassRecord,
   ClassesService,
   ActiveRoster,
@@ -130,6 +133,16 @@ export function createClassesService<TTransaction>(
       if (!parsed.success) return invalid<Page<ClassContext>>(parsed.error);
 
       return run(() => repository.listClasses(actor.id, parsed.data));
+    },
+    async listClassPickerOptions(
+      actor: Administrator,
+      filters: ClassPickerFilters,
+    ): Promise<Result<ClassPickerOptions>> {
+      const parsed = classPickerFiltersSchema.safeParse(filters);
+
+      if (!parsed.success) return invalid<ClassPickerOptions>(parsed.error);
+
+      return run(() => repository.listClassPickerOptions(actor.id, parsed.data));
     },
     async getClassContext(actor: Administrator, classId: UUID): Promise<Result<ClassContext>> {
       const parsedId = classIdSchema.safeParse({ classId });

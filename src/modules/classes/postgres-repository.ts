@@ -13,6 +13,7 @@ import { ClassesRepositoryError } from "./repository";
 import { makeClassName } from "./class-name";
 import { isCourseInProgram } from "./class-rules";
 import type { ClassesRepository } from "./repository";
+import { listClassPickerOptions } from "./postgres-class-picker-read";
 import {
   listClassContexts,
   readClassContext,
@@ -34,6 +35,8 @@ import type {
   ClassDocumentSnapshot,
   ClassFilterData,
   ClassInput,
+  ClassPickerFilterData,
+  ClassPickerOptions,
   ClassRecord,
   RosterSnapshot,
   UUID,
@@ -118,6 +121,13 @@ function classUpdateValues(
 export class PostgresClassesRepository implements ClassesRepository<DatabaseTransaction> {
   listClasses(actorId: UUID, filters: ClassFilterData): Promise<Page<ClassContext>> {
     return listClassContexts(actorId, filters);
+  }
+
+  listClassPickerOptions(
+    actorId: UUID,
+    filters: ClassPickerFilterData,
+  ): Promise<ClassPickerOptions> {
+    return listClassPickerOptions(actorId, filters);
   }
 
   listActiveSemesterClasses(actorId: UUID, limit: number): Promise<ClassContext[]> {
