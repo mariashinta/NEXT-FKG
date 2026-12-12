@@ -1,11 +1,13 @@
 import { listMemoryArchiveHistory, openMemoryArchivePreview } from "./memory-history";
 import { MemoryArchiveObjectStore } from "./memory-object-store";
+import { createMemoryArchiveOperationLocks } from "./memory-operation-locks";
 import { createMemoryReconciliationStore } from "./memory-reconciliation";
 import { runMemoryArchiveRemove } from "./memory-remove";
 import {
   buildMemoryArchiveClassState,
   getMemoryArchiveCompleteness,
   getMemoryClassLastChangedAt,
+  getMemoryClassStatus,
   getMemoryWorkspaceSummary,
   listMemoryArchiveSummary,
   type MemoryArchiveClassRecord,
@@ -16,6 +18,7 @@ import { mapJournalStateToMutation } from "./operation-outcomes";
 import { ArchiveRepositoryError } from "./repository";
 import type { MemoryArchiveEntryRecord, MemoryArchiveOperationRecord } from "./memory-upload";
 import type {
+  ArchiveClassStatus,
   ArchiveCompleteness,
   ArchiveEntry,
   ArchiveMutation,
@@ -65,7 +68,7 @@ export class MemoryArchiveRepository implements ArchiveRepository, ArchiveReconc
   private readonly lastChangedByClass: Map<UUID, string>;
   private readonly entries: MemoryArchiveEntryRecord[];
   private readonly operations = new Map<UUID, MemoryArchiveOperationRecord>();
-  private readonly operationLocks = new Map<UUID, Promise<void>>();
+  private readonly operationLocks = createMemoryArchiveOperationLocks();
   private readonly pendingDeleteArchiveIds: Set<UUID>;
   private readonly objectStore: ArchiveObjectStore;
   private readonly reconciliationStore: ArchiveReconciliationStore;
@@ -127,29 +130,6 @@ export class MemoryArchiveRepository implements ArchiveRepository, ArchiveReconc
     return false;
   }
 
-  private async withOperationLock<T>(requestId: UUID, work: () => Promise<T>): Promise<T> {
-    const previous = this.operationLocks.get(requestId) ?? Promise.resolve();
-    let releaseLock: () => void = () => {};
-
-    const current = new Promise<void>((resolve) => {
-      releaseLock = resolve;
-    });
-
-    const tail = previous.then(() => current);
-    this.operationLocks.set(requestId, tail);
-    await previous;
-
-    try {
-      return await work();
-    } finally {
-      releaseLock();
-
-      if (this.operationLocks.get(requestId) === tail) {
-        this.operationLocks.delete(requestId);
-      }
-    }
-  }
-
   async tryWithOperationLock<T>(
     requestId: UUID,
     work: () => Promise<T>,
@@ -160,7 +140,7 @@ export class MemoryArchiveRepository implements ArchiveRepository, ArchiveReconc
       return { acquired: false };
     }
 
-    const value = await this.withOperationLock(normalizedId, work);
+    const value = await this.operationLocks.withLock(normalizedId, work);
 
     return { acquired: true, value };
   }
@@ -212,7 +192,7 @@ export class MemoryArchiveRepository implements ArchiveRepository, ArchiveReconc
   }
 
   async upload(actorId: UUID, input: PreparedArchiveUpload): Promise<ArchiveMutation> {
-    return this.withOperationLock(input.requestId, () =>
+    return this.operationLocks.withLock(input.requestId, () =>
       runMemoryArchiveUpload(
         {
           classIds: this.classIds,
@@ -229,7 +209,7 @@ export class MemoryArchiveRepository implements ArchiveRepository, ArchiveReconc
   }
 
   async remove(actorId: UUID, input: DeleteArchiveInput): Promise<ArchiveMutation> {
-    return this.withOperationLock(input.requestId, () =>
+    return this.operationLocks.withLock(input.requestId, () =>
       runMemoryArchiveRemove(
         {
           classIds: this.classIds,
@@ -291,5 +271,9 @@ export class MemoryArchiveRepository implements ArchiveRepository, ArchiveReconc
 
   async getWorkspaceSummary(_actorId: UUID, scope: ArchiveScope): Promise<ArchiveWorkspaceSummary> {
     return getMemoryWorkspaceSummary(this.classes, this.entries, this.lastChangedByClass, scope);
+  }
+
+  async getClassStatus(_actorId: UUID, classId: UUID): Promise<ArchiveClassStatus> {
+    return getMemoryClassStatus(this.classes, this.entries, classId);
   }
 }

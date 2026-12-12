@@ -1,6 +1,7 @@
 import type { ClassContext } from "@/modules/classes";
 import { ArchiveRepositoryError } from "./repository";
 import {
+  archiveClassStatusSchema,
   archiveCompletenessSchema,
   archiveSummarySchema,
   archiveWorkspaceSummarySchema,
@@ -12,6 +13,7 @@ import {
 } from "./summary-status";
 import type { MemoryArchiveEntryRecord } from "./memory-upload";
 import type {
+  ArchiveClassStatus,
   ArchiveCompleteness,
   ArchiveScope,
   ArchiveSummaryRow,
@@ -232,6 +234,25 @@ export function getMemoryWorkspaceSummary(
   return archiveWorkspaceSummarySchema.parse({
     rows,
     completeness: summarizeArchiveCompleteness(rows),
+  });
+}
+
+export function getMemoryClassStatus(
+  classes: ReadonlyMap<UUID, MemoryArchiveClassRecord>,
+  entries: MemoryArchiveEntryRecord[],
+  classId: UUID,
+): ArchiveClassStatus {
+  const normalizedClassId = classId.toLowerCase();
+
+  if (!classes.has(normalizedClassId)) {
+    throw new ArchiveRepositoryError("NOT_FOUND");
+  }
+
+  const kinds = collectKindsByClass(entries).get(normalizedClassId);
+
+  return archiveClassStatusSchema.parse({
+    dhk: toArchiveStatus(Boolean(kinds?.has("dhk"))),
+    dhun: toArchiveStatus(Boolean(kinds?.has("dhun"))),
   });
 }
 

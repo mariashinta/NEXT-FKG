@@ -2,9 +2,12 @@ import type { UseFormRegister } from "react-hook-form";
 import type { ClassContext, ClassInput } from "@/modules/classes";
 import { makeClassName } from "@/modules/classes/client";
 import type { ClassCreationOptions } from "@/modules/master-data";
-
-const classFieldClassName =
-  "mt-2 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-950 outline-none transition focus:border-teal-700 focus:ring-4 focus:ring-teal-700/10 aria-[invalid=true]:border-rose-500";
+import {
+  classFieldLabel,
+  classFormError,
+  classInput,
+  classSecondaryButton,
+} from "./class-patterns";
 
 type FieldErrorProps = {
   id: string;
@@ -15,7 +18,7 @@ function FieldError({ id, message }: FieldErrorProps): React.JSX.Element | null 
   if (!message) return null;
 
   return (
-    <p className="mt-1 text-sm text-rose-700" id={id} role="alert">
+    <p className={`mt-1.5 ${classFormError}`} id={id} role="alert">
       {message}
     </p>
   );
@@ -37,9 +40,9 @@ export function SemesterField({
   if (classItem) {
     return (
       <div>
-        <span className="block text-sm font-semibold text-slate-800">Semester</span>
+        <span className={`block ${classFieldLabel}`}>Semester</span>
         <input type="hidden" {...register("semesterId")} />
-        <p className="mt-2 text-sm text-slate-700">
+        <p className="mt-1.5 text-[11px] text-ink">
           {classItem.semester.term} {classItem.semester.startYear}/{classItem.semester.endYear}
         </p>
       </div>
@@ -48,13 +51,13 @@ export function SemesterField({
 
   return (
     <div>
-      <label className="block text-sm font-semibold text-slate-800" htmlFor="class-semester">
+      <label className={`block ${classFieldLabel}`} htmlFor="class-semester">
         Semester
       </label>
       <select
         aria-describedby={error ? "class-semester-error" : undefined}
         aria-invalid={Boolean(error)}
-        className={classFieldClassName}
+        className={classInput}
         id="class-semester"
         {...register("semesterId")}
       >
@@ -85,13 +88,13 @@ export function ProgramField({
 }: ProgramFieldProps): React.JSX.Element {
   return (
     <div>
-      <label className="block text-sm font-semibold text-slate-800" htmlFor="class-program">
+      <label className={`block ${classFieldLabel}`} htmlFor="class-program">
         Program Studi
       </label>
       <select
         aria-describedby={error ? "class-program-error" : undefined}
         aria-invalid={Boolean(error)}
-        className={classFieldClassName}
+        className={classInput}
         id="class-program"
         {...register("programId", {
           onChange: (event) => onChange(event.currentTarget.value),
@@ -106,7 +109,7 @@ export function ProgramField({
       </select>
       <FieldError id="class-program-error" message={error} />
       {options.programs.length === 0 ? (
-        <p className="mt-1 text-xs leading-5 text-amber-800">
+        <p className="mt-1.5 text-[10px] leading-4 text-warn">
           Tambahkan Program Studi sebelum membuat kelas.
         </p>
       ) : null}
@@ -137,13 +140,13 @@ export function CourseField({
 }: CourseFieldProps): React.JSX.Element {
   return (
     <div>
-      <label className="block text-sm font-semibold text-slate-800" htmlFor="class-course">
+      <label className={`block ${classFieldLabel}`} htmlFor="class-course">
         Mata Kuliah
       </label>
       <select
         aria-describedby={error ? "class-course-error" : undefined}
         aria-invalid={Boolean(error)}
-        className={classFieldClassName}
+        className={classInput}
         disabled={!programId || isLoading || Boolean(loadError)}
         id="class-course"
         {...register("courseId")}
@@ -158,23 +161,27 @@ export function CourseField({
       </select>
       <FieldError id="class-course-error" message={error} />
       {isLoading ? (
-        <p className="mt-1 text-xs leading-5 text-slate-600" role="status">
+        <p className="mt-1.5 text-[10px] leading-4 text-muted" role="status">
           Memuat Mata Kuliah…
         </p>
       ) : null}
       {loadError ? (
         <p
-          className="mt-1 flex flex-wrap items-center gap-2 text-xs leading-5 text-rose-700"
+          className="mt-1.5 flex flex-wrap items-center gap-2 text-[10px] leading-4 text-danger"
           role="alert"
         >
           <span>{loadError}</span>
-          <button className="font-semibold underline" onClick={onRetry} type="button">
+          <button
+            className={`${classSecondaryButton} min-h-8 px-2 text-[10px]`}
+            onClick={onRetry}
+            type="button"
+          >
             Coba lagi
           </button>
         </p>
       ) : null}
       {programId && !isLoading && !loadError && courses.length === 0 ? (
-        <p className="mt-1 text-xs leading-5 text-amber-800">
+        <p className="mt-1.5 text-[10px] leading-4 text-warn">
           Belum ada Mata Kuliah untuk Program Studi ini.
         </p>
       ) : null}
@@ -190,13 +197,13 @@ type CohortYearFieldProps = {
 export function CohortYearField({ register, error }: CohortYearFieldProps): React.JSX.Element {
   return (
     <div>
-      <label className="block text-sm font-semibold text-slate-800" htmlFor="class-cohort-year">
+      <label className={`block ${classFieldLabel}`} htmlFor="class-cohort-year">
         Tahun Angkatan
       </label>
       <select
         aria-describedby={error ? "class-cohort-year-error" : undefined}
         aria-invalid={Boolean(error)}
-        className={classFieldClassName}
+        className={classInput}
         id="class-cohort-year"
         {...register("cohortYear", { valueAsNumber: true })}
       >
@@ -207,6 +214,9 @@ export function CohortYearField({ register, error }: CohortYearFieldProps): Reac
           </option>
         ))}
       </select>
+      <p className="mt-1.5 text-[10px] leading-4 text-muted">
+        Pilih tahun angkatan mahasiswa (2010–2040).
+      </p>
       <FieldError id="class-cohort-year-error" message={error} />
     </div>
   );
@@ -218,12 +228,17 @@ type ClassFormHeadingProps = {
 
 export function ClassFormHeading({ isEditing }: ClassFormHeadingProps): React.JSX.Element {
   return (
-    <header className="border-b border-slate-100 px-6 py-5">
-      <p className="text-xs font-bold uppercase tracking-[0.16em] text-teal-800">Informasi kelas</p>
-      <h2 className="mt-2 text-xl font-bold tracking-tight text-slate-950" id="class-form-title">
+    <header className="px-[21px] pb-[17px] pt-[21px]">
+      <p className="text-[9px] font-extrabold uppercase tracking-[0.15em] text-blue">
+        Informasi kelas
+      </p>
+      <h2
+        className="mt-1.5 font-heading text-lg font-extrabold leading-[1.3] tracking-[-0.4px] text-ink"
+        id="class-form-title"
+      >
         {isEditing ? "Ubah informasi kelas" : "Tambah kelas"}
       </h2>
-      <p className="mt-1 text-sm leading-6 text-slate-600">
+      <p className="mt-1 text-[11px] leading-5 text-muted">
         Pilih semester aktif, Program Studi, Mata Kuliah, dan Tahun Angkatan.
       </p>
     </header>
@@ -241,7 +256,7 @@ export function NoActiveSemesterNotice({
 
   return (
     <p
-      className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950"
+      className="rounded-[9px] border border-warn/25 bg-warn-soft px-[13px] py-[11px] text-[11px] leading-5 text-[#815a20]"
       role="alert"
     >
       Belum ada semester aktif. Aktifkan semester terlebih dahulu.
@@ -265,11 +280,11 @@ export function ClassNamePreview({
 
   return (
     <div>
-      <label className="block text-sm font-semibold text-slate-800" htmlFor="class-name-preview">
+      <label className={`block ${classFieldLabel}`} htmlFor="class-name-preview">
         Nama Kelas
       </label>
       <input
-        className={`${classFieldClassName} bg-slate-50 font-semibold`}
+        className={`${classInput} bg-[#f8fafb] font-semibold`}
         id="class-name-preview"
         readOnly
         value={name}

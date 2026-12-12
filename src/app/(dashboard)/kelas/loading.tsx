@@ -1,18 +1,24 @@
+import { classCard } from "./class-patterns";
+
 export default function ClassesLoading(): React.JSX.Element {
   return (
-    <main className="space-y-6">
+    <main className="space-y-[13px]">
       <header>
-        <p className="text-xs font-bold uppercase tracking-[0.16em] text-teal-800">
-          Manajemen kelas
+        <p className="text-[9px] font-extrabold uppercase tracking-[0.15em] text-blue">
+          Akademik / kelas aktif
         </p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">Kelas</h1>
+        <h1 className="mt-1.5 font-heading text-[23px] font-extrabold leading-[1.2] tracking-[-0.8px] text-ink nav:text-[30px]">
+          Manajemen Kelas
+        </h1>
+        <p className="mt-1.5 max-w-3xl text-xs leading-5 text-muted">
+          Kelola kelas dengan nama otomatis dari jenjang, kode program studi, dan tahun angkatan.
+        </p>
       </header>
-      <p
-        className="rounded-xl border border-slate-200 bg-white px-5 py-8 text-sm text-slate-600"
-        role="status"
-      >
-        Memuat daftar kelas…
-      </p>
+      <section className={classCard} aria-busy="true">
+        <p className="px-5 py-10 text-center text-[11px] text-muted" role="status">
+          Memuat daftar kelas…
+        </p>
+      </section>
     </main>
   );
 }

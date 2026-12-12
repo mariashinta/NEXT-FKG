@@ -1,4 +1,5 @@
 export {
+  createArchiveClassStatusService,
   createArchiveHistoryService,
   createArchiveOperationService,
   createArchiveRemoveService,
@@ -46,6 +47,9 @@ export type {
 } from "./reconciliation-runner";
 
 export type {
+  ArchiveClassStatus,
+  ArchiveClassStatusRepository,
+  ArchiveClassStatusService,
   ArchiveCompleteness,
   ArchiveEntry,
   ArchiveHistoryRepository,
