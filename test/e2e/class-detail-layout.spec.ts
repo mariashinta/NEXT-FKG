@@ -188,9 +188,8 @@ test("AC-UI-001.08 shows the class archive status from PostgreSQL", async ({ pag
   const environment = readArchiveTestEnvironment();
   const fixture = createArchiveSummaryWorkspaceFixture();
 
-  await seedArchiveSummaryWorkspaceFixture(environment, session.user.id, fixture);
-
   try {
+    await seedArchiveSummaryWorkspaceFixture(environment, session.user.id, fixture);
     await page.goto(`/kelas/${fixture.partialClassId}`, { waitUntil: "networkidle" });
 
     const status = page.getByRole("region", { name: "Status arsip" });
