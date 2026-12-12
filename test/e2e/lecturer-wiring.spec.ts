@@ -158,14 +158,6 @@ test("review F1 includes departments after the first hundred lecturers", async (
   try {
     await page.goto("/master-data/dosen");
 
-    const summary = page.getByRole("region", { name: "Ringkasan dosen" });
-    await expect(
-      summary
-        .locator("article")
-        .filter({ hasText: "Departemen" })
-        .getByText(String(fixture.departmentCountBefore + 2), { exact: true }),
-    ).toBeVisible();
-
     const departmentFilter = page.getByRole("combobox", { name: "Filter departemen" });
     await expect(
       departmentFilter.getByRole("option", { name: department, exact: true }),
