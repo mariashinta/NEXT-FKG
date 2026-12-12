@@ -90,6 +90,11 @@ export const archiveSummarySchema = z.object({
   lastChangedAt: archiveLastChangedAtSchema,
 });
 
+export const archiveClassStatusSchema = z.object({
+  dhk: z.enum(["menunggu", "sudah_unggah"]),
+  dhun: z.enum(["menunggu", "sudah_unggah"]),
+});
+
 export const archiveWorkspaceSummarySchema = z.object({
   rows: archiveSummarySchema.array(),
   completeness: archiveCompletenessSchema,

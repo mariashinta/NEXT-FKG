@@ -1,8 +1,12 @@
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
-import { requireAdministrator } from "@/server/identity";
+import { classCreationOptionsAction, updateClassInfoAction } from "@/app/actions/classes";
+import { archiveSummaryService } from "@/server/archive";
 import { classesDataService } from "@/server/classes";
+import { requireAdministrator } from "@/server/identity";
+import { courseDataService } from "@/server/master-data";
 import { ClassDetailScreen } from "../class-detail-screen";
+import type { ClassDetailArchiveStatus } from "../class-detail-screen";
 
 type ClassDetailPageProps = {
   params: Promise<{ kelasId: string }>;
@@ -36,5 +40,37 @@ export default async function ClassDetailPage({
     );
   }
 
-  return <ClassDetailScreen classItem={result.data} />;
+  const classItem = result.data;
+
+  const [optionsResult, statusResult] = await Promise.all([
+    courseDataService.classCreationOptions(identity.data, { programId: classItem.programId }),
+    archiveSummaryService.getClassStatus(identity.data, classItem.id),
+  ]);
+
+  let archiveStatus: ClassDetailArchiveStatus = { dhk: "menunggu", dhun: "menunggu" };
+  let archiveStatusError: string | null = null;
+
+  if (statusResult.ok) {
+    archiveStatus = statusResult.data;
+  } else {
+    archiveStatusError = statusResult.error.message;
+  }
+
+  return (
+    <ClassDetailScreen
+      archiveStatus={archiveStatus}
+      archiveStatusError={archiveStatusError}
+      classItem={classItem}
+      editOptionsError={optionsResult.ok ? null : optionsResult.error.message}
+      edit={
+        optionsResult.ok
+          ? {
+              loadOptions: classCreationOptionsAction,
+              options: optionsResult.data,
+              update: updateClassInfoAction,
+            }
+          : null
+      }
+    />
+  );
 }

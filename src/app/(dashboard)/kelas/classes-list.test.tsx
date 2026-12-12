@@ -81,7 +81,8 @@ describe("Class list", () => {
 
     expect(within(row).getByText("S2 - MIKG - 2026")).toBeVisible();
     expect(within(row).getByText("MIKG601 — Metodologi Penelitian")).toBeVisible();
-    expect(within(row).getByText("S2-MIKG — Magister Ilmu Kedokteran Gigi")).toBeVisible();
+    expect(within(row).getByText("S2-MIKG")).toBeVisible();
+    expect(within(row).getByText("Magister Ilmu Kedokteran Gigi")).toBeVisible();
     expect(within(row).getByText("Dr. Ratna Sari")).toBeVisible();
     expect(within(row).getByText("3")).toBeVisible();
   });

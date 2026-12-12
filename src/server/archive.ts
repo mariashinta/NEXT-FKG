@@ -1,5 +1,6 @@
 import "server-only";
 import {
+  createArchiveClassStatusService,
   createArchiveHistoryService,
   createArchiveOperationService,
   createArchiveReconcilerRunner,
@@ -28,7 +29,12 @@ export const archiveUploadService = createArchiveUploadService(repository);
 
 export const archiveRemoveService = createArchiveRemoveService(repository);
 
-export const archiveSummaryService = createArchiveSummaryService(repository);
+const summaryService = createArchiveSummaryService(repository);
+
+export const archiveSummaryService = {
+  ...summaryService,
+  ...createArchiveClassStatusService(repository),
+};
 
 type ArchiveReconcilerRuntimeState = {
   activeReconciler?: {

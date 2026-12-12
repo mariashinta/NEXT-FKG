@@ -54,7 +54,10 @@ async function verifyEmptyClassState(page: Page, fixture: ClassGradesFixture): P
 
 async function openGradeTabFromClassDetail(page: Page, fixture: ClassGradesFixture): Promise<void> {
   await page.goto(`/kelas/${fixture.classId}`, { waitUntil: "networkidle" });
-  await page.getByRole("link", { name: "Input Nilai" }).click();
+  await page
+    .getByRole("navigation", { name: "Navigasi detail kelas" })
+    .getByRole("link", { name: "Input Nilai" })
+    .click();
   await expect(page).toHaveURL(new RegExp(`/kelas/${fixture.classId}/nilai$`));
   await expect(page.getByRole("heading", { name: "Input Nilai" })).toBeVisible();
 }

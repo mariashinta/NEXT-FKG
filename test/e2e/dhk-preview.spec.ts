@@ -22,7 +22,10 @@ test("AC-OP-001.01 shows the DHK preview in its class context without filters", 
 
   try {
     await page.goto(`/kelas/${fixture.classId}`, { waitUntil: "networkidle" });
-    await expect(page.getByRole("heading", { name: fixture.className })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Rincian Kelas" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Identitas kelas" })).toContainText(
+      fixture.className,
+    );
     await page
       .getByRole("navigation", { name: "Navigasi detail kelas" })
       .getByRole("link", { name: "Daftar Hadir Kuliah" })
