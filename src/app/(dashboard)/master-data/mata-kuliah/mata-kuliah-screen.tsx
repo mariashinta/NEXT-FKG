@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { useState } from "react";
 import type { Result } from "@/modules/shared";
 import type {
@@ -10,6 +10,17 @@ import type {
   ProgramDto,
   UUID,
 } from "@/modules/master-data";
+import {
+  MasterDataHeader,
+  masterDataCard,
+  masterDataControl,
+  masterDataFooter,
+  masterDataPrimaryButton,
+  masterDataSearchField,
+  masterDataSearchInput,
+  masterDataSecondaryButton,
+  masterDataToolbar,
+} from "../master-data-patterns";
 import { MataKuliahDialog } from "./mata-kuliah-dialog";
 import type { MataKuliahDialogState } from "./mata-kuliah-dialog";
 import { MataKuliahList } from "./mata-kuliah-list";
@@ -133,82 +144,71 @@ export function MataKuliahScreen({
   const resultCount = visibleCourses.length;
 
   return (
-    <main className="space-y-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-teal-800">Data master</p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">Mata Kuliah</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-            Kelola kode, nama, dan Program Studi untuk setiap mata kuliah.
-          </p>
-        </div>
-        <button
-          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-teal-800 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
-          disabled={Boolean(loadError)}
-          onClick={openCreate}
-          type="button"
+    <main className="space-y-[13px]">
+      <MasterDataHeader
+        action={
+          <button
+            className={masterDataPrimaryButton}
+            disabled={Boolean(loadError)}
+            onClick={openCreate}
+            type="button"
+          >
+            <Plus aria-hidden="true" size={15} />
+            Tambah mata kuliah
+          </button>
+        }
+        description="Kelola kode unik mata kuliah dan program studi terkait."
+        title="Mata Kuliah"
+      />
+
+      <div className={masterDataToolbar}>
+        <form
+          className="flex min-w-[205px] flex-1 gap-2 max-nav:basis-full"
+          method="get"
+          role="search"
         >
-          <Plus aria-hidden="true" size={18} />
-          Tambah mata kuliah
-        </button>
-      </header>
+          <label className={masterDataSearchField}>
+            <span className="sr-only">Cari kode atau nama mata kuliah</span>
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-[11px] top-1/2 -translate-y-1/2 text-[#9aa7b4]"
+              size={15}
+            />
+            <input
+              autoComplete="off"
+              className={masterDataSearchInput}
+              id="course-search"
+              name="search"
+              onChange={(event) => setSearch(event.currentTarget.value)}
+              placeholder="Cari kode atau nama mata kuliah"
+              type="search"
+              value={search}
+            />
+          </label>
+          <button
+            className={`${masterDataSecondaryButton} min-h-10 shrink-0 px-3 text-[10px]`}
+            type="submit"
+          >
+            Cari
+          </button>
+        </form>
+        <select
+          aria-label="Filter Program Studi"
+          className={`${masterDataControl} min-w-[12rem]`}
+          id="course-program-filter"
+          onChange={(event) => setProgramFilter(event.currentTarget.value)}
+          value={programFilter}
+        >
+          <option value="">Semua program studi</option>
+          {programs.map((program) => (
+            <option key={program.id} value={program.id}>
+              {program.code} — {program.name}
+            </option>
+          ))}
+        </select>
+      </div>
 
-      <section
-        aria-label="Daftar mata kuliah"
-        className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
-      >
-        <div className="flex flex-col gap-4 border-b border-slate-200 px-5 py-5 sm:px-6">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h2 className="text-base font-semibold text-slate-950">Daftar mata kuliah</h2>
-              {!loadError ? (
-                <p className="mt-1 text-sm text-slate-600">{resultCount} mata kuliah ditemukan</p>
-              ) : null}
-            </div>
-            <div className="grid gap-3 sm:grid-cols-[minmax(15rem,1fr)_minmax(12rem,0.8fr)]">
-              <form className="flex gap-2" method="get" role="search">
-                <label className="sr-only" htmlFor="course-search">
-                  Cari kode atau nama mata kuliah
-                </label>
-                <input
-                  autoComplete="off"
-                  className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-teal-700 focus:ring-4 focus:ring-teal-700/10"
-                  id="course-search"
-                  onChange={(event) => setSearch(event.currentTarget.value)}
-                  name="search"
-                  placeholder="Cari kode atau nama mata kuliah"
-                  type="search"
-                  value={search}
-                />
-                <button
-                  className="min-h-11 shrink-0 rounded-xl border border-slate-300 px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
-                  type="submit"
-                >
-                  Cari
-                </button>
-              </form>
-              <div>
-                <label className="sr-only" htmlFor="course-program-filter">
-                  Filter Program Studi
-                </label>
-                <select
-                  className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-950 outline-none transition focus:border-teal-700 focus:ring-4 focus:ring-teal-700/10"
-                  id="course-program-filter"
-                  onChange={(event) => setProgramFilter(event.currentTarget.value)}
-                  value={programFilter}
-                >
-                  <option value="">Semua Program Studi</option>
-                  {programs.map((program) => (
-                    <option key={program.id} value={program.id}>
-                      {program.code} — {program.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          </div>
-        </div>
-
+      <section aria-label="Daftar mata kuliah" className={masterDataCard}>
         <MataKuliahList
           courses={visibleCourses}
           filtered={filtered}
@@ -218,12 +218,18 @@ export function MataKuliahScreen({
           onRemove={(course) => setDialog({ kind: "delete", course })}
           programs={programs}
         />
+
+        {!loadError ? (
+          <footer className={masterDataFooter}>
+            <p>{resultCount} mata kuliah ditemukan</p>
+          </footer>
+        ) : null}
       </section>
 
       {dialog ? (
         <MataKuliahDialog
-          key={getDialogKey(dialog)}
           dialog={dialog}
+          key={getDialogKey(dialog)}
           onClose={() => setDialog(null)}
           onConfirmDelete={confirmDelete}
           onEdit={openEdit}

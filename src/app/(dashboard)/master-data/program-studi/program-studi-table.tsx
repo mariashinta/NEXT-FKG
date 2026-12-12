@@ -1,7 +1,14 @@
 import { createColumnHelper, tableFeatures, useTable } from "@tanstack/react-table";
-import { Eye, Pencil, Trash2 } from "lucide-react";
 import { useMemo } from "react";
 import type { ProgramDto } from "@/modules/master-data";
+import {
+  MasterDataTable,
+  masterDataSmallButton,
+  masterDataSmallDangerButton,
+  masterDataTableCell,
+  masterDataTableHeadCell,
+  masterDataTableRow,
+} from "../master-data-patterns";
 
 type ProgramStudiTableProps = {
   programs: ProgramDto[];
@@ -21,21 +28,17 @@ function createProgramColumns({
   return columnHelper.columns([
     columnHelper.accessor("code", {
       header: "Kode",
-      cell: ({ getValue }) => (
-        <span className="whitespace-nowrap font-semibold text-slate-900">{getValue()}</span>
-      ),
+      cell: ({ getValue }) => <span className="font-bold text-navy">{getValue()}</span>,
     }),
     columnHelper.accessor("name", {
       header: "Nama program studi",
-      cell: ({ getValue }) => <span className="block min-w-0 break-words">{getValue()}</span>,
+      cell: ({ getValue }) => (
+        <span className="block min-w-[12rem] whitespace-normal break-words">{getValue()}</span>
+      ),
     }),
     columnHelper.accessor("level", {
       header: "Jenjang",
-      cell: ({ getValue }) => (
-        <span className="inline-flex rounded-full border border-teal-100 bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-800">
-          {getValue()}
-        </span>
-      ),
+      cell: ({ getValue }) => <span className="font-semibold text-[#506477]">{getValue()}</span>,
     }),
     columnHelper.accessor("defaultCapacity", {
       header: "Kapasitas",
@@ -48,33 +51,30 @@ function createProgramColumns({
         const program = row.original;
 
         return (
-          <div className="flex justify-end gap-1">
+          <div className="flex justify-end gap-1.5">
             <button
               aria-label={"Lihat " + program.code}
-              className="grid size-9 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+              className={masterDataSmallButton}
               onClick={() => onDetails(program)}
-              title="Lihat rincian"
               type="button"
             >
-              <Eye aria-hidden="true" size={17} />
+              Lihat
             </button>
             <button
               aria-label={"Ubah " + program.code}
-              className="grid size-9 place-items-center rounded-lg text-slate-500 transition hover:bg-teal-50 hover:text-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+              className={masterDataSmallButton}
               onClick={() => onEdit(program)}
-              title="Ubah program studi"
               type="button"
             >
-              <Pencil aria-hidden="true" size={17} />
+              Ubah
             </button>
             <button
               aria-label={"Hapus " + program.code}
-              className="grid size-9 place-items-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-rose-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+              className={masterDataSmallDangerButton}
               onClick={() => onRemove(program)}
-              title="Hapus program studi"
               type="button"
             >
-              <Trash2 aria-hidden="true" size={17} />
+              Hapus
             </button>
           </div>
         );
@@ -97,48 +97,44 @@ export function ProgramStudiTable({
   const table = useTable({ columns, data: programs, features: programTableFeatures });
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[680px] border-collapse text-left text-sm">
-        <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
-          {table.getHeaderGroups().map((group) => (
-            <tr key={group.id}>
-              {group.headers.map((header) => (
-                <th
-                  className={
-                    header.column.id === "defaultCapacity" || header.column.id === "actions"
-                      ? "px-5 py-3.5 text-right"
-                      : "px-5 py-3.5"
-                  }
-                  key={header.id}
-                  scope="col"
-                >
-                  {header.isPlaceholder ? null : <table.FlexRender header={header} />}
-                </th>
-              ))}
-            </tr>
-          ))}
-        </thead>
-        <tbody className="divide-y divide-slate-100">
-          {table.getRowModel().rows.map((row) => (
-            <tr className="transition-colors hover:bg-slate-50/80" key={row.id}>
-              {row.getAllCells().map((cell) => (
-                <td
-                  className={
-                    cell.column.id === "defaultCapacity"
-                      ? "whitespace-nowrap px-5 py-4 text-right text-slate-700"
-                      : cell.column.id === "actions"
-                        ? "px-5 py-4"
-                        : "px-5 py-4 text-slate-700"
-                  }
-                  key={cell.id}
-                >
-                  <table.FlexRender cell={cell} />
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <MasterDataTable label="Daftar program studi">
+      <thead>
+        {table.getHeaderGroups().map((group) => (
+          <tr key={group.id}>
+            {group.headers.map((header) => (
+              <th
+                className={
+                  header.column.id === "defaultCapacity" || header.column.id === "actions"
+                    ? `${masterDataTableHeadCell} text-right`
+                    : masterDataTableHeadCell
+                }
+                key={header.id}
+                scope="col"
+              >
+                {header.isPlaceholder ? null : <table.FlexRender header={header} />}
+              </th>
+            ))}
+          </tr>
+        ))}
+      </thead>
+      <tbody>
+        {table.getRowModel().rows.map((row) => (
+          <tr className={masterDataTableRow} key={row.id}>
+            {row.getAllCells().map((cell) => (
+              <td
+                className={
+                  cell.column.id === "defaultCapacity"
+                    ? `${masterDataTableCell} text-right tabular-nums`
+                    : masterDataTableCell
+                }
+                key={cell.id}
+              >
+                <table.FlexRender cell={cell} />
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </MasterDataTable>
   );
 }

@@ -5,6 +5,13 @@ import type { ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import type { ProgramDto, ProgramInput } from "@/modules/master-data";
 import { programInputSchema } from "@/modules/master-data/schemas";
+import {
+  MasterDataField,
+  masterDataFormActions,
+  masterDataInput,
+  masterDataPrimaryButton,
+  masterDataSecondaryButton,
+} from "../master-data-patterns";
 
 type ProgramStudiFormProps = {
   program?: ProgramDto;
@@ -30,22 +37,17 @@ function ProgramField({
   label,
 }: ProgramFieldProps): React.JSX.Element {
   return (
-    <div className={className}>
-      <label className="block text-sm font-semibold text-slate-800" htmlFor={htmlFor}>
-        {label}
-      </label>
+    <MasterDataField
+      className={className}
+      error={errorMessage}
+      errorId={errorId}
+      htmlFor={htmlFor}
+      label={label}
+    >
       {children}
-      {errorMessage ? (
-        <p className="mt-1.5 text-sm font-medium text-rose-700" id={errorId} role="alert">
-          {errorMessage}
-        </p>
-      ) : null}
-    </div>
+    </MasterDataField>
   );
 }
-
-const inputClassName =
-  "mt-2 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-950 outline-none transition focus:border-teal-700 focus:ring-4 focus:ring-teal-700/10 aria-[invalid=true]:border-rose-500";
 
 export function ProgramStudiForm({
   program,
@@ -70,8 +72,8 @@ export function ProgramStudiForm({
   });
 
   return (
-    <form className="space-y-5 px-6 py-5" noValidate onSubmit={handleSubmit(onSave)}>
-      <div className="grid gap-5 sm:grid-cols-2">
+    <form className="space-y-4" noValidate onSubmit={handleSubmit(onSave)}>
+      <div className="grid gap-[13px] sm:grid-cols-2">
         <ProgramField
           errorId="program-code-error"
           errorMessage={errors.code?.message}
@@ -82,7 +84,7 @@ export function ProgramStudiForm({
             aria-describedby={errors.code ? "program-code-error" : undefined}
             aria-invalid={Boolean(errors.code)}
             autoComplete="off"
-            className={inputClassName}
+            className={masterDataInput}
             id="program-code"
             maxLength={50}
             {...register("code")}
@@ -98,7 +100,7 @@ export function ProgramStudiForm({
           <select
             aria-describedby={errors.level ? "program-level-error" : undefined}
             aria-invalid={Boolean(errors.level)}
-            className={inputClassName}
+            className={masterDataInput}
             id="program-level"
             {...register("level")}
           >
@@ -120,7 +122,7 @@ export function ProgramStudiForm({
             aria-describedby={errors.name ? "program-name-error" : undefined}
             aria-invalid={Boolean(errors.name)}
             autoComplete="off"
-            className={inputClassName}
+            className={masterDataInput}
             id="program-name"
             maxLength={255}
             {...register("name")}
@@ -136,7 +138,7 @@ export function ProgramStudiForm({
           <input
             aria-describedby={errors.defaultCapacity ? "program-capacity-error" : undefined}
             aria-invalid={Boolean(errors.defaultCapacity)}
-            className={inputClassName}
+            className={masterDataInput}
             id="program-capacity"
             min={1}
             step={1}
@@ -146,19 +148,11 @@ export function ProgramStudiForm({
         </ProgramField>
       </div>
 
-      <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
-        <button
-          className="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
-          onClick={onCancel}
-          type="button"
-        >
+      <div className={masterDataFormActions}>
+        <button className={masterDataSecondaryButton} onClick={onCancel} type="button">
           Batal
         </button>
-        <button
-          className="min-h-11 rounded-xl bg-teal-800 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 disabled:cursor-wait disabled:bg-teal-700"
-          disabled={isSubmitting}
-          type="submit"
-        >
+        <button className={masterDataPrimaryButton} disabled={isSubmitting} type="submit">
           Simpan program studi
         </button>
       </div>

@@ -46,6 +46,34 @@ describe("Program Studi screen", () => {
     window.history.replaceState(window.history.state, "", "/master-data/program-studi");
   });
 
+  it("AC-UI-001.05 aligns the catalog header, toolbar, table, and dialog pattern", async () => {
+    const user = userEvent.setup();
+    renderScreen();
+
+    expect(screen.getByText("Data master")).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1, name: "Program Studi" })).toBeVisible();
+    expect(
+      screen.getByText("Kelola program pendidikan PPDGS, Magister, dan Doktoral."),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        "Mode demo. Data di bawah ini adalah contoh, dan perubahan hilang saat halaman dimuat ulang.",
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("searchbox", { name: "Cari kode atau nama program studi" }),
+    ).toBeVisible();
+    expect(screen.getByLabelText("Filter jenjang")).toBeVisible();
+    expect(screen.getByRole("table", { name: "Daftar program studi" })).toBeVisible();
+    expect(screen.getByRole("columnheader", { name: "Kapasitas" })).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Tambah program studi" }));
+
+    expect(screen.getByRole("dialog", { name: "Tambah program studi" })).toBeVisible();
+    expect(screen.getByLabelText("Kode")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Simpan program studi" })).toBeVisible();
+  });
+
   it("review F1 tells administrators sample data and edits are temporary", () => {
     renderScreen();
 

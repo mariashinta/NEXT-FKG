@@ -1,4 +1,5 @@
 import type { CourseDto, ProgramDto } from "@/modules/master-data";
+import { masterDataFieldLabel } from "../master-data-patterns";
 
 export function MataKuliahDetails({
   course,
@@ -19,13 +20,14 @@ export function MataKuliahDetails({
   ];
 
   return (
-    <dl className="grid gap-4 px-6 py-5 sm:grid-cols-2">
+    <dl className="grid gap-[13px] sm:grid-cols-2">
       {details.map((detail) => (
-        <div className="min-w-0 rounded-xl bg-slate-50 px-4 py-3" key={detail.label}>
-          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            {detail.label}
-          </dt>
-          <dd className="mt-1 break-words text-sm font-semibold text-slate-900">{detail.value}</dd>
+        <div
+          className="min-w-0 rounded-lg border border-line bg-[#f8fafb] px-[13px] py-[11px]"
+          key={detail.label}
+        >
+          <dt className={masterDataFieldLabel}>{detail.label}</dt>
+          <dd className="mt-1 break-words text-[11px] font-bold text-ink">{detail.value}</dd>
         </div>
       ))}
     </dl>

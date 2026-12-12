@@ -1,8 +1,15 @@
 "use client";
 
-import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { ProgramDto, ProgramInput } from "@/modules/master-data";
+import {
+  MasterDataDialog,
+  MasterDataNotice,
+  masterDataDangerButton,
+  masterDataFieldLabel,
+  masterDataFormActions,
+  masterDataSecondaryButton,
+} from "../master-data-patterns";
 import { ProgramStudiForm } from "./program-studi-form";
 
 export type ProgramStudiDialogState =
@@ -29,6 +36,12 @@ function dialogTitle(dialog: ProgramStudiDialogState): string {
   return "Konfirmasi penghapusan";
 }
 
+function dialogSubtitle(dialog: ProgramStudiDialogState): string | undefined {
+  if (dialog.kind === "delete") return dialog.program.code;
+
+  return undefined;
+}
+
 function ProgramDetails({ program }: { program: ProgramDto }): React.JSX.Element {
   const details = [
     { label: "Kode", value: program.code },
@@ -38,13 +51,14 @@ function ProgramDetails({ program }: { program: ProgramDto }): React.JSX.Element
   ];
 
   return (
-    <dl className="grid gap-4 px-6 py-5 sm:grid-cols-2">
+    <dl className="grid gap-[13px] sm:grid-cols-2">
       {details.map((detail) => (
-        <div className="min-w-0 rounded-xl bg-slate-50 px-4 py-3" key={detail.label}>
-          <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            {detail.label}
-          </dt>
-          <dd className="mt-1 break-words text-sm font-semibold text-slate-900">{detail.value}</dd>
+        <div
+          className="min-w-0 rounded-lg border border-line bg-[#f8fafb] px-[13px] py-[11px]"
+          key={detail.label}
+        >
+          <dt className={masterDataFieldLabel}>{detail.label}</dt>
+          <dd className="mt-1 break-words text-[11px] font-bold text-ink">{detail.value}</dd>
         </div>
       ))}
     </dl>
@@ -58,7 +72,6 @@ export function ProgramStudiDialog({
   onSave,
   onConfirmDelete,
 }: ProgramStudiDialogProps): React.JSX.Element {
-  const title = dialogTitle(dialog);
   const dialogRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -78,136 +91,64 @@ export function ProgramStudiDialog({
     };
   }, []);
 
-  function handleKeyDown(event: React.KeyboardEvent<HTMLElement>): void {
-    if (event.key === "Escape") onClose();
-
-    if (event.key === "Tab") {
-      const focusableElements = event.currentTarget.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
-      );
-
-      const firstFocusable = focusableElements.item(0);
-      const lastFocusable = focusableElements.item(focusableElements.length - 1);
-
-      if (event.shiftKey && document.activeElement === firstFocusable) {
-        event.preventDefault();
-        lastFocusable.focus();
-      }
-
-      if (!event.shiftKey && document.activeElement === lastFocusable) {
-        event.preventDefault();
-        firstFocusable.focus();
-      }
-    }
-  }
-
   return (
-    <div
-      className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-950/40 p-4 backdrop-blur-[2px]"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
+    <MasterDataDialog
+      onClose={onClose}
+      ref={dialogRef}
+      subtitle={dialogSubtitle(dialog)}
+      title={dialogTitle(dialog)}
+      titleId="program-dialog-title"
     >
-      <section
-        aria-labelledby="program-dialog-title"
-        aria-modal="true"
-        className="my-auto w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-950/20"
-        onKeyDown={handleKeyDown}
-        ref={dialogRef}
-        role="dialog"
-        tabIndex={-1}
-      >
-        <header className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-5">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-teal-800">
-              Data master
-            </p>
-            <h2
-              className="mt-1 text-xl font-bold tracking-tight text-slate-950"
-              id="program-dialog-title"
+      {dialog.kind === "form" ? (
+        <ProgramStudiForm
+          key={dialog.mode === "edit" ? dialog.program.id : "new-program"}
+          onCancel={onClose}
+          onSave={onSave}
+          program={dialog.mode === "edit" ? dialog.program : undefined}
+        />
+      ) : null}
+
+      {dialog.kind === "details" ? (
+        <div className="space-y-4">
+          <ProgramDetails program={dialog.program} />
+          <footer className={masterDataFormActions}>
+            <button className={masterDataSecondaryButton} onClick={onClose} type="button">
+              Tutup
+            </button>
+            <button
+              className={masterDataSecondaryButton}
+              onClick={() => onEdit(dialog.program)}
+              type="button"
             >
-              {title}
-            </h2>
-            {dialog.kind === "delete" ? (
-              <p className="mt-1 text-sm text-slate-600">{dialog.program.code}</p>
+              Ubah program studi
+            </button>
+          </footer>
+        </div>
+      ) : null}
+
+      {dialog.kind === "delete" ? (
+        <div className="space-y-4">
+          <MasterDataNotice tone="warning">
+            Hapus program studi <strong>{dialog.program.name}</strong>? Jika masih dipakai data
+            akademik, penghapusan akan ditolak dan data tetap tersimpan.
+          </MasterDataNotice>
+          {dialog.error ? (
+            <MasterDataNotice role="alert" tone="danger">
+              {dialog.error}
+            </MasterDataNotice>
+          ) : null}
+          <footer className={masterDataFormActions}>
+            <button className={masterDataSecondaryButton} onClick={onClose} type="button">
+              Batal
+            </button>
+            {!dialog.error ? (
+              <button className={masterDataDangerButton} onClick={onConfirmDelete} type="button">
+                Konfirmasi hapus
+              </button>
             ) : null}
-          </div>
-          <button
-            aria-label="Tutup dialog"
-            className="grid size-9 shrink-0 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
-            onClick={onClose}
-            type="button"
-          >
-            <X aria-hidden="true" size={18} />
-          </button>
-        </header>
-
-        {dialog.kind === "form" ? (
-          <ProgramStudiForm
-            key={dialog.mode === "edit" ? dialog.program.id : "new-program"}
-            onCancel={onClose}
-            onSave={onSave}
-            program={dialog.mode === "edit" ? dialog.program : undefined}
-          />
-        ) : null}
-
-        {dialog.kind === "details" ? (
-          <>
-            <ProgramDetails program={dialog.program} />
-            <footer className="flex flex-col-reverse gap-2 border-t border-slate-100 px-6 py-4 sm:flex-row sm:justify-end">
-              <button
-                className="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-                onClick={onClose}
-                type="button"
-              >
-                Tutup
-              </button>
-              <button
-                className="min-h-11 rounded-xl bg-teal-800 px-4 text-sm font-semibold text-white transition hover:bg-teal-900"
-                onClick={() => onEdit(dialog.program)}
-                type="button"
-              >
-                Ubah program studi
-              </button>
-            </footer>
-          </>
-        ) : null}
-
-        {dialog.kind === "delete" ? (
-          <div className="space-y-5 px-6 py-5">
-            <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950">
-              Hapus program studi <strong>{dialog.program.name}</strong>? Jika masih dipakai data
-              akademik, penghapusan akan ditolak dan data tetap tersimpan.
-            </div>
-            {dialog.error ? (
-              <p
-                className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800"
-                role="alert"
-              >
-                {dialog.error}
-              </p>
-            ) : null}
-            <footer className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
-              <button
-                className="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-                onClick={onClose}
-                type="button"
-              >
-                Batal
-              </button>
-              {!dialog.error ? (
-                <button
-                  className="min-h-11 rounded-xl bg-rose-700 px-4 text-sm font-semibold text-white transition hover:bg-rose-800"
-                  onClick={onConfirmDelete}
-                  type="button"
-                >
-                  Konfirmasi hapus
-                </button>
-              ) : null}
-            </footer>
-          </div>
-        ) : null}
-      </section>
-    </div>
+          </footer>
+        </div>
+      ) : null}
+    </MasterDataDialog>
   );
 }

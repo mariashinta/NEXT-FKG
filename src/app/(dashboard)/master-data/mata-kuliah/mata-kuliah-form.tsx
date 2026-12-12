@@ -8,6 +8,14 @@ import type { ApiError, Result } from "@/modules/shared";
 import type { CourseDto, CourseInput, ProgramDto } from "@/modules/master-data";
 import { courseInputSchema } from "@/modules/master-data/course-schemas";
 import type { UseFormClearErrors, UseFormRegisterReturn, UseFormSetError } from "react-hook-form";
+import {
+  MasterDataField,
+  MasterDataNotice,
+  masterDataFormActions,
+  masterDataInput,
+  masterDataPrimaryButton,
+  masterDataSecondaryButton,
+} from "../master-data-patterns";
 
 type MataKuliahFormProps = {
   course?: CourseDto;
@@ -32,33 +40,19 @@ function CourseField({
   label,
 }: CourseFieldProps): React.JSX.Element {
   return (
-    <div>
-      <label className="block text-sm font-semibold text-slate-800" htmlFor={htmlFor}>
-        {label}
-      </label>
+    <MasterDataField error={errorMessage} errorId={errorId} htmlFor={htmlFor} label={label}>
       {children}
-      {errorMessage ? (
-        <p className="mt-1.5 text-sm font-medium text-rose-700" id={errorId} role="alert">
-          {errorMessage}
-        </p>
-      ) : null}
-    </div>
+    </MasterDataField>
   );
 }
-
-const inputClassName =
-  "mt-2 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-950 outline-none transition focus:border-teal-700 focus:ring-4 focus:ring-teal-700/10 aria-[invalid=true]:border-rose-500";
 
 function CourseServerError({ message }: { message: string | null }): React.JSX.Element | null {
   if (!message) return null;
 
   return (
-    <p
-      className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800"
-      role="alert"
-    >
+    <MasterDataNotice role="alert" tone="danger">
       {message}
-    </p>
+    </MasterDataNotice>
   );
 }
 
@@ -87,13 +81,13 @@ function CourseCodeField({
         aria-describedby={description}
         aria-invalid={Boolean(errorMessage)}
         autoComplete="off"
-        className={inputClassName}
+        className={masterDataInput}
         id="course-code"
         maxLength={50}
         {...field}
       />
       {duplicate ? (
-        <p className="mt-1.5 text-xs leading-5 text-slate-600" id="course-code-hint">
+        <p className="mt-1.5 text-[10px] leading-5 text-[#506174]" id="course-code-hint">
           Gunakan kode mata kuliah yang belum terdaftar.
         </p>
       ) : null}
@@ -119,7 +113,7 @@ function CourseNameField({
         aria-describedby={errorMessage ? "course-name-error" : undefined}
         aria-invalid={Boolean(errorMessage)}
         autoComplete="off"
-        className={inputClassName}
+        className={masterDataInput}
         id="course-name"
         maxLength={255}
         {...field}
@@ -147,7 +141,7 @@ function CourseProgramField({
       <select
         aria-describedby={errorMessage ? "course-program-error" : undefined}
         aria-invalid={Boolean(errorMessage)}
-        className={inputClassName}
+        className={masterDataInput}
         id="course-program"
         {...field}
       >
@@ -159,7 +153,7 @@ function CourseProgramField({
         ))}
       </select>
       {programs.length === 0 ? (
-        <p className="mt-1.5 text-xs leading-5 text-amber-800">
+        <p className="mt-1.5 text-[10px] leading-5 text-warn">
           Tambahkan Program Studi sebelum membuat mata kuliah.
         </p>
       ) : null}
@@ -234,14 +228,14 @@ export function MataKuliahForm({
 
   return (
     <form
-      className="space-y-5 px-6 py-5"
+      className="space-y-4"
       noValidate
       onSubmit={handleSubmit((input) =>
         submitCourse(input, onSave, clearErrors, setError, setServerError),
       )}
     >
       <CourseServerError message={serverError} />
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid gap-[13px] sm:grid-cols-2">
         <CourseCodeField
           duplicate={duplicateCode}
           errorMessage={errors.code?.message}
@@ -255,19 +249,11 @@ export function MataKuliahForm({
         />
       </div>
 
-      <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
-        <button
-          className="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
-          onClick={onCancel}
-          type="button"
-        >
+      <div className={masterDataFormActions}>
+        <button className={masterDataSecondaryButton} onClick={onCancel} type="button">
           Batal
         </button>
-        <button
-          className="min-h-11 rounded-xl bg-teal-800 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 disabled:cursor-wait disabled:bg-teal-700"
-          disabled={isSubmitting}
-          type="submit"
-        >
+        <button className={masterDataPrimaryButton} disabled={isSubmitting} type="submit">
           Simpan mata kuliah
         </button>
       </div>
