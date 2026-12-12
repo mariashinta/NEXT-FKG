@@ -63,7 +63,6 @@ async function loadLecturerPageData(
   return Promise.all([
     lecturerDataService.list(administrator, filters),
     lecturerDataService.listSummary(administrator),
-    lecturerDataService.eligibleLecturers(administrator, { page: 1, limit: 1 }),
   ]);
 }
 
@@ -71,15 +70,13 @@ function toScreenData(
   filters: ReturnType<typeof lecturerFiltersSchema.parse>,
   results: Awaited<ReturnType<typeof loadLecturerPageData>>,
 ) {
-  const [lecturerResult, summaryResult, eligibleResult] = results;
+  const [lecturerResult, summaryResult] = results;
 
   const initialError = !lecturerResult.ok
     ? lecturerResult.error.message
     : !summaryResult.ok
       ? summaryResult.error.message
-      : !eligibleResult.ok
-        ? eligibleResult.error.message
-        : undefined;
+      : undefined;
 
   const departments = summaryResult.ok ? summaryResult.data.departments : [];
 
@@ -94,10 +91,6 @@ function toScreenData(
           total: lecturerResult.data.total,
         }
       : { page: filters.page, limit: pageLimit, total: 0 },
-    initialSummary: {
-      total: summaryResult.ok ? summaryResult.data.total : 0,
-      active: eligibleResult.ok ? eligibleResult.data.total : 0,
-    },
   };
 }
 

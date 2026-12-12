@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Plus, Upload } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Search, Upload } from "lucide-react";
 import { useState } from "react";
 import type {
   ProgramDto,
@@ -11,14 +11,29 @@ import type {
   UUID,
 } from "@/modules/master-data";
 import type { Result } from "@/modules/shared";
+import {
+  MasterDataHeader,
+  masterDataCard,
+  masterDataControl,
+  masterDataFooter,
+  masterDataPageButton,
+  masterDataPrimaryButton,
+  masterDataSearchField,
+  masterDataSearchInput,
+  masterDataSecondaryButton,
+  masterDataToolbar,
+} from "../master-data-patterns";
 import { MahasiswaDialog } from "./mahasiswa-dialog";
 import type { MahasiswaDialogState } from "./mahasiswa-dialog";
 import { MahasiswaList } from "./mahasiswa-list";
+import { studentStatusOptions } from "./mahasiswa-status";
 
 const studentPagePath = "/master-data/mahasiswa";
 
 export type MahasiswaScreenProps = {
+  initialProgramId: string;
   initialSearch: string;
+  initialStatus: "" | StudentDto["status"];
   initialStudents: StudentDto[];
   limit: number;
   page: number;
@@ -35,10 +50,17 @@ function dialogKey(dialog: MahasiswaDialogState): string {
   return dialog.mode === "create" ? "create" : `edit-${dialog.student.id}`;
 }
 
-function pageHref(search: string, page: number): string {
+function pageHref(
+  filters: { programId: string; search: string; status: string },
+  page: number,
+): string {
   const parameters = new URLSearchParams();
 
-  if (search) parameters.set("search", search);
+  if (filters.search) parameters.set("search", filters.search);
+
+  if (filters.programId) parameters.set("programId", filters.programId);
+
+  if (filters.status) parameters.set("status", filters.status);
 
   if (page > 1) parameters.set("page", String(page));
 
@@ -48,7 +70,9 @@ function pageHref(search: string, page: number): string {
 }
 
 export function MahasiswaScreen({
+  initialProgramId,
   initialSearch,
+  initialStatus,
   initialStudents,
   limit,
   page,
@@ -63,6 +87,8 @@ export function MahasiswaScreen({
   const lastPage = Math.max(1, Math.ceil(total / limit));
   const firstVisibleRow = total === 0 ? 0 : (page - 1) * limit + 1;
   const lastVisibleRow = Math.min(page * limit, total);
+  const filters = { programId: initialProgramId, search: initialSearch, status: initialStatus };
+  const filtered = initialSearch !== "" || initialProgramId !== "" || initialStatus !== "";
 
   async function saveStudent(input: StudentInput): Promise<Result<StudentDto>> {
     const editingStudent =
@@ -85,113 +111,134 @@ export function MahasiswaScreen({
     return result;
   }
 
+  function submitFilter(event: React.ChangeEvent<HTMLSelectElement>): void {
+    event.currentTarget.form?.requestSubmit();
+  }
+
   return (
-    <main className="space-y-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-teal-800">Data master</p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">Mahasiswa</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-            Kelola NIM, nama, angkatan, Program Studi, dan status mahasiswa.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <Link
-            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
-            href="/master-data/mahasiswa/impor"
-          >
-            <Upload aria-hidden="true" size={18} />
-            Impor mahasiswa
-          </Link>
-          <button
-            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-teal-800 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
-            onClick={() => setDialog({ kind: "form", mode: "create" })}
-            type="button"
-          >
-            <Plus aria-hidden="true" size={18} />
-            Tambah mahasiswa
-          </button>
-        </div>
-      </header>
-
-      <section
-        aria-label="Daftar mahasiswa"
-        className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
-      >
-        <div className="flex flex-col gap-4 border-b border-slate-200 px-5 py-5 sm:flex-row sm:items-end sm:justify-between sm:px-6">
-          <div>
-            <h2 className="text-base font-semibold text-slate-950">Daftar mahasiswa</h2>
-            <p className="mt-1 text-sm text-slate-600">{total} mahasiswa ditemukan</p>
-          </div>
-          <form action={studentPagePath} className="flex w-full gap-2 sm:max-w-sm" method="get">
-            <label className="sr-only" htmlFor="student-search">
-              Cari NIM atau nama mahasiswa
-            </label>
-            <input
-              autoComplete="off"
-              className="min-h-11 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-teal-700 focus:ring-4 focus:ring-teal-700/10"
-              id="student-search"
-              maxLength={255}
-              name="search"
-              onChange={(event) => setSearch(event.currentTarget.value)}
-              placeholder="Cari NIM atau nama mahasiswa"
-              type="search"
-              value={search}
-            />
+    <main className="space-y-[13px]">
+      <MasterDataHeader
+        action={
+          <>
+            <Link className={masterDataSecondaryButton} href={`${studentPagePath}/impor`}>
+              <Upload aria-hidden="true" size={15} />
+              Impor mahasiswa
+            </Link>
             <button
-              className="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
-              type="submit"
+              className={masterDataPrimaryButton}
+              onClick={() => setDialog({ kind: "form", mode: "create" })}
+              type="button"
             >
-              Cari
+              <Plus aria-hidden="true" size={15} />
+              Tambah mahasiswa
             </button>
-          </form>
-        </div>
+          </>
+        }
+        description="Kelola NIM, nama, angkatan, Program Studi, dan status mahasiswa."
+        title="Mahasiswa"
+      />
 
+      <form action={studentPagePath} className={masterDataToolbar} method="get">
+        <label className={`${masterDataSearchField} max-[980px]:basis-full`}>
+          <span className="sr-only">Cari NIM atau nama mahasiswa</span>
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-[11px] top-1/2 -translate-y-1/2 text-[#9aa7b4]"
+            size={15}
+          />
+          <input
+            aria-label="Cari NIM atau nama mahasiswa"
+            autoComplete="off"
+            className={masterDataSearchInput}
+            maxLength={255}
+            name="search"
+            onChange={(event) => setSearch(event.currentTarget.value)}
+            placeholder="Cari NIM atau nama mahasiswa"
+            type="search"
+            value={search}
+          />
+        </label>
+        <select
+          aria-label="Filter program studi"
+          className={`${masterDataControl} w-full min-[761px]:w-[13rem]`}
+          defaultValue={initialProgramId}
+          name="programId"
+          onChange={submitFilter}
+        >
+          <option value="">Semua program studi</option>
+          {programs.map((program) => (
+            <option key={program.id} value={program.id}>
+              {program.name}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Filter status"
+          className={`${masterDataControl} w-full min-[761px]:w-[10rem]`}
+          defaultValue={initialStatus}
+          name="status"
+          onChange={submitFilter}
+        >
+          <option value="">Semua status</option>
+          {studentStatusOptions.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <button className="sr-only" type="submit">
+          Cari
+        </button>
+      </form>
+
+      <section aria-label="Daftar mahasiswa" className={masterDataCard}>
         <MahasiswaList
-          students={initialStudents}
-          programs={programs}
-          filtered={initialSearch !== ""}
+          filtered={filtered}
           onEdit={(student) => setDialog({ kind: "form", mode: "edit", student })}
           onRemove={(student) => setDialog({ kind: "delete", student })}
+          programs={programs}
+          students={initialStudents}
         />
 
-        <footer className="flex flex-col gap-3 border-t border-slate-200 px-5 py-4 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p>
-            Menampilkan {firstVisibleRow}–{lastVisibleRow} dari {total} mahasiswa
-          </p>
-          {lastPage > 1 ? (
-            <nav aria-label="Paginasi mahasiswa" className="flex items-center gap-3">
-              {page > 1 ? (
-                <Link
-                  className="rounded-lg px-2 py-1 font-semibold text-teal-800 hover:bg-teal-50"
-                  href={pageHref(initialSearch, page - 1)}
-                >
-                  Sebelumnya
-                </Link>
-              ) : null}
-              <span>
+        {total > 0 ? (
+          <footer className={masterDataFooter}>
+            <p aria-live="polite">
+              Menampilkan {firstVisibleRow}–{lastVisibleRow} dari {total} mahasiswa
+            </p>
+            <div className="flex items-center gap-2">
+              <span className="tabular-nums">
                 Halaman {page} dari {lastPage}
               </span>
-              {page < lastPage ? (
-                <Link
-                  className="rounded-lg px-2 py-1 font-semibold text-teal-800 hover:bg-teal-50"
-                  href={pageHref(initialSearch, page + 1)}
-                >
-                  Berikutnya
-                </Link>
-              ) : null}
-            </nav>
-          ) : null}
-        </footer>
+              <Link
+                aria-disabled={page <= 1}
+                aria-label="Halaman sebelumnya"
+                className={`${masterDataPageButton} ${page <= 1 ? "pointer-events-none opacity-50" : ""}`}
+                href={pageHref(filters, Math.max(1, page - 1))}
+                tabIndex={page <= 1 ? -1 : undefined}
+              >
+                <ChevronLeft aria-hidden="true" size={15} />
+              </Link>
+              <Link
+                aria-disabled={page >= lastPage}
+                aria-label="Halaman berikutnya"
+                className={`${masterDataPageButton} ${page >= lastPage ? "pointer-events-none opacity-50" : ""}`}
+                href={pageHref(filters, Math.min(lastPage, page + 1))}
+                tabIndex={page >= lastPage ? -1 : undefined}
+              >
+                <ChevronRight aria-hidden="true" size={15} />
+              </Link>
+            </div>
+          </footer>
+        ) : null}
       </section>
 
       {dialog ? (
         <MahasiswaDialog
-          key={dialogKey(dialog)}
           dialog={dialog}
+          key={dialogKey(dialog)}
           onClose={() => setDialog(null)}
-          onSave={saveStudent}
           onConfirmDelete={confirmDelete}
+          onSave={saveStudent}
           programs={programs}
         />
       ) : null}

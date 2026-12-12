@@ -7,9 +7,12 @@ import {
 } from "@/app/actions/mahasiswa";
 import type { Administrator } from "@/modules/identity";
 import type { ProgramDto } from "@/modules/master-data";
+import { studentFiltersSchema } from "@/modules/master-data";
 import { programDataService, studentDataService } from "@/server/master-data";
 import { requireAdministrator } from "@/server/identity";
 import { MahasiswaScreen } from "./mahasiswa-screen";
+
+const pageLimit = 25;
 
 const singleSearchParameter = z.preprocess(
   (value) => (Array.isArray(value) ? value[0] : value),
@@ -36,6 +39,45 @@ async function listStudentPrograms(administrator: Administrator): Promise<Progra
   return programs;
 }
 
+function optional(value: string | undefined): string | undefined {
+  const trimmed = value?.trim();
+
+  return trimmed === "" ? undefined : trimmed;
+}
+
+function parseFilters(parameters: Record<string, string | string[] | undefined>) {
+  const requestedPage = Number(singleSearchParameter.parse(parameters.page) ?? 1);
+
+  const parsed = studentFiltersSchema.safeParse({
+    page: requestedPage > 0 ? requestedPage : 1,
+    limit: pageLimit,
+    search: optional(singleSearchParameter.parse(parameters.search)),
+    programId: optional(singleSearchParameter.parse(parameters.programId)),
+    status: optional(singleSearchParameter.parse(parameters.status)),
+  });
+
+  if (parsed.success) return parsed.data;
+
+  return studentFiltersSchema.parse({ page: 1, limit: pageLimit });
+}
+
+function redirectToValidPage(filters: ReturnType<typeof parseFilters>, lastPage: number): void {
+  if (filters.page <= lastPage) return;
+
+  const query = new URLSearchParams();
+
+  if (filters.search) query.set("search", filters.search);
+
+  if (filters.programId) query.set("programId", filters.programId);
+
+  if (filters.status) query.set("status", filters.status);
+
+  if (lastPage > 1) query.set("page", String(lastPage));
+
+  const queryString = query.toString();
+  redirect(`/master-data/mahasiswa${queryString ? `?${queryString}` : ""}`);
+}
+
 export default async function MahasiswaPage(
   props: PageProps<"/master-data/mahasiswa">,
 ): Promise<React.JSX.Element> {
@@ -46,13 +88,10 @@ export default async function MahasiswaPage(
   }
 
   const parameters = await props.searchParams;
-  const search = singleSearchParameter.parse(parameters.search)?.trim() ?? "";
-  const pageParameter = singleSearchParameter.parse(parameters.page);
-  const requestedPage = Number(pageParameter ?? 1);
-  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const filters = parseFilters(parameters);
 
   const [students, programs] = await Promise.all([
-    studentDataService.list(identity.data, { page, limit: 25, search }),
+    studentDataService.list(identity.data, filters),
     listStudentPrograms(identity.data),
   ]);
 
@@ -60,18 +99,14 @@ export default async function MahasiswaPage(
 
   const lastPage = Math.max(1, Math.ceil(students.data.total / students.data.limit));
 
-  if (students.data.page > lastPage) {
-    const query = new URLSearchParams({ page: String(lastPage) });
-
-    if (search) query.set("search", search);
-
-    redirect(`/master-data/mahasiswa?${query.toString()}`);
-  }
+  redirectToValidPage(filters, lastPage);
 
   return (
     <MahasiswaScreen
-      key={`${search}:${page}`}
-      initialSearch={search}
+      key={`${filters.search ?? ""}:${filters.programId ?? ""}:${filters.status ?? ""}:${students.data.page}`}
+      initialProgramId={filters.programId ?? ""}
+      initialSearch={filters.search ?? ""}
+      initialStatus={filters.status ?? ""}
       initialStudents={students.data.items}
       limit={students.data.limit}
       page={students.data.page}
