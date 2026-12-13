@@ -1,18 +1,18 @@
 "use client";
 
-import Link from "next/link";
-import type { UUID } from "@/modules/classes";
+import type { ClassContext, UUID } from "@/modules/classes";
 import type {
   DocumentContext,
   DocumentRequest,
   OperationalDocumentModel,
 } from "@/modules/operational-documents";
-import type { Result } from "@/modules/shared";
-import { ClassDetailTabs } from "../../class-detail-tabs";
+import type { ApiError, Result } from "@/modules/shared";
+import type { ClassInfoEditConfig } from "../../class-info-edit-button";
 import { DocumentExportControls } from "../documents/document-export-controls";
 import {
   DocumentAlert,
-  DocumentClassContextHeader,
+  DocumentPageChrome,
+  DocumentPreviewPanel,
   type DocumentScreenError,
 } from "../documents/document-screen-parts";
 import { DhunPreview } from "./dhun-preview";
@@ -20,6 +20,9 @@ import { type DhunDocumentModel, useDhunDocumentState } from "./use-dhun-documen
 
 export type DhunDocumentScreenProps = {
   classId: UUID;
+  classItem?: ClassContext | null;
+  edit?: ClassInfoEditConfig | null;
+  editOptionsError?: string | null;
   initialContext?: DocumentContext | null;
   initialError?: DocumentScreenError | null;
   initialExamType?: "uas" | "uts";
@@ -27,66 +30,101 @@ export type DhunDocumentScreenProps = {
   onRefresh?: (request: DocumentRequest) => Promise<Result<OperationalDocumentModel>>;
 };
 
-function DhunPreviewBody({
-  model,
-  actionError,
-  fallbackError,
-  isRetrying,
-  retryAction,
-  fallbackRetryAction,
-}: {
-  model: DhunDocumentModel | null;
-  actionError: DocumentScreenError | null;
-  fallbackError: DocumentScreenError;
-  isRetrying: boolean;
-  retryAction?: () => void;
-  fallbackRetryAction?: () => void;
-}): React.JSX.Element {
-  if (!model) {
-    return (
-      <DocumentAlert error={fallbackError} isRetrying={isRetrying} onRetry={fallbackRetryAction} />
-    );
-  }
+const FALLBACK_ERROR: DocumentScreenError = {
+  code: "INTERNAL_ERROR",
+  message: "Pratinjau Daftar Hadir Ujian dan Nilai belum dapat dimuat. Coba lagi.",
+};
 
+function shouldDisableControls(
+  model: DhunDocumentModel | null,
+  isRetrying: boolean,
+  isSelectingExamType: boolean,
+): boolean {
+  return !model || isRetrying || isSelectingExamType;
+}
+
+function DhunExportControls({
+  clearErrors,
+  disabled,
+  examType,
+  classId,
+  handleDownloadError,
+  refreshBeforePrint,
+  selectExamType,
+}: {
+  classId: string;
+  clearErrors: () => void;
+  disabled: boolean;
+  examType: "uas" | "uts";
+  handleDownloadError: (error: ApiError, retry: () => void) => void;
+  refreshBeforePrint: () => Promise<boolean>;
+  selectExamType: (examType: "uas" | "uts") => void;
+}): React.JSX.Element {
   return (
-    <>
-      {actionError ? (
-        <DocumentAlert error={actionError} isRetrying={isRetrying} onRetry={retryAction} />
-      ) : null}
-      <DhunPreview model={model} />
-    </>
+    <DocumentExportControls
+      disabled={disabled}
+      onBeforePrint={refreshBeforePrint}
+      onClearError={clearErrors}
+      onDownloadError={handleDownloadError}
+      onDownloadSuccess={clearErrors}
+      onExamTypeChange={selectExamType}
+      request={{ classId, kind: "dhun", examType }}
+    />
   );
 }
 
-function DhunPageHeader({ context }: { context: DocumentContext | null }): React.JSX.Element {
+function DhunPreviewContent({
+  actionError,
+  handleRetry,
+  hasDownloadRetry,
+  isRetrying,
+  model,
+  onRefresh,
+  previewError,
+}: {
+  actionError: DocumentScreenError | null;
+  handleRetry: () => void;
+  hasDownloadRetry: boolean;
+  isRetrying: boolean;
+  model: DhunDocumentModel | null;
+  onRefresh?: (request: DocumentRequest) => Promise<Result<OperationalDocumentModel>>;
+  previewError: DocumentScreenError | null;
+}): React.JSX.Element {
+  const fallbackError = previewError ?? FALLBACK_ERROR;
+  const canRetry = onRefresh !== undefined || hasDownloadRetry;
+
   return (
     <>
-      <nav aria-label="Breadcrumb" className="text-sm text-slate-600">
-        <Link className="font-semibold text-teal-800 hover:underline" href="/kelas">
-          Kelas
-        </Link>
-        <span aria-hidden="true" className="px-2">
-          /
-        </span>
-        <span>Daftar Hadir Ujian dan Nilai</span>
-      </nav>
-
-      <header className="space-y-2">
-        <p className="text-xs font-bold uppercase tracking-[0.16em] text-teal-800">
-          Manajemen Kelas / Dokumen
-        </p>
-        <h1 className="text-3xl font-bold tracking-tight text-slate-950">
-          Daftar Hadir Ujian dan Nilai
-        </h1>
-      </header>
-
-      {context ? <DocumentClassContextHeader context={context} /> : null}
+      <p className="rounded-[9px] border border-[#d9e8f2] bg-[#f3f9fc] px-[13px] py-[11px] text-[10px] leading-[1.5] text-[#315c78]">
+        Pilih jenis ujian. Dokumen menggabungkan presensi ujian dan nilai akhir mahasiswa.
+      </p>
+      {model ? (
+        <>
+          {actionError ? (
+            <DocumentAlert
+              error={actionError}
+              isRetrying={isRetrying}
+              onRetry={canRetry ? () => void handleRetry() : undefined}
+            />
+          ) : null}
+          <DhunPreview model={model} />
+        </>
+      ) : (
+        <DocumentAlert
+          error={fallbackError}
+          isRetrying={isRetrying}
+          onRetry={onRefresh ? () => void handleRetry() : undefined}
+        />
+      )}
     </>
   );
 }
 
 export function DhunDocumentScreen({
+  classItem = null,
   classId,
+  edit = null,
+  editOptionsError = null,
   initialContext = null,
   initialError = null,
   initialExamType = "uas",
@@ -116,57 +154,48 @@ export function DhunDocumentScreen({
     onRefresh,
   });
 
-  const request: DocumentRequest = { classId, kind: "dhun", examType };
-
-  const fallbackError = previewError ?? {
-    code: "INTERNAL_ERROR",
-    message: "Pratinjau Daftar Hadir Ujian dan Nilai belum dapat dimuat. Coba lagi.",
-  };
-
-  const retryAction = onRefresh || hasDownloadRetry ? () => void handleRetry() : undefined;
+  const heroClass = classItem ?? context ?? initialContext;
+  const controlsDisabled = shouldDisableControls(model, isRetrying, isSelectingExamType);
 
   return (
-    <main className="space-y-6">
-      <DhunPageHeader context={context} />
+    <main className="space-y-[13px]">
+      <DocumentPageChrome
+        activeTab="dhu"
+        classId={classId}
+        classItem={heroClass}
+        description="Format terpadu presensi kehadiran ujian mahasiswa sekaligus daftar perolehan nilai akhir."
+        edit={edit}
+        editOptionsError={editOptionsError}
+        eyebrow="Operasional / dokumen ujian & nilai"
+        title="Daftar Hadir Ujian dan Nilai (DHUN)"
+      />
 
-      <ClassDetailTabs activeTab="dhu" classId={classId} />
-
-      <section
-        aria-labelledby="dhun-preview-heading"
-        className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
-      >
-        <div className="flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between">
-          <div className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-teal-800">
-              Dokumen kelas
-            </p>
-            <h2 className="mt-1 text-xl font-bold text-slate-950" id="dhun-preview-heading">
-              Pratinjau Daftar Hadir Ujian dan Nilai
-            </h2>
-            <p className="mt-1 text-sm text-slate-600">
-              Pratinjau mengikuti kelas yang sedang dibuka.
-            </p>
-          </div>
-          <DocumentExportControls
-            disabled={!model || isRetrying || isSelectingExamType}
-            onBeforePrint={refreshBeforePrint}
-            onClearError={clearErrors}
-            onDownloadError={handleDownloadError}
-            onDownloadSuccess={clearErrors}
-            onExamTypeChange={selectExamType}
-            request={request}
+      <DocumentPreviewPanel
+        controls={
+          <DhunExportControls
+            classId={classId}
+            clearErrors={clearErrors}
+            disabled={controlsDisabled}
+            examType={examType}
+            handleDownloadError={handleDownloadError}
+            refreshBeforePrint={refreshBeforePrint}
+            selectExamType={selectExamType}
           />
-        </div>
-
-        <DhunPreviewBody
+        }
+        description="Pratinjau mengikuti kelas yang sedang dibuka."
+        headingId="dhun-preview-heading"
+        title="Pratinjau Daftar Hadir Ujian dan Nilai"
+      >
+        <DhunPreviewContent
           actionError={actionError}
-          fallbackError={fallbackError}
-          fallbackRetryAction={onRefresh ? () => void handleRetry() : undefined}
+          handleRetry={handleRetry}
+          hasDownloadRetry={hasDownloadRetry}
           isRetrying={isRetrying}
           model={model}
-          retryAction={retryAction}
+          onRefresh={onRefresh}
+          previewError={previewError}
         />
-      </section>
+      </DocumentPreviewPanel>
     </main>
   );
 }

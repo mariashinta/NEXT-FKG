@@ -219,13 +219,13 @@ describe("DhunDocumentScreen retries", () => {
       />,
     );
 
-    expect(screen.queryByRole("region", { name: "Konteks kelas" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Identitas kelas" })).toBeNull();
     expect(screen.queryByRole("article", { name: "Isi dokumen DHUN" })).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Coba lagi" }));
 
     expect(onRefresh).toHaveBeenLastCalledWith({ classId, kind: "dhun", examType: "uas" });
-    expect(screen.getByRole("region", { name: "Konteks kelas" })).toBeVisible();
+    expect(screen.getByRole("region", { name: "Identitas kelas" })).toBeVisible();
     expect(screen.getByRole("article", { name: "Isi dokumen DHUN" })).toHaveTextContent(
       "drg. Pulih Awal",
     );

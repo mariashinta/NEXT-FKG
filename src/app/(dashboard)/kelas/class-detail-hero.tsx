@@ -2,9 +2,14 @@ import type { ReactNode } from "react";
 import type { ClassContext } from "@/modules/classes";
 import { classCard } from "./class-patterns";
 
+export type ClassHeroClass = Pick<
+  ClassContext,
+  "id" | "name" | "cohortYear" | "semester" | "course" | "program"
+>;
+
 type ClassDetailHeroProps = {
   action?: ReactNode;
-  classItem: ClassContext;
+  classItem: ClassHeroClass;
 };
 
 export function ClassDetailHero({ action, classItem }: ClassDetailHeroProps): React.JSX.Element {

@@ -4,7 +4,11 @@ import type { UUID } from "@/modules/classes";
 import type { FilledGradeFormDocumentModel } from "@/modules/operational-documents";
 import type { ApiError } from "@/modules/shared";
 import { DocumentExportControls } from "../documents/document-export-controls";
-import { DocumentAlert, type DocumentScreenError } from "../documents/document-screen-parts";
+import {
+  DocumentAlert,
+  DocumentPreviewPanel,
+  type DocumentScreenError,
+} from "../documents/document-screen-parts";
 import { FilledGradeFormPreview } from "./filled-grade-form-preview";
 
 export type FilledGradeFormSectionProps = {
@@ -74,26 +78,8 @@ export function FilledGradeFormSection({
   const fallbackRetryAction = canRetryPreview ? onRetry : undefined;
 
   return (
-    <section
-      aria-labelledby="filled-grade-form-preview-heading"
-      className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
-    >
-      <div className="flex flex-col gap-4 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between">
-        <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-teal-800">
-            Dokumen kelas
-          </p>
-          <h2
-            className="mt-1 text-xl font-bold text-slate-950"
-            id="filled-grade-form-preview-heading"
-          >
-            Pratinjau Formulir Nilai Terisi
-          </h2>
-          <p className="mt-1 text-sm text-slate-600">
-            Pratinjau mengikuti kelas yang sedang dibuka. Simpan perubahan nilai sebelum mencetak
-            atau mengunduh.
-          </p>
-        </div>
+    <DocumentPreviewPanel
+      controls={
         <DocumentExportControls
           disabled={!model || isRetrying}
           onBeforePrint={onPrintRefresh}
@@ -102,8 +88,15 @@ export function FilledGradeFormSection({
           onDownloadSuccess={onClearError}
           request={{ classId, kind: "filled-grade-form" }}
         />
-      </div>
-
+      }
+      description="Pratinjau mengikuti kelas yang sedang dibuka. Simpan perubahan nilai sebelum mencetak atau mengunduh."
+      headingId="filled-grade-form-preview-heading"
+      title="Pratinjau Formulir Nilai Terisi"
+    >
+      <p className="rounded-[9px] border border-[#d9e8f2] bg-[#f3f9fc] px-[13px] py-[11px] text-[10px] leading-[1.5] text-[#315c78]">
+        Pratinjau mengikuti kelas yang sedang dibuka dan nilai pada tabel. Simpan perubahan nilai
+        sebelum mencetak atau mengunduh.
+      </p>
       <FilledGradeFormBody
         actionError={actionError}
         fallbackError={fallbackError}
@@ -112,6 +105,6 @@ export function FilledGradeFormSection({
         model={model}
         retryAction={retryAction}
       />
-    </section>
+    </DocumentPreviewPanel>
   );
 }

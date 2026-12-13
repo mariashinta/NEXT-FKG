@@ -11,6 +11,7 @@ import type {
   OperationalDocumentModel,
 } from "@/modules/operational-documents";
 import type { Result } from "@/modules/shared";
+import type { ClassInfoEditConfig } from "../../class-info-edit-button";
 import type { DocumentScreenError } from "../documents/document-screen-parts";
 
 export type GradeInputMethod = "angka" | "huruf";
@@ -40,6 +41,8 @@ export type ValidatedGradeBatch = {
 
 export type GradeSheetScreenProps = {
   classItem: ClassContext;
+  edit?: ClassInfoEditConfig | null;
+  editOptionsError?: string | null;
   initialSheet: GradeSheet;
   initialDocumentModel?: FilledGradeFormDocumentModel | null;
   initialDocumentError?: DocumentScreenError | null;

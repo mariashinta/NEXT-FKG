@@ -17,6 +17,8 @@ import { useFilledGradeFormState } from "./use-filled-grade-form-state";
 
 export function GradeSheetScreen({
   classItem,
+  edit = null,
+  editOptionsError = null,
   initialSheet,
   initialDocumentModel,
   initialDocumentError,
@@ -173,14 +175,14 @@ export function GradeSheetScreen({
   }
 
   return (
-    <main className="space-y-6">
-      <GradeSheetHeader classItem={classItem} />
+    <main className="space-y-[13px]">
+      <GradeSheetHeader classItem={classItem} edit={edit} editOptionsError={editOptionsError} />
 
       <GradeSheetModeControls disabled={isSaving} mode={mode} onModeChange={setMode} />
 
       {formError ? (
         <p
-          className="rounded-xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm font-medium text-rose-800"
+          className="rounded-[9px] border border-danger/25 bg-danger-soft px-[13px] py-[11px] text-[11px] font-medium leading-[1.5] text-danger"
           role="alert"
         >
           {formError}
@@ -189,7 +191,7 @@ export function GradeSheetScreen({
 
       {formMessage ? (
         <p
-          className="rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm font-medium text-emerald-900"
+          className="rounded-[9px] border border-[#cde8d9] bg-[#f1faf4] px-[13px] py-[11px] text-[11px] font-medium leading-[1.5] text-[#28734f]"
           role="status"
         >
           {formMessage}
@@ -198,32 +200,37 @@ export function GradeSheetScreen({
 
       <section
         aria-labelledby="grade-sheet-table-heading"
-        className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
+        className="overflow-hidden rounded-card border border-line bg-surface shadow-card"
       >
-        <div>
-          <h2 className="text-lg font-bold text-slate-950" id="grade-sheet-table-heading">
+        <div className="p-[18px] pb-0">
+          <h2
+            className="font-heading text-[14px] font-bold tracking-[-0.2px] text-ink"
+            id="grade-sheet-table-heading"
+          >
             Daftar Nilai Mahasiswa
           </h2>
           {rows.length > 0 && !hasSavedGrades ? (
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1 text-[10px] text-muted">
               Belum ada nilai tersimpan untuk mahasiswa pada kelas ini.
             </p>
           ) : null}
         </div>
 
         {rows.length === 0 ? (
-          <p className="rounded-xl bg-slate-50 px-4 py-8 text-center text-sm text-slate-600">
+          <p className="px-[13px] py-8 text-center text-[11px] text-muted">
             Daftar peserta untuk input nilai belum tersedia.
           </p>
         ) : (
-          <GradeSheetTable
-            isSaving={isSaving}
-            mode={mode}
-            onLetterChange={handleLetterChange}
-            onNumericChange={handleNumericChange}
-            onSave={() => void handleSave()}
-            rows={rows}
-          />
+          <div className="mt-[14px]">
+            <GradeSheetTable
+              isSaving={isSaving}
+              mode={mode}
+              onLetterChange={handleLetterChange}
+              onNumericChange={handleNumericChange}
+              onSave={() => void handleSave()}
+              rows={rows}
+            />
+          </div>
         )}
       </section>
 

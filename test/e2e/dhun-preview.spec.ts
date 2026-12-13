@@ -112,7 +112,7 @@ test("AC-OP-002.01 shows DHUN preview in class context, switches UTS/UAS, prints
       timeout: 20_000,
     });
 
-    const contextHeader = page.getByRole("region", { name: "Konteks kelas" });
+    const contextHeader = page.getByRole("region", { name: "Identitas kelas" });
     await expect(contextHeader).toContainText(fixture.className);
     await expect(contextHeader).toContainText(`Mata Kuliah DHUN ${fixture.suffix}`);
     await expect(contextHeader).toContainText(/Ganjil \d{4}\/\d{4}/);
@@ -246,7 +246,7 @@ test("AC-OP-002.04 informs when DHUN roster is empty and disables export and pri
   try {
     await page.goto(`/kelas/${fixture.classId}/dhu`, { waitUntil: "networkidle" });
 
-    await expect(page.getByRole("region", { name: "Konteks kelas" })).toContainText(
+    await expect(page.getByRole("region", { name: "Identitas kelas" })).toContainText(
       fixture.className,
     );
 

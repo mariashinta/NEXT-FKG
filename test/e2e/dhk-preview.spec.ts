@@ -71,8 +71,14 @@ test("AC-OP-001.03 shows the roster, sixteen meetings, recap, and signature area
 
     await expect(table).toBeVisible();
     await expect(
-      table.getByRole("columnheader", { name: "Pertemuan 1 s/d 16", exact: true }),
-    ).toHaveAttribute("colspan", "16");
+      table.getByRole("columnheader", { name: "Pertemuan 1 s/d 8", exact: true }),
+    ).toHaveAttribute("colspan", "8");
+    await expect(
+      table.getByRole("columnheader", { name: "Pertemuan 9 s/d 16", exact: true }),
+    ).toHaveAttribute("colspan", "8");
+    await expect(
+      table.getByRole("columnheader", { name: "Tanda Tangan", exact: true }),
+    ).toBeVisible();
     await expect(
       table.getByRole("columnheader", { name: "Total Hadir", exact: true }),
     ).toBeVisible();

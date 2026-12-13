@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
+import { classCreationOptionsAction, updateClassInfoAction } from "@/app/actions/classes";
 import { getGradeSheetAction, saveGradeEditsAction } from "@/app/actions/grades";
 import { getDocumentModelAction } from "@/app/actions/operational-documents";
 import type {
@@ -10,7 +11,9 @@ import type { Result } from "@/modules/shared";
 import { classesDataService } from "@/server/classes";
 import { gradesDataService } from "@/server/grades";
 import { requireAdministrator } from "@/server/identity";
+import { courseDataService } from "@/server/master-data";
 import { operationalDocumentsService } from "@/server/operational-documents";
+import type { ClassInfoEditConfig } from "../../class-info-edit-button";
 import type { DocumentScreenError } from "../documents/document-screen-parts";
 import { GradeSheetScreen } from "./grade-sheet-screen";
 
@@ -86,11 +89,27 @@ export default async function ClassGradesPage({
 
   if (!sheetResult.ok) return loadError(sheetResult.error.message);
 
+  const optionsResult = await courseDataService.classCreationOptions(identity.data, {
+    programId: classResult.data.programId,
+  });
+
+  const edit: ClassInfoEditConfig | null = optionsResult.ok
+    ? {
+        loadOptions: classCreationOptionsAction,
+        options: optionsResult.data,
+        update: updateClassInfoAction,
+      }
+    : null;
+
+  const editOptionsError = optionsResult.ok ? null : optionsResult.error.message;
+
   const { initialDocumentModel, initialDocumentError } = resolveDocumentProps(documentResult);
 
   return (
     <GradeSheetScreen
       classItem={classResult.data}
+      edit={edit}
+      editOptionsError={editOptionsError}
       initialDocumentError={initialDocumentError}
       initialDocumentModel={initialDocumentModel}
       initialSheet={sheetResult.data}

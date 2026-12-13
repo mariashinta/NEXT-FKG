@@ -38,7 +38,7 @@ async function verifyEmptyClassState(page: Page, fixture: ClassGradesFixture): P
   await page.goto(`/kelas/${fixture.emptyClassId}/nilai`, { waitUntil: "networkidle" });
   await expect(page.getByRole("heading", { name: "Input Nilai" })).toBeVisible();
 
-  const contextRegion = page.getByRole("region", { name: "Konteks kelas" });
+  const contextRegion = page.getByRole("region", { name: "Identitas kelas" });
 
   await expect(contextRegion).toContainText(fixture.emptyClassName);
   await expect(contextRegion).toContainText(fixture.courseName);

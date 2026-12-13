@@ -7,8 +7,20 @@ function semesterLabel(model: DhkDocumentModel): string {
   return `${model.context.semester.term} ${model.context.semester.startYear}/${model.context.semester.endYear}`;
 }
 
+function meetingRange(start: number, end: number): number[] {
+  return Array.from({ length: end - start + 1 }, (_, index) => start + index);
+}
+
+function secondHalfMeetings(meetingCount: number): number[] {
+  if (meetingCount <= 8) return [];
+
+  return meetingRange(9, meetingCount);
+}
+
 function AttendanceTable({ model }: { model: DhkDocumentModel }): React.JSX.Element {
-  const meetingNumbers = Array.from({ length: model.meetingCount }, (_, index) => index + 1);
+  const firstHalf = meetingRange(1, Math.min(8, model.meetingCount));
+  const secondHalf = secondHalfMeetings(model.meetingCount);
+  const allMeetings = [...firstHalf, ...secondHalf];
 
   return (
     <div className={styles.tableViewport}>
@@ -17,9 +29,10 @@ function AttendanceTable({ model }: { model: DhkDocumentModel }): React.JSX.Elem
           <col className={styles.numberColumn} />
           <col className={styles.nimColumn} />
           <col className={styles.nameColumn} />
-          {meetingNumbers.map((number) => (
+          {allMeetings.map((number) => (
             <col className={styles.meetingColumn} key={number} />
           ))}
+          <col className={styles.signatureColumn} />
           <col className={styles.totalColumn} />
           <col className={styles.percentColumn} />
         </colgroup>
@@ -34,8 +47,16 @@ function AttendanceTable({ model }: { model: DhkDocumentModel }): React.JSX.Elem
             <th rowSpan={2} scope="col">
               Nama Mahasiswa
             </th>
-            <th colSpan={model.meetingCount} scope="colgroup">
-              Pertemuan 1 s/d {model.meetingCount}
+            <th colSpan={firstHalf.length} scope="colgroup">
+              Pertemuan 1 s/d {firstHalf.length}
+            </th>
+            {secondHalf.length > 0 ? (
+              <th colSpan={secondHalf.length} scope="colgroup">
+                Pertemuan {secondHalf[0]} s/d {model.meetingCount}
+              </th>
+            ) : null}
+            <th rowSpan={2} scope="col">
+              Tanda Tangan
             </th>
             <th rowSpan={2} scope="col">
               Total Hadir
@@ -45,7 +66,7 @@ function AttendanceTable({ model }: { model: DhkDocumentModel }): React.JSX.Elem
             </th>
           </tr>
           <tr>
-            {meetingNumbers.map((number) => (
+            {allMeetings.map((number) => (
               <th key={number} scope="col">
                 {number}
               </th>
@@ -57,10 +78,11 @@ function AttendanceTable({ model }: { model: DhkDocumentModel }): React.JSX.Elem
             <tr key={student.studentId}>
               <td>{index + 1}</td>
               <td>{student.nim}</td>
-              <td>{student.name}</td>
-              {meetingNumbers.map((number) => (
+              <td className={styles.nameCell}>{student.name}</td>
+              {allMeetings.map((number) => (
                 <td aria-label={`Pertemuan ${number} ${student.name}`} key={number} />
               ))}
+              <td aria-label={`Tanda tangan ${student.name}`} />
               <td />
               <td />
             </tr>
@@ -71,19 +93,19 @@ function AttendanceTable({ model }: { model: DhkDocumentModel }): React.JSX.Elem
             <th colSpan={3} scope="row">
               Tanggal Pelaksanaan
             </th>
-            {meetingNumbers.map((number) => (
+            {allMeetings.map((number) => (
               <td aria-label={`Tanggal pertemuan ${number}`} key={number} />
             ))}
-            <td colSpan={2} />
+            <td colSpan={3} />
           </tr>
           <tr>
             <th colSpan={3} scope="row">
               Paraf Dosen Pengampu
             </th>
-            {meetingNumbers.map((number) => (
+            {allMeetings.map((number) => (
               <td aria-label={`Paraf pertemuan ${number}`} key={number} />
             ))}
-            <td colSpan={2} />
+            <td colSpan={3} />
           </tr>
         </tfoot>
       </table>
@@ -110,36 +132,32 @@ export function DhkPreview({ model }: { model: DhkDocumentModel }): React.JSX.El
   const lecturerNames = context.lecturers.map(({ lecturer }) => lecturer.name).join(", ");
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-slate-50 p-3 sm:p-4">
+    <div className="overflow-x-auto rounded-[10px] border border-[#dce4eb] bg-[#f8fafb] p-[17px]">
       <article aria-label="Isi dokumen DHK" className={styles.printRoot}>
         <div className={styles.paper}>
           <header className={styles.paperHeader}>
-            <p>FAKULTAS KEDOKTERAN GIGI — PROGRAM PASCASARJANA &amp; SPESIALIS</p>
-            <p>SISTEM INFORMASI OPERASIONAL AKADEMIK</p>
-            <h3>DAFTAR HADIR KULIAH (DHK)</h3>
+            <strong>FAKULTAS KEDOKTERAN GIGI</strong>
+            <strong>DAFTAR HADIR KULIAH (DHK)</strong>
+            <span>Program Pascasarjana dan Spesialis · Semester {semesterLabel(model)}</span>
           </header>
 
           <dl className={styles.metadata}>
             <div>
-              <dt>Semester</dt>
-              <dd>{semesterLabel(model)}</dd>
-            </div>
-            <div>
-              <dt>Program Studi</dt>
-              <dd>{context.program.name}</dd>
-            </div>
-            <div>
-              <dt>Mata Kuliah</dt>
+              <dt>Mata kuliah:</dt>
               <dd>
                 {context.course.code} — {context.course.name}
               </dd>
             </div>
             <div>
-              <dt>Nama Kelas &amp; Angkatan</dt>
+              <dt>Kelas:</dt>
               <dd>{context.name}</dd>
             </div>
             <div>
-              <dt>Dosen PJMK</dt>
+              <dt>Program studi:</dt>
+              <dd>{context.program.name}</dd>
+            </div>
+            <div>
+              <dt>PJMK:</dt>
               <dd>
                 {context.pjmk
                   ? `${context.pjmk.lecturer.name} (${context.pjmk.lecturer.department})`
@@ -147,8 +165,12 @@ export function DhkPreview({ model }: { model: DhkDocumentModel }): React.JSX.El
               </dd>
             </div>
             <div>
-              <dt>Pengampu</dt>
+              <dt>Dosen Pengampu:</dt>
               <dd>{lecturerNames || "Belum ditetapkan"}</dd>
+            </div>
+            <div>
+              <dt>Waktu:</dt>
+              <dd>{model.meetingCount} Kali Pertemuan Tatap Muka</dd>
             </div>
           </dl>
           <AttendanceTable model={model} />

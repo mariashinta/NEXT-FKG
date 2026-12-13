@@ -2,7 +2,6 @@ import type { AssignedLecturer } from "@/modules/classes";
 import type { DhunDocumentModel } from "@/modules/operational-documents";
 import {
   DHK_INSTITUTION_TITLE,
-  DHK_SYSTEM_SUBTITLE,
   formatCourseLabel,
   formatExamTypeLabel,
   formatLecturersSummary,
@@ -21,19 +20,16 @@ function KopMetadata({ model }: { model: DhunDocumentModel }): React.JSX.Element
   return (
     <dl className={styles.metadata}>
       <div>
-        <dt>Jenis Ujian:</dt> <dd>{formatExamTypeLabel(model.examType)}</dd>
+        <dt>Mata Kuliah:</dt> <dd>{formatCourseLabel(context)}</dd>
       </div>
       <div>
-        <dt>Semester:</dt> <dd>{formatSemesterLabel(context)}</dd>
+        <dt>Kelas:</dt> <dd>{context.name}</dd>
       </div>
       <div>
         <dt>Program Studi:</dt> <dd>{context.program.name}</dd>
       </div>
       <div>
-        <dt>Nama Kelas &amp; Angkatan:</dt> <dd>{context.name}</dd>
-      </div>
-      <div>
-        <dt>Mata Kuliah:</dt> <dd>{formatCourseLabel(context)}</dd>
+        <dt>Semester:</dt> <dd>{formatSemesterLabel(context)}</dd>
       </div>
       <div>
         <dt>Dosen PJMK:</dt> <dd>{formatPjmkSummary(context)}</dd>
@@ -159,9 +155,12 @@ export function DhunPreview({ model }: { model: DhunDocumentModel }): React.JSX.
       >
         <div className={styles.paper}>
           <header className={styles.paperHeader}>
-            <p>{DHK_INSTITUTION_TITLE}</p>
-            <p>{DHK_SYSTEM_SUBTITLE}</p>
-            <h3>DAFTAR HADIR UJIAN DAN NILAI (DHUN)</h3>
+            <strong>{DHK_INSTITUTION_TITLE}</strong>
+            <strong>DAFTAR HADIR UJIAN DAN NILAI (DHUN)</strong>
+            <span>
+              Program Pascasarjana dan Spesialis · Semester {formatSemesterLabel(model.context)}
+            </span>
+            <span>{formatExamTypeLabel(model.examType)}</span>
           </header>
 
           <KopMetadata model={model} />
