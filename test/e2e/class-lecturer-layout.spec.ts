@@ -106,6 +106,8 @@ test("AC-UI-001.09 aligns the lecturer assignment tab at 1440, 900, and 390 px",
     await page.setViewportSize({ width: 390, height: 900 });
     await captureScreenshot(page, "dosen-assigned-390");
     await page.getByRole("button", { name: "Tambah pengampu" }).focus();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Shift+Tab");
     await expect(page.getByRole("button", { name: "Tambah pengampu" })).toBeFocused();
     await captureScreenshot(page, "dosen-focus-390");
   } finally {

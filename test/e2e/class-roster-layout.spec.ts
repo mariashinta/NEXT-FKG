@@ -60,11 +60,13 @@ test("AC-UI-001.09 aligns the participant tab with the mockup at 1440, 900, and 
     await search.fill("tidak-ada");
     await expect(page.getByText("Tidak ada peserta yang cocok dengan pencarian.")).toBeVisible();
     await captureScreenshot(page, "peserta-search-empty-390");
-    await search.focus();
-    await expect(search).toBeFocused();
-    await captureScreenshot(page, "peserta-focus-390");
     await page.getByRole("button", { name: "Hapus pencarian" }).click();
     await expect(page.getByRole("row", { name: new RegExp(fixture.existing.nim) })).toBeVisible();
+    await search.focus();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Shift+Tab");
+    await expect(search).toBeFocused();
+    await captureScreenshot(page, "peserta-focus-390");
 
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.getByRole("button", { name: "Tambah peserta" }).click();
