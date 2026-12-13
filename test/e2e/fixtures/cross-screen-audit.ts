@@ -119,6 +119,28 @@ export async function collectContrastIssues(page: Page): Promise<ContrastIssue[]
       });
     }
 
+    function collectPlaceholders(): void {
+      const inputs = document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+        "input:placeholder-shown, textarea:placeholder-shown",
+      );
+
+      for (const element of inputs) {
+        if (!isVisibleElement(element) || !element.placeholder.trim()) continue;
+
+        const style = getComputedStyle(element, "::placeholder");
+
+        collected.push({
+          background: findBackground(element),
+          color: style.color,
+          fontSize: style.fontSize,
+          tag: element.tagName.toLowerCase(),
+          text: element.placeholder.slice(0, 48),
+        });
+      }
+    }
+
+    collectPlaceholders();
+
     return collected;
   });
 

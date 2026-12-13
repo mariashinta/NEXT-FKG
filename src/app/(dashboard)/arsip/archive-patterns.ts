@@ -9,7 +9,7 @@ export const archiveSecondaryButton =
 export const archiveSearchField = "relative min-w-[205px] flex-1 max-nav:basis-full";
 
 export const archiveSearchInput =
-  "min-h-10 w-full rounded-lg border border-[#dce4eb] bg-white pl-[34px] pr-[11px] text-base text-ink outline-none transition placeholder:text-[#9aa7b4] focus:border-blue focus:ring-4 focus:ring-blue-pale";
+  "min-h-10 w-full rounded-lg border border-[#dce4eb] bg-white pl-[34px] pr-[11px] text-base text-ink outline-none transition placeholder:text-muted focus:border-blue focus:ring-4 focus:ring-blue-pale";
 
 export const archiveControl =
   "min-h-10 max-w-full min-w-0 rounded-lg border border-[#dce4eb] bg-white px-[11px] text-base text-ink outline-none transition focus:border-blue focus:ring-4 focus:ring-blue-pale max-[450px]:flex-[1_1_100%]";

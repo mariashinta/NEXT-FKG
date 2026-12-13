@@ -26,7 +26,7 @@ export const masterDataToolbar = "flex flex-wrap items-center gap-2";
 export const masterDataSearchField = "relative min-w-[205px] flex-1 max-nav:basis-full";
 
 export const masterDataSearchInput =
-  "min-h-10 w-full rounded-lg border border-[#dce4eb] bg-white pl-[34px] pr-[11px] text-base text-ink outline-none transition placeholder:text-[#9aa7b4] focus:border-blue focus:ring-4 focus:ring-blue-pale";
+  "min-h-10 w-full rounded-lg border border-[#dce4eb] bg-white pl-[34px] pr-[11px] text-base text-ink outline-none transition placeholder:text-muted focus:border-blue focus:ring-4 focus:ring-blue-pale";
 
 export const masterDataControl =
   "min-h-10 rounded-lg border border-[#dce4eb] bg-white px-[11px] text-base text-ink outline-none transition focus:border-blue focus:ring-4 focus:ring-blue-pale";
@@ -34,7 +34,7 @@ export const masterDataControl =
 export const masterDataFieldLabel = "text-[11px] font-bold text-[#506174]";
 
 export const masterDataInput =
-  "mt-1.5 min-h-11 w-full rounded-lg border border-[#dce4eb] bg-white px-[11px] text-base text-ink outline-none transition placeholder:text-[#9aa7b4] focus:border-blue focus:ring-4 focus:ring-blue-pale aria-[invalid=true]:border-danger aria-[invalid=true]:focus:ring-danger-soft";
+  "mt-1.5 min-h-11 w-full rounded-lg border border-[#dce4eb] bg-white px-[11px] text-base text-ink outline-none transition placeholder:text-muted focus:border-blue focus:ring-4 focus:ring-blue-pale aria-[invalid=true]:border-danger aria-[invalid=true]:focus:ring-danger-soft";
 
 export const masterDataFormError = "text-[11px] font-medium text-danger";
 
