@@ -28,16 +28,12 @@ function jsonErrorResponse(error: ApiError, status: number): Response {
   return Response.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
 }
 
-function readOptionalValue(query: URLSearchParams, name: string): string[] {
-  return query.getAll(name).filter((value) => value.length > 0);
-}
-
 function parseScopeQuery(request: Request): ParsedScopeQuery {
   const query = new URL(request.url).searchParams;
   const semesterValues = query.getAll("semesterId");
   const programValues = query.getAll("programId");
-  const searchValues = readOptionalValue(query, "search");
-  const statusValues = readOptionalValue(query, "status");
+  const searchValues = query.getAll("search");
+  const statusValues = query.getAll("status");
 
   if (
     semesterValues.length > 1 ||
@@ -65,11 +61,11 @@ function parseScopeQuery(request: Request): ParsedScopeQuery {
     scope.programId = programValues[0];
   }
 
-  if (searchValues[0] !== undefined) {
+  if (searchValues[0]) {
     view.search = searchValues[0];
   }
 
-  if (statusValues[0] !== undefined) {
+  if (statusValues[0]) {
     const parsedStatus = archiveStatusFilterSchema.safeParse(statusValues[0]);
 
     if (!parsedStatus.success) {

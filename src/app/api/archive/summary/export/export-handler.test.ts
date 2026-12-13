@@ -251,10 +251,18 @@ describe("archive summary export route handler", () => {
       "Semester,Program Studi,Kelas,Status DHK,Status DHUN,Kelengkapan\n",
     );
 
+    const singleEmpty = await handler(
+      new Request("http://localhost/api/archive/summary/export?search=&status="),
+    );
+
+    expect(singleEmpty.status).toBe(200);
+
     for (const badUrl of [
       "http://localhost/api/archive/summary/export?status=invalid",
       "http://localhost/api/archive/summary/export?status=complete&status=incomplete",
+      "http://localhost/api/archive/summary/export?status=&status=complete",
       "http://localhost/api/archive/summary/export?search=a&search=b",
+      "http://localhost/api/archive/summary/export?search=&search=metodologi",
     ]) {
       const response = await handler(new Request(badUrl));
 
