@@ -1,11 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { Plus, Users } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { parseAsInteger, parseAsString, useQueryStates } from "nuqs";
 import { useEffect, useState } from "react";
 import type { LecturerChanges, LecturerDto, LecturerInput, UUID } from "@/modules/master-data";
 import type { Result } from "@/modules/shared";
+import {
+  MasterDataHeader,
+  MasterDataNotice,
+  masterDataControl,
+  masterDataPrimaryButton,
+  masterDataSearchField,
+  masterDataSearchInput,
+  masterDataSecondaryButton,
+  masterDataToolbar,
+} from "../master-data-patterns";
 import { LecturerDialog } from "./lecturer-dialog";
 import type { LecturerDialogState } from "./lecturer-dialog";
 import { LecturerList } from "./lecturer-list";
@@ -24,7 +34,6 @@ type LecturerScreenProps = {
   initialError?: string;
   initialLecturers: LecturerDto[];
   initialPage: { page: number; limit: number; total: number };
-  initialSummary: { total: number; active: number };
 };
 
 function getDialogKey(dialog: LecturerDialogState): string {
@@ -59,7 +68,6 @@ export function LecturerScreen({
   initialError,
   initialLecturers,
   initialPage,
-  initialSummary,
 }: LecturerScreenProps): React.JSX.Element {
   const [optimisticLecturers, setOptimisticLecturers] = useState<{
     items: LecturerDto[];
@@ -87,6 +95,7 @@ export function LecturerScreen({
 
   const pageCount = Math.max(1, Math.ceil(initialPage.total / initialPage.limit));
   const currentPage = Math.min(Math.max(page, 1), pageCount);
+  const filtered = search !== "" || availableDepartment !== "";
 
   useEffect(() => {
     if (department !== availableDepartment || page !== currentPage) {
@@ -178,83 +187,81 @@ export function LecturerScreen({
   }
 
   return (
-    <main className="space-y-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-teal-800">Data master</p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">Dosen</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-            Kelola NIP, nama lengkap, departemen, dan status dosen FKG.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Link
-            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
-            href="/master-data/dosen/impor"
-          >
-            Impor dosen
-          </Link>
-          <button
-            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-teal-800 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
-            onClick={() => setDialog({ kind: "form", mode: "create" })}
-            type="button"
-          >
-            <Plus aria-hidden="true" size={18} />
-            Tambah dosen
-          </button>
-        </div>
-      </header>
+    <main className="space-y-[13px]">
+      <MasterDataHeader
+        action={
+          <>
+            <Link className={masterDataSecondaryButton} href="/master-data/dosen/impor">
+              Impor dosen
+            </Link>
+            <button
+              className={masterDataPrimaryButton}
+              onClick={() => setDialog({ kind: "form", mode: "create" })}
+              type="button"
+            >
+              <Plus aria-hidden="true" size={15} />
+              Tambah dosen
+            </button>
+          </>
+        }
+        description="Kelola data dosen FKG: NIP, Nama, dan Departemen."
+        title="Dosen"
+      />
 
-      <section aria-label="Ringkasan dosen" className="grid gap-4 sm:grid-cols-3">
-        <article className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <span className="grid size-11 place-items-center rounded-xl bg-teal-50 text-teal-800">
-            <Users aria-hidden="true" size={21} />
-          </span>
-          <div>
-            <p className="text-sm text-slate-600">Total dosen</p>
-            <p className="text-2xl font-bold tabular-nums text-slate-950">{initialSummary.total}</p>
-          </div>
-        </article>
-        <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-sm text-slate-600">Dosen aktif</p>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-slate-950">
-            {initialSummary.active}
-          </p>
-        </article>
-        <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-sm text-slate-600">Departemen</p>
-          <p className="mt-1 text-2xl font-bold tabular-nums text-slate-950">
-            {departments.length}
-          </p>
-        </article>
-      </section>
+      <div className={masterDataToolbar}>
+        <label className={masterDataSearchField}>
+          <span className="sr-only">Cari NIP atau nama</span>
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-[11px] top-1/2 -translate-y-1/2 text-[#9aa7b4]"
+            size={15}
+          />
+          <input
+            aria-label="Cari NIP atau nama"
+            className={masterDataSearchInput}
+            onChange={(event) => void setListQuery({ search: event.currentTarget.value, page: 1 })}
+            placeholder="Cari NIP atau nama"
+            type="search"
+            value={search}
+          />
+        </label>
+        <select
+          aria-label="Filter departemen"
+          className={`${masterDataControl} min-w-[12rem]`}
+          onChange={(event) =>
+            void setListQuery({ department: event.currentTarget.value, page: 1 })
+          }
+          value={availableDepartment}
+        >
+          <option value="">Semua departemen</option>
+          {departments.map((item) => (
+            <option key={item} value={item}>
+              {item}
+            </option>
+          ))}
+        </select>
+      </div>
 
       {initialError ? (
-        <div className="space-y-3 rounded-2xl border border-rose-200 bg-rose-50 p-5" role="alert">
-          <p className="text-sm font-medium text-rose-800">{initialError}</p>
+        <MasterDataNotice role="alert" tone="danger">
+          <p>{initialError}</p>
           <button
-            className="min-h-10 rounded-lg bg-rose-700 px-4 text-sm font-semibold text-white transition hover:bg-rose-800"
+            className={`${masterDataSecondaryButton} mt-2 min-h-9 px-3 text-[10px]`}
             onClick={() => window.location.reload()}
             type="button"
           >
             Coba lagi
           </button>
-        </div>
+        </MasterDataNotice>
       ) : (
         <LecturerList
-          allCount={initialSummary.total}
           currentPage={currentPage}
-          department={availableDepartment}
-          departments={departments}
-          lecturers={lecturers}
+          filtered={filtered}
           onDelete={(lecturer) => setDialog({ kind: "delete", lecturer })}
-          onDepartmentChange={(value) => void setListQuery({ department: value, page: 1 })}
           onEdit={(lecturer) => setDialog({ kind: "form", mode: "edit", lecturer })}
           onNextPage={() => void setListQuery({ page: Math.min(currentPage + 1, pageCount) })}
           onPreviousPage={() => void setListQuery({ page: Math.max(1, currentPage - 1) })}
-          onSearchChange={(value) => void setListQuery({ search: value, page: 1 })}
           pageCount={pageCount}
-          search={search}
           totalCount={initialPage.total}
           visibleLecturers={lecturers}
         />
@@ -266,9 +273,10 @@ export function LecturerScreen({
 
       {dialog ? (
         <LecturerDialog
-          key={getDialogKey(dialog)}
+          departments={departments}
           dialog={dialog}
           isPending={dialog.kind === "delete" && pendingLecturerId === dialog.lecturer.id}
+          key={getDialogKey(dialog)}
           onClose={() => setDialog(null)}
           onConfirmDelete={confirmDelete}
           onSave={saveLecturer}

@@ -55,8 +55,8 @@ async function cleanupImportFixture(
 }
 
 async function lecturerCount(page: Page): Promise<number> {
-  const text = await page.getByText(/^\d+ dari \d+ dosen$/).textContent();
-  const match = text?.match(/^\d+ dari (\d+) dosen$/);
+  const text = await page.getByText(/^Menampilkan \d+–\d+ dari \d+ dosen$/).textContent();
+  const match = text?.match(/dari (\d+) dosen/);
 
   if (!match) throw new Error("Jumlah dosen tidak tampil pada daftar.");
 

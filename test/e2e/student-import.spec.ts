@@ -57,8 +57,8 @@ async function cleanupImportFixture(
 }
 
 async function visibleStudentCount(page: Page): Promise<number> {
-  const text = await page.getByText(/^\d+ mahasiswa ditemukan$/).textContent();
-  const match = text?.match(/^(\d+) mahasiswa ditemukan$/);
+  const text = await page.getByText(/^Menampilkan \d+–\d+ dari \d+ mahasiswa$/).textContent();
+  const match = text?.match(/dari (\d+) mahasiswa/);
 
   if (!match) throw new Error("Jumlah mahasiswa tidak tampil pada daftar.");
 
@@ -134,7 +134,7 @@ test("AC-MD-005.01 AC-MD-005.02 AC-MD-005.03 AC-MD-005.04 AC-MD-005.05 wires and
     await page
       .getByRole("searchbox", { name: "Cari NIM atau nama mahasiswa" })
       .fill(fixture.newNim);
-    await page.getByRole("button", { name: "Cari", exact: true }).click();
+    await page.getByRole("searchbox", { name: "Cari NIM atau nama mahasiswa" }).press("Enter");
 
     const importedRow = page.getByRole("row").filter({
       has: page.getByRole("rowheader", { name: fixture.newNim, exact: true }),

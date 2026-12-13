@@ -31,7 +31,7 @@ export async function expectPageRecovery(page: Page, nimPrefix: string): Promise
   const lastStudentOnPageTwo = `${nimPrefix}99`;
   await page.getByRole("button", { name: `Hapus ${lastStudentOnPageTwo}` }).click();
   await page.getByRole("button", { name: "Konfirmasi hapus" }).click();
-  await expect(page.getByText("26 mahasiswa ditemukan")).toBeVisible();
+  await expect(page.getByText(/dari 26 mahasiswa/)).toBeVisible();
   await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(1);
 
   const onlyStudentOnPageTwo = `${nimPrefix}25`;
@@ -42,6 +42,6 @@ export async function expectPageRecovery(page: Page, nimPrefix: string): Promise
   await expect(page.getByRole("searchbox", { name: "Cari NIM atau nama mahasiswa" })).toHaveValue(
     nimPrefix,
   );
-  await expect(page.getByText("25 mahasiswa ditemukan")).toBeVisible();
+  await expect(page.getByText(/dari 25 mahasiswa/)).toBeVisible();
   await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(25);
 }

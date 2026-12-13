@@ -4,97 +4,20 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { failure, success } from "@/modules/shared";
-import type { ProgramDto, StudentDto, StudentInput } from "@/modules/master-data";
+import type { StudentDto } from "@/modules/master-data";
 import StudentError from "./error";
 import Loading from "./loading";
 import { MahasiswaScreen } from "./mahasiswa-screen";
 import type { MahasiswaScreenProps } from "./mahasiswa-screen";
-
-const timestamp = "2026-11-22T02:00:00Z";
-
-const program: ProgramDto = {
-  id: "68cc047d-0864-4207-a41b-1674139a1fac",
-  code: "S2-MIKG",
-  name: "Magister Ilmu Kedokteran Gigi",
-  level: "S2",
-  defaultCapacity: 30,
-  createdAt: timestamp,
-  updatedAt: timestamp,
-};
-
-const existingStudent: StudentDto = {
-  id: "aa344fb4-90e4-45c8-b458-70366c8e9182",
-  nim: "20250001",
-  name: "Rani Putri",
-  cohortYear: 2025,
-  programId: program.id,
-  status: "aktif",
-  email: null,
-  phone: null,
-  createdAt: timestamp,
-  updatedAt: timestamp,
-};
-
-const anotherStudent: StudentDto = {
-  ...existingStudent,
-  id: "bb344fb4-90e4-45c8-b458-70366c8e9182",
-  nim: "20250002",
-  name: "Siti Aminah",
-};
-
-const createdStudent: StudentDto = {
-  ...existingStudent,
-  id: "cc344fb4-90e4-45c8-b458-70366c8e9182",
-  nim: "20260001",
-  name: "Rani Putri",
-  cohortYear: 2026,
-};
-
-const defaultProps: MahasiswaScreenProps = {
-  initialSearch: "",
-  initialStudents: [],
-  limit: 25,
-  page: 1,
-  programs: [program],
-  total: 0,
-  onCreate: async () => success(createdStudent),
-  onUpdate: async (id, changes) =>
-    success({
-      ...existingStudent,
-      id,
-      nim: changes.nim ?? existingStudent.nim,
-      name: changes.name ?? existingStudent.name,
-      cohortYear: changes.cohortYear ?? existingStudent.cohortYear,
-      programId: changes.programId ?? existingStudent.programId,
-      status: changes.status ?? existingStudent.status,
-      email: changes.email === undefined ? existingStudent.email : changes.email,
-      phone: changes.phone === undefined ? existingStudent.phone : changes.phone,
-      updatedAt: timestamp,
-    }),
-  onRemove: async (id) => success({ id }),
-};
-
-function renderScreen(overrides: Partial<MahasiswaScreenProps> = {}): void {
-  render(<MahasiswaScreen {...defaultProps} {...overrides} />);
-}
-
-async function enterStudent(
-  user: ReturnType<typeof userEvent.setup>,
-  input: StudentInput,
-): Promise<void> {
-  await user.type(screen.getByLabelText("NIM", { exact: true }), input.nim);
-  await user.type(screen.getByLabelText("Nama mahasiswa", { exact: true }), input.name);
-  await user.clear(screen.getByLabelText("Angkatan", { exact: true }));
-  await user.type(screen.getByLabelText("Angkatan", { exact: true }), String(input.cohortYear));
-  await user.selectOptions(
-    screen.getByLabelText("Program Studi", { exact: true }),
-    input.programId,
-  );
-  await user.selectOptions(
-    screen.getByLabelText("Status", { exact: true }),
-    input.status ?? "aktif",
-  );
-}
+import {
+  anotherStudent,
+  createdStudent,
+  defaultProps,
+  enterStudent,
+  existingStudent,
+  program,
+  renderScreen,
+} from "./mahasiswa-screen-fixtures";
 
 describe("Mahasiswa screen", () => {
   afterEach(() => cleanup());
@@ -213,7 +136,7 @@ describe("Mahasiswa screen", () => {
     const user = userEvent.setup();
 
     const onUpdate = vi.fn<MahasiswaScreenProps["onUpdate"]>(async (_id, changes) =>
-      success({ ...existingStudent, ...changes, updatedAt: timestamp }),
+      success({ ...existingStudent, ...changes, updatedAt: "2026-11-22T02:00:00Z" }),
     );
 
     const onRemove = vi.fn<MahasiswaScreenProps["onRemove"]>(async (id) => success({ id }));

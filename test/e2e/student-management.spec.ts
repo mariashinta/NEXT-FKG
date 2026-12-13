@@ -176,21 +176,20 @@ test("AC-MD-004.01 persists and searches a student; AC-MD-004.02 rejects duplica
     await createStudent(page, fixture.firstNim, "Mahasiswa Satu", fixture.programId);
     await searchFor(page, fixture.firstNim);
     const firstStudentRow = page.getByRole("row", { name: new RegExp(fixture.firstNim) });
-    await expect(firstStudentRow).toContainText(fixture.programCode);
     await expect(firstStudentRow).toContainText("Program Uji Mahasiswa 100");
 
     await page.goto(`/master-data/mahasiswa?search=${fixture.paginationNimPrefix}&page=2`);
-    await expect(page.getByText("26 mahasiswa ditemukan")).toBeVisible();
+    await expect(page.getByText(/dari 26 mahasiswa/)).toBeVisible();
     await createStudent(
       page,
       `${fixture.paginationNimPrefix}99`,
       "Mahasiswa Paginasi Baru",
       fixture.programId,
     );
-    await expect(page.getByText("27 mahasiswa ditemukan")).toBeVisible();
+    await expect(page.getByText(/dari 27 mahasiswa/)).toBeVisible();
     await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(2);
     await page.reload();
-    await expect(page.getByText("27 mahasiswa ditemukan")).toBeVisible();
+    await expect(page.getByText(/dari 27 mahasiswa/)).toBeVisible();
     await expect(page.getByRole("table").locator("tbody tr")).toHaveCount(2);
 
     await expectPageRecovery(page, fixture.paginationNimPrefix);
