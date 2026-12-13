@@ -8,10 +8,12 @@ import {
   EnrollmentDialogHeader,
   EnrollmentFilterForm,
   EnrollmentSaveError,
-  EligibleStudentResults,
   StudentResultsPagination,
 } from "./student-enrollment-content";
-import type { ClassRosterActions, EligibleStudentQuery } from "./student-roster-types";
+import { EligibleStudentResults } from "./eligible-student-results";
+import { createQuery, useDialog } from "./student-enrollment-helpers";
+import type { FilterValues } from "./student-enrollment-helpers";
+import type { ClassRosterActions } from "./student-roster-types";
 
 type StudentEnrollmentDialogProps = {
   actions: ClassRosterActions;
@@ -23,46 +25,6 @@ type StudentEnrollmentDialogProps = {
   onStaleRoster: () => void;
   programs: ProgramDto[];
 };
-
-type FilterValues = { programId: string; cohortYear: string };
-
-function readCohortYear(value: string): number | undefined {
-  if (value.trim() === "") return undefined;
-
-  const cohortYear = Number(value);
-
-  return Number.isSafeInteger(cohortYear) ? cohortYear : undefined;
-}
-
-function useDialog(dialogRef: { current: HTMLDialogElement | null }): void {
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    const restoreFocusTo = document.activeElement;
-
-    if (!dialog) return;
-
-    dialog.showModal?.();
-    dialog.setAttribute("open", "");
-
-    return () => {
-      if (dialog.open) dialog.close?.();
-      dialog.removeAttribute("open");
-
-      if (restoreFocusTo instanceof HTMLElement) restoreFocusTo.focus();
-    };
-  }, [dialogRef]);
-}
-
-function createQuery(nextPage: number, filters: FilterValues): EligibleStudentQuery {
-  const query: EligibleStudentQuery = { page: nextPage, limit: 25 };
-  const selectedCohortYear = readCohortYear(filters.cohortYear);
-
-  if (filters.programId) query.programId = filters.programId;
-
-  if (selectedCohortYear !== undefined) query.cohortYear = selectedCohortYear;
-
-  return query;
-}
 
 export function StudentEnrollmentDialog({
   actions,
