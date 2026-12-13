@@ -142,6 +142,37 @@ test("AC-MD-007.01 AC-MD-007.02 AC-MD-007.03 AC-MD-007.04 wires and refreshes le
         name: new RegExp(`${fixture.newNip} .*Dosen Impor Valid .*Prostodonsia`),
       }),
     ).toBeVisible();
+
+    await page.setViewportSize({ width: 390, height: 900 });
+
+    const standardTableWidth = await previewCard
+      .getByRole("table")
+      .evaluate((node) => node.scrollWidth);
+
+    const longDepartment = "D".repeat(120);
+
+    await fileInput.setInputFiles({
+      name: "dosen-departemen-panjang.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(
+        ["nip,nama,departemen", `${fixture.newNip},Dosen Panjang,${longDepartment}`].join("\n"),
+      ),
+    });
+
+    const longPreview = page.getByRole("region", { name: "Hasil validasi impor" });
+
+    await expect(longPreview.getByText(longDepartment, { exact: true })).toBeVisible();
+    expect(await longPreview.getByRole("table").evaluate((node) => node.scrollWidth)).toBe(
+      standardTableWidth,
+    );
+
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await fileInput.setInputFiles({
+      name: "dosen-campuran.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(csv),
+    });
+    await expect(previewCard.getByText("Siap diimpor", { exact: true }).first()).toBeVisible();
     await expect.poll(() => savedLecturerCount(database, session.user.id, fixture.newNip)).toBe(0);
     await expect
       .poll(() => savedLecturerCount(database, session.user.id, fixture.repeatedFileNip))

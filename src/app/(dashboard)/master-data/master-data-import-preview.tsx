@@ -87,7 +87,7 @@ export function MasterDataImportPreview({
                   {row.name || "—"}
                 </td>
                 {copy.departmentLabel ? (
-                  <td className="min-w-36 whitespace-normal break-words px-3 py-3 text-[11px] text-ink">
+                  <td className="min-w-36 whitespace-normal break-all px-3 py-3 text-[11px] text-ink">
                     {row.department || "—"}
                   </td>
                 ) : null}
