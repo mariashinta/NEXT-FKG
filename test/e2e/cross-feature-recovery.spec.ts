@@ -59,7 +59,7 @@ test("AC-UMUM.01 AC-UMUM.02 AC-UMUM.03 regresses login, archive save, failure re
 
     await administratorNav.getByRole("link", { name: "Arsip" }).click();
     await page.waitForURL(/\/arsip\/verifikasi$/);
-    await expect(page.getByRole("heading", { name: "Verifikasi Arsip" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Arsip Digital" })).toBeVisible();
     await expect(page.getByRole("table", { name: "Rekap kelengkapan arsip" })).toBeVisible();
 
     const seededRow = page.getByRole("row", { name: new RegExp(fixture.classBName) });
@@ -74,23 +74,26 @@ test("AC-UMUM.01 AC-UMUM.02 AC-UMUM.03 regresses login, archive save, failure re
     await expect(page.getByRole("heading", { name: "Riwayat Arsip Kelas" })).toBeVisible();
 
     const statusRegion = page.getByRole("region", { name: "Status arsip kelas" });
-    const uploadSection = page.getByRole("region", { name: "Unggah dokumen" });
-    const fileInput = uploadSection.getByLabel("Berkas dokumen arsip");
-    const uploadButton = uploadSection.getByRole("button", { name: "Unggah dokumen" });
     const historyTable = page.getByRole("table", { name: "Riwayat dokumen terunggah" });
 
     await expect(statusRegion.getByTestId("archive-status-dhk")).toHaveText("Menunggu");
     await expect(statusRegion.getByTestId("archive-completeness")).toHaveText("0/2");
 
-    await uploadSection.getByLabel("Jenis dokumen", { exact: true }).selectOption("dhk");
-    await fileInput.setInputFiles({
+    await page.getByRole("button", { name: "Unggah dokumen" }).click();
+
+    const firstDialog = page.getByRole("dialog", { name: "Unggah dokumen" });
+    const firstFileInput = firstDialog.getByLabel("Berkas dokumen arsip");
+    const firstSaveButton = firstDialog.getByRole("button", { name: "Simpan dokumen" });
+
+    await firstDialog.getByLabel("Jenis dokumen", { exact: true }).selectOption("dhk");
+    await firstFileInput.setInputFiles({
       name: "catatan-invalid.txt",
       mimeType: "text/plain",
       buffer: Buffer.from("plain text is not an archive scan"),
     });
-    await expect(uploadSection.getByRole("alert")).toContainText(/PDF, JPG, JPEG, atau PNG/);
-    await expect(uploadButton).toBeDisabled();
-    await expect(uploadSection.getByRole("status")).toHaveCount(0);
+    await expect(firstDialog.getByRole("alert")).toContainText(/PDF, JPG, JPEG, atau PNG/);
+    await expect(firstSaveButton).toBeDisabled();
+    await expect(firstDialog.getByRole("status")).toHaveCount(0);
     await expect(statusRegion.getByTestId("archive-status-dhk")).toHaveText("Menunggu");
 
     const firstUploadResponse = page.waitForResponse(
@@ -99,16 +102,17 @@ test("AC-UMUM.01 AC-UMUM.02 AC-UMUM.03 regresses login, archive save, failure re
         response.request().method() === "POST",
     );
 
-    await fileInput.setInputFiles({
+    await firstFileInput.setInputFiles({
       name: "DHK_Cross_Feature.pdf",
       mimeType: "application/pdf",
       buffer: Buffer.from(REAL_DHK_V1_PDF_BYTES),
     });
-    await expect(uploadButton).toBeEnabled();
-    await uploadButton.click();
+    await expect(firstSaveButton).toBeEnabled();
+    await firstSaveButton.click();
 
     expect((await firstUploadResponse).status()).toBe(201);
-    await expect(uploadSection.getByRole("status")).toContainText(
+    await expect(firstDialog).toHaveCount(0);
+    await expect(page.getByTestId("archive-upload-success")).toContainText(
       "Dokumen DHK berhasil diunggah ke kelas ini.",
     );
     await expect(statusRegion.getByTestId("archive-status-dhk")).toHaveText("Sudah Unggah");
@@ -130,7 +134,7 @@ test("AC-UMUM.01 AC-UMUM.02 AC-UMUM.03 regresses login, archive save, failure re
     await expect(classARow.getByTestId("archive-row-dhun")).toHaveText("Menunggu");
     await expect(classARow).toContainText("1/2");
     await expect(stats.getByTestId("archive-summary-total")).toHaveText("2");
-    await expect(stats.getByTestId("archive-summary-dhk")).toHaveText("2");
+    await expect(stats.getByTestId("archive-summary-incomplete")).toHaveText("2");
 
     await page.goto(`/kelas/${fixture.classAId}/arsip`, { waitUntil: "networkidle" });
 
@@ -157,20 +161,25 @@ test("AC-UMUM.01 AC-UMUM.02 AC-UMUM.03 regresses login, archive save, failure re
       });
     });
 
-    await uploadSection.getByLabel("Jenis dokumen", { exact: true }).selectOption("dhun");
-    await fileInput.setInputFiles({
+    await page.getByRole("button", { name: "Unggah dokumen" }).click();
+
+    const retryDialog = page.getByRole("dialog", { name: "Unggah dokumen" });
+    const retrySaveButton = retryDialog.getByRole("button", { name: "Simpan dokumen" });
+
+    await retryDialog.getByLabel("Jenis dokumen", { exact: true }).selectOption("dhun");
+    await retryDialog.getByLabel("Berkas dokumen arsip").setInputFiles({
       name: "DHUN_Cross_Feature.pdf",
       mimeType: "application/pdf",
       buffer: Buffer.from(REAL_DHK_V1_PDF_BYTES),
     });
-    await uploadButton.click();
+    await retrySaveButton.click();
 
-    await expect(uploadSection.getByRole("alert")).toContainText(
+    await expect(retryDialog.getByRole("alert")).toContainText(
       "Penyimpanan arsip gagal. Mulai unggahan baru jika ingin mencoba lagi.",
     );
-    await expect(uploadSection.getByText("DHUN_Cross_Feature.pdf")).toBeVisible();
-    await expect(uploadButton).toBeEnabled();
-    await expect(uploadSection.getByRole("status")).toHaveCount(0);
+    await expect(retryDialog.getByText("DHUN_Cross_Feature.pdf")).toBeVisible();
+    await expect(retrySaveButton).toBeEnabled();
+    await expect(retryDialog.getByRole("status")).toHaveCount(0);
     await expect(statusRegion.getByTestId("archive-status-dhun")).toHaveText("Menunggu");
     await expect(statusRegion.getByTestId("archive-completeness")).toHaveText("1/2");
     await expect(historyTable.getByText("DHUN_Cross_Feature.pdf")).toHaveCount(0);
@@ -182,10 +191,11 @@ test("AC-UMUM.01 AC-UMUM.02 AC-UMUM.03 regresses login, archive save, failure re
         response.request().method() === "POST",
     );
 
-    await uploadButton.click();
+    await retrySaveButton.click();
 
     expect((await retryUploadResponse).status()).toBe(201);
-    await expect(uploadSection.getByRole("status")).toContainText(
+    await expect(retryDialog).toHaveCount(0);
+    await expect(page.getByTestId("archive-upload-success")).toContainText(
       "Dokumen DHUN berhasil diunggah ke kelas ini.",
     );
     await expect(statusRegion.getByTestId("archive-status-dhun")).toHaveText("Sudah Unggah");
@@ -198,10 +208,10 @@ test("AC-UMUM.01 AC-UMUM.02 AC-UMUM.03 regresses login, archive save, failure re
     await expect(classARow.getByTestId("archive-row-dhun")).toHaveText("Sudah Unggah");
     await expect(classARow).toContainText("2/2");
     await expect(stats.getByTestId("archive-summary-complete")).toHaveText("1");
-    await expect(stats.getByTestId("archive-summary-dhun")).toHaveText("1");
+    await expect(stats.getByTestId("archive-summary-incomplete")).toHaveText("1");
 
     const exportPattern = "**/api/archive/summary/export*";
-    const exportButton = page.getByRole("button", { name: "Ekspor Rekap" });
+    const exportButton = page.getByRole("button", { name: "Ekspor rekap CSV" });
     const downloadedFiles: string[] = [];
 
     page.on("download", (download) => downloadedFiles.push(download.suggestedFilename()));

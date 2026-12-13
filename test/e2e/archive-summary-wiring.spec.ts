@@ -55,7 +55,7 @@ test("SEC-01 AC-AR-005.04 refuses expired-session Workspace CSV export without d
       response.url().includes("/api/archive/summary/export"),
     );
 
-    await page.getByRole("button", { name: "Ekspor Rekap" }).click();
+    await page.getByRole("button", { name: "Ekspor rekap CSV" }).click();
 
     const exportResponse = await exportResponsePromise;
     expect(exportResponse.status()).toBe(401);
@@ -103,7 +103,7 @@ test("AC-AR-001.04 AC-AR-003.01 AC-AR-003.02 AC-AR-003.03 AC-AR-003.04 AC-AR-004
       completeness: "0/2",
       lastChangedAt: null,
     });
-    await assertWorkspaceStats(stats, { total: "1", complete: "0", dhk: "0", dhun: "0" });
+    await assertWorkspaceStats(stats, { total: "1", complete: "0", incomplete: "1" });
 
     const initialScopedCsv = await downloadWorkspaceCsv(page);
     expect(initialScopedCsv).toBe(
@@ -131,7 +131,7 @@ test("AC-AR-001.04 AC-AR-003.01 AC-AR-003.02 AC-AR-003.03 AC-AR-003.04 AC-AR-004
     await page.goBack({ waitUntil: "networkidle" });
     await expect(page).toHaveURL(
       new RegExp(
-        `/arsip/verifikasi\\?semesterId=${fixture.semesterGanjilId}&programId=${fixture.programS3Id}`,
+        `/arsip/verifikasi\\?.*semesterId=${fixture.semesterGanjilId}.*programId=${fixture.programS3Id}`,
       ),
     );
     await assertWorkspaceReadOnlyControls(page);
@@ -141,7 +141,7 @@ test("AC-AR-001.04 AC-AR-003.01 AC-AR-003.02 AC-AR-003.03 AC-AR-003.04 AC-AR-004
       completeness: "1/2",
       lastChangedAt: afterFirstUploadDbTime,
     });
-    await assertWorkspaceStats(stats, { total: "1", complete: "0", dhk: "1", dhun: "0" });
+    await assertWorkspaceStats(stats, { total: "1", complete: "0", incomplete: "1" });
 
     const afterFirstUploadCsv = await downloadWorkspaceCsv(page);
     expect(afterFirstUploadCsv).toBe(
@@ -185,7 +185,7 @@ test("AC-AR-001.04 AC-AR-003.01 AC-AR-003.02 AC-AR-003.03 AC-AR-003.04 AC-AR-004
     });
 
     await applyWorkspaceFilters(page, { semesterId: fixture.semesterGanjilId });
-    await assertWorkspaceStats(stats, { total: "2", complete: "2", dhk: "2", dhun: "2" });
+    await assertWorkspaceStats(stats, { total: "2", complete: "2", incomplete: "0" });
 
     const afterCompleteCsv = await downloadWorkspaceCsv(page);
     expect(afterCompleteCsv).toContain(
@@ -240,7 +240,7 @@ test("AC-AR-001.04 AC-AR-003.01 AC-AR-003.02 AC-AR-003.03 AC-AR-003.04 AC-AR-004
       completeness: "1/2",
       lastChangedAt: afterFinalDeleteDbTime,
     });
-    await assertWorkspaceStats(stats, { total: "1", complete: "0", dhk: "0", dhun: "1" });
+    await assertWorkspaceStats(stats, { total: "1", complete: "0", incomplete: "1" });
 
     const afterDeleteCsv = await downloadWorkspaceCsv(page);
     expect(afterDeleteCsv).toBe(

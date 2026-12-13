@@ -25,7 +25,7 @@ const initialPdfBytes = new TextEncoder().encode("%PDF-1.7 snapshot initial dhk"
 const concurrentPngBytes = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x55]);
 
 function readTestIdText(fragment: string, testId: string): string {
-  const match = new RegExp(`data-testid="${testId}"[^>]*>([^<]+)<`).exec(fragment);
+  const match = new RegExp(`data-testid="${testId}"[^>]*>(?:<[^>]+>)*([^<]+)`).exec(fragment);
 
   if (!match?.[1]) {
     throw new Error(`Expected element with data-testid="${testId}" in rendered markup.`);
@@ -161,10 +161,16 @@ describe("archive workspace summary snapshot PostgreSQL integration", () => {
 
       expect({
         classCount: Number.parseInt(readTestIdText(markup, "archive-summary-total"), 10),
-        dhkUploaded: Number.parseInt(readTestIdText(markup, "archive-summary-dhk"), 10),
-        dhunUploaded: Number.parseInt(readTestIdText(markup, "archive-summary-dhun"), 10),
         completeClassCount: Number.parseInt(readTestIdText(markup, "archive-summary-complete"), 10),
-      }).toEqual(renderedTable);
+        incompleteClassCount: Number.parseInt(
+          readTestIdText(markup, "archive-summary-incomplete"),
+          10,
+        ),
+      }).toEqual({
+        classCount: renderedTable.classCount,
+        completeClassCount: renderedTable.completeClassCount,
+        incompleteClassCount: renderedTable.classCount - renderedTable.completeClassCount,
+      });
 
       const refreshed = await realSummaryService.getWorkspaceSummary(administrator, {
         semesterId: fixture.semesterCurrentGanjilId,

@@ -29,7 +29,7 @@ async function verifyPopulatedTableAndReadOnly(
   fixture: ArchiveSummaryWorkspaceFixture,
   startYear: number,
 ): Promise<void> {
-  await expect(page.getByRole("heading", { name: "Verifikasi Arsip" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Arsip Digital" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Unggah|Hapus|Edit|Simpan/i })).toHaveCount(0);
   await expect(page.getByLabel("Berkas dokumen arsip")).toHaveCount(0);
 
@@ -39,12 +39,12 @@ async function verifyPopulatedTableAndReadOnly(
   await expect(headers).toHaveText([
     "Semester",
     "Kelas",
-    "Mata Kuliah",
-    "Program Studi",
+    "Mata kuliah",
+    "Program studi",
     "DHK",
     "DHUN",
     "Kelengkapan",
-    "Pembaruan Terakhir",
+    "Pembaruan terakhir",
     "Riwayat",
   ]);
 
@@ -95,12 +95,11 @@ async function verifyFiltersEmptyExportAndHistoryLink(
 
   await expect(stats.getByTestId("archive-summary-total")).toHaveText("1");
   await expect(stats.getByTestId("archive-summary-complete")).toHaveText("1");
-  await expect(stats.getByTestId("archive-summary-dhk")).toHaveText("1");
-  await expect(stats.getByTestId("archive-summary-dhun")).toHaveText("1");
+  await expect(stats.getByTestId("archive-summary-incomplete")).toHaveText("0");
   await captureSummaryState(page, "filtered");
 
   const scopedDownloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Ekspor Rekap" }).click();
+  await page.getByRole("button", { name: "Ekspor rekap CSV" }).click();
   const scopedCsv = await readDownloadedCsv(await scopedDownloadPromise);
 
   expect(scopedCsv).toContain("Semester,Program Studi,Kelas,Status DHK,Status DHUN,Kelengkapan");
@@ -116,12 +115,11 @@ async function verifyFiltersEmptyExportAndHistoryLink(
   await expect(page.getByText("Tidak ada kelas yang cocok dengan filter.")).toBeVisible();
   await expect(stats.getByTestId("archive-summary-total")).toHaveText("0");
   await expect(stats.getByTestId("archive-summary-complete")).toHaveText("0");
-  await expect(stats.getByTestId("archive-summary-dhk")).toHaveText("0");
-  await expect(stats.getByTestId("archive-summary-dhun")).toHaveText("0");
+  await expect(stats.getByTestId("archive-summary-incomplete")).toHaveText("0");
   await captureSummaryState(page, "empty-filter");
 
   const emptyDownloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Ekspor Rekap" }).click();
+  await page.getByRole("button", { name: "Ekspor rekap CSV" }).click();
   const emptyCsv = await readDownloadedCsv(await emptyDownloadPromise);
 
   expect(emptyCsv.trim()).toBe("Semester,Program Studi,Kelas,Status DHK,Status DHUN,Kelengkapan");
@@ -136,7 +134,7 @@ async function verifyFiltersEmptyExportAndHistoryLink(
     });
   });
 
-  await page.getByRole("button", { name: "Ekspor Rekap" }).click();
+  await page.getByRole("button", { name: "Ekspor rekap CSV" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toHaveText(
     "Rekap arsip belum dapat diekspor.",
   );
@@ -196,14 +194,14 @@ test("AC-AR-001.04 AC-AR-003.01 AC-AR-003.02 AC-AR-003.03 AC-AR-004.01 AC-AR-005
     await expect(
       page.getByRole("region", { name: "Daftar rekap arsip" }).getByRole("alert"),
     ).toBeVisible();
-    await expect(page.getByRole("button", { name: "Ekspor Rekap" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Ekspor rekap CSV" })).toBeDisabled();
     await captureSummaryState(page, "invalid-filter");
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/arsip/verifikasi?semesterId=${fixture.semesterGanjilId}`, {
       waitUntil: "networkidle",
     });
-    await expect(page.getByRole("heading", { name: "Verifikasi Arsip" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Arsip Digital" })).toBeVisible();
     await captureSummaryState(page, "mobile");
   } finally {
     await cleanupArchiveSummaryWorkspaceFixture(environment, fixture);

@@ -64,9 +64,6 @@ export async function verifyVersionsDhunAndIsolation(
   createdKeys: string[],
 ): Promise<void> {
   const statusRegion = page.getByRole("region", { name: "Status arsip kelas" });
-  const uploadSection = page.getByRole("region", { name: "Unggah dokumen" });
-  const fileInput = uploadSection.getByLabel("Berkas dokumen arsip");
-  const uploadButton = uploadSection.getByRole("button", { name: "Unggah dokumen" });
   const endpointPattern = `**/api/classes/${fixture.classAId}/archives`;
 
   let failReuploadOnce = true;
@@ -91,15 +88,21 @@ export async function verifyVersionsDhunAndIsolation(
     await route.continue();
   });
 
-  await uploadSection.getByLabel("Jenis dokumen", { exact: true }).selectOption("dhk");
-  await fileInput.setInputFiles({
+  await page.getByRole("button", { name: "Unggah dokumen" }).click();
+
+  const dhkDialog = page.getByRole("dialog", { name: "Unggah dokumen" });
+  const dhkFileInput = dhkDialog.getByLabel("Berkas dokumen arsip");
+  const dhkSaveButton = dhkDialog.getByRole("button", { name: "Simpan dokumen" });
+
+  await dhkDialog.getByLabel("Jenis dokumen", { exact: true }).selectOption("dhk");
+  await dhkFileInput.setInputFiles({
     name: "DHK_Revisi_v2.jpg",
     mimeType: "image/jpeg",
     buffer: Buffer.from(VALID_JPEG_V2_BYTES),
   });
-  await uploadButton.click();
+  await dhkSaveButton.click();
 
-  await expect(uploadSection.getByRole("alert")).toContainText("Penyimpanan arsip gagal.");
+  await expect(dhkDialog.getByRole("alert")).toContainText("Penyimpanan arsip gagal.");
   await expect(statusRegion.getByTestId("archive-status-dhk")).toHaveText("Sudah Unggah");
   await expect(page.getByRole("table", { name: "Riwayat dokumen terunggah" })).toContainText(
     "DHK_Pertama.pdf",
@@ -113,9 +116,10 @@ export async function verifyVersionsDhunAndIsolation(
       response.request().method() === "POST",
   );
 
-  await uploadButton.click();
+  await dhkSaveButton.click();
   expect((await dhkV2ResponsePromise).status()).toBe(201);
-  await expect(uploadSection.getByRole("status")).toContainText(
+  await expect(dhkDialog).toHaveCount(0);
+  await expect(page.getByTestId("archive-upload-success")).toContainText(
     "Dokumen DHK berhasil diunggah ke kelas ini.",
   );
   await expect(statusRegion.getByTestId("archive-status-dhk")).toHaveText("Sudah Unggah");
@@ -128,16 +132,21 @@ export async function verifyVersionsDhunAndIsolation(
       response.request().method() === "POST",
   );
 
-  await uploadSection.getByLabel("Jenis dokumen", { exact: true }).selectOption("dhun");
-  await fileInput.setInputFiles({
+  await page.getByRole("button", { name: "Unggah dokumen" }).click();
+
+  const dhunDialog = page.getByRole("dialog", { name: "Unggah dokumen" });
+
+  await dhunDialog.getByLabel("Jenis dokumen", { exact: true }).selectOption("dhun");
+  await dhunDialog.getByLabel("Berkas dokumen arsip").setInputFiles({
     name: "DHUN_UAS.png",
     mimeType: "image/png",
     buffer: Buffer.from(VALID_PNG_DHUN_BYTES),
   });
-  await uploadButton.click();
+  await dhunDialog.getByRole("button", { name: "Simpan dokumen" }).click();
   expect((await dhunResponsePromise).status()).toBe(201);
 
-  await expect(uploadSection.getByRole("status")).toContainText(
+  await expect(dhunDialog).toHaveCount(0);
+  await expect(page.getByTestId("archive-upload-success")).toContainText(
     "Dokumen DHUN berhasil diunggah ke kelas ini.",
   );
   await expect(statusRegion.getByTestId("archive-completeness")).toHaveText("2/2");

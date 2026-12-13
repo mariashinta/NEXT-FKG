@@ -53,9 +53,6 @@ export async function verifyDhunSecondVersionWithLostResponseRetry(
   classId: string,
 ): Promise<void> {
   const statusRegion = page.getByRole("region", { name: "Status arsip kelas" });
-  const uploadSection = page.getByRole("region", { name: "Unggah dokumen" });
-  const fileInput = uploadSection.getByLabel("Berkas dokumen arsip");
-  const uploadButton = uploadSection.getByRole("button", { name: "Unggah dokumen" });
   const endpointPattern = `**/api/classes/${classId}/archives`;
 
   let firstRequestId: string | null = null;
@@ -96,19 +93,25 @@ export async function verifyDhunSecondVersionWithLostResponseRetry(
     await route.continue();
   });
 
-  await uploadSection.getByLabel("Jenis dokumen", { exact: true }).selectOption("dhun");
+  await page.getByRole("button", { name: "Unggah dokumen" }).click();
+
+  const uploadDialog = page.getByRole("dialog", { name: "Unggah dokumen" });
+  const fileInput = uploadDialog.getByLabel("Berkas dokumen arsip");
+  const saveButton = uploadDialog.getByRole("button", { name: "Simpan dokumen" });
+
+  await uploadDialog.getByLabel("Jenis dokumen", { exact: true }).selectOption("dhun");
   await fileInput.setInputFiles({
     name: "DHUN_Revisi.pdf",
     mimeType: "application/pdf",
     buffer: Buffer.from(VALID_PDF_V2_BYTES),
   });
-  await uploadButton.click();
+  await saveButton.click();
 
-  await expect(uploadSection.getByRole("alert")).toContainText("Penyimpanan arsip gagal.");
+  await expect(uploadDialog.getByRole("alert")).toContainText("Penyimpanan arsip gagal.");
   expect(firstAttemptStatus).toBe(201);
   expect(firstRequestId).toBeTruthy();
   expect(committedArchiveId).toBeTruthy();
-  await expect(uploadSection).toContainText("DHUN_Revisi.pdf");
+  await expect(uploadDialog).toContainText("DHUN_Revisi.pdf");
 
   const retryResponsePromise = page.waitForResponse(
     (response) =>
@@ -116,7 +119,7 @@ export async function verifyDhunSecondVersionWithLostResponseRetry(
       response.request().method() === "POST",
   );
 
-  await uploadButton.click();
+  await saveButton.click();
 
   const retryResponse = await retryResponsePromise;
   await page.unroute(endpointPattern);
@@ -127,7 +130,8 @@ export async function verifyDhunSecondVersionWithLostResponseRetry(
     committedArchiveId,
   );
 
-  await expect(uploadSection.getByRole("status")).toContainText(
+  await expect(uploadDialog).toHaveCount(0);
+  await expect(page.getByTestId("archive-upload-success")).toContainText(
     "Dokumen DHUN berhasil diunggah ke kelas ini.",
   );
   await expect(statusRegion.getByTestId("archive-status-dhk")).toHaveText("Sudah Unggah");
