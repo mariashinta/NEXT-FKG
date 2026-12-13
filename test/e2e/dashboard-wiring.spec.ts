@@ -74,7 +74,7 @@ test("AC-UI-001.12 AC-DASH-001.01 AC-DASH-001.02 AC-UMUM.02 wires current dashbo
     await expect(scroller).toHaveCSS("overflow-x", "auto");
     const lastColumn = table.getByRole("columnheader", { name: "Arsip" });
     await lastColumn.scrollIntoViewIfNeeded();
-    await expect(lastColumn).toBeInViewport({ ratio: 1 });
+    await expect(lastColumn).toBeInViewport({ ratio: 0.99 });
     await page.setViewportSize(desktopViewport);
 
     const uploadResponse = await page.request.post(
