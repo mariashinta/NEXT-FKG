@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { ImportKind, ImportPreview, ImportReport } from "@/modules/master-data";
-import { importPreviewSchema } from "@/modules/master-data/import-contract";
+import { importPreviewSchema } from "@/modules/master-data/client";
 import { MAX_IMPORT_SIZE_BYTES } from "@/modules/master-data/import-contract";
 import { failure, success } from "@/modules/shared";
 import type { Result } from "@/modules/shared";
