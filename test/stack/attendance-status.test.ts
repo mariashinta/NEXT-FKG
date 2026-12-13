@@ -220,6 +220,51 @@ describe("grade status and lecturer attendance persistence", () => {
         ok: false,
         error: { code: "INVALID_LECTURER" },
       });
+
+      const scanIds = {
+        microLate: "00000000-0000-4000-8000-000000000001",
+        microEarly: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+        tieLow: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        tieHigh: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      };
+
+      await withIdentityRlsContext(administrator.id, async (transaction) => {
+        for (const [name, id, createdAt] of [
+          ["micro-late", scanIds.microLate, "2026-12-14T00:00:00.000900Z"],
+          ["micro-early", scanIds.microEarly, "2026-12-14T00:00:00.000100Z"],
+          ["tie-low", scanIds.tieLow, "2026-12-14T00:00:00.000500Z"],
+          ["tie-high", scanIds.tieHigh, "2026-12-14T00:00:00.000500Z"],
+        ] as const) {
+          await transaction.execute(sql`
+            INSERT INTO academic.kehadiran_dosen_scan (
+              id, kelas_id, object_key, file_name, file_size, file_type, created_at
+            )
+            VALUES (
+              ${id}::uuid, ${fixture.classId}::uuid,
+              ${`attendance/${fixture.classId}/${id}`}, ${`${name}.pdf`},
+              10, 'application/pdf', ${createdAt}::timestamptz
+            )
+          `);
+        }
+      });
+
+      const ordered = await service.listScans(administrator, fixture.classId);
+
+      if (!ordered.ok) throw new Error("expected ordered scans");
+
+      const microOrder = ordered.data.filter((scan) =>
+        ["micro-late.pdf", "micro-early.pdf", "tie-low.pdf", "tie-high.pdf"].includes(
+          scan.fileName,
+        ),
+      );
+
+      expect(microOrder.map((scan) => scan.fileName)).toEqual([
+        "micro-late.pdf",
+        "tie-high.pdf",
+        "tie-low.pdf",
+        "micro-early.pdf",
+      ]);
+      expect(microOrder[0]?.createdAt).toBe("2026-12-14T00:00:00.000900Z");
     } finally {
       await withIdentityRlsContext(administrator.id, async (transaction) => {
         await transaction.delete(kehadiranDosen).where(eq(kehadiranDosen.kelasId, fixture.classId));

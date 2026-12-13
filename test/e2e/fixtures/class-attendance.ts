@@ -6,16 +6,31 @@ export type AttendanceLecturerFixture = {
   pengampu: { id: string; nip: string; name: string };
 };
 
-export function attendancePdfBuffer(text = "Daftar Hadir Dosen"): Buffer {
-  const stream = `BT /F1 14 Tf 24 60 Td (${text}) Tj ET`;
+export function attendancePdfBuffer(text = "Daftar Hadir Dosen", pages = 1): Buffer {
+  const fontId = 3 + pages * 2;
+  const pageIds = Array.from({ length: pages }, (_, index) => 3 + index * 2);
+  const kids = pageIds.map((id) => `${id} 0 R`).join(" ");
 
-  const objects = [
+  const objects: string[] = [
     "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-    "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
-    "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 120] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n",
-    `4 0 obj\n<< /Length ${stream.length} >>\nstream\n${stream}\nendstream\nendobj\n`,
-    "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
+    `2 0 obj\n<< /Type /Pages /Kids [${kids}] /Count ${pages} >>\nendobj\n`,
   ];
+
+  for (let index = 0; index < pages; index += 1) {
+    const pageId = 3 + index * 2;
+    const contentId = pageId + 1;
+    const label = `${text} - halaman ${index + 1}`;
+    const stream = `BT /F1 14 Tf 24 60 Td (${label}) Tj ET`;
+
+    objects.push(
+      `${pageId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 120] /Contents ${contentId} 0 R /Resources << /Font << /F1 ${fontId} 0 R >> >> >>\nendobj\n`,
+    );
+    objects.push(
+      `${contentId} 0 obj\n<< /Length ${stream.length} >>\nstream\n${stream}\nendstream\nendobj\n`,
+    );
+  }
+
+  objects.push(`${fontId} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n`);
 
   let pdf = "%PDF-1.4\n";
   const offsets: number[] = [0];

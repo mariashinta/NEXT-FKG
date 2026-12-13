@@ -232,13 +232,13 @@ export function AuthorizedPdfPreview({
 
       {pageCount > 0 ? (
         <div
-          className="max-h-[65vh] space-y-4 overflow-auto rounded-xl border border-slate-200 bg-slate-100 p-4"
+          className="max-h-[65vh] space-y-4 overflow-auto rounded-xl border border-slate-200 bg-slate-100 p-4 print:max-h-none print:space-y-0 print:overflow-visible print:border-0 print:bg-white print:p-0"
           hidden={!isReady}
         >
           {pageNumbers.map((pageNumber) => (
             <canvas
               aria-label={`${label}, halaman ${pageNumber}`}
-              className="mx-auto block rounded-lg border border-slate-200 bg-white shadow-sm"
+              className="mx-auto block rounded-lg border border-slate-200 bg-white shadow-sm print:max-h-[260mm] print:max-w-full print:break-inside-avoid print:break-after-page print:border-0 print:object-contain print:shadow-none print:last:break-after-auto"
               key={pageNumber}
               ref={(node) => {
                 if (node) {

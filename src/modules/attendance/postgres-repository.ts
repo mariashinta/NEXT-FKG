@@ -50,7 +50,10 @@ const scanColumns = {
   fileSize: kehadiranDosenScan.fileSize,
   fileType: kehadiranDosenScan.fileType,
   uploadedBy: kehadiranDosenScan.uploadedBy,
-  createdAt: kehadiranDosenScan.createdAt,
+  createdAt: sql<string>`to_char(
+    ${kehadiranDosenScan.createdAt} AT TIME ZONE 'UTC',
+    'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'
+  )`,
 };
 
 type ScanRow = {
@@ -60,7 +63,7 @@ type ScanRow = {
   fileSize: number;
   fileType: string;
   uploadedBy: UUID | null;
-  createdAt: Date;
+  createdAt: string;
 };
 
 function toAttendanceScan(row: ScanRow): AttendanceScan {
@@ -71,7 +74,7 @@ function toAttendanceScan(row: ScanRow): AttendanceScan {
     fileSize: row.fileSize,
     fileType: attendanceFileTypeSchema.parse(row.fileType),
     uploadedBy: row.uploadedBy,
-    createdAt: row.createdAt.toISOString(),
+    createdAt: row.createdAt,
   };
 }
 

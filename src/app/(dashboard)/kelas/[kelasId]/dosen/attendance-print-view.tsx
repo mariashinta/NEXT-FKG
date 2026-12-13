@@ -25,8 +25,10 @@ export function AttendancePrintView({
   const src = previewScanUrl(classId, scan.id);
 
   return (
-    <main className="mx-auto max-w-[min(96vw,60rem)] p-4 print:p-0">
-      <h1 className="mb-3 font-heading text-[16px] font-bold text-ink">Cetak {scan.fileName}</h1>
+    <main className="mx-auto max-w-[min(96vw,60rem)] p-4 print:max-w-none print:p-0">
+      <h1 className="mb-3 font-heading text-[16px] font-bold text-ink print:hidden">
+        Cetak {scan.fileName}
+      </h1>
       {scan.fileType === "application/pdf" ? (
         <AuthorizedPdfPreview
           label={`Pratinjau PDF ${scan.fileName}`}

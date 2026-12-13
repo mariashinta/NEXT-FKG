@@ -118,6 +118,15 @@ test("AC-UI-001.13 keeps grade status, scan history, and attendance totals per c
     await expect(historyRows.first()).toContainText("daftar-hadir-2.pdf");
 
     await fileInput.setInputFiles({
+      name: "multipage.pdf",
+      mimeType: "application/pdf",
+      buffer: attendancePdfBuffer("Daftar Hadir Multipage", 3),
+    });
+    await uploadButton.click();
+    await expect(page.getByText("multipage.pdf")).toBeVisible();
+    await expect(historyRows.first()).toContainText("multipage.pdf");
+
+    await fileInput.setInputFiles({
       name: "daftar-hadir.txt",
       mimeType: "text/plain",
       buffer: Buffer.from("bukan scan"),
@@ -178,7 +187,7 @@ test("AC-UI-001.13 keeps grade status, scan history, and attendance totals per c
     await page.reload({ waitUntil: "networkidle" });
     await expect(page.getByText("daftar-hadir-1.pdf")).toBeVisible();
     await expect(page.getByText("daftar-hadir-2.pdf")).toBeVisible();
-    await expect(historyRows.first()).toContainText("daftar-hadir-2.pdf");
+    await expect(historyRows.first()).toContainText("multipage.pdf");
     await expect(pjmkTotal).toHaveValue("0");
     await expect(pengampuTotal).toHaveValue("17");
     await capture(page, "dosen-1440-saved");

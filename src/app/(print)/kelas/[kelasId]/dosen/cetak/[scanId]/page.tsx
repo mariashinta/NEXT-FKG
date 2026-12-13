@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAdministrator } from "@/server/identity";
 import { attendanceDataService } from "@/server/attendance";
-import { AttendancePrintView } from "../../attendance-print-view";
+import { AttendancePrintView } from "@/app/(dashboard)/kelas/[kelasId]/dosen/attendance-print-view";
 
 type AttendancePrintPageProps = {
   params: Promise<{ kelasId: string; scanId: string }>;

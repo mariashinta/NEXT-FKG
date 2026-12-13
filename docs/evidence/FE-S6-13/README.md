@@ -24,7 +24,7 @@ Tanggal: 2026-12-13 · AC-UI-001.13 · Prototipe lokal `dist/screens/nilai.html`
 | Peran dosen | PJMK dan Pengampu digabung | Sama, dipisah koma pada satu baris |
 | Riwayat per kelas | Nama berkas, waktu, Pratinjau, Cetak | Sama; urutan `created_at DESC, id DESC`; aksi memakai berkas yang dipilih |
 | Isi dialog | PDF pada penampil, gambar pada elemen gambar | PDF dirender sebagai halaman kanvas (PDF.js, sama dengan Arsip); gambar memakai elemen gambar |
-| Aksi Cetak | Membuka berkas lalu dialog cetak | Membuka halaman `/kelas/{id}/dosen/cetak/{scanId}` yang merender berkas lebih dulu, lalu memanggil dialog cetak |
+| Aksi Cetak | Membuka berkas lalu dialog cetak | Membuka halaman `/kelas/{id}/dosen/cetak/{scanId}` di luar layout dasbor, merender seluruh halaman, lalu memanggil dialog cetak; PDF tiga halaman tercetak sebagai tiga lembar tanpa navigasi dasbor |
 | Jumlah hadir | Kosong, 0, dan bilangan bulat di atas 16 | Sama; negatif dan pecahan ditolak |
 
 Tabel pada 900 dan 390 px digulir horizontal di dalam card, mengikuti `.table-scroll` prototipe. Tidak ada kolom yang dihapus dan tidak ada tombol yang dipindahkan.
@@ -37,5 +37,6 @@ Tabel pada 900 dan 390 px digulir horizontal di dalam card, mengikuti `.table-sc
 
 ## Catatan
 
-- Pratinjau PDF memakai komponen PDF.js bersama dengan Arsip agar hasil render konsisten dan tidak bergantung pada penampil PDF bawaan peramban. Halaman Cetak memakai komponen yang sama dan memanggil dialog cetak setelah seluruh halaman selesai dirender.
+- Pratinjau PDF memakai komponen PDF.js bersama dengan Arsip agar hasil render konsisten dan tidak bergantung pada penampil PDF bawaan peramban. Halaman Cetak memakai komponen yang sama, memakai layout cetak tanpa batas tinggi, memecah setiap kanvas ke lembar sendiri, dan memanggil dialog cetak setelah seluruh halaman selesai dirender.
+- Riwayat memakai waktu PostgreSQL berpresisi mikrodetik yang diserialkan sebagai teks ISO, sehingga urutan di server dan di peramban sama untuk unggahan dalam milidetik yang sama.
 - Migrasi `0004_grade_status_and_lecturer_attendance.sql` menambah `nilai_status`, `kehadiran_dosen_scan`, dan `kehadiran_dosen` dengan RLS Administrator.
