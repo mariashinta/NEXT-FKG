@@ -59,6 +59,7 @@
 | [`getImportTemplate`](03-master-data.md#313-getimporttemplate) | `OK` |
 | [`importMasterRows` (Mahasiswa)](03-master-data.md#314-importmasterrows) | `OK` |
 | [`importMasterRows` (Dosen)](03-master-data.md#314-importmasterrows) | `OK` |
+| [`previewMasterRows`](03-master-data.md#315-previewmasterrows) | `OK` |
 
 ### Kelas
 

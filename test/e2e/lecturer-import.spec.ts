@@ -54,6 +54,22 @@ async function cleanupImportFixture(
   });
 }
 
+async function savedLecturerCount(
+  database: ReturnType<typeof postgres>,
+  administratorId: string,
+  nip: string,
+): Promise<number> {
+  return database.begin(async (transaction) => {
+    await transaction`SELECT set_config('app.user_id', ${administratorId}, true)`;
+
+    const [row] = await transaction<{ count: number }[]>`
+      SELECT count(*)::int AS count FROM academic.dosen WHERE nip = ${nip}
+    `;
+
+    return row?.count ?? 0;
+  });
+}
+
 async function lecturerCount(page: Page): Promise<number> {
   const text = await page.getByText(/^Menampilkan \d+–\d+ dari \d+ dosen$/).textContent();
   const match = text?.match(/dari (\d+) dosen/);
@@ -99,7 +115,6 @@ test("AC-MD-007.01 AC-MD-007.02 AC-MD-007.03 AC-MD-007.04 wires and refreshes le
       mimeType: "text/csv",
       buffer: Buffer.from("nip,nama\n197805122003121002,Dosen Header Tidak Lengkap"),
     });
-    await page.getByRole("button", { name: "Impor data" }).click();
     await expect(
       page.getByRole("alert").filter({ hasText: "Kolom wajib tidak lengkap atau berulang." }),
     ).toBeVisible();
@@ -117,7 +132,53 @@ test("AC-MD-007.01 AC-MD-007.02 AC-MD-007.03 AC-MD-007.04 wires and refreshes le
       mimeType: "text/csv",
       buffer: Buffer.from(csv),
     });
-    await page.getByRole("button", { name: "Impor data" }).click();
+
+    const previewCard = page.getByRole("region", { name: "Hasil validasi impor" });
+
+    await expect(previewCard.getByText("Siap diimpor", { exact: true }).first()).toBeVisible();
+    await expect(previewCard.getByText("Dilewati", { exact: true }).first()).toBeVisible();
+    await expect(
+      previewCard.getByRole("row", {
+        name: new RegExp(`${fixture.newNip} .*Dosen Impor Valid .*Prostodonsia`),
+      }),
+    ).toBeVisible();
+
+    await page.setViewportSize({ width: 390, height: 900 });
+
+    const standardTableWidth = await previewCard
+      .getByRole("table")
+      .evaluate((node) => node.scrollWidth);
+
+    const longDepartment = "D".repeat(120);
+
+    await fileInput.setInputFiles({
+      name: "dosen-departemen-panjang.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(
+        ["nip,nama,departemen", `${fixture.newNip},Dosen Panjang,${longDepartment}`].join("\n"),
+      ),
+    });
+
+    const longPreview = page.getByRole("region", { name: "Hasil validasi impor" });
+
+    await expect(longPreview.getByText(longDepartment, { exact: true })).toBeVisible();
+    expect(await longPreview.getByRole("table").evaluate((node) => node.scrollWidth)).toBe(
+      standardTableWidth,
+    );
+
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await fileInput.setInputFiles({
+      name: "dosen-campuran.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(csv),
+    });
+    await expect(previewCard.getByText("Siap diimpor", { exact: true }).first()).toBeVisible();
+    await expect.poll(() => savedLecturerCount(database, session.user.id, fixture.newNip)).toBe(0);
+    await expect
+      .poll(() => savedLecturerCount(database, session.user.id, fixture.repeatedFileNip))
+      .toBe(0);
+
+    await page.getByRole("button", { name: "Impor baris valid" }).click();
 
     await expect(page.getByText("2 baris berhasil diimpor")).toBeVisible();
     await expect(page.getByText("2 baris gagal")).toBeVisible();
@@ -125,6 +186,7 @@ test("AC-MD-007.01 AC-MD-007.02 AC-MD-007.03 AC-MD-007.04 wires and refreshes le
     await expect(
       page.getByRole("row", { name: /4 NIP NIP berulang dalam berkas impor/ }),
     ).toBeVisible();
+    await expect.poll(() => savedLecturerCount(database, session.user.id, fixture.newNip)).toBe(1);
 
     await page.getByRole("link", { name: "Kembali ke dosen" }).click();
     await expect(page.getByRole("heading", { name: "Dosen", exact: true })).toBeVisible();

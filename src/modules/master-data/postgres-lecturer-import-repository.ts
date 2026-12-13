@@ -130,4 +130,17 @@ export class PostgresLecturerImportRepository implements LecturerImportRepositor
       return lecturerImportReport(inserted.size, issues);
     });
   }
+
+  async previewLecturers(actorId: UUID, rows: LecturerImportCandidate[]) {
+    return withIdentityRlsContext(actorId, async (transaction) => {
+      const firstNips = keepFirstNip(rows);
+      const available = await excludeExistingNips(transaction, firstNips.rows);
+      const byRow = (first: ImportIssue, second: ImportIssue): number => first.row - second.row;
+
+      return {
+        duplicates: [...firstNips.issues, ...available.issues].sort(byRow),
+        failures: [],
+      };
+    });
+  }
 }

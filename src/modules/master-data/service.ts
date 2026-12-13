@@ -9,6 +9,7 @@ import type {
   DownloadFormat,
   EligibleStudentFilters,
   ImportKind,
+  ImportPreview,
   ImportReport,
   LecturerDto,
   MasterDataRepository,
@@ -164,6 +165,26 @@ export function createMasterDataService(
       }
 
       return repository.importMasterRows(parsed.data);
+    },
+
+    async previewMasterRows(
+      actor: Administrator,
+      kind: ImportKind,
+      file: File,
+    ): Promise<Result<ImportPreview>> {
+      const parsed = await readMasterImportUpload(kind, file);
+
+      if (!parsed.ok) return failure(parsed.error.code, parsed.error.message);
+
+      if (parsed.data.kind === "student" && studentImporter) {
+        return studentImporter.previewRows(actor, parsed.data.rows);
+      }
+
+      if (parsed.data.kind === "lecturer" && lecturerImporter) {
+        return lecturerImporter.previewRows(actor, parsed.data.rows);
+      }
+
+      return failure("INTERNAL_ERROR", "Pratinjau impor tidak tersedia.");
     },
   };
 }

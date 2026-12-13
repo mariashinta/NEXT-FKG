@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { MasterDataImportScreen } from "@/components/master-data-import-screen";
+import { MasterDataImportScreen } from "../../master-data-import-screen";
 import { requireAdministrator } from "@/server/identity";
 
 export default async function StudentImportPage(): Promise<React.JSX.Element> {

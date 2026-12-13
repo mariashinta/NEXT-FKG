@@ -133,6 +133,24 @@ export type ImportIssue = { row: number; field: string; message: string };
 
 export type ImportReport = { inserted: number; failed: number; issues: ImportIssue[] };
 
+export type ImportPreviewRowOutcome = "valid" | "skipped" | "failed";
+
+export type ImportPreviewRow = {
+  row: number;
+  identifier: string;
+  name: string;
+  department: string | null;
+  outcome: ImportPreviewRowOutcome;
+  reason: string | null;
+};
+
+export type ImportPreview = {
+  valid: number;
+  skipped: number;
+  invalid: number;
+  rows: ImportPreviewRow[];
+};
+
 export type RemovedMasterDto = { id: UUID };
 
 export type MasterDataRepository = {
@@ -195,4 +213,9 @@ export type MasterDataService = {
     kind: ImportKind,
     file: File,
   ): Promise<Result<ImportReport>>;
+  previewMasterRows(
+    actor: Administrator,
+    kind: ImportKind,
+    file: File,
+  ): Promise<Result<ImportPreview>>;
 };

@@ -52,13 +52,14 @@ export const masterDataTableCell = "px-3 py-3 text-[11px] text-ink";
 export const masterDataFooter =
   "flex flex-wrap items-center justify-between gap-3 border-t border-line px-3.5 py-[11px] text-[10px] text-muted";
 
-type StatusTone = "active" | "inactive" | "info" | "pending";
+type StatusTone = "active" | "inactive" | "info" | "pending" | "warning";
 
 const statusToneClass: Record<StatusTone, string> = {
-  active: "bg-ok-soft text-ok",
-  inactive: "bg-danger-soft text-danger",
+  active: "bg-ok-soft text-[#1b6b4b]",
+  inactive: "bg-danger-soft text-[#a53b45]",
   info: "bg-blue-pale text-blue",
   pending: "bg-[#f0f3f6] text-[#506174]",
+  warning: "bg-warn-soft text-[#8a5512]",
 };
 
 export function MasterDataHeader({
@@ -73,13 +74,13 @@ export function MasterDataHeader({
   return (
     <header className="flex flex-col gap-[18px] nav:flex-row nav:items-end nav:justify-between">
       <div className="min-w-0">
-        <p className="text-[9px] font-extrabold uppercase tracking-[0.15em] text-blue">
+        <p className="text-[9px] font-extrabold uppercase tracking-[0.15em] text-[#2f6d99]">
           Data master
         </p>
         <h1 className="mt-1.5 font-heading text-[23px] font-extrabold leading-[1.2] tracking-[-0.8px] text-ink nav:text-[30px]">
           {title}
         </h1>
-        <p className="mt-1.5 max-w-2xl text-xs leading-5 text-muted">{description}</p>
+        <p className="mt-1.5 max-w-2xl text-xs leading-5 text-[#506174]">{description}</p>
       </div>
       <div className="flex w-full flex-wrap items-center gap-2 [&>*]:w-full nav:w-auto nav:[&>*]:w-auto">
         {action}
@@ -89,9 +90,9 @@ export function MasterDataHeader({
 }
 
 const noticeToneClass = {
-  danger: "border-danger/25 bg-danger-soft text-danger",
+  danger: "border-danger/25 bg-danger-soft text-[#a53b45]",
   info: "border-[#d9e8f2] bg-[#f3f9fc] text-[#315c78]",
-  success: "border-ok/25 bg-ok-soft text-ok",
+  success: "border-ok/25 bg-ok-soft text-[#1b6b4b]",
   warning: "border-warn/25 bg-warn-soft text-[#815a20]",
 };
 

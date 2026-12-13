@@ -168,4 +168,18 @@ export class PostgresStudentImportRepository implements StudentImportRepository 
       return studentImportReport(inserted.size, issues);
     });
   }
+
+  async previewStudents(actorId: UUID, rows: StudentImportCandidate[]) {
+    return withIdentityRlsContext(actorId, async (transaction) => {
+      const programs = await resolvePrograms(transaction, rows);
+      const firstNims = keepFirstNim(programs.rows);
+      const available = await excludeExistingNims(transaction, firstNims.rows);
+      const byRow = (first: ImportIssue, second: ImportIssue): number => first.row - second.row;
+
+      return {
+        duplicates: [...firstNims.issues, ...available.issues].sort(byRow),
+        failures: [...programs.issues].sort(byRow),
+      };
+    });
+  }
 }

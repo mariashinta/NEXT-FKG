@@ -18,12 +18,14 @@ export type { LecturerImportService } from "./lecturer-import-service";
 
 export type {
   LecturerImportCandidate,
+  LecturerImportPreviewResult,
   LecturerImportRepository,
   LecturerImportStorageResult,
 } from "./lecturer-import-repository";
 
 export type {
   StudentImportCandidate,
+  StudentImportPreviewResult,
   StudentImportRepository,
   StudentImportStorageResult,
 } from "./student-import-repository";
@@ -130,7 +132,9 @@ export type { ImportFileReadResult } from "./import-reader";
 
 export { dashboardCountsSchema } from "./dashboard-counts-schemas";
 
-export { downloadSchema, importReportSchema, masterDtoSchema, programDtoSchema } from "./schemas";
+export { downloadSchema, masterDtoSchema, programDtoSchema } from "./schemas";
+
+export { importPreviewSchema, importReportSchema } from "./import-contract";
 
 export { programChangesSchema, programFiltersSchema, programInputSchema } from "./schemas";
 
@@ -143,6 +147,9 @@ export type {
   DashboardCounts,
   EligibleStudentFilters,
   ImportKind,
+  ImportPreview,
+  ImportPreviewRow,
+  ImportPreviewRowOutcome,
   ImportReport,
   LecturerDto,
   MasterDataRepository,

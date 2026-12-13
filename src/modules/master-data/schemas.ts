@@ -283,18 +283,6 @@ export const masterDtoSchema = z.union([
   lecturerDtoSchema,
 ]);
 
-export const importReportSchema = z.object({
-  inserted: z.number().int().nonnegative(),
-  failed: z.number().int().nonnegative(),
-  issues: z.array(
-    z.object({
-      row: z.number().int().positive(),
-      field: z.string().min(1),
-      message: z.string().min(1),
-    }),
-  ),
-});
-
 export const downloadSchema = z.object({
   contentType: z.string().min(1),
   fileName: z.string().min(1),

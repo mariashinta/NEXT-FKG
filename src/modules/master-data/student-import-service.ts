@@ -3,8 +3,9 @@ import { failure, success } from "@/modules/shared";
 import type { Result } from "@/modules/shared";
 import { z } from "zod";
 import { buildImportReport } from "./import-report";
+import { buildImportPreview } from "./import-preview";
 import { programInputSchema, studentInputSchema, studentStatusSchema } from "./schemas";
-import type { ImportReport, ParsedStudentImportRow } from "./types";
+import type { ImportIssue, ImportPreview, ImportReport, ParsedStudentImportRow } from "./types";
 import type { StudentImportCandidate, StudentImportRepository } from "./student-import-repository";
 
 const optionalTextSchema = z
@@ -35,6 +36,7 @@ const studentImportRowSchema = z
 
 export type StudentImportService = {
   importRows(actor: Administrator, rows: ParsedStudentImportRow[]): Promise<Result<ImportReport>>;
+  previewRows(actor: Administrator, rows: ParsedStudentImportRow[]): Promise<Result<ImportPreview>>;
 };
 
 function importIssues(row: number, error: z.ZodError) {
@@ -47,6 +49,25 @@ function importIssues(row: number, error: z.ZodError) {
       message: issue.message,
     };
   });
+}
+
+function validateRows(rows: ParsedStudentImportRow[]) {
+  const candidates: StudentImportCandidate[] = [];
+  const issues: ImportIssue[] = [];
+
+  for (const row of rows) {
+    const { row: sourceRow, ...values } = row;
+    const parsed = studentImportRowSchema.safeParse(values);
+
+    if (!parsed.success) {
+      issues.push(...importIssues(sourceRow, parsed.error));
+      continue;
+    }
+
+    candidates.push({ row: sourceRow, ...parsed.data });
+  }
+
+  return { candidates, issues };
 }
 
 function importFieldName(field: string): string {
@@ -69,20 +90,7 @@ export function createStudentImportService(
 ): StudentImportService {
   return {
     async importRows(actor, rows) {
-      const candidates: StudentImportCandidate[] = [];
-      const issues: ImportReport["issues"] = [];
-
-      for (const row of rows) {
-        const { row: sourceRow, ...values } = row;
-        const parsed = studentImportRowSchema.safeParse(values);
-
-        if (!parsed.success) {
-          issues.push(...importIssues(sourceRow, parsed.error));
-          continue;
-        }
-
-        candidates.push({ row: sourceRow, ...parsed.data });
-      }
+      const { candidates, issues } = validateRows(rows);
 
       try {
         const stored = candidates.length
@@ -92,6 +100,29 @@ export function createStudentImportService(
         return success(buildImportReport(stored.inserted, issues, stored.issues));
       } catch {
         return failure("INTERNAL_ERROR", "Impor mahasiswa gagal. Tidak ada baris yang disimpan.");
+      }
+    },
+
+    async previewRows(actor, rows) {
+      const { candidates, issues } = validateRows(rows);
+
+      try {
+        const previewed = candidates.length
+          ? await repository.previewStudents(actor.id, candidates)
+          : { duplicates: [], failures: [] };
+
+        const sourceRows = rows.map((row) => ({
+          row: row.row,
+          identifier: row.nim,
+          name: row.name,
+          department: null,
+        }));
+
+        return success(
+          buildImportPreview(sourceRows, issues, previewed.duplicates, previewed.failures),
+        );
+      } catch {
+        return failure("INTERNAL_ERROR", "Pratinjau impor mahasiswa gagal. Coba lagi.");
       }
     },
   };
