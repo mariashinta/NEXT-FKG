@@ -223,4 +223,53 @@ describe("archive summary export route handler", () => {
       error: { code: "INTERNAL_ERROR" },
     });
   });
+
+  it("AC-UI-001.11 filters exported CSV by search and status query parameters and rejects invalid status", async () => {
+    const handler = createHandlerFixture();
+
+    const filtered = await handler(
+      new Request(
+        "http://localhost/api/archive/summary/export?search=metodologi&status=dhk-uploaded",
+      ),
+    );
+
+    expect(filtered.status).toBe(200);
+    await expect(filtered.text()).resolves.toBe(
+      [
+        "Semester,Program Studi,Kelas,Status DHK,Status DHUN,Kelengkapan",
+        "Ganjil 2027/2028,Magister Ilmu Kedokteran Gigi,S2 - MIKG - 2027,Sudah Unggah,Menunggu,50%",
+        "",
+      ].join("\n"),
+    );
+
+    const noMatch = await handler(
+      new Request("http://localhost/api/archive/summary/export?status=complete"),
+    );
+
+    expect(noMatch.status).toBe(200);
+    await expect(noMatch.text()).resolves.toBe(
+      "Semester,Program Studi,Kelas,Status DHK,Status DHUN,Kelengkapan\n",
+    );
+
+    const singleEmpty = await handler(
+      new Request("http://localhost/api/archive/summary/export?search=&status="),
+    );
+
+    expect(singleEmpty.status).toBe(200);
+
+    for (const badUrl of [
+      "http://localhost/api/archive/summary/export?status=invalid",
+      "http://localhost/api/archive/summary/export?status=complete&status=incomplete",
+      "http://localhost/api/archive/summary/export?status=&status=complete",
+      "http://localhost/api/archive/summary/export?search=a&search=b",
+      "http://localhost/api/archive/summary/export?search=&search=metodologi",
+    ]) {
+      const response = await handler(new Request(badUrl));
+
+      expect(response.status).toBe(400);
+      await expect(response.json()).resolves.toMatchObject({
+        error: { code: "VALIDATION_ERROR" },
+      });
+    }
+  });
 });

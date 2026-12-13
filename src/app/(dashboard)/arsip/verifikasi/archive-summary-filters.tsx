@@ -1,12 +1,43 @@
+import { Search } from "lucide-react";
 import Link from "next/link";
-import type { ArchiveScope } from "@/modules/archive/client";
+import type { ArchiveSummaryFilters } from "@/modules/archive/client";
 import type { ProgramDto, SemesterDto } from "@/modules/master-data";
+import {
+  archiveControl,
+  archivePrimaryButton,
+  archiveSearchField,
+  archiveSearchInput,
+  archiveSecondaryButton,
+  archiveToolbar,
+} from "../archive-patterns";
 
 type ArchiveSummaryFiltersProps = {
-  filters: ArchiveScope;
+  filters: ArchiveSummaryFilters;
   semesters: SemesterDto[];
   programs: ProgramDto[];
 };
+
+const generalStatusOptions = [
+  { value: "complete", label: "Lengkap" },
+  { value: "incomplete", label: "Belum lengkap" },
+  { value: "uploaded", label: "Minimal satu berkas terunggah" },
+] as const;
+
+const dhkStatusOptions = [
+  { value: "dhk-uploaded", label: "DHK sudah unggah" },
+  { value: "dhk-pending", label: "DHK menunggu" },
+] as const;
+
+const dhunStatusOptions = [
+  { value: "dhun-uploaded", label: "DHUN sudah unggah" },
+  { value: "dhun-pending", label: "DHUN menunggu" },
+] as const;
+
+const allStatusOptions = [...generalStatusOptions, ...dhkStatusOptions, ...dhunStatusOptions];
+
+function statusLabel(value: string): string | null {
+  return allStatusOptions.find((option) => option.value === value)?.label ?? null;
+}
 
 function SemesterFilterSelect({
   selectedSemesterId,
@@ -19,25 +50,23 @@ function SemesterFilterSelect({
     selectedSemesterId.length > 0 && !semesters.some(({ id }) => id === selectedSemesterId);
 
   return (
-    <label className="grid min-w-0 gap-2 text-sm font-medium text-slate-700">
-      Filter semester
-      <select
-        className="min-h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 text-base font-normal text-slate-900"
-        defaultValue={selectedSemesterId}
-        name="semesterId"
-      >
-        <option value="">Semua semester</option>
-        {isMissingSelection ? (
-          <option value={selectedSemesterId}>Semester tidak tersedia</option>
-        ) : null}
-        {semesters.map((semester) => (
-          <option key={semester.id} value={semester.id}>
-            {semester.term} {semester.startYear}/{semester.endYear}
-            {semester.active ? "" : " (nonaktif)"}
-          </option>
-        ))}
-      </select>
-    </label>
+    <select
+      aria-label="Filter semester"
+      className={archiveControl}
+      defaultValue={selectedSemesterId}
+      name="semesterId"
+    >
+      <option value="">Semua semester</option>
+      {isMissingSelection ? (
+        <option value={selectedSemesterId}>Semester tidak tersedia</option>
+      ) : null}
+      {semesters.map((semester) => (
+        <option key={semester.id} value={semester.id}>
+          {semester.term} {semester.startYear}/{semester.endYear}
+          {semester.active ? "" : " (nonaktif)"}
+        </option>
+      ))}
+    </select>
   );
 }
 
@@ -52,24 +81,103 @@ function ProgramFilterSelect({
     selectedProgramId.length > 0 && !programs.some(({ id }) => id === selectedProgramId);
 
   return (
-    <label className="grid min-w-0 gap-2 text-sm font-medium text-slate-700">
-      Filter Program Studi
-      <select
-        className="min-h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 text-base font-normal text-slate-900"
-        defaultValue={selectedProgramId}
-        name="programId"
-      >
-        <option value="">Semua Program Studi</option>
-        {isMissingSelection ? (
-          <option value={selectedProgramId}>Program Studi tidak tersedia</option>
-        ) : null}
-        {programs.map((program) => (
-          <option key={program.id} value={program.id}>
-            {program.code} — {program.name}
+    <select
+      aria-label="Filter Program Studi"
+      className={archiveControl}
+      defaultValue={selectedProgramId}
+      name="programId"
+    >
+      <option value="">Semua program studi</option>
+      {isMissingSelection ? (
+        <option value={selectedProgramId}>Program Studi tidak tersedia</option>
+      ) : null}
+      {programs.map((program) => (
+        <option key={program.id} value={program.id}>
+          {program.code} — {program.name}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function StatusFilterSelect({ selectedStatus }: { selectedStatus: string }): React.JSX.Element {
+  return (
+    <select
+      aria-label="Filter status arsip"
+      className={archiveControl}
+      defaultValue={selectedStatus}
+      name="status"
+    >
+      <option value="">Semua status</option>
+      {generalStatusOptions.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
+      <optgroup label="DHK">
+        {dhkStatusOptions.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
           </option>
         ))}
-      </select>
-    </label>
+      </optgroup>
+      <optgroup label="DHUN">
+        {dhunStatusOptions.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </optgroup>
+    </select>
+  );
+}
+
+function resetHref(filters: ArchiveSummaryFilters): string {
+  const params = new URLSearchParams();
+
+  if (filters.semesterId) params.set("semesterId", filters.semesterId);
+
+  if (filters.programId) params.set("programId", filters.programId);
+
+  const query = params.toString();
+
+  return query.length > 0 ? `/arsip/verifikasi?${query}` : "/arsip/verifikasi";
+}
+
+function ArchiveFilterActions({
+  filters,
+  selectedProgramId,
+  selectedSearch,
+  selectedSemesterId,
+  selectedStatus,
+}: {
+  filters: ArchiveSummaryFilters;
+  selectedProgramId: string;
+  selectedSearch: string;
+  selectedSemesterId: string;
+  selectedStatus: string;
+}): React.JSX.Element | null {
+  const hasViewFilters = selectedSearch.length > 0 || selectedStatus.length > 0;
+
+  const hasAnyFilter =
+    hasViewFilters || selectedSemesterId.length > 0 || selectedProgramId.length > 0;
+
+  const activeStatusLabel = statusLabel(selectedStatus);
+
+  if (!hasAnyFilter) return null;
+
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2">
+      <Link
+        className={archiveSecondaryButton}
+        href={hasViewFilters ? resetHref(filters) : "/arsip/verifikasi"}
+      >
+        {hasViewFilters ? "Hapus pencarian dan status" : "Reset filter"}
+      </Link>
+      {activeStatusLabel ? (
+        <span className="text-[10px] text-muted">Status terpilih: {activeStatusLabel}</span>
+      ) : null}
+    </div>
   );
 }
 
@@ -80,35 +188,49 @@ export function ArchiveSummaryFilters({
 }: ArchiveSummaryFiltersProps): React.JSX.Element {
   const selectedSemesterId = filters.semesterId ?? "";
   const selectedProgramId = filters.programId ?? "";
-  const hasActiveFilters = selectedSemesterId.length > 0 || selectedProgramId.length > 0;
+  const selectedSearch = filters.search ?? "";
+  const selectedStatus = filters.status ?? "";
 
   return (
     <form
       action="/arsip/verifikasi"
       aria-label="Penyaring arsip"
-      className="grid gap-4 border-b border-slate-200 bg-slate-50/70 p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
-      key={`${selectedSemesterId}:${selectedProgramId}`}
+      className="border-b border-line px-3.5 py-3"
+      key={`${selectedSemesterId}:${selectedProgramId}:${selectedSearch}:${selectedStatus}`}
       method="get"
     >
-      <SemesterFilterSelect selectedSemesterId={selectedSemesterId} semesters={semesters} />
-      <ProgramFilterSelect programs={programs} selectedProgramId={selectedProgramId} />
-
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          className="min-h-11 rounded-lg bg-teal-800 px-4 text-sm font-semibold text-white transition hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
-          type="submit"
-        >
+      <div className={archiveToolbar}>
+        <label className={archiveSearchField}>
+          <span className="sr-only">Cari kelas atau mata kuliah</span>
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-[11px] top-1/2 -translate-y-1/2 text-[#9aa7b4]"
+            size={15}
+          />
+          <input
+            autoComplete="off"
+            className={archiveSearchInput}
+            defaultValue={selectedSearch}
+            maxLength={120}
+            name="search"
+            placeholder="Cari kelas atau mata kuliah"
+            type="search"
+          />
+        </label>
+        <SemesterFilterSelect selectedSemesterId={selectedSemesterId} semesters={semesters} />
+        <ProgramFilterSelect programs={programs} selectedProgramId={selectedProgramId} />
+        <StatusFilterSelect selectedStatus={selectedStatus} />
+        <button className={`${archivePrimaryButton} max-[450px]:w-full`} type="submit">
           Terapkan filter
         </button>
-        {hasActiveFilters ? (
-          <Link
-            className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
-            href="/arsip/verifikasi"
-          >
-            Reset filter
-          </Link>
-        ) : null}
       </div>
+      <ArchiveFilterActions
+        filters={filters}
+        selectedProgramId={selectedProgramId}
+        selectedSearch={selectedSearch}
+        selectedSemesterId={selectedSemesterId}
+        selectedStatus={selectedStatus}
+      />
     </form>
   );
 }

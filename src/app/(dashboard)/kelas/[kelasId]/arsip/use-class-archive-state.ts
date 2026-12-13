@@ -17,17 +17,20 @@ import { useClassArchiveDelete } from "./use-class-archive-delete";
 import { useClassArchivePreview } from "./use-class-archive-preview";
 import { useClassArchiveUpload } from "./use-class-archive-upload";
 
-export function useClassArchiveState({
-  classItem,
-  initialEntries,
-  initialError = null,
-  initialLastChangedAt = null,
-  onUpload,
-  onLoadPreview,
-  onRemove,
-  onCheckOperation,
-  onRefreshHistory,
-}: ClassArchiveScreenProps) {
+export function useClassArchiveState(
+  {
+    classItem,
+    initialEntries,
+    initialError = null,
+    initialLastChangedAt = null,
+    onUpload,
+    onLoadPreview,
+    onRemove,
+    onCheckOperation,
+    onRefreshHistory,
+  }: ClassArchiveScreenProps,
+  onUploadSuccess?: () => void,
+) {
   const [entries, setEntries] = useState<ArchiveEntry[]>(initialEntries);
   const [lastChangedAt, setLastChangedAt] = useState<string | null>(initialLastChangedAt);
   const [hasLoadedHistory, setHasLoadedHistory] = useState(initialError === null);
@@ -109,6 +112,7 @@ export function useClassArchiveState({
     onUpload,
     onCheckOperation,
     onCommitUploaded: applyCompletedUpload,
+    onSuccess: onUploadSuccess,
   });
 
   const previewState = useClassArchivePreview({

@@ -1,9 +1,14 @@
 import { z } from "zod";
-import type {
-  ArchiveCompleteness,
-  ArchiveScope,
-  ArchiveSummaryRow,
-  ArchiveSummaryService,
+import {
+  archiveViewFiltersSchema,
+  filterArchiveSummaryRows,
+  summarizeArchiveCompleteness,
+  type ArchiveCompleteness,
+  type ArchiveScope,
+  type ArchiveSummaryFilters,
+  type ArchiveSummaryRow,
+  type ArchiveSummaryService,
+  type ArchiveViewFilters,
 } from "@/modules/archive";
 import type { Administrator } from "@/modules/identity";
 import type { ProgramDto, SemesterDto } from "@/modules/master-data";
@@ -24,12 +29,14 @@ const searchParamSchema = z
 const archivePageSearchParamsSchema = z.object({
   semesterId: searchParamSchema,
   programId: searchParamSchema,
+  search: searchParamSchema,
+  status: searchParamSchema,
 });
 
 export type ArchiveSummaryPageData = {
   rows: ArchiveSummaryRow[];
   completeness: ArchiveCompleteness;
-  filters: ArchiveScope;
+  filters: ArchiveSummaryFilters;
   semesters: SemesterDto[];
   programs: ProgramDto[];
   loadError: string | null;
@@ -44,15 +51,32 @@ export type ArchiveSummaryLoaderDependencies = {
 
 export type ArchiveSearchParamsInput = z.input<typeof archivePageSearchParamsSchema>;
 
-function readArchiveSummaryFilters(rawSearchParams: ArchiveSearchParamsInput): ArchiveScope {
+type ParsedArchiveFilters = {
+  scope: ArchiveScope;
+  view: ArchiveViewFilters;
+  filters: ArchiveSummaryFilters;
+};
+
+function readArchiveSummaryFilters(
+  rawSearchParams: ArchiveSearchParamsInput,
+): ParsedArchiveFilters {
   const parsed = archivePageSearchParamsSchema.parse(rawSearchParams);
-  const filters: ArchiveScope = {};
+  const scope: ArchiveScope = {};
 
-  if (parsed.semesterId) filters.semesterId = parsed.semesterId;
+  if (parsed.semesterId) scope.semesterId = parsed.semesterId;
 
-  if (parsed.programId) filters.programId = parsed.programId;
+  if (parsed.programId) scope.programId = parsed.programId;
 
-  return filters;
+  const parsedView = archiveViewFiltersSchema.safeParse({
+    search: parsed.search,
+    status: parsed.status,
+  });
+
+  const view: ArchiveViewFilters = parsedView.success ? parsedView.data : {};
+
+  if (view.search === "") delete view.search;
+
+  return { scope, view, filters: { ...scope, ...view } };
 }
 
 function combineOptionsError(
@@ -72,17 +96,20 @@ export async function loadArchiveSummaryPageData(
   rawSearchParams: ArchiveSearchParamsInput,
   dependencies: ArchiveSummaryLoaderDependencies,
 ): Promise<ArchiveSummaryPageData> {
-  const filters = readArchiveSummaryFilters(rawSearchParams);
+  const { scope, view, filters } = readArchiveSummaryFilters(rawSearchParams);
 
   const [snapshotResult, semestersResult, programsResult] = await Promise.all([
-    dependencies.summaryService.getWorkspaceSummary(actor, filters),
+    dependencies.summaryService.getWorkspaceSummary(actor, scope),
     dependencies.listSemesters(actor),
     dependencies.listPrograms(actor),
   ]);
 
+  const scopedRows = snapshotResult.ok ? snapshotResult.data.rows : [];
+  const rows = filterArchiveSummaryRows(scopedRows, view);
+
   return {
-    rows: snapshotResult.ok ? snapshotResult.data.rows : [],
-    completeness: snapshotResult.ok ? snapshotResult.data.completeness : emptyCompleteness,
+    rows,
+    completeness: snapshotResult.ok ? summarizeArchiveCompleteness(rows) : emptyCompleteness,
     filters,
     semesters: semestersResult.ok ? semestersResult.data : [],
     programs: programsResult.ok ? programsResult.data : [],

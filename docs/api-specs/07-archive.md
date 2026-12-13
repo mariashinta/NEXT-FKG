@@ -156,7 +156,7 @@ Contoh hasil `{ classCount: 3, dhkUploaded: 2, dhunUploaded: 1, completeClassCou
 
 ## 7.9 exportArchiveSummary
 
-**Signature** `exportArchiveSummary(actor, scope: ArchiveScope) → Download`. Handler `GET /api/archive/summary/export` melayani **Ekspor Rekap**. Query `semesterId: UUID` dan `programId: UUID` opsional dan memakai cakupan §7.7.
+**Signature** `exportArchiveSummary(actor, scope: ArchiveScope, view?: ArchiveViewFilters) → Download`. Handler `GET /api/archive/summary/export` melayani **Ekspor Rekap**. Query `semesterId: UUID` dan `programId: UUID` opsional dan memakai cakupan §7.7. Query tampilan opsional `search` (maksimal 120 karakter, mencocokkan nama kelas serta kode/nama mata kuliah) dan `status` (`complete | incomplete | uploaded | dhk-uploaded | dhk-pending | dhun-uploaded | dhun-pending`) menyaring hasil yang sama dengan tabel Arsip global.
 
 Proyeksikan baris dalam urutan §7.7 dari satu snapshot yang baru. Petakan jumlah jenis menjadi 0%, 50%, atau 100%. Lindungi isi sel dari interpretasi rumus dan lakukan escaping CSV. Contoh HTTP `200` mengirim CSV UTF-8 dan `Content-Disposition: attachment; filename="rekap-arsip.csv"`. Ketika cakupan kosong, body berisi header berikut.
 
@@ -166,7 +166,7 @@ Semester,Program Studi,Kelas,Status DHK,Status DHUN,Kelengkapan
 
 | Kode                     | Status HTTP | Kondisi                 |
 | ------------------------ | ----------- | ----------------------- |
-| `VALIDATION_ERROR`       | `400`       | UUID filter tidak valid |
+| `VALIDATION_ERROR`       | `400`       | UUID filter tidak valid, pencarian melebihi 120 karakter setelah trim, status tidak dikenal, atau parameter filter berulang |
 | `INTERNAL_ERROR`         | `500`       | Pembentukan CSV gagal   |
 | `DEPENDENCY_UNAVAILABLE` | `503`       | Snapshot tidak tersedia |
 

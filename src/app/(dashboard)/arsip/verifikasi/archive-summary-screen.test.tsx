@@ -27,7 +27,7 @@ describe("Archive summary screen", () => {
       />,
     );
 
-    expect(screen.getByRole("heading", { name: "Verifikasi Arsip" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Arsip Digital" })).toBeVisible();
     expect(screen.queryByRole("button", { name: /Unggah|Hapus|Edit|Simpan/i })).toBeNull();
     expect(screen.queryByLabelText("Berkas dokumen arsip")).toBeNull();
 
@@ -37,12 +37,12 @@ describe("Archive summary screen", () => {
     expect(headers.map((header) => header.textContent?.trim())).toEqual([
       "Semester",
       "Kelas",
-      "Mata Kuliah",
-      "Program Studi",
+      "Mata kuliah",
+      "Program studi",
       "DHK",
       "DHUN",
       "Kelengkapan",
-      "Pembaruan Terakhir",
+      "Pembaruan terakhir",
       "Riwayat",
     ]);
 
@@ -83,8 +83,7 @@ describe("Archive summary screen", () => {
 
     expect(within(stats).getByTestId("archive-summary-total")).toHaveTextContent("3");
     expect(within(stats).getByTestId("archive-summary-complete")).toHaveTextContent("1");
-    expect(within(stats).getByTestId("archive-summary-dhk")).toHaveTextContent("2");
-    expect(within(stats).getByTestId("archive-summary-dhun")).toHaveTextContent("1");
+    expect(within(stats).getByTestId("archive-summary-incomplete")).toHaveTextContent("2");
 
     const table = screen.getByRole("table", { name: "Rekap kelengkapan arsip" });
     const completeRow = within(table).getByRole("row", { name: /S2 - MIKG - 2026/ });

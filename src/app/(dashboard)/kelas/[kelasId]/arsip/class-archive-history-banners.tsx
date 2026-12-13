@@ -1,6 +1,7 @@
 "use client";
 
 import type { ArchiveEntry, UUID } from "@/modules/archive/client";
+import { classDangerSmallButton, classSmallButton } from "../../class-patterns";
 import type { ArchiveFeedback, PendingArchiveDelete } from "./class-archive-types";
 
 export function PendingDeleteBanners({
@@ -23,19 +24,19 @@ export function PendingDeleteBanners({
 
         return (
           <div
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-[9px] border border-warn/25 bg-warn-soft px-[13px] py-[11px] text-[10px] text-[#815a20]"
             key={pending.requestId}
             role="status"
           >
             <div className="min-w-0 flex-1 space-y-1">
-              <p className="font-semibold">{pending.message}</p>
-              <p className="break-all text-xs text-amber-900">
+              <p className="font-bold">{pending.message}</p>
+              <p className="break-all text-[9px]">
                 {pending.fileName} · ID operasi: {pending.requestId}
               </p>
             </div>
             {canCheckOperation && onCheckPendingDelete ? (
               <button
-                className="min-h-10 rounded-xl border border-amber-300 bg-white px-4 text-sm font-semibold text-amber-950 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
+                className={classSmallButton}
                 disabled={checkingDeleteRequestId !== null}
                 onClick={() => void onCheckPendingDelete(pending.requestId)}
                 type="button"
@@ -61,8 +62,8 @@ export function DeleteFeedbackBanner({
     <p
       className={
         feedback.tone === "success"
-          ? "rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900"
-          : "rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800"
+          ? "rounded-[9px] border border-ok/25 bg-ok-soft px-[13px] py-[11px] text-[10px] font-medium text-ok"
+          : "rounded-[9px] border border-danger/25 bg-danger-soft px-[13px] py-[11px] text-[10px] font-medium text-danger"
       }
       role={feedback.tone === "success" ? "status" : "alert"}
     >
@@ -83,12 +84,12 @@ export function HistoryRowActions({
   onRequestDeleteEntry?: (entry: ArchiveEntry) => void;
 }): React.JSX.Element {
   return (
-    <td className="px-4 py-3 text-right">
-      <div className="flex flex-wrap justify-end gap-2">
+    <td className="px-3 py-3 text-right">
+      <div className="flex flex-wrap justify-end gap-1.5">
         {onPreviewEntry ? (
           <button
             aria-label={`Pratinjau ${entry.fileName}`}
-            className="min-h-9 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className={classSmallButton}
             disabled={disabled}
             onClick={() => onPreviewEntry(entry)}
             type="button"
@@ -99,7 +100,7 @@ export function HistoryRowActions({
         {onRequestDeleteEntry ? (
           <button
             aria-label={`Hapus ${entry.fileName}`}
-            className="min-h-9 rounded-lg border border-rose-200 bg-white px-3 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className={classDangerSmallButton}
             disabled={disabled}
             onClick={() => onRequestDeleteEntry(entry)}
             type="button"

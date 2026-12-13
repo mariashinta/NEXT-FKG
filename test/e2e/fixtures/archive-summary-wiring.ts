@@ -40,7 +40,7 @@ export async function readDownloadedArchiveCsv(download: Download): Promise<stri
 }
 
 export async function downloadWorkspaceCsv(page: Page): Promise<string> {
-  const exportButton = page.getByRole("button", { name: "Ekspor Rekap" });
+  const exportButton = page.getByRole("button", { name: "Ekspor rekap CSV" });
   const downloadPromise = page.waitForEvent("download");
 
   await exportButton.click();
@@ -74,10 +74,10 @@ export async function navigateToWorkspaceViaMenu(page: Page): Promise<void> {
 }
 
 export async function assertWorkspaceReadOnlyControls(page: Page): Promise<void> {
-  await expect(page.getByRole("heading", { name: "Verifikasi Arsip" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Arsip Digital" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Unggah|Hapus|Edit|Simpan/i })).toHaveCount(0);
   await expect(page.getByLabel("Berkas dokumen arsip")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Ekspor Rekap" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ekspor rekap CSV" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Lihat riwayat" }).first()).toBeVisible();
 }
 
@@ -110,12 +110,11 @@ export async function assertWorkspaceRowSummary(
 
 export async function assertWorkspaceStats(
   stats: Locator,
-  expected: { total: string; complete: string; dhk: string; dhun: string },
+  expected: { total: string; complete: string; incomplete: string },
 ): Promise<void> {
   await expect(stats.getByTestId("archive-summary-total")).toHaveText(expected.total);
   await expect(stats.getByTestId("archive-summary-complete")).toHaveText(expected.complete);
-  await expect(stats.getByTestId("archive-summary-dhk")).toHaveText(expected.dhk);
-  await expect(stats.getByTestId("archive-summary-dhun")).toHaveText(expected.dhun);
+  await expect(stats.getByTestId("archive-summary-incomplete")).toHaveText(expected.incomplete);
 }
 
 export async function openClassHistoryFromRow(row: Locator, page: Page, classId: string) {
@@ -135,17 +134,20 @@ export async function uploadClassArchiveOnDetail(
     expectedTotalEntries: number;
   },
 ): Promise<void> {
-  const uploadSection = page.getByRole("region", { name: "Unggah dokumen" });
+  await page.getByRole("button", { name: "Unggah dokumen" }).click();
 
-  await uploadSection.getByLabel("Jenis dokumen", { exact: true }).selectOption(options.kind);
-  await uploadSection.getByLabel("Berkas dokumen arsip").setInputFiles({
+  const uploadDialog = page.getByRole("dialog", { name: "Unggah dokumen" });
+
+  await uploadDialog.getByLabel("Jenis dokumen", { exact: true }).selectOption(options.kind);
+  await uploadDialog.getByLabel("Berkas dokumen arsip").setInputFiles({
     name: options.fileName,
     mimeType: options.mimeType,
     buffer: Buffer.from(options.bytes),
   });
-  await uploadSection.getByRole("button", { name: "Unggah dokumen" }).click();
+  await uploadDialog.getByRole("button", { name: "Simpan dokumen" }).click();
 
-  await expect(uploadSection.getByRole("status")).toContainText(
+  await expect(uploadDialog).toHaveCount(0);
+  await expect(page.getByTestId("archive-upload-success")).toContainText(
     `Dokumen ${options.kind.toUpperCase()} berhasil diunggah ke kelas ini.`,
   );
 

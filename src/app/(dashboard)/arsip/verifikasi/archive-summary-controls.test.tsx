@@ -92,7 +92,7 @@ describe("Archive summary filters, states, and export", () => {
     );
 
     expect(screen.getByText("Belum ada kelas untuk diarsipkan.")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Ekspor Rekap" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Ekspor rekap CSV" })).toBeEnabled();
 
     rerender(
       <ArchiveSummaryScreen
@@ -105,7 +105,7 @@ describe("Archive summary filters, states, and export", () => {
     );
 
     expect(screen.getByText("Tidak ada kelas yang cocok dengan filter.")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Ekspor Rekap" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Ekspor rekap CSV" })).toBeEnabled();
 
     rerender(
       <ArchiveSummaryScreen
@@ -125,7 +125,7 @@ describe("Archive summary filters, states, and export", () => {
     expect(alerts[1]).toHaveTextContent("Rekap arsip belum dapat dimuat. Coba lagi.");
     expect(screen.queryByText("Tidak ada kelas yang cocok dengan filter.")).toBeNull();
     expect(screen.getByTestId("archive-summary-total")).toHaveTextContent("—");
-    expect(screen.getByRole("button", { name: "Ekspor Rekap" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Ekspor rekap CSV" })).toBeDisabled();
   });
 
   it("AC-AR-005.04 AC-AR-005.05 exports scoped CSV rekap through fetchArchiveSummaryExport and recovers on retry", async () => {
@@ -175,7 +175,7 @@ describe("Archive summary filters, states, and export", () => {
       />,
     );
 
-    const exportButton = screen.getByRole("button", { name: "Ekspor Rekap" });
+    const exportButton = screen.getByRole("button", { name: "Ekspor rekap CSV" });
     const expectedUrl = `/api/archive/summary/export?semesterId=${inactiveSemesterId}&programId=${programS2Id}`;
 
     await user.click(exportButton);
@@ -202,7 +202,59 @@ describe("Archive summary filters, states, and export", () => {
   it("announces loading while the archive summary route is pending", () => {
     render(<ArchiveVerificationLoading />);
 
-    expect(screen.getByRole("heading", { name: "Verifikasi Arsip" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Arsip Digital" })).toBeVisible();
     expect(screen.getByRole("status")).toHaveTextContent("Memuat ringkasan arsip kelas");
+  });
+
+  it("AC-UI-001.11 preserves search and status filters, scopes reset link, and passes view filters to CSV export", async () => {
+    const user = userEvent.setup();
+
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      new Response("Semester,Program Studi,Kelas,Status DHK,Status DHUN,Kelengkapan\n", {
+        status: 200,
+        headers: { "Content-Type": "text/csv; charset=utf-8" },
+      }),
+    );
+
+    vi.stubGlobal("fetch", fetchMock);
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:https://127.0.0.1/export-filtered");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+
+    render(
+      <ArchiveSummaryScreen
+        completeness={summaryCompletenessFixture}
+        filters={{
+          semesterId: inactiveSemesterId,
+          search: "biostatistika",
+          status: "dhk-uploaded",
+        }}
+        programs={summaryProgramsFixture}
+        rows={summaryRowsFixture.slice(1, 2)}
+        semesters={summarySemestersFixture}
+      />,
+    );
+
+    const filterForm = screen.getByRole("form", { name: "Penyaring arsip" });
+
+    const searchInput = within(filterForm).getByRole("searchbox", {
+      name: "Cari kelas atau mata kuliah",
+    });
+
+    const statusSelect = within(filterForm).getByLabelText("Filter status arsip");
+
+    expect(searchInput).toHaveValue("biostatistika");
+    expect(statusSelect).toHaveValue("dhk-uploaded");
+    expect(within(filterForm).getByText("Status terpilih: DHK sudah unggah")).toBeVisible();
+    expect(
+      within(filterForm).getByRole("link", { name: "Hapus pencarian dan status" }),
+    ).toHaveAttribute("href", `/arsip/verifikasi?semesterId=${inactiveSemesterId}`);
+
+    await user.click(screen.getByRole("button", { name: "Ekspor rekap CSV" }));
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      `/api/archive/summary/export?semesterId=${inactiveSemesterId}&search=biostatistika&status=dhk-uploaded`,
+      { cache: "no-store", credentials: "same-origin" },
+    );
   });
 });

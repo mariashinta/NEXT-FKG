@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ArchiveMutation } from "@/modules/archive";
@@ -32,7 +32,7 @@ describe("ClassArchiveScreen", () => {
       "page",
     );
 
-    const contextRegion = screen.getByRole("region", { name: "Konteks kelas" });
+    const contextRegion = screen.getByRole("region", { name: "Identitas kelas" });
 
     expect(contextRegion).toHaveTextContent(primaryArchiveClass.name);
     expect(contextRegion).toHaveTextContent(primaryArchiveClass.course.name);
@@ -174,7 +174,9 @@ describe("ClassArchiveScreen", () => {
     const statusRegion = screen.getByRole("region", { name: "Status arsip kelas" });
     expect(within(statusRegion).getByTestId("archive-last-changed")).toHaveTextContent("—");
 
-    const uploadSection = screen.getByRole("region", { name: "Unggah dokumen" });
+    await user.click(screen.getByRole("button", { name: "Unggah dokumen" }));
+
+    const uploadSection = screen.getByRole("dialog", { name: "Unggah dokumen" });
     expect(uploadSection).toHaveTextContent(primaryArchiveClass.name);
     expect(uploadSection).toHaveTextContent(/PDF.*JPG.*JPEG.*PNG/);
     expect(uploadSection).toHaveTextContent("5 MB");
@@ -185,6 +187,10 @@ describe("ClassArchiveScreen", () => {
 
     await user.selectOptions(screen.getByLabelText("Jenis dokumen"), "dhk");
     await user.upload(screen.getByLabelText("Berkas dokumen arsip"), dhkFileV1);
+    await user.click(screen.getByRole("button", { name: "Simpan dokumen" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
     await user.click(screen.getByRole("button", { name: "Unggah dokumen" }));
 
     expect(onUpload).toHaveBeenCalledTimes(1);
@@ -210,12 +216,16 @@ describe("ClassArchiveScreen", () => {
     const dhkFileV2 = new File([validJpegBytes], "DHK_Pertemuan_v2.jpg", { type: "image/jpeg" });
     await user.selectOptions(screen.getByLabelText("Jenis dokumen"), "dhk");
     await user.upload(screen.getByLabelText("Berkas dokumen arsip"), dhkFileV2);
+    await user.click(screen.getByRole("button", { name: "Simpan dokumen" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
     await user.click(screen.getByRole("button", { name: "Unggah dokumen" }));
 
     const dhunFile = new File([validPngBytes], "DHUN_UAS.png", { type: "image/png" });
     await user.selectOptions(screen.getByLabelText("Jenis dokumen"), "dhun");
     await user.upload(screen.getByLabelText("Berkas dokumen arsip"), dhunFile);
-    await user.click(screen.getByRole("button", { name: "Unggah dokumen" }));
+    await user.click(screen.getByRole("button", { name: "Simpan dokumen" }));
 
     expect(onUpload).toHaveBeenCalledTimes(3);
     expect(onRefreshHistory).toHaveBeenCalledTimes(3);
@@ -248,5 +258,33 @@ describe("ClassArchiveScreen", () => {
     expect(rows[0]).toHaveTextContent("DHUN_UAS.png");
     expect(rows[1]).toHaveTextContent("DHK_Pertemuan_v2.jpg");
     expect(rows[2]).toHaveTextContent("DHK_Pertemuan_v1.pdf");
+  });
+
+  it("AC-UI-001.11 opens the upload dialog from the header action and closes it via Batal or dialog cancel", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <ClassArchiveScreen
+        classItem={primaryArchiveClass}
+        initialEntries={[]}
+        onUpload={vi.fn<(input: ClassArchiveUploadInput) => Promise<Result<ArchiveMutation>>>()}
+      />,
+    );
+
+    const openButton = screen.getByRole("button", { name: "Unggah dokumen" });
+
+    await user.click(openButton);
+    const dialog = screen.getByRole("dialog", { name: "Unggah dokumen" });
+    expect(dialog).toBeVisible();
+
+    await user.click(within(dialog).getByRole("button", { name: "Batal" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    await user.click(openButton);
+    const reopenedDialog = screen.getByRole("dialog", { name: "Unggah dokumen" });
+    expect(reopenedDialog).toBeVisible();
+
+    fireEvent(reopenedDialog, new Event("cancel", { cancelable: true }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

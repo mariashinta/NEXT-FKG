@@ -1,4 +1,9 @@
-import type { ArchiveScope, ArchiveSummaryService } from "@/modules/archive";
+import {
+  archiveStatusFilterSchema,
+  type ArchiveScope,
+  type ArchiveSummaryService,
+  type ArchiveViewFilters,
+} from "@/modules/archive";
 import { toArrayBuffer } from "@/modules/shared";
 import type { ApiError } from "@/modules/shared";
 import type { AdministratorAuthorization } from "@/server/identity";
@@ -8,7 +13,9 @@ type ArchiveSummaryExportHandlerDependencies = {
   service: Pick<ArchiveSummaryService, "exportArchiveSummary">;
 };
 
-type ParsedScopeQuery = { ok: true; scope: ArchiveScope } | { ok: false; response: Response };
+type ParsedScopeQuery =
+  | { ok: true; scope: ArchiveScope; view: ArchiveViewFilters }
+  | { ok: false; response: Response };
 
 const statusByErrorCode = new Map<string, number>([
   ["VALIDATION_ERROR", 400],
@@ -25,8 +32,15 @@ function parseScopeQuery(request: Request): ParsedScopeQuery {
   const query = new URL(request.url).searchParams;
   const semesterValues = query.getAll("semesterId");
   const programValues = query.getAll("programId");
+  const searchValues = query.getAll("search");
+  const statusValues = query.getAll("status");
 
-  if (semesterValues.length > 1 || programValues.length > 1) {
+  if (
+    semesterValues.length > 1 ||
+    programValues.length > 1 ||
+    searchValues.length > 1 ||
+    statusValues.length > 1
+  ) {
     return {
       ok: false,
       response: jsonErrorResponse(
@@ -37,6 +51,7 @@ function parseScopeQuery(request: Request): ParsedScopeQuery {
   }
 
   const scope: ArchiveScope = {};
+  const view: ArchiveViewFilters = {};
 
   if (semesterValues[0] !== undefined) {
     scope.semesterId = semesterValues[0];
@@ -46,7 +61,27 @@ function parseScopeQuery(request: Request): ParsedScopeQuery {
     scope.programId = programValues[0];
   }
 
-  return { ok: true, scope };
+  if (searchValues[0]) {
+    view.search = searchValues[0];
+  }
+
+  if (statusValues[0]) {
+    const parsedStatus = archiveStatusFilterSchema.safeParse(statusValues[0]);
+
+    if (!parsedStatus.success) {
+      return {
+        ok: false,
+        response: jsonErrorResponse(
+          { code: "VALIDATION_ERROR", message: "Cakupan filter arsip tidak sah." },
+          400,
+        ),
+      };
+    }
+
+    view.status = parsedStatus.data;
+  }
+
+  return { ok: true, scope, view };
 }
 
 export function createArchiveSummaryExportGetHandler({
@@ -65,6 +100,7 @@ export function createArchiveSummaryExportGetHandler({
     const result = await service.exportArchiveSummary(
       authorization.administrator,
       parsedScope.scope,
+      parsedScope.view,
     );
 
     if (!result.ok) {

@@ -18,11 +18,6 @@ export async function uploadThreeClassAArchiveVersions(
   classId: string,
   createdKeys: string[],
 ): Promise<Map<string, string>> {
-  const uploadSection = page.getByRole("region", { name: "Unggah dokumen" });
-  const fileInput = uploadSection.getByLabel("Berkas dokumen arsip");
-  const uploadButton = uploadSection.getByRole("button", { name: "Unggah dokumen" });
-  const kindSelect = uploadSection.getByLabel("Jenis dokumen", { exact: true });
-
   const uploads: Array<{
     kind: "dhk" | "dhun";
     fileName: string;
@@ -40,20 +35,25 @@ export async function uploadThreeClassAArchiveVersions(
   ];
 
   for (const item of uploads) {
+    await page.getByRole("button", { name: "Unggah dokumen" }).click();
+
+    const uploadDialog = page.getByRole("dialog", { name: "Unggah dokumen" });
+
     const responsePromise = page.waitForResponse(
       (response) =>
         response.url().includes(`/api/classes/${classId}/archives`) &&
         response.request().method() === "POST",
     );
 
-    await kindSelect.selectOption(item.kind);
-    await fileInput.setInputFiles({
+    await uploadDialog.getByLabel("Jenis dokumen", { exact: true }).selectOption(item.kind);
+    await uploadDialog.getByLabel("Berkas dokumen arsip").setInputFiles({
       name: item.fileName,
       mimeType: item.mimeType,
       buffer: Buffer.from(item.bytes),
     });
-    await uploadButton.click();
+    await uploadDialog.getByRole("button", { name: "Simpan dokumen" }).click();
     expect((await responsePromise).status()).toBe(201);
+    await expect(uploadDialog).toHaveCount(0);
   }
 
   const stored = await listClassArchiveKeysInDb(environment, classId);

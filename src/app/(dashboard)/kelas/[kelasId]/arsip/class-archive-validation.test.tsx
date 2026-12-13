@@ -25,7 +25,9 @@ describe("ClassArchiveScreen file validation", () => {
       />,
     );
 
-    const uploadSection = screen.getByRole("region", { name: "Unggah dokumen" });
+    await user.click(screen.getByRole("button", { name: "Unggah dokumen" }));
+
+    const uploadSection = screen.getByRole("dialog", { name: "Unggah dokumen" });
     expect(uploadSection).toHaveTextContent(/PDF, JPG, JPEG, atau PNG/);
     expect(uploadSection).toHaveTextContent("5 MB");
 
@@ -33,7 +35,7 @@ describe("ClassArchiveScreen file validation", () => {
       screen.getByLabelText("Berkas dokumen arsip"),
       new File([validPdfBytes], "DHK_Tanpa_Jenis.pdf", { type: "application/pdf" }),
     );
-    await user.click(screen.getByRole("button", { name: "Unggah dokumen" }));
+    await user.click(screen.getByRole("button", { name: "Simpan dokumen" }));
     expect(screen.getByRole("alert")).toHaveTextContent("Pilih jenis dokumen DHK atau DHUN.");
     expect(onUpload).not.toHaveBeenCalled();
 
@@ -48,7 +50,7 @@ describe("ClassArchiveScreen file validation", () => {
     const oversizedAlert = screen.getByRole("alert");
     expect(oversizedAlert).toHaveTextContent("5 MB");
     expect(oversizedAlert).toHaveTextContent(/PDF.*JPG.*JPEG.*PNG/);
-    expect(screen.getByRole("button", { name: "Unggah dokumen" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Simpan dokumen" })).toBeDisabled();
     expect(onUpload).not.toHaveBeenCalled();
 
     const emptyFile = new File([], "DHUN_Kosong.png", { type: "image/png" });
@@ -58,7 +60,7 @@ describe("ClassArchiveScreen file validation", () => {
 
     expect(screen.getByRole("alert")).toHaveTextContent(/kosong/i);
     expect(screen.getByRole("alert")).toHaveTextContent("5 MB");
-    expect(screen.getByRole("button", { name: "Unggah dokumen" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Simpan dokumen" })).toBeDisabled();
 
     const unsupportedFile = new File(["plain text"], "catatan.txt", { type: "text/plain" });
 
@@ -68,13 +70,13 @@ describe("ClassArchiveScreen file validation", () => {
     expect(typeAlert).toHaveTextContent(/Format berkas tidak didukung/);
     expect(typeAlert).toHaveTextContent(/PDF, JPG, JPEG, atau PNG/);
     expect(typeAlert).toHaveTextContent("5 MB");
-    expect(screen.getByRole("button", { name: "Unggah dokumen" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Simpan dokumen" })).toBeDisabled();
 
     const mismatchedFile = new File([validPdfBytes], "palsu.pdf", { type: "image/png" });
 
     await user.upload(screen.getByLabelText("Berkas dokumen arsip"), mismatchedFile);
     expect(screen.getByRole("alert")).toHaveTextContent(/Format berkas tidak didukung/);
-    expect(screen.getByRole("button", { name: "Unggah dokumen" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Simpan dokumen" })).toBeDisabled();
 
     unmount();
 
@@ -95,12 +97,13 @@ describe("ClassArchiveScreen file validation", () => {
       />,
     );
 
+    await user.click(screen.getByRole("button", { name: "Unggah dokumen" }));
     await user.selectOptions(screen.getByLabelText("Jenis dokumen"), "dhun");
     await user.upload(
       screen.getByLabelText("Berkas dokumen arsip"),
       new File(["not-a-real-pdf"], "spoofed.pdf", { type: "application/pdf" }),
     );
-    await user.click(screen.getByRole("button", { name: "Unggah dokumen" }));
+    await user.click(screen.getByRole("button", { name: "Simpan dokumen" }));
 
     expect(serverRejectedUpload).toHaveBeenCalledTimes(1);
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -113,7 +116,7 @@ describe("ClassArchiveScreen file validation", () => {
     ).toHaveTextContent("Menunggu");
     expect(onUpload).not.toHaveBeenCalled();
 
-    const dropzone = screen.getByText("Seret berkas ke sini atau pilih berkas").parentElement;
+    const dropzone = screen.getByLabelText("Berkas dokumen arsip").parentElement;
 
     if (!dropzone) throw new Error("Upload dropzone must exist.");
 
