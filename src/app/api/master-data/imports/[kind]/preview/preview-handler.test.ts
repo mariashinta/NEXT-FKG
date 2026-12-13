@@ -12,11 +12,19 @@ const preview: ImportPreview = {
   skipped: 1,
   invalid: 0,
   rows: [
-    { row: 2, identifier: "042111001", name: "Sarah", outcome: "valid", reason: null },
+    {
+      row: 2,
+      identifier: "042111001",
+      name: "Sarah",
+      department: null,
+      outcome: "valid",
+      reason: null,
+    },
     {
       row: 3,
       identifier: "042111001",
       name: "Duplikat",
+      department: null,
       outcome: "skipped",
       reason: "NIM sudah terdaftar.",
     },

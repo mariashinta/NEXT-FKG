@@ -1,6 +1,11 @@
 import type { ImportIssue, ImportPreview, ImportPreviewRow } from "./types";
 
-export type ImportPreviewSourceRow = { row: number; identifier: string; name: string };
+export type ImportPreviewSourceRow = {
+  row: number;
+  identifier: string;
+  name: string;
+  department: string | null;
+};
 
 function collectReasons(map: Map<number, string[]>, issues: ImportIssue[]): void {
   for (const issue of issues) {

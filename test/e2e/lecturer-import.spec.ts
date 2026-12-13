@@ -137,6 +137,11 @@ test("AC-MD-007.01 AC-MD-007.02 AC-MD-007.03 AC-MD-007.04 wires and refreshes le
 
     await expect(previewCard.getByText("Siap diimpor", { exact: true }).first()).toBeVisible();
     await expect(previewCard.getByText("Dilewati", { exact: true }).first()).toBeVisible();
+    await expect(
+      previewCard.getByRole("row", {
+        name: new RegExp(`${fixture.newNip} .*Dosen Impor Valid .*Prostodonsia`),
+      }),
+    ).toBeVisible();
     await expect.poll(() => savedLecturerCount(database, session.user.id, fixture.newNip)).toBe(0);
     await expect
       .poll(() => savedLecturerCount(database, session.user.id, fixture.repeatedFileNip))

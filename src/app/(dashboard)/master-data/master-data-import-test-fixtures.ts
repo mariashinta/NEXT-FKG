@@ -5,7 +5,16 @@ export const validPreview: ImportPreview = {
   valid: 1,
   skipped: 0,
   invalid: 0,
-  rows: [{ row: 2, identifier: "042111001", name: "Sarah Amanda", outcome: "valid", reason: null }],
+  rows: [
+    {
+      row: 2,
+      identifier: "042111001",
+      name: "Sarah Amanda",
+      department: null,
+      outcome: "valid",
+      reason: null,
+    },
+  ],
 };
 
 export const mixedPreview: ImportPreview = {
@@ -13,11 +22,19 @@ export const mixedPreview: ImportPreview = {
   skipped: 1,
   invalid: 1,
   rows: [
-    { row: 2, identifier: "042111001", name: "Sarah Amanda", outcome: "valid", reason: null },
+    {
+      row: 2,
+      identifier: "042111001",
+      name: "Sarah Amanda",
+      department: null,
+      outcome: "valid",
+      reason: null,
+    },
     {
       row: 3,
       identifier: "042111002",
       name: "Putri Duplikat",
+      department: null,
       outcome: "skipped",
       reason: "NIM sudah terdaftar.",
     },
@@ -25,6 +42,7 @@ export const mixedPreview: ImportPreview = {
       row: 4,
       identifier: "",
       name: "Tanpa NIM",
+      department: null,
       outcome: "failed",
       reason: "NIM wajib diisi.",
     },
@@ -40,6 +58,7 @@ export const validLecturerPreview: ImportPreview = {
       row: 2,
       identifier: "197805122003121002",
       name: "Prof. Dr. Ahmad Fauzi",
+      department: "Konservasi Gigi",
       outcome: "valid",
       reason: null,
     },

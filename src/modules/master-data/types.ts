@@ -139,6 +139,7 @@ export type ImportPreviewRow = {
   row: number;
   identifier: string;
   name: string;
+  department: string | null;
   outcome: ImportPreviewRowOutcome;
   reason: string | null;
 };

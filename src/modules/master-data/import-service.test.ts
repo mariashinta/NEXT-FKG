@@ -270,6 +270,7 @@ describe("master data import service", () => {
             row: 2,
             identifier: "197805122003121002",
             name: "Ahmad Fauzi",
+            department: "Konservasi Gigi",
             outcome: "valid",
           },
         ],

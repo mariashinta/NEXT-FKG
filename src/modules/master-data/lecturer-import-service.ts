@@ -95,6 +95,7 @@ export function createLecturerImportService(
           row: row.row,
           identifier: row.nip,
           name: row.name,
+          department: row.department,
         }));
 
         return success(

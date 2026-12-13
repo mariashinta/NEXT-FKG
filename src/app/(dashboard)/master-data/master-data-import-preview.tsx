@@ -64,6 +64,11 @@ export function MasterDataImportPreview({
               <th className={masterDataTableHeadCell} scope="col">
                 Nama
               </th>
+              {copy.departmentLabel ? (
+                <th className={masterDataTableHeadCell} scope="col">
+                  {copy.departmentLabel}
+                </th>
+              ) : null}
               <th className={masterDataTableHeadCell} scope="col">
                 Hasil
               </th>
@@ -75,12 +80,17 @@ export function MasterDataImportPreview({
                 <td className="whitespace-nowrap px-3 py-3 text-[11px] tabular-nums text-ink">
                   {row.row}
                 </td>
-                <td className="whitespace-nowrap px-3 py-3 text-[11px] text-ink">
+                <td className="min-w-36 whitespace-normal break-all px-3 py-3 text-[11px] text-ink">
                   {row.identifier || "—"}
                 </td>
                 <td className="min-w-40 whitespace-normal break-words px-3 py-3 text-[11px] text-ink">
                   {row.name || "—"}
                 </td>
+                {copy.departmentLabel ? (
+                  <td className="min-w-36 whitespace-normal break-words px-3 py-3 text-[11px] text-ink">
+                    {row.department || "—"}
+                  </td>
+                ) : null}
                 <td className="min-w-52 whitespace-normal break-words px-3 py-3 text-[11px] text-ink">
                   <MasterDataStatus tone={outcomeTone[row.outcome]}>
                     {outcomeLabel[row.outcome]}

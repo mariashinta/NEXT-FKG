@@ -11,6 +11,7 @@ export const screenCopy: Record<
   {
     label: string;
     identifierLabel: string;
+    departmentLabel: string | null;
     backHref: string;
     fileLabel: string;
     description: string;
@@ -30,6 +31,7 @@ export const screenCopy: Record<
   student: {
     label: "Mahasiswa",
     identifierLabel: "NIM",
+    departmentLabel: null,
     backHref: "/master-data/mahasiswa",
     fileLabel: "Berkas mahasiswa",
     description: "Unggah CSV atau Excel. Baris valid disimpan, NIM ganda dilewati.",
@@ -48,6 +50,7 @@ export const screenCopy: Record<
   lecturer: {
     label: "Dosen",
     identifierLabel: "NIP",
+    departmentLabel: "Departemen",
     backHref: "/master-data/dosen",
     fileLabel: "Berkas dosen",
     description: "Impor data massal dosen FKG dengan format: NIP, Nama, dan Departemen.",
@@ -90,6 +93,7 @@ const importPreviewSchema = z.object({
       row: z.number().int().positive(),
       identifier: z.string(),
       name: z.string(),
+      department: z.string().nullable(),
       outcome: z.enum(["valid", "skipped", "failed"]),
       reason: z.string().nullable(),
     }),

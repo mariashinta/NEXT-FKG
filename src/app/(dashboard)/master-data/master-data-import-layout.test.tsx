@@ -7,6 +7,7 @@ import type { ImportKind } from "@/modules/master-data";
 import { MasterDataImportScreen } from "./master-data-import-screen";
 import {
   stubImportEndpoints,
+  validLecturerPreview,
   validPreview,
   type ImportErrorBody,
 } from "./master-data-import-test-fixtures";
@@ -87,6 +88,26 @@ describe("Master data import layout", () => {
       expect(String(request.mock.calls[1]?.[0])).not.toMatch(/\/preview$/);
     },
   );
+
+  it("AC-UI-001.07 shows each lecturer department in the preview", async () => {
+    const user = userEvent.setup();
+    const request = stubImportEndpoints({ preview: validLecturerPreview });
+
+    render(<MasterDataImportScreen kind="lecturer" />);
+    await user.upload(
+      screen.getByLabelText("Berkas dosen"),
+      new File(["rows"], "dosen.csv", { type: "text/csv" }),
+    );
+
+    const previewCard = await screen.findByRole("region", { name: "Hasil validasi impor" });
+
+    expect(within(previewCard).getByRole("columnheader", { name: "Departemen" })).toBeVisible();
+    expect(
+      within(previewCard).getByRole("row", { name: /197805122003121002 .*Konservasi Gigi/ }),
+    ).toBeVisible();
+    expect(request).toHaveBeenCalledOnce();
+    expect(String(request.mock.calls[0]?.[0])).toMatch(/\/preview$/);
+  });
 
   it("AC-UI-001.07 reports checked rows with a status summary and row reasons", async () => {
     const user = userEvent.setup();

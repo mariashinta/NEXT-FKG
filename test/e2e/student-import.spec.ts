@@ -150,6 +150,32 @@ test("AC-MD-005.01 AC-MD-005.02 AC-MD-005.03 AC-MD-005.04 AC-MD-005.05 wires and
     await expect(page.getByRole("row", { name: /2 NIM NIM sudah terdaftar/ })).toBeVisible();
     await expect.poll(() => savedStudentCount(database, session.user.id, fixture.newNim)).toBe(1);
 
+    const longIdentifier = "A".repeat(256);
+
+    await page.setViewportSize({ width: 390, height: 900 });
+    await fileInput.setInputFiles({
+      name: "mahasiswa-nim-panjang.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(
+        [
+          "nim,nama,kode_prodi,angkatan",
+          `${longIdentifier},Nama Panjang,${fixture.programCode},${new Date().getFullYear()}`,
+        ].join("\n"),
+      ),
+    });
+
+    const longPreview = page.getByRole("region", { name: "Hasil pemeriksaan baris" });
+    const longCell = longPreview.getByRole("cell", { name: longIdentifier, exact: true });
+
+    await expect(longPreview.getByText("Gagal", { exact: true })).toBeVisible();
+    expect(
+      await longPreview.getByRole("table").evaluate((node) => node.scrollWidth),
+    ).toBeLessThanOrEqual(700);
+    expect(await longCell.evaluate((node) => node.scrollWidth)).toBeLessThanOrEqual(
+      (await longCell.evaluate((node) => node.clientWidth)) + 1,
+    );
+
+    await page.setViewportSize({ width: 1280, height: 720 });
     await page.getByRole("link", { name: "Kembali ke mahasiswa" }).click();
     await expect(page.getByRole("heading", { name: "Mahasiswa", exact: true })).toBeVisible();
     await expect.poll(() => visibleStudentCount(page)).toBe(countBeforeImport + 1);

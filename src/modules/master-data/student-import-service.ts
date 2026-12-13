@@ -115,6 +115,7 @@ export function createStudentImportService(
           row: row.row,
           identifier: row.nim,
           name: row.name,
+          department: null,
         }));
 
         return success(
