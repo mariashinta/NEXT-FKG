@@ -3,7 +3,11 @@ import type { Administrator } from "@/modules/identity";
 import type { ClassContext } from "@/modules/classes";
 import type { Download, Result } from "@/modules/shared";
 import type { UUID } from "@/modules/master-data";
-import type { archiveRemoveInputSchema } from "./schemas";
+import type {
+  archiveRemoveInputSchema,
+  archiveStatusFilterSchema,
+  archiveViewFiltersSchema,
+} from "./schemas";
 
 export type { UUID } from "@/modules/master-data";
 
@@ -11,16 +15,9 @@ export type ArchiveKind = "dhk" | "dhun";
 
 export type ArchiveScope = { semesterId?: UUID; programId?: UUID };
 
-export type ArchiveStatusFilter =
-  | "complete"
-  | "incomplete"
-  | "uploaded"
-  | "dhk-uploaded"
-  | "dhk-pending"
-  | "dhun-uploaded"
-  | "dhun-pending";
+export type ArchiveStatusFilter = z.infer<typeof archiveStatusFilterSchema>;
 
-export type ArchiveViewFilters = { search?: string; status?: ArchiveStatusFilter };
+export type ArchiveViewFilters = z.infer<typeof archiveViewFiltersSchema>;
 
 export type ArchiveSummaryFilters = ArchiveScope & ArchiveViewFilters;
 
