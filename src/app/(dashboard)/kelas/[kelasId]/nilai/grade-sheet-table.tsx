@@ -9,6 +9,8 @@ type GradeTableProps = {
   isSaving: boolean;
   onNumericChange: (studentId: string, value: string) => void;
   onLetterChange: (studentId: string, value: string) => void;
+  onStatusChange: (studentId: string, value: string) => void;
+  statusSaving: boolean;
   onSave: () => void;
 };
 
@@ -18,6 +20,8 @@ export function GradeSheetTable({
   isSaving,
   onNumericChange,
   onLetterChange,
+  onStatusChange,
+  statusSaving,
   onSave,
 }: GradeTableProps): React.JSX.Element {
   const validationSummary = describeValidationSummary(rows);
@@ -25,7 +29,7 @@ export function GradeSheetTable({
   return (
     <>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[660px] border-collapse text-left">
+        <table className="w-full min-w-[820px] border-collapse text-left">
           <caption className="sr-only">Daftar Nilai Mahasiswa</caption>
           <thead>
             <tr>
@@ -45,7 +49,10 @@ export function GradeSheetTable({
                 {mode === "huruf" ? "Nilai huruf" : "Konversi huruf"}
               </th>
               <th className={classTableHeadCell} scope="col">
-                Status
+                Status nilai
+              </th>
+              <th className={classTableHeadCell} scope="col">
+                Status penyimpanan
               </th>
             </tr>
           </thead>
@@ -58,7 +65,9 @@ export function GradeSheetTable({
                 mode={mode}
                 onLetterChange={onLetterChange}
                 onNumericChange={onNumericChange}
+                onStatusChange={onStatusChange}
                 row={row}
+                statusDisabled={statusSaving}
               />
             ))}
           </tbody>

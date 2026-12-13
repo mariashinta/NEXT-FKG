@@ -41,6 +41,12 @@ export const peranDosenKelas = academicSchema.enum("peran_dosen_kelas", ["pjmk",
 export const metodeNilai = academicSchema.enum("metode_nilai", ["angka", "huruf"]);
 export const nilaiHuruf = academicSchema.enum("nilai_huruf", ["A", "B+", "B", "C+", "C", "D", "E"]);
 
+export const statusNilai = academicSchema.enum("status_nilai", [
+  "belum_input",
+  "sementara",
+  "final",
+]);
+
 export const authUsers = authSchema.table("users", {
   id: uuid("id").primaryKey(),
 });
@@ -268,6 +274,27 @@ export const nilai = academicSchema
         sql`${table.metodeInput} <> 'angka' OR ${table.nilaiHuruf} = (CASE WHEN ${table.nilaiAngka} >= 85 THEN 'A' WHEN ${table.nilaiAngka} >= 75 THEN 'B+' WHEN ${table.nilaiAngka} >= 65 THEN 'B' WHEN ${table.nilaiAngka} >= 55 THEN 'C+' WHEN ${table.nilaiAngka} >= 45 THEN 'C' WHEN ${table.nilaiAngka} >= 35 THEN 'D' ELSE 'E' END)::academic.nilai_huruf`,
       ),
       check("nilai_revision_positive", sql`${table.revision} > 0`),
+    ],
+  )
+  .enableRLS();
+
+export const nilaiStatus = academicSchema
+  .table(
+    "nilai_status",
+    {
+      kelasId: uuid("kelas_id").notNull(),
+      mahasiswaId: uuid("mahasiswa_id").notNull(),
+      status: statusNilai("status").notNull().default("belum_input"),
+      updatedBy: uuid("updated_by").references(() => profiles.id, { onDelete: "set null" }),
+      updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    },
+    (table) => [
+      primaryKey({ columns: [table.kelasId, table.mahasiswaId], name: "nilai_status_pkey" }),
+      foreignKey({
+        columns: [table.kelasId, table.mahasiswaId],
+        foreignColumns: [kelasMahasiswa.kelasId, kelasMahasiswa.mahasiswaId],
+        name: "nilai_status_kelas_mahasiswa_fk",
+      }).onDelete("restrict"),
     ],
   )
   .enableRLS();

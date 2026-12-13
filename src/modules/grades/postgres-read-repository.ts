@@ -2,7 +2,7 @@ import "server-only";
 import { sql } from "drizzle-orm";
 import { withIdentityRlsContext } from "@/server/db/identity-context";
 import type { DatabaseTransaction } from "@/server/db/database";
-import { gradeSheetSchema, storedGradeSchema } from "./schemas";
+import { gradeSheetSchema, statusNilaiSchema, storedGradeSchema } from "./schemas";
 import { GradesRepositoryError } from "./repository";
 import type { GradeSheetRepository } from "./types";
 import type { UUID } from "@/modules/master-data";
@@ -16,6 +16,7 @@ type GradeSheetRow = {
   numericGrade: string | number | null;
   letterGrade: string | null;
   revision: number | null;
+  statusNilai: string | null;
 };
 
 function internalError(): GradesRepositoryError {
@@ -76,13 +77,16 @@ async function readGradeSheet(
       grade.metode_input AS method,
       grade.nilai_angka AS "numericGrade",
       grade.nilai_huruf AS "letterGrade",
-      grade.revision
+      grade.revision,
+      COALESCE(grade_status.status, 'belum_input') AS "statusNilai"
     FROM academic.kelas AS class_record
     LEFT JOIN academic.kelas_mahasiswa AS membership
       ON membership.kelas_id = class_record.id AND membership.is_active = true
     LEFT JOIN academic.mahasiswa AS student ON student.id = membership.mahasiswa_id
     LEFT JOIN academic.nilai AS grade
       ON grade.kelas_id = class_record.id AND grade.mahasiswa_id = student.id
+    LEFT JOIN academic.nilai_status AS grade_status
+      ON grade_status.kelas_id = class_record.id AND grade_status.mahasiswa_id = student.id
     WHERE class_record.id = ${classId}::uuid
     ORDER BY student.nim ASC NULLS LAST, student.id ASC NULLS LAST
   `);
@@ -100,6 +104,7 @@ async function readGradeSheet(
         nim: required(row.nim),
         name: required(row.name),
         grade: storedGrade(row),
+        statusNilai: statusNilaiSchema.parse(required(row.statusNilai)),
       },
     ];
   });

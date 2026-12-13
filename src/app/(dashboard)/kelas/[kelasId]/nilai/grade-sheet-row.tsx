@@ -1,4 +1,4 @@
-import { LETTER_GRADE_OPTIONS } from "@/modules/grades/client";
+import { GRADE_STATUS_OPTIONS, LETTER_GRADE_OPTIONS } from "@/modules/grades/client";
 import { classTableCell, classTableRow } from "../../class-patterns";
 import { effectiveRowMethod, isRowDirty } from "./grade-sheet-state";
 import type { GradeInputMethod, GradeRowDraft } from "./grade-sheet-types";
@@ -10,6 +10,8 @@ type GradeRowItemProps = {
   isSaving: boolean;
   onNumericChange: (studentId: string, value: string) => void;
   onLetterChange: (studentId: string, value: string) => void;
+  onStatusChange: (studentId: string, value: string) => void;
+  statusDisabled: boolean;
 };
 
 function methodLabel(method: GradeInputMethod | null): string {
@@ -150,6 +152,32 @@ function LetterCell({
   );
 }
 
+function StatusCell({
+  row,
+  disabled,
+  onStatusChange,
+}: {
+  row: GradeRowDraft;
+  disabled: boolean;
+  onStatusChange: (studentId: string, value: string) => void;
+}): React.JSX.Element {
+  return (
+    <select
+      aria-label={`Status nilai untuk ${row.name}`}
+      className="min-h-9 min-w-[122px] rounded-lg border border-[#dce4eb] bg-white px-2 text-[11px] font-semibold text-ink outline-none transition focus:border-blue focus:ring-4 focus:ring-blue-pale disabled:cursor-wait disabled:opacity-60"
+      disabled={disabled}
+      onChange={(event) => onStatusChange(row.studentId, event.currentTarget.value)}
+      value={row.statusNilai}
+    >
+      {GRADE_STATUS_OPTIONS.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 export function GradeTableRow({
   index,
   row,
@@ -157,6 +185,8 @@ export function GradeTableRow({
   isSaving,
   onNumericChange,
   onLetterChange,
+  onStatusChange,
+  statusDisabled,
 }: GradeRowItemProps): React.JSX.Element {
   const effectiveMethod = effectiveRowMethod(row);
   const errorId = `grade-error-${row.studentId}`;
@@ -191,6 +221,13 @@ export function GradeTableRow({
           isSaving={isSaving}
           mode={mode}
           onLetterChange={onLetterChange}
+          row={row}
+        />
+      </td>
+      <td className={classTableCell}>
+        <StatusCell
+          disabled={isSaving || statusDisabled}
+          onStatusChange={onStatusChange}
           row={row}
         />
       </td>

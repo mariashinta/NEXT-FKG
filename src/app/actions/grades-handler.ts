@@ -1,11 +1,18 @@
-import type { GradeEdits, GradeSheet, GradesService, SavedGradeCount } from "@/modules/grades";
+import type {
+  GradeEdits,
+  GradeSheet,
+  GradeStatusInput,
+  GradesService,
+  SavedGradeCount,
+  SavedGradeStatus,
+} from "@/modules/grades";
 import type { Administrator } from "@/modules/identity";
 import type { UUID } from "@/modules/master-data";
 import type { Result } from "@/modules/shared";
 
 export type GradeActionDependencies = {
   requireAdministrator(): Promise<Result<Administrator>>;
-  gradesService: Pick<GradesService, "getGradeSheet" | "saveGradeEdits">;
+  gradesService: Pick<GradesService, "getGradeSheet" | "saveGradeEdits" | "saveGradeStatus">;
   revalidatePath(path: string): void;
 };
 
@@ -37,6 +44,20 @@ export function createGradeActionHandlers(dependencies: GradeActionDependencies)
         dependencies.revalidatePath(`/kelas/${classId}`);
         dependencies.revalidatePath(`/kelas/${classId}/nilai`);
         dependencies.revalidatePath(`/kelas/${classId}/dhu`);
+      }
+
+      return result;
+    },
+    async saveGradeStatus(
+      classId: UUID,
+      input: GradeStatusInput,
+    ): Promise<Result<SavedGradeStatus>> {
+      const result = await withAdministrator(dependencies.requireAdministrator, (administrator) =>
+        dependencies.gradesService.saveGradeStatus(administrator, classId, input),
+      );
+
+      if (result.ok) {
+        dependencies.revalidatePath(`/kelas/${classId}/nilai`);
       }
 
       return result;

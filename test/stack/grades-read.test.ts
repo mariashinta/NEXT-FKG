@@ -105,7 +105,9 @@ describe("grade sheet PostgreSQL repository", () => {
           ok: true,
           data: {
             rosterVersion: 1,
-            rows: [{ studentId: student.id, nim: student.nim, grade: null }],
+            rows: [
+              { studentId: student.id, nim: student.nim, grade: null, statusNilai: "belum_input" },
+            ],
           },
         });
 

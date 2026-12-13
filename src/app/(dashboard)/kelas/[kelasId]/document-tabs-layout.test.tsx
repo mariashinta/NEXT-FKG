@@ -51,6 +51,7 @@ function createGradeSheet(): GradeSheet {
         nim: "042111001",
         name: "Sarah Amanda",
         grade: { method: "angka", numericGrade: 88, letterGrade: "A", revision: 1 },
+        statusNilai: "belum_input",
       },
     ],
   };
@@ -205,7 +206,8 @@ describe("Tab dokumen kelas", () => {
 
     expect(within(table).getByRole("columnheader", { name: "Nilai Angka" })).toBeVisible();
     expect(within(table).getByRole("columnheader", { name: "Konversi huruf" })).toBeVisible();
-    expect(within(table).getByRole("columnheader", { name: "Status" })).toBeVisible();
+    expect(within(table).getByRole("columnheader", { name: "Status nilai" })).toBeVisible();
+    expect(within(table).getByRole("columnheader", { name: "Status penyimpanan" })).toBeVisible();
 
     const preview = screen.getByRole("region", { name: "Pratinjau Formulir Nilai Terisi" });
 

@@ -47,6 +47,9 @@ function createTestHarness(identity: Result<Administrator> = success(admin)) {
 
         return baseService.saveGradeEdits(actor, targetClassId, input);
       },
+      async saveGradeStatus(actor, targetClassId, input) {
+        return baseService.saveGradeStatus(actor, targetClassId, input);
+      },
     },
     revalidatePath(path) {
       revalidatedPaths.push(path);
@@ -107,6 +110,7 @@ describe("grade action handlers", () => {
             nim: "042111001",
             name: "Sarah Amanda",
             grade: { method: "huruf", numericGrade: null, letterGrade: "B+", revision: 1 },
+            statusNilai: "belum_input",
           },
         ],
       },

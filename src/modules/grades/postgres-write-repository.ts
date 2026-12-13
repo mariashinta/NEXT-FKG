@@ -3,11 +3,17 @@ import { and, eq, inArray } from "drizzle-orm";
 import { ClassesRepositoryError, PostgresClassesRepository } from "@/modules/classes/server";
 import type { DatabaseTransaction } from "@/server/db/database";
 import { withIdentityRlsContext } from "@/server/db/identity-context";
-import { nilai } from "@/server/db/schema";
+import { kelas, kelasMahasiswa, nilai, nilaiStatus } from "@/server/db/schema";
 import { z } from "zod";
 import { GradesRepositoryError } from "./repository";
 import { PostgresGradeSheetRepository } from "./postgres-read-repository";
-import type { PreparedGradeEdits, GradesRepository, SavedGradeCount } from "./types";
+import type {
+  GradeStatusInput,
+  GradesRepository,
+  PreparedGradeEdits,
+  SavedGradeCount,
+  SavedGradeStatus,
+} from "./types";
 import type { UUID } from "@/modules/master-data";
 
 const databaseErrorEnvelopeSchema = z
@@ -123,6 +129,57 @@ export class PostgresGradesRepository
   extends PostgresGradeSheetRepository
   implements GradesRepository
 {
+  async saveGradeStatus(
+    actorId: UUID,
+    classId: UUID,
+    input: GradeStatusInput,
+  ): Promise<SavedGradeStatus> {
+    try {
+      return await withIdentityRlsContext(actorId, async (transaction) => {
+        const [classRecord] = await transaction
+          .select({ id: kelas.id })
+          .from(kelas)
+          .where(eq(kelas.id, classId));
+
+        if (!classRecord) throw new GradesRepositoryError("NOT_FOUND");
+
+        const [membership] = await transaction
+          .select({ active: kelasMahasiswa.isActive })
+          .from(kelasMahasiswa)
+          .where(
+            and(
+              eq(kelasMahasiswa.kelasId, classId),
+              eq(kelasMahasiswa.mahasiswaId, input.studentId),
+            ),
+          );
+
+        if (!membership || !membership.active) {
+          throw new GradesRepositoryError("INVALID_STUDENT");
+        }
+
+        const [saved] = await transaction
+          .insert(nilaiStatus)
+          .values({
+            kelasId: classId,
+            mahasiswaId: input.studentId,
+            status: input.status,
+            updatedBy: actorId,
+          })
+          .onConflictDoUpdate({
+            target: [nilaiStatus.kelasId, nilaiStatus.mahasiswaId],
+            set: { status: input.status, updatedBy: actorId, updatedAt: new Date() },
+          })
+          .returning({ studentId: nilaiStatus.mahasiswaId, status: nilaiStatus.status });
+
+        if (!saved) throw new GradesRepositoryError("INTERNAL_ERROR");
+
+        return { studentId: saved.studentId, statusNilai: saved.status };
+      });
+    } catch (cause) {
+      throw repositoryError(cause);
+    }
+  }
+
   async saveGradeEdits(
     actorId: UUID,
     classId: UUID,

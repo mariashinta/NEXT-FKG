@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import type { GradeEdit } from "@/modules/grades";
+import { GRADE_STATUS_OPTIONS, statusNilaiLabel } from "@/modules/grades/client";
+import type { GradeEdit, StatusNilai } from "@/modules/grades";
 import { FilledGradeFormSection } from "./filled-grade-form-section";
 import {
   applyServerIssues,
@@ -10,7 +11,12 @@ import {
   validateAndBuildEdits,
 } from "./grade-sheet-batch";
 import { GradeSheetHeader, GradeSheetModeControls } from "./grade-sheet-header";
-import { applyLetterInput, applyNumericInput, createRowDraft } from "./grade-sheet-state";
+import {
+  applyLetterInput,
+  applyNumericInput,
+  applyStatusInput,
+  createRowDraft,
+} from "./grade-sheet-state";
 import { GradeSheetTable } from "./grade-sheet-table";
 import type { GradeInputMethod, GradeRowDraft, GradeSheetScreenProps } from "./grade-sheet-types";
 import { useFilledGradeFormState } from "./use-filled-grade-form-state";
@@ -23,6 +29,7 @@ export function GradeSheetScreen({
   initialDocumentModel,
   initialDocumentError,
   onSave,
+  onSaveStatus,
   onReload,
   onDocumentRefresh,
 }: GradeSheetScreenProps): React.JSX.Element {
@@ -30,6 +37,7 @@ export function GradeSheetScreen({
   const [rosterVersion, setRosterVersion] = useState(initialSheet.rosterVersion);
   const [rows, setRows] = useState<GradeRowDraft[]>(() => initialSheet.rows.map(createRowDraft));
   const [isSaving, setIsSaving] = useState(false);
+  const [statusSavingId, setStatusSavingId] = useState<string | null>(null);
   const [formMessage, setFormMessage] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -55,6 +63,60 @@ export function GradeSheetScreen({
     setRows((current) =>
       current.map((row) => (row.studentId === studentId ? applyLetterInput(row, value) : row)),
     );
+  }
+
+  async function handleStatusChange(studentId: string, value: string): Promise<void> {
+    const option = GRADE_STATUS_OPTIONS.find((candidate) => candidate.value === value);
+
+    if (!option || statusSavingId !== null) return;
+
+    const current = rows.find((row) => row.studentId === studentId);
+
+    if (!current || current.statusNilai === option.value) return;
+
+    const previousStatus: StatusNilai = current.statusNilai;
+
+    setFormError(null);
+    setFormMessage(null);
+    setRows((rowsNow) =>
+      rowsNow.map((row) =>
+        row.studentId === studentId ? applyStatusInput(row, option.value) : row,
+      ),
+    );
+
+    if (!onSaveStatus) {
+      setFormMessage(`Status nilai ${option.label} tersimpan.`);
+
+      return;
+    }
+
+    setStatusSavingId(studentId);
+
+    try {
+      const result = await onSaveStatus({ studentId, status: option.value });
+
+      if (!result.ok) {
+        setRows((rowsNow) =>
+          rowsNow.map((row) =>
+            row.studentId === studentId ? applyStatusInput(row, previousStatus) : row,
+          ),
+        );
+        setFormError(result.error.message);
+
+        return;
+      }
+
+      setFormMessage(`Status nilai ${statusNilaiLabel(result.data.statusNilai)} tersimpan.`);
+    } catch {
+      setRows((rowsNow) =>
+        rowsNow.map((row) =>
+          row.studentId === studentId ? applyStatusInput(row, previousStatus) : row,
+        ),
+      );
+      setFormError("Status nilai belum dapat disimpan. Coba lagi.");
+    } finally {
+      setStatusSavingId(null);
+    }
   }
 
   async function applySavedResult(edits: GradeEdit[], savedCount: number): Promise<void> {
@@ -228,7 +290,9 @@ export function GradeSheetScreen({
               onLetterChange={handleLetterChange}
               onNumericChange={handleNumericChange}
               onSave={() => void handleSave()}
+              onStatusChange={(studentId, value) => void handleStatusChange(studentId, value)}
               rows={rows}
+              statusSaving={statusSavingId !== null}
             />
           </div>
         )}

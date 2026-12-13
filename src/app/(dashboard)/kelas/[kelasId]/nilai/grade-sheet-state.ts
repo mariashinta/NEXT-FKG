@@ -3,7 +3,7 @@ import {
   parseNumericGradeText,
   validateLetterGradeText,
 } from "@/modules/grades/client";
-import type { GradeRow } from "@/modules/grades";
+import type { GradeRow, StatusNilai } from "@/modules/grades";
 import type { GradeInputMethod, GradeRowDraft } from "./grade-sheet-types";
 
 /** Create an initial draft row from a server GradeRow snapshot. */
@@ -17,6 +17,7 @@ export function createRowDraft(row: GradeRow): GradeRowDraft {
       draftMethod: null,
       numericText: "",
       letterValue: "",
+      statusNilai: row.statusNilai,
       errorMessage: null,
     };
   }
@@ -29,8 +30,14 @@ export function createRowDraft(row: GradeRow): GradeRowDraft {
     draftMethod: null,
     numericText: row.grade.method === "angka" ? String(row.grade.numericGrade) : "",
     letterValue: row.grade.letterGrade,
+    statusNilai: row.statusNilai,
     errorMessage: null,
   };
+}
+
+/** Apply a status change without touching the saved or drafted grade values. */
+export function applyStatusInput(row: GradeRowDraft, statusNilai: StatusNilai): GradeRowDraft {
+  return { ...row, statusNilai };
 }
 
 /** Return the active input method governing a row right now. */

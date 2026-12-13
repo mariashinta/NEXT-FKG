@@ -98,12 +98,14 @@ describe("GradeSheetScreen Formulir Nilai Terisi", () => {
               nim: "042111001",
               name: "Sarah Amanda",
               grade: { method: "angka", numericGrade: 0, letterGrade: "E", revision: 1 },
+              statusNilai: "belum_input",
             },
             {
               studentId: secondStudentId,
               nim: "042111002",
               name: "Budi Santoso",
               grade: { method: "huruf", numericGrade: null, letterGrade: "B+", revision: 1 },
+              statusNilai: "belum_input",
             },
           ])}
         />,
@@ -186,12 +188,14 @@ describe("GradeSheetScreen Formulir Nilai Terisi", () => {
               nim: "042111001",
               name: "Sarah Amanda",
               grade: { method: "huruf", numericGrade: null, letterGrade: "B+", revision: 1 },
+              statusNilai: "belum_input",
             },
             {
               studentId: secondStudentId,
               nim: "042111002",
               name: "Budi Santoso",
               grade: null,
+              statusNilai: "belum_input",
             },
           ],
           2,
@@ -247,8 +251,20 @@ describe("GradeSheetScreen Formulir Nilai Terisi", () => {
         }}
         initialDocumentModel={null}
         initialSheet={makeSheet([
-          { studentId: firstStudentId, nim: "042111001", name: "Sarah Amanda", grade: null },
-          { studentId: secondStudentId, nim: "042111002", name: "Budi Santoso", grade: null },
+          {
+            studentId: firstStudentId,
+            nim: "042111001",
+            name: "Sarah Amanda",
+            grade: null,
+            statusNilai: "belum_input",
+          },
+          {
+            studentId: secondStudentId,
+            nim: "042111002",
+            name: "Budi Santoso",
+            grade: null,
+            statusNilai: "belum_input",
+          },
         ])}
         onDocumentRefresh={onDocumentRefresh}
         onReload={onReload}

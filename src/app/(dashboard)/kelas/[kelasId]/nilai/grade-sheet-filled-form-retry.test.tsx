@@ -81,6 +81,7 @@ describe("GradeSheetScreen Formulir Nilai Terisi retries and empty states", () =
             nim: "042111001",
             name: "Sarah Amanda",
             grade: { method: "angka", numericGrade: 88, letterGrade: "A", revision: 1 },
+            statusNilai: "belum_input",
           },
         ])}
         onDocumentRefresh={onDocumentRefresh}
@@ -143,6 +144,7 @@ describe("GradeSheetScreen Formulir Nilai Terisi retries and empty states", () =
             nim: "042111001",
             name: "Sarah Amanda",
             grade: { method: "angka", numericGrade: 88, letterGrade: "A", revision: 1 },
+            statusNilai: "belum_input",
           },
         ])}
       />,
@@ -199,6 +201,7 @@ describe("GradeSheetScreen Formulir Nilai Terisi retries and empty states", () =
               nim: "042111001",
               name: "Sarah Amanda",
               grade: { method: "angka", numericGrade: 80, letterGrade: "B+", revision: 2 },
+              statusNilai: "belum_input",
             },
           ],
           3,
@@ -221,6 +224,7 @@ describe("GradeSheetScreen Formulir Nilai Terisi retries and empty states", () =
             nim: "042111001",
             name: "Sarah Amanda",
             grade: { method: "angka", numericGrade: 75, letterGrade: "B+", revision: 1 },
+            statusNilai: "belum_input",
           },
         ])}
         onDocumentRefresh={onDocumentRefresh}
