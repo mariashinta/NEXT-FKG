@@ -3,34 +3,17 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ImportKind, ImportReport } from "@/modules/master-data";
+import type { ImportKind } from "@/modules/master-data";
 import { MasterDataImportScreen } from "./master-data-import-screen";
-
-const mixedReport: ImportReport = {
-  inserted: 2,
-  failed: 2,
-  issues: [
-    { row: 3, field: "nim", message: "NIM sudah terdaftar." },
-    { row: 4, field: "nim", message: "NIM wajib diisi." },
-  ],
-};
-
-function importResponse(body: { data: ImportReport }): Response {
-  return new Response(JSON.stringify(body), {
-    headers: { "Content-Type": "application/json" },
-    status: 200,
-  });
-}
-
-function stubStudentImport(): void {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn<typeof fetch>(async () => importResponse({ data: mixedReport })),
-  );
-}
+import {
+  stubImportEndpoints,
+  validPreview,
+  type ImportErrorBody,
+} from "./master-data-import-test-fixtures";
 
 type ScreenExpectation = {
   dropzonePrompt: string;
+  fileLabel: string;
   formatTitle: string;
   heading: string;
   kind: ImportKind;
@@ -40,6 +23,7 @@ type ScreenExpectation = {
 const screens: ScreenExpectation[] = [
   {
     dropzonePrompt: "Seret berkas ke sini atau pilih berkas",
+    fileLabel: "Berkas mahasiswa",
     formatTitle: "Format berkas",
     heading: "Impor Mahasiswa",
     kind: "student",
@@ -47,6 +31,7 @@ const screens: ScreenExpectation[] = [
   },
   {
     dropzonePrompt: "Seret berkas atau pilih berkas",
+    fileLabel: "Berkas dosen",
     formatTitle: "Templat data",
     heading: "Impor Dosen",
     kind: "lecturer",
@@ -62,7 +47,7 @@ describe("Master data import layout", () => {
 
   it.each(screens)(
     "AC-UI-001.07 renders the $kind format and upload cards from the mockup",
-    ({ dropzonePrompt, formatTitle, heading, kind }) => {
+    ({ dropzonePrompt, fileLabel, formatTitle, heading, kind }) => {
       render(<MasterDataImportScreen kind={kind} />);
 
       expect(screen.getByRole("heading", { level: 1, name: heading })).toBeVisible();
@@ -70,34 +55,49 @@ describe("Master data import layout", () => {
       expect(screen.getByRole("region", { name: "Unggah berkas" })).toBeVisible();
       expect(screen.getByText(dropzonePrompt)).toBeVisible();
       expect(screen.getByRole("button", { name: "Pilih berkas" })).toBeVisible();
-      expect(screen.getByRole("button", { name: "Impor data" })).toBeDisabled();
+      expect(screen.getByLabelText(fileLabel)).toBeEnabled();
+      expect(screen.queryByRole("button", { name: "Impor baris valid" })).not.toBeInTheDocument();
     },
   );
 
-  it("AC-UI-001.07 offers both template downloads from the format card", () => {
-    render(<MasterDataImportScreen />);
-    const formatCard = screen.getByRole("region", { name: "Format berkas" });
+  it.each(screens)(
+    "AC-UI-001.07 previews $kind rows before confirming the import",
+    async ({ fileLabel, kind, reportTitle }) => {
+      const user = userEvent.setup();
+      const request = stubImportEndpoints({ preview: validPreview });
 
-    expect(within(formatCard).getByRole("link", { name: "Unduh templat Excel" })).toHaveAttribute(
-      "href",
-      "/api/master-data/imports/student/template?format=xlsx",
-    );
-    expect(within(formatCard).getByRole("link", { name: "Unduh templat CSV" })).toHaveAttribute(
-      "href",
-      "/api/master-data/imports/student/template?format=csv",
-    );
-  });
+      render(<MasterDataImportScreen kind={kind} />);
+      await user.upload(
+        screen.getByLabelText(fileLabel),
+        new File(["rows"], "berkas.csv", { type: "text/csv" }),
+      );
+
+      const previewCard = await screen.findByRole("region", { name: reportTitle });
+      const confirm = within(previewCard).getByRole("button", { name: "Impor baris valid" });
+
+      expect(within(previewCard).getByText("Siap diimpor")).toBeVisible();
+      expect(confirm).toBeEnabled();
+      expect(request).toHaveBeenCalledOnce();
+      expect(String(request.mock.calls[0]?.[0])).toMatch(/\/preview$/);
+
+      await user.click(confirm);
+
+      expect(await screen.findByText("2 baris berhasil diimpor")).toBeVisible();
+      expect(request).toHaveBeenCalledTimes(2);
+      expect(String(request.mock.calls[1]?.[0])).not.toMatch(/\/preview$/);
+    },
+  );
 
   it("AC-UI-001.07 reports checked rows with a status summary and row reasons", async () => {
     const user = userEvent.setup();
-    stubStudentImport();
+    stubImportEndpoints();
 
     render(<MasterDataImportScreen />);
     await user.upload(
       screen.getByLabelText("Berkas mahasiswa"),
       new File(["student rows"], "mahasiswa.csv", { type: "text/csv" }),
     );
-    await user.click(screen.getByRole("button", { name: "Impor data" }));
+    await user.click(await screen.findByRole("button", { name: "Impor baris valid" }));
 
     const reportCard = await screen.findByRole("region", { name: "Hasil pemeriksaan baris" });
 
@@ -113,20 +113,17 @@ describe("Master data import layout", () => {
 
   it("AC-UI-001.07 explains a report with no rows to import", async () => {
     const user = userEvent.setup();
-
-    vi.stubGlobal(
-      "fetch",
-      vi.fn<typeof fetch>(async () =>
-        importResponse({ data: { inserted: 0, failed: 0, issues: [] } }),
-      ),
-    );
+    stubImportEndpoints({
+      preview: validPreview,
+      report: { inserted: 0, failed: 0, issues: [] },
+    });
 
     render(<MasterDataImportScreen />);
     await user.upload(
       screen.getByLabelText("Berkas mahasiswa"),
       new File(["nim,nama\n"], "mahasiswa-kosong.csv", { type: "text/csv" }),
     );
-    await user.click(screen.getByRole("button", { name: "Impor data" }));
+    await user.click(await screen.findByRole("button", { name: "Impor baris valid" }));
 
     const reportCard = await screen.findByRole("region", { name: "Hasil pemeriksaan baris" });
 
@@ -152,6 +149,27 @@ describe("Master data import layout", () => {
     expect(within(uploadCard).getByRole("alert")).toHaveTextContent(
       "Gunakan berkas CSV atau XLSX.",
     );
-    expect(within(uploadCard).getByRole("button", { name: "Impor data" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Impor baris valid" })).not.toBeInTheDocument();
+  });
+
+  it("AC-UI-001.07 explains a preview failure without enabling the confirmation", async () => {
+    const user = userEvent.setup();
+
+    const previewError: ImportErrorBody = {
+      error: { code: "VALIDATION_ERROR", message: "Kolom wajib tidak lengkap atau berulang." },
+    };
+
+    stubImportEndpoints({ previewError });
+
+    render(<MasterDataImportScreen />);
+    await user.upload(
+      screen.getByLabelText("Berkas mahasiswa"),
+      new File(["nim,nama\n"], "mahasiswa.csv", { type: "text/csv" }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Kolom wajib tidak lengkap atau berulang.",
+    );
+    expect(screen.queryByRole("button", { name: "Impor baris valid" })).not.toBeInTheDocument();
   });
 });

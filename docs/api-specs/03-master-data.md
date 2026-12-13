@@ -256,3 +256,41 @@ HTTP `200` mengembalikan rekap setelah berkas diproses, termasuk ketika semua ba
 | `INTERNAL_ERROR` / `DEPENDENCY_UNAVAILABLE` | `500` / `503` | Operasi gagal. Kembalikan kegagalan, dengan rollback transaksi jika sudah dimulai |
 
 [US-MD-005, AC-MD-005.02–05 · US-MD-007, AC-MD-007.02–04](../business/acceptance-criteria.md#sprint-1-fondasi--data-master) · [Definisi Modul §5.3](../technical-specs/05-module-definitions.md#53-data-master)
+
+## 3.15 previewMasterRows
+
+**Signature** `previewMasterRows(actor, kind, file) → ImportPreview`. Handler `POST /api/master-data/imports/{kind}/preview` menerima berkas yang sama dengan impor dan mengembalikan validasi baris tanpa menyimpan data.
+
+| Lokasi | Field | Tipe | Wajib | Aturan |
+| --- | --- | --- | --- | --- |
+| Path | `kind` | enum | Ya | `student` atau `lecturer` |
+| Multipart | `file` | File | Ya | Satu XLSX atau CSV UTF-8, 1–5.242.880 byte |
+
+Batas, format, header, dan validasi baris mengikuti [3.14](#314-importmasterrows) serta [Templat Impor](../templates/IMPORT_TEMPLATES_SPECIFICATION.md). Operasi ini hanya membaca: petakan `kode_prodi`, periksa NIM/NIP berulang di dalam berkas dan di basis data, lalu tandai setiap baris tanpa menulis apa pun. Baris valid pertama untuk satu NIM/NIP menjadi kandidat; pengulangan berikutnya berstatus `skipped`. Baris dengan nilai tidak valid atau program studi yang tidak ditemukan berstatus `failed`. Konfirmasi memakai [3.14](#314-importmasterrows) dan memvalidasi ulang, sehingga duplikasi yang muncul di antara pratinjau dan konfirmasi tetap ditangani.
+
+HTTP `200` mengembalikan `ImportPreview`:
+
+```json
+{
+  "data": {
+    "valid": 1,
+    "skipped": 1,
+    "invalid": 0,
+    "rows": [
+      { "row": 2, "identifier": "042111001", "name": "Sarah", "outcome": "valid", "reason": null },
+      { "row": 3, "identifier": "042111001", "name": "Duplikat", "outcome": "skipped", "reason": "NIM sudah terdaftar." }
+    ]
+  }
+}
+```
+
+`outcome` bernilai `valid`, `skipped`, atau `failed`; `reason` berisi alasan yang dapat ditampilkan atau `null` untuk baris valid. Hitungan nonnegatif dan menjumlah ke seluruh baris berkas.
+
+| Kode | Status HTTP | Kondisi |
+| --- | --- | --- |
+| `VALIDATION_ERROR` | `400` | Berkas kosong, struktur rusak, atau header wajib hilang |
+| `FILE_TOO_LARGE` | `413` | Berkas melampaui batas |
+| `UNSUPPORTED_FILE_TYPE` | `415` | Format selain XLSX atau CSV UTF-8 |
+| `INTERNAL_ERROR` / `DEPENDENCY_UNAVAILABLE` | `500` / `503` | Operasi gagal; tidak ada data yang ditulis |
+
+[AC-UI-001.07](../task-breakdown/sprint-6.md) · [Definisi Modul §5.3](../technical-specs/05-module-definitions.md#53-data-master)

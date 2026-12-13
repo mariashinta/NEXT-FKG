@@ -27,7 +27,7 @@ export function MasterDataImportFormatPanel({
         <h2 className="font-heading text-sm font-bold tracking-[-0.2px] text-ink" id={titleId}>
           {copy.formatTitle}
         </h2>
-        <p className="mt-1 text-[10px] leading-4 text-muted">
+        <p className="mt-1 text-[11px] leading-4 text-[#506174]">
           {columns}
           {optionalColumns}
         </p>

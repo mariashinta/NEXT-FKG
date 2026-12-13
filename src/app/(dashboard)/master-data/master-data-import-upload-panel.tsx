@@ -5,7 +5,6 @@ import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import {
   MasterDataNotice,
   masterDataCard,
-  masterDataPrimaryButton,
   masterDataSecondaryButton,
 } from "./master-data-patterns";
 import type { ImportProblem, ImportScreenCopy } from "./master-data-import-support";
@@ -13,21 +12,19 @@ import type { ImportProblem, ImportScreenCopy } from "./master-data-import-suppo
 type MasterDataImportUploadPanelProps = {
   copy: ImportScreenCopy;
   file: File | null;
-  isFileReady: boolean;
-  isImporting: boolean;
+  isBusy: boolean;
+  isPreviewing: boolean;
   problem: ImportProblem | null;
   onFileSelect: (file: File | null) => void;
-  onImport: () => Promise<void>;
 };
 
 export function MasterDataImportUploadPanel({
   copy,
   file,
-  isFileReady,
-  isImporting,
+  isBusy,
+  isPreviewing,
   problem,
   onFileSelect,
-  onImport,
 }: MasterDataImportUploadPanelProps): React.JSX.Element {
   const [isDragging, setIsDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -41,6 +38,9 @@ export function MasterDataImportUploadPanel({
   function handleDrop(event: DragEvent<HTMLDivElement>): void {
     event.preventDefault();
     setIsDragging(false);
+
+    if (isBusy) return;
+
     onFileSelect(event.dataTransfer.files.item(0));
   }
 
@@ -50,7 +50,7 @@ export function MasterDataImportUploadPanel({
         <h2 className="font-heading text-sm font-bold tracking-[-0.2px] text-ink" id={titleId}>
           Unggah berkas
         </h2>
-        <p className="mt-1 text-[10px] leading-4 text-muted">CSV atau XLSX, maksimal 5 MB.</p>
+        <p className="mt-1 text-[11px] leading-4 text-[#506174]">CSV atau XLSX, maksimal 5 MB.</p>
       </div>
 
       <div
@@ -66,7 +66,7 @@ export function MasterDataImportUploadPanel({
           accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           aria-label={copy.fileLabel}
           className="sr-only"
-          disabled={isImporting}
+          disabled={isBusy}
           onChange={handleFileChange}
           ref={fileInput}
           tabIndex={-1}
@@ -79,17 +79,17 @@ export function MasterDataImportUploadPanel({
           <Upload size={18} />
         </span>
         <h3 className="font-heading text-xs font-bold text-ink">{copy.dropzonePrompt}</h3>
-        <p className="mt-1 mb-[11px] text-[10px] leading-4 text-muted">{copy.dropzoneHint}</p>
+        <p className="mt-1 mb-[11px] text-[11px] leading-4 text-[#506174]">{copy.dropzoneHint}</p>
         <button
           className={`${masterDataSecondaryButton} min-h-10`}
-          disabled={isImporting}
+          disabled={isBusy}
           onClick={() => fileInput.current?.click()}
           type="button"
         >
           Pilih berkas
         </button>
         {file ? (
-          <p className="mt-[9px] break-all text-[10px] font-bold text-ok">{file.name}</p>
+          <p className="mt-[9px] break-all text-[11px] font-bold text-ok">{file.name}</p>
         ) : null}
       </div>
 
@@ -102,22 +102,11 @@ export function MasterDataImportUploadPanel({
         </div>
       ) : null}
 
-      {isImporting ? (
+      {isPreviewing ? (
         <p className="mt-3 text-[11px] font-semibold text-blue" role="status">
-          Memproses berkas {copy.label.toLowerCase()}...
+          Memeriksa berkas {copy.label.toLowerCase()}...
         </p>
       ) : null}
-
-      <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-        <button
-          className={masterDataPrimaryButton}
-          disabled={!isFileReady || isImporting}
-          onClick={() => void onImport()}
-          type="button"
-        >
-          {isImporting ? "Memproses..." : "Impor data"}
-        </button>
-      </div>
     </section>
   );
 }

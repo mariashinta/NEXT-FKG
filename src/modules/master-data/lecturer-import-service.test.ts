@@ -13,6 +13,7 @@ describe("lecturer import service", () => {
 
         return { inserted: rows.length, issues: [] };
       },
+      previewLecturers: async () => ({ duplicates: [], failures: [] }),
     });
 
     const result = await service.importRows(scaffoldAdministrator, [
@@ -47,6 +48,7 @@ describe("lecturer import service", () => {
       importLecturers: async () => {
         throw new Error("database connection string must not be exposed");
       },
+      previewLecturers: async () => ({ duplicates: [], failures: [] }),
     });
 
     const result = await service.importRows(scaffoldAdministrator, [

@@ -3,27 +3,12 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ImportReport } from "@/modules/master-data";
 import { MasterDataImportScreen } from "./master-data-import-screen";
-
-type ImportResponseBody = { data: ImportReport } | { error: { code: string; message: string } };
-
-function importResponse(body: ImportResponseBody, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    headers: { "Content-Type": "application/json" },
-    status,
-  });
-}
-
-function stubImportResponse(
-  body: ImportResponseBody,
-  status = 200,
-): ReturnType<typeof vi.fn<typeof fetch>> {
-  const request = vi.fn<typeof fetch>(async () => importResponse(body, status));
-  vi.stubGlobal("fetch", request);
-
-  return request;
-}
+import {
+  stubImportEndpoints,
+  stubPendingFetch,
+  validLecturerPreview,
+} from "./master-data-import-test-fixtures";
 
 function renderLecturerImportScreen(): void {
   render(<MasterDataImportScreen kind="lecturer" />);
@@ -37,13 +22,16 @@ describe("Lecturer import screen", () => {
 
   it("AC-MD-007.01 offers CSV and XLSX templates with the required lecturer columns", () => {
     renderLecturerImportScreen();
+    const formatCard = screen.getByRole("region", { name: "Templat data" });
 
-    expect(screen.getByText("Kolom wajib dosen: NIP, nama, dan departemen.")).toBeVisible();
-    expect(screen.getByRole("link", { name: "Unduh templat Excel" })).toHaveAttribute(
+    expect(
+      within(formatCard).getByText(/Kolom wajib dosen: NIP, nama, dan departemen/),
+    ).toBeVisible();
+    expect(within(formatCard).getByRole("link", { name: "Unduh templat Excel" })).toHaveAttribute(
       "href",
       "/api/master-data/imports/lecturer/template?format=xlsx",
     );
-    expect(screen.getByRole("link", { name: "Unduh templat CSV" })).toHaveAttribute(
+    expect(within(formatCard).getByRole("link", { name: "Unduh templat CSV" })).toHaveAttribute(
       "href",
       "/api/master-data/imports/lecturer/template?format=csv",
     );
@@ -51,66 +39,60 @@ describe("Lecturer import screen", () => {
 
   it("AC-MD-007.02 uploads a lecturer file and shows the successful row count", async () => {
     const user = userEvent.setup();
-    const request = stubImportResponse({ data: { inserted: 1, failed: 0, issues: [] } });
-    const file = new File(["lecturer rows"], "dosen.csv", { type: "text/csv" });
+    stubImportEndpoints({
+      preview: validLecturerPreview,
+      report: { inserted: 1, failed: 0, issues: [] },
+    });
 
     renderLecturerImportScreen();
-    await user.upload(screen.getByLabelText("Berkas dosen"), file);
-    await user.click(screen.getByRole("button", { name: "Impor data" }));
+    await user.upload(
+      screen.getByLabelText("Berkas dosen"),
+      new File(["lecturer rows"], "dosen.csv", { type: "text/csv" }),
+    );
 
-    expect(request).toHaveBeenCalledOnce();
-    expect(request.mock.calls[0][0]).toBe("/api/master-data/imports/lecturer");
-    const body = request.mock.calls[0][1]?.body;
-    expect(body instanceof FormData ? body.get("file") : null).toBe(file);
+    const previewCard = await screen.findByRole("region", { name: "Hasil validasi impor" });
+
+    expect(within(previewCard).getByText("Siap diimpor")).toBeVisible();
+    await user.click(within(previewCard).getByRole("button", { name: "Impor baris valid" }));
+
     expect(await screen.findByText("1 baris berhasil diimpor")).toBeVisible();
     expect(screen.getByText("Semua baris berhasil diimpor.")).toBeVisible();
   });
 
-  it("AC-MD-007.02 announces processing while a lecturer file is being imported", async () => {
+  it("AC-MD-007.02 announces processing while a lecturer file is being checked", async () => {
     const user = userEvent.setup();
-    let completeImport: ((response: Response) => void) | undefined;
-
-    const request = vi.fn<typeof fetch>(
-      () =>
-        new Promise((resolve) => {
-          completeImport = resolve;
-        }),
-    );
-
-    vi.stubGlobal("fetch", request);
-    const file = new File(["lecturer rows"], "dosen.csv", { type: "text/csv" });
+    const pending = stubPendingFetch();
 
     renderLecturerImportScreen();
-    const picker = screen.getByLabelText("Berkas dosen");
-    await user.upload(picker, file);
-    await user.click(screen.getByRole("button", { name: "Impor data" }));
+    await user.upload(
+      screen.getByLabelText("Berkas dosen"),
+      new File(["lecturer rows"], "dosen.csv", { type: "text/csv" }),
+    );
 
-    expect(screen.getByRole("status")).toHaveTextContent("Memproses berkas dosen...");
-    expect(picker).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Memproses..." })).toBeDisabled();
-
-    completeImport?.(importResponse({ data: { inserted: 1, failed: 0, issues: [] } }));
-    expect(await screen.findByText("1 baris berhasil diimpor")).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent("Memeriksa berkas dosen...");
+    pending.complete("/preview", { data: validLecturerPreview });
+    expect(await screen.findByRole("button", { name: "Impor baris valid" })).toBeEnabled();
   });
 
   it("AC-MD-007.03 shows duplicate NIP failures with the source row and reason", async () => {
     const user = userEvent.setup();
-    stubImportResponse({
-      data: {
+    stubImportEndpoints({
+      preview: validLecturerPreview,
+      report: {
         inserted: 1,
         failed: 1,
         issues: [{ row: 3, field: "nip", message: "NIP sudah terdaftar." }],
       },
     });
-    const file = new File(["lecturer rows"], "dosen.csv", { type: "text/csv" });
 
     renderLecturerImportScreen();
-    await user.upload(screen.getByLabelText("Berkas dosen"), file);
-    await user.click(screen.getByRole("button", { name: "Impor data" }));
+    await user.upload(
+      screen.getByLabelText("Berkas dosen"),
+      new File(["lecturer rows"], "dosen.csv", { type: "text/csv" }),
+    );
+    await user.click(await screen.findByRole("button", { name: "Impor baris valid" }));
 
-    expect(await screen.findByText("1 baris berhasil diimpor")).toBeVisible();
-    expect(screen.getByText("1 baris gagal")).toBeVisible();
-    const failedRow = screen.getByRole("row", { name: /3 NIP NIP sudah terdaftar/ });
-    expect(within(failedRow).getByText("NIP sudah terdaftar.")).toBeVisible();
+    expect(await screen.findByText("1 baris gagal")).toBeVisible();
+    expect(screen.getByRole("row", { name: /3 NIP NIP sudah terdaftar/ })).toBeVisible();
   });
 });

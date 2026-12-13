@@ -3,12 +3,14 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import type { ImportKind, ImportReport } from "@/modules/master-data";
+import type { ImportKind, ImportPreview, ImportReport } from "@/modules/master-data";
 import { MasterDataHeader, masterDataSecondaryButton } from "./master-data-patterns";
 import { MasterDataImportFormatPanel } from "./master-data-import-format-panel";
+import { MasterDataImportPreview } from "./master-data-import-preview";
 import { MasterDataImportReport } from "./master-data-import-report";
 import {
   guidanceForImportError,
+  previewImport,
   problemForFile,
   screenCopy,
   submitImport,
@@ -24,21 +26,70 @@ export function MasterDataImportScreen({
   const copy = screenCopy[kind];
   const [file, setFile] = useState<File | null>(null);
   const [problem, setProblem] = useState<ImportProblem | null>(null);
+  const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [report, setReport] = useState<ImportReport | null>(null);
+  const [isPreviewing, setIsPreviewing] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
-  const fileProblem = file ? problemForFile(file, kind) : null;
-  const isFileReady = file !== null && fileProblem === null;
+  const isBusy = isPreviewing || isImporting;
 
-  function selectFile(selectedFile: File | null): void {
-    if (isImporting) return;
-
-    setFile(selectedFile);
+  function resetOutcome(): void {
     setProblem(null);
+    setPreview(null);
     setReport(null);
   }
 
-  async function importFile(): Promise<void> {
-    if (!file || !isFileReady || isImporting) return;
+  function applyFailure(error: { code: string; message: string }): void {
+    setProblem({
+      message: error.message,
+      guidance: guidanceForImportError(error.code),
+    });
+  }
+
+  async function checkFile(selectedFile: File): Promise<void> {
+    setIsPreviewing(true);
+    resetOutcome();
+
+    try {
+      const result = await previewImport(kind, selectedFile);
+
+      if (!result.ok) {
+        applyFailure(result.error);
+
+        return;
+      }
+
+      setPreview(result.data);
+    } catch {
+      setProblem({
+        message: "Pratinjau impor tidak dapat diproses. Coba lagi.",
+        guidance: "Periksa koneksi lalu coba kembali.",
+      });
+    } finally {
+      setIsPreviewing(false);
+    }
+  }
+
+  function selectFile(selectedFile: File | null): void {
+    if (isBusy) return;
+
+    setFile(selectedFile);
+    resetOutcome();
+
+    if (!selectedFile) return;
+
+    const problem = problemForFile(selectedFile, kind);
+
+    if (problem) {
+      setProblem(problem);
+
+      return;
+    }
+
+    void checkFile(selectedFile);
+  }
+
+  async function confirmImport(): Promise<void> {
+    if (!file || !preview || preview.valid === 0 || isBusy) return;
 
     setIsImporting(true);
     setProblem(null);
@@ -48,14 +99,12 @@ export function MasterDataImportScreen({
       const result = await submitImport(kind, file);
 
       if (!result.ok) {
-        setProblem({
-          message: result.error.message,
-          guidance: guidanceForImportError(result.error.code),
-        });
+        applyFailure(result.error);
 
         return;
       }
 
+      setPreview(null);
       setReport(result.data);
     } catch {
       setProblem({
@@ -85,13 +134,21 @@ export function MasterDataImportScreen({
         <MasterDataImportUploadPanel
           copy={copy}
           file={file}
-          isFileReady={isFileReady}
-          isImporting={isImporting}
+          isBusy={isBusy}
+          isPreviewing={isPreviewing}
           onFileSelect={selectFile}
-          onImport={importFile}
-          problem={fileProblem ?? problem}
+          problem={problem}
         />
       </div>
+
+      {preview ? (
+        <MasterDataImportPreview
+          copy={copy}
+          isImporting={isImporting}
+          onConfirm={() => void confirmImport()}
+          preview={preview}
+        />
+      ) : null}
 
       {report ? <MasterDataImportReport copy={copy} report={report} /> : null}
     </main>

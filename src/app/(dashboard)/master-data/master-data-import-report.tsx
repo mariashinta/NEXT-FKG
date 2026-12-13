@@ -57,14 +57,16 @@ export function MasterDataImportReport({
           <h2 className="font-heading text-sm font-bold tracking-[-0.2px] text-ink" id={titleId}>
             {copy.reportTitle}
           </h2>
-          <p className="mt-1 text-[10px] leading-4 text-muted">{copy.reportCaption}</p>
+          <p className="mt-1 text-[11px] leading-4 text-[#506174]">{copy.reportCaption}</p>
           {report.inserted + report.failed > 0 ? (
             <p aria-live="polite" className="mt-2 text-[11px] font-semibold text-ok">
               {report.inserted} baris berhasil diimpor
             </p>
           ) : null}
           {report.failed > 0 ? (
-            <p className="mt-1 text-[11px] font-semibold text-warn">{report.failed} baris gagal</p>
+            <p className="mt-1 text-[11px] font-semibold text-[#8a5512]">
+              {report.failed} baris gagal
+            </p>
           ) : null}
         </div>
         <MasterDataStatus tone={statusTone}>

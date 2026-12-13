@@ -4,11 +4,11 @@ import { rejectCrossOriginMutation } from "@/server/identity";
 import type { AdministratorAuthorization } from "@/server/identity";
 import { z } from "zod";
 
-type RouteContext = { params: Promise<{ kind: string }> };
+export type RouteContext = { params: Promise<{ kind: string }> };
 
 type FormDataResult = { ok: true; formData: FormData } | { ok: false; response: Response };
 
-type ImportFileResult = { ok: true; file: File } | { ok: false; response: Response };
+export type ImportFileResult = { ok: true; file: File } | { ok: false; response: Response };
 
 type ImportPostHandlerDependencies = {
   authorize: () => Promise<AdministratorAuthorization>;
@@ -19,7 +19,7 @@ const maximumMultipartOverheadBytes = 65_536;
 const maximumImportRequestBytes = MAX_IMPORT_SIZE_BYTES + maximumMultipartOverheadBytes;
 const importKindSchema = z.enum(["student", "lecturer"]);
 
-function validationError(message: string): Response {
+export function validationError(message: string): Response {
   return Response.json(
     { error: { code: "VALIDATION_ERROR", message } },
     { status: 400, headers: { "Cache-Control": "no-store" } },
@@ -91,7 +91,7 @@ async function readBoundedFormData(request: Request): Promise<FormDataResult> {
   }
 }
 
-async function parseImportFile(request: Request): Promise<ImportFileResult> {
+export async function parseImportFile(request: Request): Promise<ImportFileResult> {
   const formDataResult = await readBoundedFormData(request);
 
   if (!formDataResult.ok) return formDataResult;
@@ -107,7 +107,7 @@ async function parseImportFile(request: Request): Promise<ImportFileResult> {
   return { ok: true, file: fileValues[0] };
 }
 
-function statusForImportError(code: string): number {
+export function statusForImportError(code: string): number {
   if (code === "FILE_TOO_LARGE") return 413;
 
   if (code === "UNSUPPORTED_FILE_TYPE") return 415;

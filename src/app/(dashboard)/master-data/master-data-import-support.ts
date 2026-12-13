@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { ImportKind, ImportReport } from "@/modules/master-data";
+import type { ImportKind, ImportPreview, ImportReport } from "@/modules/master-data";
 import { MAX_IMPORT_SIZE_BYTES } from "@/modules/master-data/import-contract";
 import { failure, success } from "@/modules/shared";
 import type { Result } from "@/modules/shared";
@@ -10,6 +10,7 @@ export const screenCopy: Record<
   ImportKind,
   {
     label: string;
+    identifierLabel: string;
     backHref: string;
     fileLabel: string;
     description: string;
@@ -17,6 +18,8 @@ export const screenCopy: Record<
     formatNotice: string;
     reportTitle: string;
     reportCaption: string;
+    previewCaption: string;
+    confirmLabel: string;
     requiredColumns: string;
     optionalColumns: string;
     dropzonePrompt: string;
@@ -26,6 +29,7 @@ export const screenCopy: Record<
 > = {
   student: {
     label: "Mahasiswa",
+    identifierLabel: "NIM",
     backHref: "/master-data/mahasiswa",
     fileLabel: "Berkas mahasiswa",
     description: "Unggah CSV atau Excel. Baris valid disimpan, NIM ganda dilewati.",
@@ -33,14 +37,17 @@ export const screenCopy: Record<
     formatNotice: "Berkas rusak atau kolom wajib hilang ditolak seluruhnya dengan pesan perbaikan.",
     reportTitle: "Hasil pemeriksaan baris",
     reportCaption: "Baris valid disimpan; baris gagal dilaporkan dengan nomor dan alasan.",
+    previewCaption: "Periksa baris sebelum menyimpan. Baris duplikat dan gagal tidak diimpor.",
+    confirmLabel: "Impor baris valid",
     requiredColumns: "NIM, nama, angkatan, dan kode prodi",
     optionalColumns: "status, email, serta no. telepon",
     dropzonePrompt: "Seret berkas ke sini atau pilih berkas",
-    dropzoneHint: "CSV atau XLSX, maksimal 5 MB. Data divalidasi saat impor.",
+    dropzoneHint: "CSV atau XLSX, maksimal 5 MB. Pratinjau tampil sebelum impor.",
     emptyFileGuidance: "Isi templat dengan data mahasiswa sebelum mengunggahnya.",
   },
   lecturer: {
     label: "Dosen",
+    identifierLabel: "NIP",
     backHref: "/master-data/dosen",
     fileLabel: "Berkas dosen",
     description: "Impor data massal dosen FKG dengan format: NIP, Nama, dan Departemen.",
@@ -48,10 +55,12 @@ export const screenCopy: Record<
     formatNotice: "Berkas rusak atau kolom wajib hilang ditolak seluruhnya dengan pesan perbaikan.",
     reportTitle: "Hasil validasi impor",
     reportCaption: "Nomor baris dan validasi tercantum dalam laporan.",
+    previewCaption: "Periksa baris sebelum menyimpan. Baris duplikat dan gagal tidak diimpor.",
+    confirmLabel: "Impor baris valid",
     requiredColumns: "NIP, nama, dan departemen",
     optionalColumns: "",
     dropzonePrompt: "Seret berkas atau pilih berkas",
-    dropzoneHint: "CSV atau XLSX, maksimal 5 MB. Data divalidasi saat impor.",
+    dropzoneHint: "CSV atau XLSX, maksimal 5 MB. Pratinjau tampil sebelum impor.",
     emptyFileGuidance: "Isi templat dengan data dosen sebelum mengunggahnya.",
   },
 };
@@ -72,7 +81,24 @@ const importReportSchema = z.object({
   ),
 });
 
+const importPreviewSchema = z.object({
+  valid: z.number().int().nonnegative(),
+  skipped: z.number().int().nonnegative(),
+  invalid: z.number().int().nonnegative(),
+  rows: z.array(
+    z.object({
+      row: z.number().int().positive(),
+      identifier: z.string(),
+      name: z.string(),
+      outcome: z.enum(["valid", "skipped", "failed"]),
+      reason: z.string().nullable(),
+    }),
+  ),
+});
+
 const importedResponseSchema = z.object({ data: importReportSchema });
+
+const previewedResponseSchema = z.object({ data: importPreviewSchema });
 
 const importErrorResponseSchema = z.object({
   error: z.object({ code: z.string(), message: z.string() }),
@@ -114,14 +140,14 @@ export function guidanceForImportError(code: string): string {
   return "Periksa koneksi lalu coba kembali.";
 }
 
-export async function submitImport(kind: ImportKind, file: File): Promise<Result<ImportReport>> {
+async function postImportForm(url: string, file: File): Promise<Result<unknown>> {
   const formData = new FormData();
   formData.set("file", file);
 
   let response: Response;
 
   try {
-    response = await fetch(`${importPath}/${kind}`, {
+    response = await fetch(url, {
       method: "POST",
       body: formData,
     });
@@ -145,9 +171,29 @@ export async function submitImport(kind: ImportKind, file: File): Promise<Result
       : failure("INTERNAL_ERROR", "Impor tidak dapat diproses. Coba lagi.");
   }
 
-  const parsedReport = importedResponseSchema.safeParse(body);
+  return success(body);
+}
 
-  return parsedReport.success
-    ? success(parsedReport.data.data)
+export async function previewImport(kind: ImportKind, file: File): Promise<Result<ImportPreview>> {
+  const result = await postImportForm(`${importPath}/${kind}/preview`, file);
+
+  if (!result.ok) return result;
+
+  const parsed = previewedResponseSchema.safeParse(result.data);
+
+  return parsed.success
+    ? success(parsed.data.data)
+    : failure("INTERNAL_ERROR", "Pratinjau impor tidak dapat dibaca. Coba lagi.");
+}
+
+export async function submitImport(kind: ImportKind, file: File): Promise<Result<ImportReport>> {
+  const result = await postImportForm(`${importPath}/${kind}`, file);
+
+  if (!result.ok) return result;
+
+  const parsed = importedResponseSchema.safeParse(result.data);
+
+  return parsed.success
+    ? success(parsed.data.data)
     : failure("INTERNAL_ERROR", "Laporan impor tidak dapat dibaca. Coba lagi.");
 }

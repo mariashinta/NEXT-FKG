@@ -3,6 +3,7 @@ import { scaffoldAdministrator } from "@/modules/identity";
 import type { Administrator } from "@/modules/identity";
 import { createMasterDataService } from "./service";
 import { MemoryMasterDataRepository } from "./memory-repository";
+import { createLecturerImportService } from "./lecturer-import-service";
 import { createStudentImportService } from "./student-import-service";
 import type { StudentImportCandidate } from "./student-import-repository";
 import type { ParsedLecturerImportRow } from "./types";
@@ -17,6 +18,7 @@ describe("master data import service", () => {
 
         return { inserted: rows.length, issues: [] };
       },
+      previewStudents: async () => ({ duplicates: [], failures: [] }),
     });
 
     const service = createMasterDataService(new MemoryMasterDataRepository(), studentImporter);
@@ -55,6 +57,7 @@ describe("master data import service", () => {
 
         return { inserted: rows.length, issues: [] };
       },
+      previewStudents: async () => ({ duplicates: [], failures: [] }),
     });
 
     const service = createMasterDataService(new MemoryMasterDataRepository(), studentImporter);
@@ -98,6 +101,10 @@ describe("master data import service", () => {
 
         return { ok: true as const, data: { inserted: rows.length, failed: 0, issues: [] } };
       },
+      previewRows: async () => ({
+        ok: true as const,
+        data: { valid: 0, skipped: 0, invalid: 0, rows: [] },
+      }),
     };
 
     const service = createMasterDataService(
@@ -152,6 +159,10 @@ describe("master data import service", () => {
 
         return { ok: true as const, data: { inserted: 1, failed: 0, issues: [] } };
       },
+      previewRows: async () => ({
+        ok: true as const,
+        data: { valid: 0, skipped: 0, invalid: 0, rows: [] },
+      }),
     };
 
     const service = createMasterDataService(
@@ -172,5 +183,98 @@ describe("master data import service", () => {
       },
     });
     expect(processed).toBe(false);
+  });
+
+  it("AC-UI-001.07 previews a student file without importing rows", async () => {
+    let imported = false;
+
+    const studentImporter = createStudentImportService({
+      importStudents: async () => {
+        imported = true;
+
+        return { inserted: 1, issues: [] };
+      },
+      previewStudents: async (_actorId, rows) => ({
+        duplicates: [{ row: rows[0]?.row ?? 2, field: "nim", message: "NIM sudah terdaftar." }],
+        failures: [],
+      }),
+    });
+
+    const service = createMasterDataService(new MemoryMasterDataRepository(), studentImporter);
+
+    const file = new File(
+      [
+        "nim,nama,kode_prodi,angkatan\n" +
+          "042111001,Sarah,PPDGS-KON,2026\n" +
+          "bad,A,PPDGS-KON,1999",
+      ],
+      "students.csv",
+    );
+
+    const result = await service.previewMasterRows(scaffoldAdministrator, "student", file);
+
+    expect(result).toMatchObject({
+      ok: true,
+      data: {
+        valid: 0,
+        skipped: 1,
+        invalid: 1,
+        rows: [
+          {
+            row: 2,
+            identifier: "042111001",
+            name: "Sarah",
+            outcome: "skipped",
+            reason: "NIM sudah terdaftar.",
+          },
+          { row: 3, identifier: "bad", name: "A", outcome: "failed" },
+        ],
+      },
+    });
+    expect(imported).toBe(false);
+  });
+
+  it("AC-UI-001.07 previews a lecturer file with its NIP identifiers", async () => {
+    let imported = false;
+
+    const lecturerImporter = createLecturerImportService({
+      importLecturers: async () => {
+        imported = true;
+
+        return { inserted: 1, issues: [] };
+      },
+      previewLecturers: async () => ({ duplicates: [], failures: [] }),
+    });
+
+    const service = createMasterDataService(
+      new MemoryMasterDataRepository(),
+      undefined,
+      lecturerImporter,
+    );
+
+    const file = new File(
+      ["nip,nama,departemen\n197805122003121002,Ahmad Fauzi,Konservasi Gigi"],
+      "lecturers.csv",
+    );
+
+    const result = await service.previewMasterRows(scaffoldAdministrator, "lecturer", file);
+
+    expect(result).toMatchObject({
+      ok: true,
+      data: {
+        valid: 1,
+        skipped: 0,
+        invalid: 0,
+        rows: [
+          {
+            row: 2,
+            identifier: "197805122003121002",
+            name: "Ahmad Fauzi",
+            outcome: "valid",
+          },
+        ],
+      },
+    });
+    expect(imported).toBe(false);
   });
 });

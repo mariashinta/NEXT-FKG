@@ -13,9 +13,18 @@ export type StudentImportCandidate = {
 
 export type StudentImportStorageResult = { inserted: number; issues: ImportIssue[] };
 
+export type StudentImportPreviewResult = {
+  duplicates: ImportIssue[];
+  failures: ImportIssue[];
+};
+
 export type StudentImportRepository = {
   importStudents(
     actorId: UUID,
     rows: StudentImportCandidate[],
   ): Promise<StudentImportStorageResult>;
+  previewStudents(
+    actorId: UUID,
+    rows: StudentImportCandidate[],
+  ): Promise<StudentImportPreviewResult>;
 };
