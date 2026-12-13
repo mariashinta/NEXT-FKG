@@ -61,9 +61,7 @@ test("AC-KL-003.01 AC-MD-006.01 assigns and replaces a filtered active PJMK", as
 
     await expect(pjmkSection.getByText(fixture.lecturers.pjmk.name, { exact: true })).toBeVisible();
     await page.reload({ waitUntil: "networkidle" });
-    await expect(
-      page.getByRole("region", { name: "Penanggung Jawab Mata Kuliah (PJMK)" }),
-    ).toContainText(fixture.lecturers.pjmk.name);
+    await expect(pjmkSection.getByText(fixture.lecturers.pjmk.name, { exact: true })).toBeVisible();
     await captureState(page, "pjmk-saved");
 
     await pjmkFilter.selectOption(fixture.lecturers.replacement.department);
@@ -77,8 +75,8 @@ test("AC-KL-003.01 AC-MD-006.01 assigns and replaces a filtered active PJMK", as
     await expect(pjmkSection).not.toContainText(fixture.lecturers.pjmk.name);
     await page.reload({ waitUntil: "networkidle" });
     await expect(
-      page.getByRole("region", { name: "Penanggung Jawab Mata Kuliah (PJMK)" }),
-    ).toContainText(fixture.lecturers.replacement.name);
+      pjmkSection.getByText(fixture.lecturers.replacement.name, { exact: true }),
+    ).toBeVisible();
     await captureState(page, "pjmk-replaced");
   } finally {
     await cleanupClassLecturerAssignmentsFixture(config.DATABASE_URL, session.user.id, fixture);
