@@ -52,13 +52,14 @@ export const masterDataTableCell = "px-3 py-3 text-[11px] text-ink";
 export const masterDataFooter =
   "flex flex-wrap items-center justify-between gap-3 border-t border-line px-3.5 py-[11px] text-[10px] text-muted";
 
-type StatusTone = "active" | "inactive" | "info" | "pending";
+type StatusTone = "active" | "inactive" | "info" | "pending" | "warning";
 
 const statusToneClass: Record<StatusTone, string> = {
   active: "bg-ok-soft text-ok",
   inactive: "bg-danger-soft text-danger",
   info: "bg-blue-pale text-blue",
   pending: "bg-[#f0f3f6] text-[#506174]",
+  warning: "bg-warn-soft text-warn",
 };
 
 export function MasterDataHeader({

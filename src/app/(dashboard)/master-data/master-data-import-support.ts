@@ -13,8 +13,14 @@ export const screenCopy: Record<
     backHref: string;
     fileLabel: string;
     description: string;
+    formatTitle: string;
+    formatNotice: string;
+    reportTitle: string;
+    reportCaption: string;
     requiredColumns: string;
     optionalColumns: string;
+    dropzonePrompt: string;
+    dropzoneHint: string;
     emptyFileGuidance: string;
   }
 > = {
@@ -22,18 +28,30 @@ export const screenCopy: Record<
     label: "Mahasiswa",
     backHref: "/master-data/mahasiswa",
     fileLabel: "Berkas mahasiswa",
-    description: "Unggah berkas CSV atau Excel. Baris valid disimpan dan NIM duplikat dilewati.",
-    requiredColumns: "NIM, nama, kode prodi, dan angkatan",
+    description: "Unggah CSV atau Excel. Baris valid disimpan, NIM ganda dilewati.",
+    formatTitle: "Format berkas",
+    formatNotice: "Berkas rusak atau kolom wajib hilang ditolak seluruhnya dengan pesan perbaikan.",
+    reportTitle: "Hasil pemeriksaan baris",
+    reportCaption: "Baris valid disimpan; baris gagal dilaporkan dengan nomor dan alasan.",
+    requiredColumns: "NIM, nama, angkatan, dan kode prodi",
     optionalColumns: "status, email, serta no. telepon",
+    dropzonePrompt: "Seret berkas ke sini atau pilih berkas",
+    dropzoneHint: "CSV atau XLSX, maksimal 5 MB. Data divalidasi saat impor.",
     emptyFileGuidance: "Isi templat dengan data mahasiswa sebelum mengunggahnya.",
   },
   lecturer: {
     label: "Dosen",
     backHref: "/master-data/dosen",
     fileLabel: "Berkas dosen",
-    description: "Unggah berkas CSV atau Excel. NIP duplikat dilewati dan baris valid disimpan.",
+    description: "Impor data massal dosen FKG dengan format: NIP, Nama, dan Departemen.",
+    formatTitle: "Templat data",
+    formatNotice: "Berkas rusak atau kolom wajib hilang ditolak seluruhnya dengan pesan perbaikan.",
+    reportTitle: "Hasil validasi impor",
+    reportCaption: "Nomor baris dan validasi tercantum dalam laporan.",
     requiredColumns: "NIP, nama, dan departemen",
     optionalColumns: "",
+    dropzonePrompt: "Seret berkas atau pilih berkas",
+    dropzoneHint: "CSV atau XLSX, maksimal 5 MB. Data divalidasi saat impor.",
     emptyFileGuidance: "Isi templat dengan data dosen sebelum mengunggahnya.",
   },
 };

@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ImportReport } from "@/modules/master-data";
-import { MasterDataImportScreen } from "@/components/master-data-import-screen";
+import { MasterDataImportScreen } from "../master-data-import-screen";
 
 const mixedReport: ImportReport = {
   inserted: 2,
