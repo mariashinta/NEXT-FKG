@@ -24,6 +24,8 @@ type GradeSheet = {
 };
 ```
 
+Baris memakai `RosterMember` bersama. Field `programName`, `cohortYear`, dan `status` opsional pada DTO itu tidak dibaca oleh lembar nilai, sehingga contoh berikut hanya memuat identitas peserta dan nilai.
+
 Contoh data sukses untuk nilai huruf langsung.
 
 ```json
