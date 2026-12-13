@@ -8,6 +8,7 @@ type StudentFilterFixture = {
   cohortYear: number;
   cutiNim: string;
   lulusNim: string;
+  otherProgramId: string;
   programId: string;
 };
 
@@ -58,6 +59,7 @@ function createFixture(): StudentFilterFixture {
     cohortYear: new Date().getFullYear(),
     cutiNim: `${nimPrefix}01`,
     lulusNim: `${nimPrefix}02`,
+    otherProgramId: randomUUID(),
     programId: randomUUID(),
   };
 }
@@ -73,6 +75,9 @@ async function seedFixture(administratorId: string, fixture: StudentFilterFixtur
         VALUES (
           ${fixture.programId}, ${`E2ESF-${fixture.programId.slice(0, 8)}`},
           'Program Filter Mahasiswa', 'S2', 30
+        ), (
+          ${fixture.otherProgramId}, ${`E2ESF-${fixture.otherProgramId.slice(0, 8)}`},
+          'Program Filter Pembanding', 'S2', 30
         )
       `;
       await transaction`
@@ -80,7 +85,7 @@ async function seedFixture(administratorId: string, fixture: StudentFilterFixtur
         VALUES
           (${fixture.activeNim}, 'Mahasiswa Aktif', ${fixture.cohortYear}, ${fixture.programId}, 'aktif'),
           (${fixture.cutiNim}, 'Mahasiswa Cuti', ${fixture.cohortYear}, ${fixture.programId}, 'cuti'),
-          (${fixture.lulusNim}, 'Mahasiswa Lulus', ${fixture.cohortYear}, ${fixture.programId}, 'lulus')
+          (${fixture.lulusNim}, 'Mahasiswa Lulus', ${fixture.cohortYear}, ${fixture.otherProgramId}, 'lulus')
       `;
     });
   } finally {
@@ -98,9 +103,13 @@ async function cleanupFixture(
     await database.begin(async (transaction) => {
       await transaction`SELECT set_config('app.user_id', ${administratorId}, true)`;
       await transaction`
-        DELETE FROM academic.mahasiswa WHERE program_studi_id = ${fixture.programId}
+        DELETE FROM academic.mahasiswa
+        WHERE program_studi_id IN (${fixture.programId}, ${fixture.otherProgramId})
       `;
-      await transaction`DELETE FROM academic.program_studi WHERE id = ${fixture.programId}`;
+      await transaction`
+        DELETE FROM academic.program_studi
+        WHERE id IN (${fixture.programId}, ${fixture.otherProgramId})
+      `;
     });
   } finally {
     await database.end({ timeout: 5 });
@@ -133,11 +142,17 @@ test("AC-UI-001.06 keeps filters on invalid pages, submits both filters, keeps t
 
     await expect(activeRow).toBeVisible();
 
-    await page.goto("/master-data/mahasiswa", { waitUntil: "networkidle" });
+    const fixturePrefix = fixture.activeNim.slice(0, -2);
+    const otherProgramRow = page.getByRole("row", { name: new RegExp(fixture.lulusNim) });
+
+    await page.goto(`/master-data/mahasiswa?search=${fixturePrefix}`, { waitUntil: "networkidle" });
+    await expect(otherProgramRow).toBeVisible();
     await page
       .getByRole("combobox", { name: "Filter program studi" })
       .selectOption(fixture.programId);
     await expect(page).toHaveURL(new RegExp(`programId=${fixture.programId}`));
+    await expect(activeRow).toBeVisible();
+    await expect(otherProgramRow).toHaveCount(0);
 
     await page.goto("/master-data/mahasiswa", { waitUntil: "networkidle" });
     await page.getByRole("combobox", { name: "Filter status" }).selectOption("cuti");
