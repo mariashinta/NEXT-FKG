@@ -215,6 +215,12 @@ test("AC-UI-001.12 preserves visible keyboard focus across tabs, drawer, and dia
     await page.keyboard.press("Enter");
     const drawer = page.getByRole("dialog", { name: "Menu Administrator" });
     await expect(drawer).toBeVisible();
+    await expect(drawer.getByRole("button", { name: "Tutup panel navigasi" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expectVisibleKeyboardOutline(
+      drawer.getByRole("link", { name: /NEXT Operasional Akademik/i }),
+      "Drawer brand link",
+    );
     await page.keyboard.press("Escape");
     await expect(drawer).toBeHidden();
     await expect(menuButton).toBeFocused();
