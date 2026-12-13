@@ -4,7 +4,7 @@ export default function ClassesLoading(): React.JSX.Element {
   return (
     <main className="space-y-[13px]">
       <header>
-        <p className="text-[9px] font-extrabold uppercase tracking-[0.15em] text-blue">
+        <p className="text-[9px] font-extrabold uppercase tracking-[0.15em] text-[#2f6d99]">
           Akademik / kelas aktif
         </p>
         <h1 className="mt-1.5 font-heading text-[23px] font-extrabold leading-[1.2] tracking-[-0.8px] text-ink nav:text-[30px]">

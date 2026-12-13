@@ -19,7 +19,10 @@ export default function LoginPage(): React.JSX.Element {
           className="pointer-events-none absolute -bottom-[150px] -right-[95px] size-[390px] rounded-full border border-white/10"
         />
 
-        <Link className="relative z-[1] inline-flex w-fit items-center gap-2.5" href="/login">
+        <Link
+          className="relative z-[1] inline-flex w-fit items-center gap-2.5 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+          href="/login"
+        >
           <span
             aria-hidden="true"
             className="grid size-[39px] shrink-0 place-items-center rounded-xl bg-gold font-heading text-[23px] font-extrabold tracking-[-2px] text-navy-deep"

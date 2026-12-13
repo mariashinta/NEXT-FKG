@@ -29,7 +29,7 @@ function classArchiveBadge(dhk: ArchiveStatus | null, dhun: ArchiveStatus | null
     return { label: "Sebagian", className: "bg-warn-soft text-warn", title };
   }
 
-  return { label: "Menunggu", className: "bg-[#f0f3f6] text-[#8793a0]", title };
+  return { label: "Menunggu", className: "bg-[#f0f3f6] text-[#506174]", title };
 }
 
 function ClassesEmpty(): React.JSX.Element {
@@ -79,7 +79,7 @@ function ClassesTable({
   return (
     <div className="mt-3 overflow-x-auto">
       <table className="w-full min-w-[600px] border-collapse text-left">
-        <thead className="bg-[#fcfdfe] text-[9px] font-extrabold uppercase tracking-[0.08em] text-[#8290a0]">
+        <thead className="bg-[#fcfdfe] text-[9px] font-extrabold uppercase tracking-[0.08em] text-[#506174]">
           <tr>
             <th className="px-3 py-2.5" scope="col">
               Kelas &amp; Angkatan

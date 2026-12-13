@@ -43,7 +43,7 @@ function rowStatusBadgeClass(row: GradeRowDraft): string {
     return "bg-ok-soft text-ok";
   }
 
-  return "bg-[#f0f3f6] text-[#8793a0]";
+  return "bg-[#f0f3f6] text-[#506174]";
 }
 
 const numericInputClass =

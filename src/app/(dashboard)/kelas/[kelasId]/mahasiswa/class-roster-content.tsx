@@ -77,7 +77,7 @@ export function RosterToolbar({
         />
         <input
           autoComplete="off"
-          className="min-h-10 w-full rounded-lg border border-[#dce4eb] bg-white pl-8 pr-[11px] text-base text-ink outline-none transition placeholder:text-[#9aa7b4] focus:border-blue focus:ring-4 focus:ring-blue-pale"
+          className="min-h-10 w-full rounded-lg border border-[#dce4eb] bg-white pl-8 pr-[11px] text-base text-ink outline-none transition placeholder:text-muted focus:border-blue focus:ring-4 focus:ring-blue-pale"
           maxLength={120}
           onChange={(event) => onQueryChange(event.currentTarget.value)}
           placeholder="Cari nama atau NIM"
@@ -103,7 +103,7 @@ const statusLabels: Record<NonNullable<RosterMember["status"]>, string> = {
 const statusClasses: Record<NonNullable<RosterMember["status"]>, string> = {
   aktif: "bg-ok-soft text-ok",
   cuti: "bg-warn-soft text-warn",
-  lulus: "bg-blue-pale text-blue",
+  lulus: "bg-blue-pale text-[#2f6d99]",
   mengundurkan_diri: "bg-danger-soft text-danger",
 };
 

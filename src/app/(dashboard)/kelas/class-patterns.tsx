@@ -26,7 +26,7 @@ export const classControl =
 export const classFieldLabel = "text-[11px] font-bold text-[#506174]";
 
 export const classInput =
-  "mt-1.5 min-h-11 w-full rounded-lg border border-[#dce4eb] bg-white px-[11px] text-base text-ink outline-none transition placeholder:text-[#9aa7b4] focus:border-blue focus:ring-4 focus:ring-blue-pale aria-[invalid=true]:border-danger aria-[invalid=true]:focus:ring-danger-soft";
+  "mt-1.5 min-h-11 w-full rounded-lg border border-[#dce4eb] bg-white px-[11px] text-base text-ink outline-none transition placeholder:text-muted focus:border-blue focus:ring-4 focus:ring-blue-pale aria-[invalid=true]:border-danger aria-[invalid=true]:focus:ring-danger-soft";
 
 export const classFormError = "text-[11px] font-medium text-danger";
 
@@ -77,7 +77,9 @@ export function ClassPageHeader({
   return (
     <header className="flex flex-col gap-[18px] nav:flex-row nav:items-end nav:justify-between">
       <div className="min-w-0">
-        <p className="text-[9px] font-extrabold uppercase tracking-[0.15em] text-blue">{eyebrow}</p>
+        <p className="text-[9px] font-extrabold uppercase tracking-[0.15em] text-[#2f6d99]">
+          {eyebrow}
+        </p>
         <h1 className="mt-1.5 font-heading text-[23px] font-extrabold leading-[1.2] tracking-[-0.8px] text-ink nav:text-[30px]">
           {title}
         </h1>

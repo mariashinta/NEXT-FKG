@@ -13,7 +13,7 @@ import {
 } from "./fixtures/class-archive-storage-helpers";
 import { signInAsQaAdmin } from "./fixtures/qa-admin";
 
-test("AC-DASH-001.01 AC-DASH-001.02 AC-UMUM.02 wires current dashboard counts and archive changes", async ({
+test("AC-UI-001.12 AC-DASH-001.01 AC-DASH-001.02 AC-UMUM.02 wires current dashboard counts and archive changes", async ({
   page,
 }) => {
   test.setTimeout(150_000);
@@ -61,6 +61,21 @@ test("AC-DASH-001.01 AC-DASH-001.02 AC-UMUM.02 wires current dashboard counts an
     await expect(classRows.first()).toContainText("Menunggu");
     await expect(classRows.last()).toContainText(fixture.classGenapName);
     await captureDashboardState(page, "two-active-semesters");
+
+    const desktopViewport = page.viewportSize();
+
+    if (!desktopViewport) {
+      throw new Error("Expected a Dashboard viewport.");
+    }
+
+    await page.setViewportSize({ width: 390, height: desktopViewport.height });
+    const table = page.getByTestId("dashboard-classes-card").getByRole("table");
+    const scroller = table.locator("..");
+    await expect(scroller).toHaveCSS("overflow-x", "auto");
+    const lastColumn = table.getByRole("columnheader", { name: "Arsip" });
+    await lastColumn.scrollIntoViewIfNeeded();
+    await expect(lastColumn).toBeInViewport({ ratio: 0.99 });
+    await page.setViewportSize(desktopViewport);
 
     const uploadResponse = await page.request.post(
       `/api/classes/${fixture.classGanjilId}/archives`,

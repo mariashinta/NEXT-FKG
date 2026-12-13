@@ -16,12 +16,12 @@ export type DashboardScreenProps = DashboardScreenBase &
 
 function DashboardHeader({ updatedAt }: { updatedAt?: string }): React.JSX.Element {
   return (
-    <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <header className="flex flex-col gap-[18px] nav:flex-row nav:items-end nav:justify-between">
       <div className="min-w-0">
-        <p className="text-[10px] font-extrabold uppercase tracking-[0.15em] text-blue">
+        <p className="text-[9px] font-extrabold uppercase tracking-[0.15em] text-[#2f6d99]">
           Ringkasan operasional
         </p>
-        <h1 className="mt-1.5 font-heading text-3xl font-extrabold tracking-[-0.8px] text-ink">
+        <h1 className="mt-1.5 font-heading text-[23px] font-extrabold leading-[1.2] tracking-[-0.8px] text-ink nav:text-[30px]">
           Dasbor
         </h1>
         <p className="mt-1.5 max-w-2xl text-xs leading-5 text-muted">

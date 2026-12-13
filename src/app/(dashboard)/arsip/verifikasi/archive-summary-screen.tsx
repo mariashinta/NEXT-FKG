@@ -57,7 +57,7 @@ function ArchiveSummaryHeader({
   return (
     <header className="flex flex-col gap-[18px] nav:flex-row nav:items-end nav:justify-between">
       <div className="min-w-0">
-        <p className="text-[9px] font-extrabold uppercase tracking-[0.15em] text-blue">
+        <p className="text-[9px] font-extrabold uppercase tracking-[0.15em] text-[#2f6d99]">
           Workspace / Arsip
         </p>
         <h1 className="mt-1.5 font-heading text-[23px] font-extrabold leading-[1.2] tracking-[-0.8px] text-ink nav:text-[30px]">

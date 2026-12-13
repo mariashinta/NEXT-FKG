@@ -22,7 +22,7 @@ export function ClassDetailHero({ action, classItem }: ClassDetailHeroProps): Re
       className={`${classCard} flex flex-col gap-3 p-[18px] nav:flex-row nav:items-center nav:justify-between`}
     >
       <div className="flex min-w-0 items-center gap-3">
-        <span className="grid size-[45px] shrink-0 place-items-center rounded-[13px] bg-blue-pale font-heading text-[13px] font-extrabold text-blue">
+        <span className="grid size-[45px] shrink-0 place-items-center rounded-[13px] bg-blue-pale font-heading text-[13px] font-extrabold text-[#2f6d99]">
           {classItem.program.level}
         </span>
         <div className="min-w-0">
@@ -32,7 +32,7 @@ export function ClassDetailHero({ action, classItem }: ClassDetailHeroProps): Re
               className={
                 isActive
                   ? "inline-flex items-center gap-[5px] whitespace-nowrap rounded-full bg-ok-soft px-2 py-1 text-[9px] font-extrabold text-ok before:size-[5px] before:rounded-full before:bg-current before:content-['']"
-                  : "inline-flex items-center gap-[5px] whitespace-nowrap rounded-full bg-[#eff2f5] px-2 py-1 text-[9px] font-extrabold text-[#778493] before:size-[5px] before:rounded-full before:bg-current before:content-['']"
+                  : "inline-flex items-center gap-[5px] whitespace-nowrap rounded-full bg-[#eff2f5] px-2 py-1 text-[9px] font-extrabold text-[#506174] before:size-[5px] before:rounded-full before:bg-current before:content-['']"
               }
             >
               {isActive ? "Aktif" : "Tidak aktif"}

@@ -9,7 +9,10 @@ export function AdminBreadcrumb(): React.JSX.Element {
 
   return (
     <div className="min-w-0 truncate text-xs text-muted">
-      NEXT <span className="px-1 text-[#c0cad2]">/</span>
+      NEXT{" "}
+      <span aria-hidden="true" className="px-1 text-[#c0cad2]">
+        /
+      </span>
       <b className="font-bold text-ink">{label}</b>
     </div>
   );
