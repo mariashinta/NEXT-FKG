@@ -20,11 +20,37 @@ async function capture(page: Page, name: string): Promise<void> {
   await page.screenshot({ path: `tmp/FE-S6-13-${name}.png`, fullPage: true });
 }
 
+async function assertThreePagePrintout(popup: Page): Promise<void> {
+  const printedPdf = await popup.pdf({ format: "A4", printBackground: true });
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const loading = pdfjs.getDocument({ data: new Uint8Array(printedPdf) });
+
+  try {
+    const printedDocument = await loading.promise;
+
+    expect(printedDocument.numPages).toBe(3);
+
+    for (let index = 1; index <= printedDocument.numPages; index += 1) {
+      const printedPage = await printedDocument.getPage(index);
+      const operatorList = await printedPage.getOperatorList();
+
+      expect(operatorList.fnArray).toContain(pdfjs.OPS.paintImageXObject);
+
+      const content = await printedPage.getTextContent();
+
+      expect(content.items).toHaveLength(0);
+    }
+  } finally {
+    await loading.destroy();
+  }
+}
+
 async function openClassTab(page: Page, classId: string, tab: "nilai" | "dosen"): Promise<void> {
   await page.goto(`/kelas/${classId}/${tab}`, { waitUntil: "networkidle" });
 }
 
 test("AC-UI-001.13 keeps grade status, scan history, and attendance totals per class", async ({
+  browserName,
   page,
 }) => {
   test.setTimeout(180_000);
@@ -156,7 +182,7 @@ test("AC-UI-001.13 keeps grade status, scan history, and attendance totals per c
 
     const popupPromise = page.waitForEvent("popup");
 
-    await page.getByRole("button", { name: "Cetak daftar-hadir-1.pdf" }).click();
+    await page.getByRole("button", { name: "Cetak multipage.pdf" }).click();
 
     const popup = await popupPromise;
 
@@ -166,6 +192,9 @@ test("AC-UI-001.13 keeps grade status, scan history, and attendance totals per c
       popup.evaluate(() => document.documentElement?.dataset.printCalled ?? "").catch(() => "");
 
     await expect.poll(printCalled).toBe("1");
+
+    if (browserName === "chromium") await assertThreePagePrintout(popup);
+
     await popup.close();
 
     const pjmkTotal = page.getByLabel(`Jumlah hadir ${attendance.pjmk.name}`);
