@@ -45,6 +45,7 @@ export default async function DhuPage({
         classId={parsedId.data}
         classItem={chrome.classItem}
         edit={chrome.edit}
+        editOptionsError={chrome.editOptionsError}
         initialContext={chrome.classItem}
         initialError={{ code: result.error.code, message: result.error.message }}
         initialExamType={initialExamType}
@@ -61,6 +62,7 @@ export default async function DhuPage({
       classId={parsedId.data}
       classItem={chrome.classItem}
       edit={chrome.edit}
+      editOptionsError={chrome.editOptionsError}
       initialContext={result.data.context}
       initialError={null}
       initialExamType={result.data.examType}

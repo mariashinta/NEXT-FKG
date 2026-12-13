@@ -37,6 +37,7 @@ export default async function DhkPage({ params }: DhkPageProps): Promise<React.J
         classId={parsedId.data}
         classItem={chrome.classItem}
         edit={chrome.edit}
+        editOptionsError={chrome.editOptionsError}
         initialError={{ code: result.error.code, message: result.error.message }}
         initialModel={null}
         onRefresh={refreshAction}
@@ -51,6 +52,7 @@ export default async function DhkPage({ params }: DhkPageProps): Promise<React.J
       classId={parsedId.data}
       classItem={chrome.classItem}
       edit={chrome.edit}
+      editOptionsError={chrome.editOptionsError}
       initialError={null}
       initialModel={result.data}
       onRefresh={refreshAction}

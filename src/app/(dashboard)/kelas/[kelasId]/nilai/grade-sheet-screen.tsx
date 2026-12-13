@@ -18,6 +18,7 @@ import { useFilledGradeFormState } from "./use-filled-grade-form-state";
 export function GradeSheetScreen({
   classItem,
   edit = null,
+  editOptionsError = null,
   initialSheet,
   initialDocumentModel,
   initialDocumentError,
@@ -175,7 +176,7 @@ export function GradeSheetScreen({
 
   return (
     <main className="space-y-[13px]">
-      <GradeSheetHeader classItem={classItem} edit={edit} />
+      <GradeSheetHeader classItem={classItem} edit={edit} editOptionsError={editOptionsError} />
 
       <GradeSheetModeControls disabled={isSaving} mode={mode} onModeChange={setMode} />
 

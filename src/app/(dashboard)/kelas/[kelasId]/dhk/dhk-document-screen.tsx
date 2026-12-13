@@ -18,6 +18,7 @@ export type DhkDocumentScreenProps = {
   classId: UUID;
   classItem?: ClassContext | null;
   edit?: ClassInfoEditConfig | null;
+  editOptionsError?: string | null;
   initialError?: DocumentScreenError | null;
   initialModel: DhkDocumentModel | null;
   onRefresh?: () => Promise<Result<OperationalDocumentModel>>;
@@ -100,6 +101,7 @@ export function DhkDocumentScreen({
   classItem = null,
   classId,
   edit = null,
+  editOptionsError = null,
   initialError = null,
   initialModel,
   onRefresh,
@@ -126,6 +128,7 @@ export function DhkDocumentScreen({
         classItem={heroClass}
         description="Format resmi Daftar Hadir Kuliah 16 pertemuan dengan ruang tanda tangan peserta dan dosen pengampu."
         edit={edit}
+        editOptionsError={editOptionsError}
         eyebrow="Operasional / dokumen presensi"
         title="Daftar Hadir Kuliah"
       />

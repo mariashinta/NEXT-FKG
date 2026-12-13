@@ -7,7 +7,7 @@ import { ClassDetailHero, type ClassHeroClass } from "../../class-detail-hero";
 import { ClassDetailTabs, type ClassDetailTab } from "../../class-detail-tabs";
 import type { ClassInfoEditConfig } from "../../class-info-edit-button";
 import { ClassInfoEditButton } from "../../class-info-edit-button";
-import { ClassPageHeader, classCard } from "../../class-patterns";
+import { ClassEditOptionsAlert, ClassPageHeader, classCard } from "../../class-patterns";
 
 export type DocumentScreenError = {
   code: string;
@@ -24,6 +24,7 @@ type DocumentPageChromeProps = {
   classItem: ClassHeroClass | null;
   description: string;
   edit?: ClassInfoEditConfig | null;
+  editOptionsError?: string | null;
   eyebrow: string;
   title: string;
 };
@@ -38,6 +39,7 @@ export function DocumentPageChrome({
   classItem,
   description,
   edit = null,
+  editOptionsError = null,
   eyebrow,
   title,
 }: DocumentPageChromeProps): React.JSX.Element {
@@ -50,6 +52,7 @@ export function DocumentPageChrome({
     <>
       <ClassPageHeader description={description} eyebrow={eyebrow} title={title} />
       {classItem ? <ClassDetailHero action={editAction} classItem={classItem} /> : null}
+      {editOptionsError ? <ClassEditOptionsAlert message={editOptionsError} /> : null}
       <ClassDetailTabs activeTab={activeTab} classId={classId} />
     </>
   );

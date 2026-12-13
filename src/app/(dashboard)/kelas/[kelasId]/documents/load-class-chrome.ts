@@ -10,6 +10,7 @@ import type { ClassInfoEditConfig } from "../../class-info-edit-button";
 export type ClassDocumentChrome = {
   classItem: ClassContext | null;
   edit: ClassInfoEditConfig | null;
+  editOptionsError: string | null;
 };
 
 export async function loadClassDocumentChrome(
@@ -18,7 +19,7 @@ export async function loadClassDocumentChrome(
 ): Promise<ClassDocumentChrome> {
   const classResult = await classesDataService.getClassContext(administrator, classId);
 
-  if (!classResult.ok) return { classItem: null, edit: null };
+  if (!classResult.ok) return { classItem: null, edit: null, editOptionsError: null };
 
   const classItem = classResult.data;
 
@@ -26,7 +27,9 @@ export async function loadClassDocumentChrome(
     programId: classItem.programId,
   });
 
-  if (!optionsResult.ok) return { classItem, edit: null };
+  if (!optionsResult.ok) {
+    return { classItem, edit: null, editOptionsError: optionsResult.error.message };
+  }
 
   return {
     classItem,
@@ -35,5 +38,6 @@ export async function loadClassDocumentChrome(
       options: optionsResult.data,
       update: updateClassInfoAction,
     },
+    editOptionsError: null,
   };
 }

@@ -42,6 +42,7 @@ export type ValidatedGradeBatch = {
 export type GradeSheetScreenProps = {
   classItem: ClassContext;
   edit?: ClassInfoEditConfig | null;
+  editOptionsError?: string | null;
   initialSheet: GradeSheet;
   initialDocumentModel?: FilledGradeFormDocumentModel | null;
   initialDocumentError?: DocumentScreenError | null;

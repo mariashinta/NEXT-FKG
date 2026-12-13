@@ -216,4 +216,49 @@ describe("Tab dokumen kelas", () => {
       within(preview).getByRole("article", { name: "Isi dokumen Formulir Nilai Terisi" }),
     ).toBeVisible();
   });
+
+  it("AC-UI-001.10 reports edit option failures without hiding the document preview", () => {
+    const message = "Pilihan perubahan kelas belum dapat dimuat. Coba lagi.";
+
+    const { unmount } = render(
+      <DhkDocumentScreen
+        classId={classId}
+        editOptionsError={message}
+        initialModel={createDhkModel()}
+      />,
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent(message);
+    expect(screen.getByRole("region", { name: "Pratinjau Daftar Hadir Kuliah" })).toBeVisible();
+
+    unmount();
+
+    const dhun = render(
+      <DhunDocumentScreen
+        classId={classId}
+        editOptionsError={message}
+        initialExamType="uas"
+        initialModel={createDhunScreenTestModel({ examType: "uas" })}
+      />,
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent(message);
+    expect(
+      screen.getByRole("region", { name: "Pratinjau Daftar Hadir Ujian dan Nilai" }),
+    ).toBeVisible();
+
+    dhun.unmount();
+
+    render(
+      <GradeSheetScreen
+        classItem={classContextMock}
+        editOptionsError={message}
+        initialDocumentModel={createFilledGradeFormModel()}
+        initialSheet={createGradeSheet()}
+      />,
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent(message);
+    expect(screen.getByRole("region", { name: "Pratinjau Formulir Nilai Terisi" })).toBeVisible();
+  });
 });

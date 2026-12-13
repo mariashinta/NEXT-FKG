@@ -101,12 +101,15 @@ export default async function ClassGradesPage({
       }
     : null;
 
+  const editOptionsError = optionsResult.ok ? null : optionsResult.error.message;
+
   const { initialDocumentModel, initialDocumentError } = resolveDocumentProps(documentResult);
 
   return (
     <GradeSheetScreen
       classItem={classResult.data}
       edit={edit}
+      editOptionsError={editOptionsError}
       initialDocumentError={initialDocumentError}
       initialDocumentModel={initialDocumentModel}
       initialSheet={sheetResult.data}

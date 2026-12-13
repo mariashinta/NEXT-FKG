@@ -22,6 +22,7 @@ export type DhunDocumentScreenProps = {
   classId: UUID;
   classItem?: ClassContext | null;
   edit?: ClassInfoEditConfig | null;
+  editOptionsError?: string | null;
   initialContext?: DocumentContext | null;
   initialError?: DocumentScreenError | null;
   initialExamType?: "uas" | "uts";
@@ -33,6 +34,14 @@ const FALLBACK_ERROR: DocumentScreenError = {
   code: "INTERNAL_ERROR",
   message: "Pratinjau Daftar Hadir Ujian dan Nilai belum dapat dimuat. Coba lagi.",
 };
+
+function shouldDisableControls(
+  model: DhunDocumentModel | null,
+  isRetrying: boolean,
+  isSelectingExamType: boolean,
+): boolean {
+  return !model || isRetrying || isSelectingExamType;
+}
 
 function DhunExportControls({
   clearErrors,
@@ -115,6 +124,7 @@ export function DhunDocumentScreen({
   classItem = null,
   classId,
   edit = null,
+  editOptionsError = null,
   initialContext = null,
   initialError = null,
   initialExamType = "uas",
@@ -145,7 +155,7 @@ export function DhunDocumentScreen({
   });
 
   const heroClass = classItem ?? context ?? initialContext;
-  const controlsDisabled = !model || isRetrying || isSelectingExamType;
+  const controlsDisabled = shouldDisableControls(model, isRetrying, isSelectingExamType);
 
   return (
     <main className="space-y-[13px]">
@@ -155,6 +165,7 @@ export function DhunDocumentScreen({
         classItem={heroClass}
         description="Format terpadu presensi kehadiran ujian mahasiswa sekaligus daftar perolehan nilai akhir."
         edit={edit}
+        editOptionsError={editOptionsError}
         eyebrow="Operasional / dokumen ujian & nilai"
         title="Daftar Hadir Ujian dan Nilai (DHUN)"
       />

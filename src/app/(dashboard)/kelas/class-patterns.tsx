@@ -50,6 +50,17 @@ export const classNotice =
 export const classNoticeSuccess =
   "flex items-start gap-[9px] rounded-[9px] border border-[#cde8d9] bg-[#f1faf4] px-[13px] py-[11px] text-[10px] leading-[1.5] text-[#28734f]";
 
+export function ClassEditOptionsAlert({ message }: { message: string }): React.JSX.Element {
+  return (
+    <p
+      className="rounded-[9px] border border-danger/25 bg-danger-soft px-[13px] py-[11px] text-[11px] leading-5 text-danger"
+      role="alert"
+    >
+      {message}
+    </p>
+  );
+}
+
 type ClassPageHeaderProps = {
   action?: ReactNode;
   description: string;

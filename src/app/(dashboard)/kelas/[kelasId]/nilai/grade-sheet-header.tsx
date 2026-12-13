@@ -3,7 +3,13 @@ import { ClassDetailHero } from "../../class-detail-hero";
 import { ClassDetailTabs } from "../../class-detail-tabs";
 import type { ClassInfoEditConfig } from "../../class-info-edit-button";
 import { ClassInfoEditButton } from "../../class-info-edit-button";
-import { ClassPageHeader, classCard, classControl, classFieldLabel } from "../../class-patterns";
+import {
+  ClassEditOptionsAlert,
+  ClassPageHeader,
+  classCard,
+  classControl,
+  classFieldLabel,
+} from "../../class-patterns";
 import type { GradeInputMethod } from "./grade-sheet-types";
 
 function modeHint(mode: GradeInputMethod): string {
@@ -17,9 +23,11 @@ function modeHint(mode: GradeInputMethod): string {
 export function GradeSheetHeader({
   classItem,
   edit = null,
+  editOptionsError = null,
 }: {
   classItem: ClassContext;
   edit?: ClassInfoEditConfig | null;
+  editOptionsError?: string | null;
 }): React.JSX.Element {
   return (
     <>
@@ -33,6 +41,8 @@ export function GradeSheetHeader({
         action={edit ? <ClassInfoEditButton classItem={classItem} config={edit} /> : undefined}
         classItem={classItem}
       />
+
+      {editOptionsError ? <ClassEditOptionsAlert message={editOptionsError} /> : null}
 
       <ClassDetailTabs activeTab="grades" classId={classItem.id} />
     </>
