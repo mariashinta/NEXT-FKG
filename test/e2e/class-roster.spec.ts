@@ -31,6 +31,8 @@ test("AC-KL-002 manages class roster enrollment, filters, conflicts, and removal
     await page.getByRole("button", { name: "Tambah peserta" }).click();
     const dialog = page.getByRole("dialog", { name: "Pilih mahasiswa" });
 
+    await expect(dialog.getByLabel("Cari mahasiswa")).toBeVisible();
+
     const raceCheckbox = dialog.getByRole("checkbox", {
       name: `${fixture.race.nim} — ${fixture.race.name}`,
     });

@@ -47,8 +47,19 @@ test("AC-UI-001.09 aligns the participant tab with the mockup at 1440, 900, and 
       expect(await rosterTable.getByRole("columnheader").allTextContents()).toEqual([
         "NIM",
         "Nama mahasiswa",
+        "Program studi",
+        "Angkatan",
+        "Status",
         "Aksi",
       ]);
+
+      const participantRow = rosterTable.getByRole("row", {
+        name: new RegExp(fixture.existing.nim),
+      });
+
+      await expect(participantRow).toContainText(`Program Roster ${fixture.programCode}`);
+      await expect(participantRow).toContainText(String(fixture.currentYear));
+      await expect(participantRow).toContainText("Aktif");
     }
 
     await page.setViewportSize({ width: 390, height: 900 });
@@ -73,14 +84,25 @@ test("AC-UI-001.09 aligns the participant tab with the mockup at 1440, 900, and 
 
     const dialog = page.getByRole("dialog", { name: "Pilih mahasiswa" });
 
+    await expect(dialog.getByLabel("Cari mahasiswa")).toBeVisible();
     await expect(dialog.getByLabel("Program Studi")).toBeVisible();
     await expect(dialog.getByLabel("Tahun Angkatan")).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Terapkan filter" })).toBeVisible();
     await expect(dialog.getByRole("table", { name: "Pilihan mahasiswa" })).toBeVisible();
+    await dialog.getByLabel("Program Studi").selectOption("");
+    await dialog.getByLabel("Tahun Angkatan").fill("");
+    await dialog.getByLabel("Cari mahasiswa").fill(fixture.filtered.nim);
+    await dialog.getByRole("button", { name: "Terapkan filter" }).click();
+    await expect(
+      dialog.getByRole("checkbox", {
+        name: `${fixture.filtered.nim} — ${fixture.filtered.name}`,
+      }),
+    ).toBeVisible();
     await captureScreenshot(page, "peserta-dialog-1440");
 
     await page.setViewportSize({ width: 390, height: 900 });
     await captureScreenshot(page, "peserta-dialog-390");
+    await dialog.getByLabel("Cari mahasiswa").fill("");
     await dialog.getByLabel("Tahun Angkatan").fill("2001");
     await dialog.getByRole("button", { name: "Terapkan filter" }).click();
     await expect(dialog.getByText("Tidak ada mahasiswa yang sesuai dengan filter.")).toBeVisible();
