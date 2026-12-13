@@ -57,7 +57,7 @@ type StatusTone = "active" | "inactive" | "info" | "pending" | "warning";
 const statusToneClass: Record<StatusTone, string> = {
   active: "bg-ok-soft text-[#1b6b4b]",
   inactive: "bg-danger-soft text-[#a53b45]",
-  info: "bg-blue-pale text-blue",
+  info: "bg-blue-pale text-[#2f6d99]",
   pending: "bg-[#f0f3f6] text-[#506174]",
   warning: "bg-warn-soft text-[#8a5512]",
 };

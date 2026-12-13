@@ -7,7 +7,7 @@ export default function ArchiveVerificationLoading(): React.JSX.Element {
       role="status"
     >
       <header className="space-y-2">
-        <p className="text-[9px] font-extrabold uppercase tracking-[0.15em] text-blue">
+        <p className="text-[9px] font-extrabold uppercase tracking-[0.15em] text-[#2f6d99]">
           Workspace / Arsip
         </p>
         <h1 className="font-heading text-[23px] font-extrabold leading-[1.2] tracking-[-0.8px] text-ink nav:text-[30px]">

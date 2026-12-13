@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ActiveRoster, UUID } from "@/modules/classes";
 import type { ProgramDto, StudentDto } from "@/modules/master-data";
 import type { Page, Result } from "@/modules/shared";
+import { classPrimaryButton, classSecondaryButton } from "../../class-patterns";
 import {
   EnrollmentDialogHeader,
   EnrollmentFilterForm,
@@ -247,7 +248,7 @@ export function StudentEnrollmentDialog({
 
         <footer className="flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row sm:flex-wrap sm:justify-end">
           <button
-            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-white px-[13px] text-sm font-bold text-navy transition hover:bg-[#f7fafc] disabled:cursor-wait disabled:opacity-60"
+            className={classSecondaryButton}
             disabled={isSaving}
             onClick={onClose}
             type="button"
@@ -255,7 +256,7 @@ export function StudentEnrollmentDialog({
             Batal
           </button>
           <button
-            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-navy bg-navy px-[13px] text-sm font-bold text-white shadow-[0_4px_10px_rgba(24,58,92,0.14)] transition hover:border-blue hover:bg-blue disabled:cursor-wait disabled:border-navy/70 disabled:bg-navy/70"
+            className={classPrimaryButton}
             disabled={isSaving || isLoading || selectedIds.size === 0}
             onClick={() => void addSelectedStudents()}
             type="button"

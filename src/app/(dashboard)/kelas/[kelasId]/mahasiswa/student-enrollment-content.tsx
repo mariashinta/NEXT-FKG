@@ -32,7 +32,7 @@ export function EnrollmentDialogHeader({
       </div>
       <button
         aria-label="Tutup dialog"
-        className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#f2f5f7] text-lg text-muted transition hover:text-ink disabled:cursor-wait disabled:opacity-60"
+        className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#f2f5f7] text-lg text-muted transition hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue disabled:cursor-wait disabled:opacity-60"
         disabled={isSaving}
         onClick={onClose}
         type="button"
@@ -57,7 +57,7 @@ export function EnrollmentSaveError({
       <p className="font-bold">{error.message}</p>
       {error.code === "STUDENT_ALREADY_ENROLLED" ? (
         <button
-          className="mt-2 font-bold underline underline-offset-2"
+          className="mt-2 rounded font-bold underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
           onClick={onStaleRoster}
           type="button"
         >

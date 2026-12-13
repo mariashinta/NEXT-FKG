@@ -39,8 +39,8 @@ export function ClassDetailTabs({
             aria-current={isActive ? "page" : undefined}
             className={
               isActive
-                ? "shrink-0 whitespace-nowrap border-b-2 border-gold px-[11px] py-[9px] pb-[10px] text-[10px] font-bold text-navy"
-                : "shrink-0 whitespace-nowrap border-b-2 border-transparent px-[11px] py-[9px] pb-[10px] text-[10px] font-bold text-muted transition hover:text-navy"
+                ? "shrink-0 whitespace-nowrap border-b-2 border-gold px-[11px] py-[9px] pb-[10px] text-[10px] font-bold text-navy focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue"
+                : "shrink-0 whitespace-nowrap border-b-2 border-transparent px-[11px] py-[9px] pb-[10px] text-[10px] font-bold text-muted transition hover:text-navy focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue"
             }
             href={classPath + tab.href}
             key={tab.id}

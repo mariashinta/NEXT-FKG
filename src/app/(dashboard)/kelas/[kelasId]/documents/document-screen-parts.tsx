@@ -123,14 +123,14 @@ export function DocumentAlert({
       <p className="min-w-0 flex-1 font-medium leading-5">{error.message}</p>
       {error.code === "UNAUTHENTICATED" ? (
         <Link
-          className="inline-flex min-h-10 items-center rounded-lg border border-danger/30 bg-white px-4 font-semibold text-danger hover:bg-danger-soft"
+          className="inline-flex min-h-10 items-center rounded-lg border border-danger/30 bg-white px-4 font-semibold text-danger hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
           href="/login"
         >
           Masuk kembali
         </Link>
       ) : onRetry ? (
         <button
-          className="min-h-10 rounded-lg border border-danger/30 bg-white px-4 font-semibold text-danger hover:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-50"
+          className="min-h-10 rounded-lg border border-danger/30 bg-white px-4 font-semibold text-danger hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger disabled:cursor-not-allowed disabled:opacity-50"
           disabled={isRetrying}
           onClick={onRetry}
           type="button"

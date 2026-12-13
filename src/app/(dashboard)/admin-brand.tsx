@@ -2,7 +2,11 @@ import Link from "next/link";
 
 export function AdminBrand({ onNavigate }: { onNavigate?: () => void }): React.JSX.Element {
   return (
-    <Link className="flex items-center gap-2.5 px-2.5 pb-7" href="/dashboard" onClick={onNavigate}>
+    <Link
+      className="flex items-center gap-2.5 rounded-xl px-2.5 pb-7 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+      href="/dashboard"
+      onClick={onNavigate}
+    >
       <span
         aria-hidden="true"
         className="grid size-10 shrink-0 place-items-center rounded-xl bg-gold font-heading text-[23px] font-extrabold tracking-[-2px] text-navy-deep"

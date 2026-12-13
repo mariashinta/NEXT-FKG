@@ -103,7 +103,7 @@ const statusLabels: Record<NonNullable<RosterMember["status"]>, string> = {
 const statusClasses: Record<NonNullable<RosterMember["status"]>, string> = {
   aktif: "bg-ok-soft text-ok",
   cuti: "bg-warn-soft text-warn",
-  lulus: "bg-blue-pale text-blue",
+  lulus: "bg-blue-pale text-[#2f6d99]",
   mengundurkan_diri: "bg-danger-soft text-danger",
 };
 

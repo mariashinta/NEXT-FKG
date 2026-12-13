@@ -62,7 +62,7 @@ export function PjmkPanel({
           </h2>
           <p className="mt-1 text-[10px] text-muted">Maksimal satu dosen penanggung jawab</p>
         </div>
-        <span className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-full bg-blue-pale px-2 py-1 text-[9px] font-extrabold text-blue before:size-[5px] before:rounded-full before:bg-current before:content-['']">
+        <span className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-full bg-blue-pale px-2 py-1 text-[9px] font-extrabold text-[#2f6d99] before:size-[5px] before:rounded-full before:bg-current before:content-['']">
           {selectedPjmkId || pjmk ? "1 dari 1" : "0 dari 1"}
         </span>
       </header>

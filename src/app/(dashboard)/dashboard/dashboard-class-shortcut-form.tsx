@@ -163,7 +163,7 @@ function ShortcutActions({ disabled, onCancel }: ActionsProps): React.JSX.Elemen
         Batal
       </button>
       <button
-        className="min-h-10 rounded-lg border border-navy bg-navy px-3 text-[11px] font-bold text-white shadow-[0_4px_10px_rgba(24,58,92,0.14)] transition hover:bg-blue disabled:cursor-not-allowed disabled:opacity-50"
+        className="min-h-10 rounded-lg border border-navy bg-navy px-3 text-[11px] font-bold text-white shadow-[0_4px_10px_rgba(24,58,92,0.14)] transition hover:bg-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:cursor-not-allowed disabled:opacity-50"
         disabled={disabled}
         type="submit"
       >
