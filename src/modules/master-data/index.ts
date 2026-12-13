@@ -92,7 +92,12 @@ export type {
 
 export { semesterChangesSchema, semesterFiltersSchema, semesterInputSchema } from "./schemas";
 
-export { studentChangesSchema, studentFiltersSchema, studentInputSchema } from "./schemas";
+export {
+  studentChangesSchema,
+  studentFiltersSchema,
+  studentInputSchema,
+  studentStatusSchema,
+} from "./schemas";
 
 export { eligibleStudentFiltersSchema } from "./eligible-student-schemas";
 

@@ -1,1 +1,1 @@
-export { studentInputSchema } from "./schemas";
+export { studentInputSchema, studentStatusSchema } from "./schemas";
