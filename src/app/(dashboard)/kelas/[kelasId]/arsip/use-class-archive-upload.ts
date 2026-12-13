@@ -27,6 +27,7 @@ type UseClassArchiveUploadOptions = {
   onUpload?: (input: ClassArchiveUploadInput) => Promise<Result<ArchiveMutation>>;
   onCheckOperation?: (requestId: UUID) => Promise<Result<ArchiveMutation>>;
   onCommitUploaded: (fallbackEntry: ArchiveEntry) => Promise<void>;
+  onSuccess?: () => void;
 };
 
 export function useClassArchiveUpload({
@@ -34,6 +35,7 @@ export function useClassArchiveUpload({
   onUpload,
   onCheckOperation,
   onCommitUploaded,
+  onSuccess,
 }: UseClassArchiveUploadOptions) {
   const [selectedKind, setSelectedKind] = useState<ArchiveKind | "">("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -50,6 +52,10 @@ export function useClassArchiveUpload({
     if (isBusy) return;
 
     setSelectedKind(kind);
+    setFeedback(null);
+  }
+
+  function clearFeedback(): void {
     setFeedback(null);
   }
 
@@ -70,6 +76,7 @@ export function useClassArchiveUpload({
     setFileError(null);
     setPendingUpload(null);
     setFeedback({ tone: "success", message: successMessage });
+    onSuccess?.();
   }
 
   async function handleMutationResult(
@@ -237,6 +244,7 @@ export function useClassArchiveUpload({
     pendingUpload,
     feedback,
     selectKind,
+    clearFeedback,
     selectFile,
     submitUpload,
     checkPendingOperation,

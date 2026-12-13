@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import {
@@ -25,6 +25,10 @@ afterEach(() => {
   vi.restoreAllMocks();
   cleanup();
 });
+
+async function openUploadDialog(user: UserEvent): Promise<void> {
+  await user.click(screen.getByRole("button", { name: "Unggah dokumen" }));
+}
 
 function capturedFetchRequestId(
   calls: [RequestInfo | URL, RequestInit?][],
@@ -79,19 +83,22 @@ describe("ClassArchiveScreen retry idempotency", () => {
     );
 
     const file = new File([validPdfBytes], "DHK_Pertama.pdf", { type: "application/pdf" });
+    await openUploadDialog(user);
     await user.selectOptions(screen.getByLabelText("Jenis dokumen"), "dhk");
     await user.upload(screen.getByLabelText("Berkas dokumen arsip"), file);
-    await user.click(screen.getByRole("button", { name: "Unggah dokumen" }));
+    await user.click(screen.getByRole("button", { name: "Simpan dokumen" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Penyimpanan arsip gagal.");
     expect(screen.getByText(/DHK_Pertama\.pdf/)).toBeVisible();
 
-    await user.click(screen.getByRole("button", { name: "Unggah dokumen" }));
+    await user.click(screen.getByRole("button", { name: "Simpan dokumen" }));
 
     expect(onUpload).toHaveBeenCalledTimes(2);
     expect(capturedRequestId(onUpload.mock.calls, 1)).toBe(
       capturedRequestId(onUpload.mock.calls, 0),
     );
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
     const historyTable = await screen.findByRole("table", { name: "Riwayat dokumen terunggah" });
     expect(within(historyTable).getAllByRole("row").slice(1)).toHaveLength(1);
@@ -129,22 +136,26 @@ describe("ClassArchiveScreen retry idempotency", () => {
     );
 
     const firstFile = new File([validPdfBytes], "DHK_A.pdf", { type: "application/pdf" });
+    await openUploadDialog(user);
     await user.selectOptions(screen.getByLabelText("Jenis dokumen"), "dhk");
     await user.upload(screen.getByLabelText("Berkas dokumen arsip"), firstFile);
-    await user.click(screen.getByRole("button", { name: "Unggah dokumen" }));
+    await user.click(screen.getByRole("button", { name: "Simpan dokumen" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Penyimpanan arsip gagal.");
-    await user.click(screen.getByRole("button", { name: "Unggah dokumen" }));
+    await user.click(screen.getByRole("button", { name: "Simpan dokumen" }));
 
     expect(onUpload).toHaveBeenCalledTimes(2);
     expect(capturedRequestId(onUpload.mock.calls, 1)).not.toBe(
       capturedRequestId(onUpload.mock.calls, 0),
     );
 
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
     const secondFile = new File([validPdfBytes], "DHUN_B.pdf", { type: "application/pdf" });
+    await openUploadDialog(user);
     await user.selectOptions(screen.getByLabelText("Jenis dokumen"), "dhun");
     await user.upload(screen.getByLabelText("Berkas dokumen arsip"), secondFile);
-    await user.click(screen.getByRole("button", { name: "Unggah dokumen" }));
+    await user.click(screen.getByRole("button", { name: "Simpan dokumen" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Penyimpanan arsip gagal.");
 
@@ -153,10 +164,10 @@ describe("ClassArchiveScreen retry idempotency", () => {
     });
 
     await user.upload(screen.getByLabelText("Berkas dokumen arsip"), thirdFile);
-    await user.click(screen.getByRole("button", { name: "Unggah dokumen" }));
+    await user.click(screen.getByRole("button", { name: "Simpan dokumen" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Penyimpanan arsip gagal.");
-    await user.click(screen.getByRole("button", { name: "Unggah dokumen" }));
+    await user.click(screen.getByRole("button", { name: "Simpan dokumen" }));
 
     expect(onUpload).toHaveBeenCalledTimes(5);
     expect(capturedRequestId(onUpload.mock.calls, 3)).not.toBe(
@@ -214,34 +225,37 @@ describe("ClassArchiveScreen retry idempotency", () => {
       />,
     );
 
+    await openUploadDialog(user);
     await user.selectOptions(screen.getByLabelText("Jenis dokumen"), "dhk");
     await user.upload(
       screen.getByLabelText("Berkas dokumen arsip"),
       new File([validPdfBytes], "DHK_Invalid201.pdf", { type: "application/pdf" }),
     );
-    await user.click(screen.getByRole("button", { name: "Unggah dokumen" }));
+    await user.click(screen.getByRole("button", { name: "Simpan dokumen" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Penyimpanan arsip gagal.");
-    await user.click(screen.getByRole("button", { name: "Unggah dokumen" }));
+    await user.click(screen.getByRole("button", { name: "Simpan dokumen" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent(
+    expect(await screen.findByTestId("archive-upload-success")).toHaveTextContent(
       "Dokumen DHK berhasil diunggah ke kelas ini.",
     );
     expect(capturedFetchRequestId(fetchMock.mock.calls, 1)).toBe(
       capturedFetchRequestId(fetchMock.mock.calls, 0),
     );
 
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await openUploadDialog(user);
     await user.selectOptions(screen.getByLabelText("Jenis dokumen"), "dhun");
     await user.upload(
       screen.getByLabelText("Berkas dokumen arsip"),
       new File([validPdfBytes], "DHUN_Timeout504.pdf", { type: "application/pdf" }),
     );
-    await user.click(screen.getByRole("button", { name: "Unggah dokumen" }));
+    await user.click(screen.getByRole("button", { name: "Simpan dokumen" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Penyimpanan arsip gagal.");
-    await user.click(screen.getByRole("button", { name: "Unggah dokumen" }));
+    await user.click(screen.getByRole("button", { name: "Simpan dokumen" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent(
+    expect(await screen.findByTestId("archive-upload-success")).toHaveTextContent(
       "Dokumen DHUN berhasil diunggah ke kelas ini.",
     );
     expect(fetchMock).toHaveBeenCalledTimes(4);

@@ -2,122 +2,131 @@ import Link from "next/link";
 import {
   formatArchiveStatusLabel,
   formatArchiveTimestamp,
-  type ArchiveScope,
   type ArchiveStatus,
   type ArchiveSummaryRow,
 } from "@/modules/archive/client";
-import type { ProgramDto, SemesterDto } from "@/modules/master-data";
-import { ArchiveSummaryFilters } from "./archive-summary-filters";
+import {
+  archiveFooter,
+  archiveNoticeError,
+  archiveTableCell,
+  archiveTableHeadCell,
+  archiveTableRow,
+} from "../archive-patterns";
 
 function statusBadgeClass(status: ArchiveStatus): string {
-  return status === "sudah_unggah"
-    ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-    : "border-amber-200 bg-amber-50 text-amber-900";
+  return status === "sudah_unggah" ? "bg-ok-soft text-ok" : "bg-warn-soft text-warn";
+}
+
+function ArchiveStatusBadge({
+  status,
+  testId,
+}: {
+  status: ArchiveStatus;
+  testId: string;
+}): React.JSX.Element {
+  return (
+    <span
+      className={`inline-flex items-center gap-[5px] whitespace-nowrap rounded-full px-2 py-1 text-[9px] font-extrabold ${statusBadgeClass(status)}`}
+      data-testid={testId}
+    >
+      <span aria-hidden="true" className="size-[5px] rounded-full bg-current" />
+      {formatArchiveStatusLabel(status)}
+    </span>
+  );
 }
 
 function EmptyArchiveSummary({ filtered }: { filtered: boolean }): React.JSX.Element {
   return (
-    <div className="flex min-h-64 flex-col items-center justify-center px-5 py-12 text-center">
-      <h2 className="text-base font-semibold text-slate-900">
+    <div className="px-5 py-10 text-center">
+      <h2 className="font-heading text-[13px] font-bold text-ink">
         {filtered
           ? "Tidak ada kelas yang cocok dengan filter."
           : "Belum ada kelas untuk diarsipkan."}
       </h2>
-      <p className="mt-1 max-w-md text-sm leading-6 text-slate-600">
+      <p className="mx-auto mt-1.5 max-w-md text-[10px] leading-5 text-muted">
         {filtered
-          ? "Ubah pilihan semester atau Program Studi untuk melihat rekap arsip lainnya."
+          ? "Ubah kata kunci, semester, program studi, atau status untuk melihat rekap arsip lainnya."
           : "Tambahkan kelas pada Manajemen Kelas untuk mulai memantau kelengkapan DHK dan DHUN."}
       </p>
     </div>
   );
 }
 
-type ArchiveSummaryRowsTableProps = {
-  rows: ArchiveSummaryRow[];
-};
-
-function ArchiveSummaryRowsTable({ rows }: ArchiveSummaryRowsTableProps): React.JSX.Element {
+function ArchiveSummaryRowsTable({ rows }: { rows: ArchiveSummaryRow[] }): React.JSX.Element {
   return (
     <div className="overflow-x-auto">
       <table
         aria-label="Rekap kelengkapan arsip"
         className="w-full min-w-[940px] border-collapse text-left"
       >
-        <thead className="bg-slate-50 text-xs font-bold uppercase tracking-wide text-slate-500">
+        <thead>
           <tr>
-            <th className="py-3 pl-5 pr-3" scope="col">
+            <th className={archiveTableHeadCell} scope="col">
               Semester
             </th>
-            <th className="px-3 py-3" scope="col">
+            <th className={archiveTableHeadCell} scope="col">
               Kelas
             </th>
-            <th className="px-3 py-3" scope="col">
-              Mata Kuliah
+            <th className={archiveTableHeadCell} scope="col">
+              Mata kuliah
             </th>
-            <th className="px-3 py-3" scope="col">
-              Program Studi
+            <th className={archiveTableHeadCell} scope="col">
+              Program studi
             </th>
-            <th className="px-3 py-3" scope="col">
+            <th className={archiveTableHeadCell} scope="col">
               DHK
             </th>
-            <th className="px-3 py-3" scope="col">
+            <th className={archiveTableHeadCell} scope="col">
               DHUN
             </th>
-            <th className="px-3 py-3" scope="col">
+            <th className={archiveTableHeadCell} scope="col">
               Kelengkapan
             </th>
-            <th className="px-3 py-3" scope="col">
-              Pembaruan Terakhir
+            <th className={archiveTableHeadCell} scope="col">
+              Pembaruan terakhir
             </th>
-            <th className="py-3 pl-3 pr-5 text-right" scope="col">
+            <th className={`${archiveTableHeadCell} text-right`} scope="col">
               Riwayat
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100 text-sm text-slate-700">
+        <tbody>
           {rows.map((row) => (
-            <tr className="align-top transition hover:bg-slate-50/80" key={row.classId}>
-              <td className="whitespace-nowrap py-4 pl-5 pr-3">
+            <tr className={archiveTableRow} key={row.classId}>
+              <td className={`${archiveTableCell} whitespace-nowrap`}>
                 {row.semester.term} {row.semester.startYear}/{row.semester.endYear}
               </td>
-              <th className="px-3 py-4 font-semibold text-slate-950" scope="row">
-                <span className="block min-w-0 break-words">{row.className}</span>
+              <th className={`${archiveTableCell} text-left font-bold text-navy`} scope="row">
+                <span className="block max-w-[16rem] whitespace-normal break-words">
+                  {row.className}
+                </span>
               </th>
-              <td className="px-3 py-4">
-                <span className="block min-w-0 break-words">
+              <td className={archiveTableCell}>
+                <span className="block max-w-[18rem] whitespace-normal break-words">
                   {row.course.code} — {row.course.name}
                 </span>
               </td>
-              <td className="px-3 py-4">
-                <span className="block min-w-0 break-words">
+              <td className={archiveTableCell}>
+                <span className="block max-w-[18rem] whitespace-normal break-words">
                   {row.program.code} — {row.program.name}
                 </span>
               </td>
-              <td className="px-3 py-4">
-                <span
-                  className={`inline-flex whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold ${statusBadgeClass(row.dhk)}`}
-                  data-testid="archive-row-dhk"
-                >
-                  {formatArchiveStatusLabel(row.dhk)}
-                </span>
+              <td className={archiveTableCell}>
+                <ArchiveStatusBadge status={row.dhk} testId="archive-row-dhk" />
               </td>
-              <td className="px-3 py-4">
-                <span
-                  className={`inline-flex whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold ${statusBadgeClass(row.dhun)}`}
-                  data-testid="archive-row-dhun"
-                >
-                  {formatArchiveStatusLabel(row.dhun)}
-                </span>
+              <td className={archiveTableCell}>
+                <ArchiveStatusBadge status={row.dhun} testId="archive-row-dhun" />
               </td>
-              <td className="whitespace-nowrap px-3 py-4">
-                <span className="font-semibold tabular-nums text-slate-950">
-                  {row.completedKinds}/2
-                </span>
-                <span className="block text-xs text-slate-500">
+              <td className={`${archiveTableCell} whitespace-nowrap`}>
+                <span className="font-bold tabular-nums text-navy">{row.completedKinds}/2</span>
+                <span className="block text-[9px] text-muted">
                   {row.completedKinds} dari 2 dokumen
                 </span>
               </td>
-              <td className="whitespace-nowrap px-3 py-4" data-testid="archive-row-last-changed">
+              <td
+                className={`${archiveTableCell} whitespace-nowrap`}
+                data-testid="archive-row-last-changed"
+              >
                 {row.lastChangedAt ? (
                   <time dateTime={row.lastChangedAt}>
                     {formatArchiveTimestamp(row.lastChangedAt)}
@@ -126,9 +135,9 @@ function ArchiveSummaryRowsTable({ rows }: ArchiveSummaryRowsTableProps): React.
                   formatArchiveTimestamp(null)
                 )}
               </td>
-              <td className="whitespace-nowrap py-4 pl-3 pr-5 text-right">
+              <td className={`${archiveTableCell} whitespace-nowrap text-right`}>
                 <Link
-                  className="inline-flex min-h-9 items-center rounded-lg px-2.5 py-2 text-xs font-semibold text-teal-800 transition hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+                  className="inline-flex min-h-9 items-center rounded-lg border border-line bg-white px-2.5 text-[10px] font-bold text-navy transition hover:border-[#cbd7e2] hover:bg-[#f7fafc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue"
                   href={`/kelas/${row.classId}/arsip`}
                 >
                   Lihat riwayat
@@ -145,38 +154,35 @@ function ArchiveSummaryRowsTable({ rows }: ArchiveSummaryRowsTableProps): React.
 type ArchiveSummaryTableProps = {
   rows: ArchiveSummaryRow[];
   loadError: string | null;
-  filters: ArchiveScope;
-  semesters: SemesterDto[];
-  programs: ProgramDto[];
+  filtered: boolean;
 };
 
 export function ArchiveSummaryTable({
   rows,
   loadError,
-  filters,
-  semesters,
-  programs,
+  filtered,
 }: ArchiveSummaryTableProps): React.JSX.Element {
-  const hasActiveFilters = Boolean(filters.semesterId || filters.programId);
-
-  return (
-    <section
-      aria-label="Daftar rekap arsip"
-      className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
-    >
-      <ArchiveSummaryFilters filters={filters} programs={programs} semesters={semesters} />
-      {loadError ? (
-        <p
-          className="m-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800"
-          role="alert"
-        >
+  if (loadError) {
+    return (
+      <div className="p-3">
+        <p className={archiveNoticeError} role="alert">
           {loadError}
         </p>
-      ) : rows.length === 0 ? (
-        <EmptyArchiveSummary filtered={hasActiveFilters} />
-      ) : (
-        <ArchiveSummaryRowsTable rows={rows} />
-      )}
-    </section>
+      </div>
+    );
+  }
+
+  if (rows.length === 0) {
+    return <EmptyArchiveSummary filtered={filtered} />;
+  }
+
+  return (
+    <>
+      <ArchiveSummaryRowsTable rows={rows} />
+      <div className={archiveFooter}>
+        <span>{rows.length} kelas ditampilkan</span>
+        <span>Riwayat terbaru ditampilkan lebih dulu</span>
+      </div>
+    </>
   );
 }

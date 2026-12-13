@@ -31,9 +31,15 @@ export {
   archivePreviewTargetSchema,
   archiveRemoveInputSchema,
   archiveScopeSchema,
+  archiveStatusFilterSchema,
   archiveSummarySchema,
   archiveUploadInputSchema,
+  archiveViewFiltersSchema,
 } from "./schemas";
+
+export { filterArchiveSummaryRows } from "./summary-view";
+
+export { summarizeArchiveCompleteness } from "./summary-status";
 
 export { defaultArchiveReconciliationPolicy, reconcileArchiveOperations } from "./reconciliation";
 
@@ -69,11 +75,14 @@ export type {
   ArchiveScope,
   ArchiveService,
   ArchiveStatus,
+  ArchiveStatusFilter,
+  ArchiveSummaryFilters,
   ArchiveSummaryRepository,
   ArchiveSummaryRow,
   ArchiveSummaryService,
   ArchiveUploadRepository,
   ArchiveUploadService,
+  ArchiveViewFilters,
   ArchiveWorkspaceSummary,
   DeleteArchiveInput,
   ObjectMetadata,

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { classSecondaryButton } from "../../class-patterns";
 import { ArchivePdfPreview } from "./archive-pdf-preview";
 import {
   formatArchiveFileSize,
@@ -34,7 +35,7 @@ function PreviewViewport({
   if (preview.isLoading) {
     return (
       <div
-        className="flex min-h-64 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 p-6 text-sm font-medium text-slate-700"
+        className="flex min-h-64 items-center justify-center rounded-lg border border-line bg-[#f7fafc] p-6 text-[11px] font-medium text-muted"
         role="status"
       >
         Memuat pratinjau dokumen...
@@ -47,13 +48,13 @@ function PreviewViewport({
 
     return (
       <div
-        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-4 text-sm text-rose-900"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-[9px] border border-danger/25 bg-danger-soft px-[13px] py-[11px] text-[10px] text-danger"
         role="alert"
       >
         <p className="min-w-0 flex-1 font-medium">{preview.error.message}</p>
         {canRetry ? (
           <button
-            className="min-h-10 rounded-xl border border-rose-300 bg-white px-4 text-sm font-semibold text-rose-900 transition hover:bg-rose-100"
+            className="inline-flex min-h-9 items-center rounded-lg border border-danger/25 bg-white px-3 font-bold text-danger transition hover:bg-danger-soft"
             onClick={onRetry}
             type="button"
           >
@@ -76,7 +77,7 @@ function PreviewViewport({
   }
 
   return (
-    <div className="flex max-h-[65vh] justify-center overflow-auto rounded-xl border border-slate-200 bg-slate-50 p-4">
+    <div className="flex max-h-[65vh] justify-center overflow-auto rounded-lg border border-line bg-[#f7fafc] p-4">
       <img
         alt={`Pratinjau gambar ${preview.entry.fileName}`}
         className="max-h-[60vh] max-w-full rounded-lg object-contain"
@@ -102,7 +103,7 @@ export function ClassArchivePreviewDialog({
     <dialog
       aria-labelledby="archive-preview-title"
       aria-modal="true"
-      className="fixed inset-0 m-auto w-[min(94vw,56rem)] rounded-2xl border border-slate-200 bg-white p-0 shadow-2xl backdrop:bg-slate-950/40"
+      className="fixed inset-0 m-auto w-[min(94vw,56rem)] rounded-card border border-line bg-surface p-0 shadow-2xl backdrop:bg-[#0f2537]/50"
       onCancel={(event) => {
         event.preventDefault();
         onClose();
@@ -110,25 +111,25 @@ export function ClassArchivePreviewDialog({
       ref={dialogRef}
     >
       <div className="space-y-4 p-5 sm:p-6">
-        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-teal-800">
+            <p className="text-[9px] font-extrabold uppercase tracking-[0.15em] text-blue">
               Arsip digital
             </p>
             <h2
-              className="mt-1 break-words text-lg font-bold text-slate-950"
+              className="mt-1 break-words font-heading text-[14px] font-bold tracking-[-0.2px] text-ink"
               id="archive-preview-title"
             >
               Pratinjau {formatArchiveKindLabel(entry.kind)} · {className}
             </h2>
-            <p className="mt-1 break-all text-xs text-slate-600">
+            <p className="mt-1 break-all text-[10px] text-muted">
               {entry.fileName} · {formatArchiveTimestamp(entry.createdAt)} ·{" "}
               {formatArchiveFileSize(entry.fileSize)}
             </p>
           </div>
           <button
             aria-label="Tutup pratinjau"
-            className="grid size-9 shrink-0 place-items-center rounded-lg border border-slate-200 text-base font-semibold text-slate-600 transition hover:bg-slate-50"
+            className="grid size-9 shrink-0 place-items-center rounded-lg border border-line text-base font-semibold text-muted transition hover:bg-[#f7fafc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue"
             onClick={onClose}
             type="button"
           >
@@ -138,12 +139,8 @@ export function ClassArchivePreviewDialog({
 
         <PreviewViewport onRetry={onRetry} preview={preview} />
 
-        <footer className="flex justify-end border-t border-slate-100 pt-4">
-          <button
-            className="min-h-10 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-            onClick={onClose}
-            type="button"
-          >
+        <footer className="flex justify-end border-t border-line pt-4">
+          <button className={classSecondaryButton} onClick={onClose} type="button">
             Tutup
           </button>
         </footer>

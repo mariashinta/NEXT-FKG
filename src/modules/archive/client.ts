@@ -20,7 +20,10 @@ export type {
   ArchiveMutation,
   ArchiveScope,
   ArchiveStatus,
+  ArchiveStatusFilter,
+  ArchiveSummaryFilters,
   ArchiveSummaryRow,
+  ArchiveViewFilters,
   DeleteArchiveInput,
   UUID,
 } from "./types";

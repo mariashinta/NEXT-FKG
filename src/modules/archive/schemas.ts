@@ -78,6 +78,30 @@ export const archiveScopeSchema = z
   })
   .strict();
 
+export const archiveStatusFilterSchema = z.enum(
+  [
+    "complete",
+    "incomplete",
+    "uploaded",
+    "dhk-uploaded",
+    "dhk-pending",
+    "dhun-uploaded",
+    "dhun-pending",
+  ],
+  { error: "Status arsip tidak sah." },
+);
+
+export const archiveViewFiltersSchema = z
+  .object({
+    search: z
+      .string()
+      .trim()
+      .max(120, { error: "Pencarian arsip maksimal 120 karakter." })
+      .optional(),
+    status: archiveStatusFilterSchema.optional(),
+  })
+  .strict();
+
 export const archiveSummarySchema = z.object({
   classId: uuid,
   className: z.string().min(1),

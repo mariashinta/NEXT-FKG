@@ -140,4 +140,42 @@ describe("Archive summary page loader", () => {
     expect(data.programs).toEqual(summaryProgramsFixture);
     expect(data.rows).toEqual([]);
   });
+
+  it("AC-UI-001.11 filters loaded rows by search and status, recomputes completeness, and ignores invalid view status", async () => {
+    const summaryService = createArchiveSummaryService(seededRepository);
+
+    const filtered = await loadArchiveSummaryPageData(
+      actor,
+      { search: "biostatistika", status: "dhun-pending" },
+      {
+        summaryService,
+        listSemesters: async () => success(summarySemestersFixture),
+        listPrograms: async () => success(summaryProgramsFixture),
+      },
+    );
+
+    expect(filtered.loadError).toBeNull();
+    expect(filtered.filters).toEqual({ search: "biostatistika", status: "dhun-pending" });
+    expect(filtered.rows.map((row) => row.classId)).toEqual([partialClassId]);
+    expect(filtered.completeness).toEqual({
+      classCount: 1,
+      dhkUploaded: 1,
+      dhunUploaded: 0,
+      completeClassCount: 0,
+    });
+
+    const invalidView = await loadArchiveSummaryPageData(
+      actor,
+      { status: "not-a-valid-status" },
+      {
+        summaryService,
+        listSemesters: async () => success(summarySemestersFixture),
+        listPrograms: async () => success(summaryProgramsFixture),
+      },
+    );
+
+    expect(invalidView.loadError).toBeNull();
+    expect(invalidView.filters).toEqual({});
+    expect(invalidView.rows).toHaveLength(2);
+  });
 });

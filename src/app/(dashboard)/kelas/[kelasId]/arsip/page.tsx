@@ -5,10 +5,14 @@ import {
   getClassArchiveSnapshotAction,
   removeArchiveAction,
 } from "@/app/actions/archive";
+import { classCreationOptionsAction, updateClassInfoAction } from "@/app/actions/classes";
 import type { ClassContext } from "@/modules/classes";
 import { archiveHistoryService } from "@/server/archive";
 import { classesDataService } from "@/server/classes";
 import { requireAdministrator } from "@/server/identity";
+import { courseDataService } from "@/server/master-data";
+import type { Administrator } from "@/modules/identity";
+import type { ClassInfoEditConfig } from "../../class-info-edit-button";
 import { ClassArchiveWiredScreen } from "./class-archive-wired-screen";
 
 type ClassArchivePageProps = {
@@ -32,17 +36,34 @@ function renderArchiveScreenError(
   classItem: ClassContext,
   error: { code: string; message: string },
   classId: string,
+  edit: ClassInfoEditConfig | null,
 ): React.JSX.Element {
   return (
     <ClassArchiveWiredScreen
       checkOperationAction={getArchiveOperationAction.bind(null, classId)}
       classItem={classItem}
+      edit={edit}
       initialEntries={[]}
       initialError={{ code: error.code, message: error.message }}
       refreshHistoryAction={getClassArchiveSnapshotAction.bind(null, classId)}
       removeArchiveAction={removeArchiveAction}
     />
   );
+}
+
+async function loadEditConfig(
+  actor: Administrator,
+  programId: string,
+): Promise<ClassInfoEditConfig | null> {
+  const optionsResult = await courseDataService.classCreationOptions(actor, { programId });
+
+  if (!optionsResult.ok) return null;
+
+  return {
+    loadOptions: classCreationOptionsAction,
+    options: optionsResult.data,
+    update: updateClassInfoAction,
+  };
 }
 
 export default async function ClassArchivePage({
@@ -73,18 +94,26 @@ export default async function ClassArchivePage({
 
   if (!classResult.ok) return renderArchiveLoadError(classResult.error.message);
 
+  const edit = await loadEditConfig(identity.data, classResult.data.programId);
+
   if (!historyResult.ok) {
-    return renderArchiveScreenError(classResult.data, historyResult.error, parsedId.data);
+    return renderArchiveScreenError(classResult.data, historyResult.error, parsedId.data, edit);
   }
 
   if (!lastChangedAtResult.ok) {
-    return renderArchiveScreenError(classResult.data, lastChangedAtResult.error, parsedId.data);
+    return renderArchiveScreenError(
+      classResult.data,
+      lastChangedAtResult.error,
+      parsedId.data,
+      edit,
+    );
   }
 
   return (
     <ClassArchiveWiredScreen
       checkOperationAction={getArchiveOperationAction.bind(null, parsedId.data)}
       classItem={classResult.data}
+      edit={edit}
       initialEntries={historyResult.data}
       initialLastChangedAt={lastChangedAtResult.data}
       refreshHistoryAction={getClassArchiveSnapshotAction.bind(null, parsedId.data)}

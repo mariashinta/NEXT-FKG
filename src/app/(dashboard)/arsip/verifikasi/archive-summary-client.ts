@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { parseDownloadFileName, triggerBlobDownload } from "@/components/download-file";
-import type { ArchiveScope } from "@/modules/archive/client";
+import type { ArchiveSummaryFilters } from "@/modules/archive/client";
 import type { ApiError } from "@/modules/shared";
 
 const DEFAULT_EXPORT_FILENAME = "rekap-arsip.csv";
@@ -15,13 +15,17 @@ const errorResponseSchema = z.object({
 
 export type ArchiveSummaryExportResult = { ok: true } | { ok: false; error: ApiError };
 
-/** Build the `/api/archive/summary/export` URL matching the active summary scope. */
-export function buildArchiveSummaryExportUrl(scope: ArchiveScope): string {
+/** Build the `/api/archive/summary/export` URL matching the active summary filters. */
+export function buildArchiveSummaryExportUrl(filters: ArchiveSummaryFilters): string {
   const params = new URLSearchParams();
 
-  if (scope.semesterId) params.set("semesterId", scope.semesterId);
+  if (filters.semesterId) params.set("semesterId", filters.semesterId);
 
-  if (scope.programId) params.set("programId", scope.programId);
+  if (filters.programId) params.set("programId", filters.programId);
+
+  if (filters.search) params.set("search", filters.search);
+
+  if (filters.status) params.set("status", filters.status);
 
   const query = params.toString();
 

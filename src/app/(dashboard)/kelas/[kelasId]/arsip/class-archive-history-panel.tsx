@@ -1,6 +1,15 @@
 "use client";
 
+import { Search } from "lucide-react";
 import type { ArchiveEntry, UUID } from "@/modules/archive/client";
+import {
+  classCard,
+  classControl,
+  classFooter,
+  classTableHeadCell,
+  classTableCell,
+  classTableRow,
+} from "../../class-patterns";
 import {
   formatArchiveFileSize,
   formatArchiveKindLabel,
@@ -69,26 +78,26 @@ export function ClassArchiveHistoryPanel({
   const pendingArchiveIds = new Set(pendingDeletes.map((item) => item.archiveId.toLowerCase()));
 
   return (
-    <section
-      aria-labelledby="class-archive-history-heading"
-      className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
-    >
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <section aria-labelledby="class-archive-history-heading" className={classCard}>
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line px-[18px] py-[13px]">
         <div className="min-w-0">
-          <h2 className="text-lg font-bold text-slate-950" id="class-archive-history-heading">
+          <h2
+            className="font-heading text-[14px] font-bold tracking-[-0.2px] text-ink"
+            id="class-archive-history-heading"
+          >
             Riwayat dokumen terunggah
           </h2>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-[10px] text-muted">
             Setiap unggahan disimpan sebagai riwayat baru.
           </p>
         </div>
 
-        <div className="grid gap-1.5 sm:w-56">
-          <label className="text-xs font-semibold text-slate-700" htmlFor="archive-kind-filter">
+        <div className="grid w-full gap-1.5 sm:w-56">
+          <label className="text-[11px] font-bold text-[#506174]" htmlFor="archive-kind-filter">
             Filter jenis dokumen
           </label>
           <select
-            className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900"
+            className={classControl}
             id="archive-kind-filter"
             onChange={(event) => {
               const value = event.currentTarget.value;
@@ -103,97 +112,117 @@ export function ClassArchiveHistoryPanel({
         </div>
       </div>
 
-      <PendingDeleteBanners
-        canCheckOperation={canCheckOperation}
-        checkingDeleteRequestId={checkingDeleteRequestId}
-        onCheckPendingDelete={onCheckPendingDelete}
-        pendingDeletes={pendingDeletes}
-      />
+      <div className="space-y-3 px-[18px] py-[13px]">
+        <PendingDeleteBanners
+          canCheckOperation={canCheckOperation}
+          checkingDeleteRequestId={checkingDeleteRequestId}
+          onCheckPendingDelete={onCheckPendingDelete}
+          pendingDeletes={pendingDeletes}
+        />
 
-      <DeleteFeedbackBanner feedback={deleteFeedback} />
+        <DeleteFeedbackBanner feedback={deleteFeedback} />
 
-      {entries.length === 0 ? (
-        <div className="rounded-xl bg-slate-50 px-4 py-8 text-center">
-          <p className="text-sm font-semibold text-slate-800">{emptyText.title}</p>
-          <p className="mt-1 text-sm text-slate-600">{emptyText.detail}</p>
-        </div>
-      ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-200">
-          <table
-            aria-label="Riwayat dokumen terunggah"
-            className="w-full min-w-[36rem] text-left text-sm"
-          >
-            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-              <tr>
-                <th className="px-4 py-3" scope="col">
-                  Jenis dokumen
-                </th>
-                <th className="px-4 py-3" scope="col">
-                  Nama berkas
-                </th>
-                <th className="px-4 py-3" scope="col">
-                  Tanggal unggah
-                </th>
-                <th className="px-4 py-3" scope="col">
-                  Ukuran
-                </th>
-                <th className="px-4 py-3" scope="col">
-                  Status
-                </th>
-                {hasActions ? (
-                  <th className="px-4 py-3 text-right" scope="col">
-                    Aksi
+        {entries.length === 0 ? (
+          <div className="px-4 py-10 text-center">
+            <div
+              aria-hidden="true"
+              className="mx-auto grid size-[42px] place-items-center rounded-[13px] bg-[#edf3f7] text-[#7890a4]"
+            >
+              <Search size={20} />
+            </div>
+            <h3 className="mt-3 font-heading text-[13px] font-bold text-ink">{emptyText.title}</h3>
+            <p className="mx-auto mt-1.5 max-w-md text-[10px] leading-5 text-muted">
+              {emptyText.detail}
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto rounded-lg border border-line">
+            <table
+              aria-label="Riwayat dokumen terunggah"
+              className="w-full min-w-[44rem] border-collapse text-left"
+            >
+              <thead>
+                <tr>
+                  <th className={classTableHeadCell} scope="col">
+                    Jenis dokumen
                   </th>
-                ) : null}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {entries.map((entry) => {
-                const isPendingDelete = pendingArchiveIds.has(entry.id.toLowerCase());
+                  <th className={classTableHeadCell} scope="col">
+                    Nama berkas
+                  </th>
+                  <th className={classTableHeadCell} scope="col">
+                    Tanggal unggah
+                  </th>
+                  <th className={classTableHeadCell} scope="col">
+                    Ukuran
+                  </th>
+                  <th className={classTableHeadCell} scope="col">
+                    Status
+                  </th>
+                  {hasActions ? (
+                    <th className={`${classTableHeadCell} text-right`} scope="col">
+                      Aksi
+                    </th>
+                  ) : null}
+                </tr>
+              </thead>
+              <tbody>
+                {entries.map((entry) => {
+                  const isPendingDelete = pendingArchiveIds.has(entry.id.toLowerCase());
 
-                return (
-                  <tr className="text-slate-700" key={entry.id}>
-                    <td className="px-4 py-3 font-semibold text-slate-950">
-                      {formatArchiveKindLabel(entry.kind)}
-                    </td>
-                    <td className="max-w-xs break-all px-4 py-3 font-medium text-slate-900">
-                      {entry.fileName}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3">
-                      {formatArchiveTimestamp(entry.createdAt)}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3">
-                      {formatArchiveFileSize(entry.fileSize)}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-900">
-                          Sudah Unggah
-                        </span>
-                        {isPendingDelete ? (
-                          <span className="inline-flex rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-900">
-                            Penghapusan diperiksa
+                  return (
+                    <tr className={classTableRow} key={entry.id}>
+                      <td className={`${classTableCell} whitespace-nowrap font-bold text-navy`}>
+                        {formatArchiveKindLabel(entry.kind)}
+                      </td>
+                      <td
+                        className={`${classTableCell} whitespace-normal font-semibold [overflow-wrap:anywhere]`}
+                      >
+                        {entry.fileName}
+                      </td>
+                      <td className={`${classTableCell} whitespace-nowrap`}>
+                        {formatArchiveTimestamp(entry.createdAt)}
+                      </td>
+                      <td className={`${classTableCell} whitespace-nowrap`}>
+                        {formatArchiveFileSize(entry.fileSize)}
+                      </td>
+                      <td className={classTableCell}>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-full bg-ok-soft px-2 py-1 text-[9px] font-extrabold text-ok">
+                            <span
+                              aria-hidden="true"
+                              className="size-[5px] rounded-full bg-current"
+                            />
+                            Sudah Unggah
                           </span>
-                        ) : null}
-                      </div>
-                    </td>
-                    {hasActions ? (
-                      <HistoryRowActions
-                        disabled={isPendingDelete}
-                        entry={entry}
-                        onPreviewEntry={onPreviewEntry}
-                        onRequestDeleteEntry={onRequestDeleteEntry}
-                      />
-                    ) : null}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+                          {isPendingDelete ? (
+                            <span className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-full bg-warn-soft px-2 py-1 text-[9px] font-extrabold text-warn">
+                              <span
+                                aria-hidden="true"
+                                className="size-[5px] rounded-full bg-current"
+                              />
+                              Penghapusan diperiksa
+                            </span>
+                          ) : null}
+                        </div>
+                      </td>
+                      {hasActions ? (
+                        <HistoryRowActions
+                          disabled={isPendingDelete}
+                          entry={entry}
+                          onPreviewEntry={onPreviewEntry}
+                          onRequestDeleteEntry={onRequestDeleteEntry}
+                        />
+                      ) : null}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+      <div className={classFooter}>
         <span>
           {kindFilter === "semua"
             ? `${entries.length} dokumen`

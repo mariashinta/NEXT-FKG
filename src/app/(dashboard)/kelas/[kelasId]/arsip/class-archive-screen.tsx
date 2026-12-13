@@ -1,139 +1,173 @@
 "use client";
 
+import { useCallback, useState } from "react";
+import { classNotice, classNoticeSuccess, classSecondaryButton } from "../../class-patterns";
 import { ClassArchiveDeleteDialog } from "./class-archive-delete-dialog";
 import { ClassArchiveHistoryPanel } from "./class-archive-history-panel";
 import { ClassArchivePreviewDialog } from "./class-archive-preview-dialog";
 import { ClassArchiveHeader, ClassArchiveStatusSummary } from "./class-archive-status-summary";
 import type { ClassArchiveScreenProps } from "./class-archive-types";
-import { ClassArchiveUploadPanel } from "./class-archive-upload-panel";
+import { ClassArchiveUploadDialog } from "./class-archive-upload-dialog";
 import { useClassArchiveState } from "./use-class-archive-state";
+import type { ArchiveScreenError } from "./class-archive-types";
 
-export function ClassArchiveScreen(props: ClassArchiveScreenProps): React.JSX.Element {
-  const {
-    classEntries,
-    visibleEntries,
-    summary,
-    hasLoadedHistory,
-    historyError,
-    kindFilter,
-    selectedKind,
-    selectedFile,
-    fileError,
-    isUploading,
-    isCheckingOperation,
-    isRefreshingHistory,
-    pendingUpload,
-    feedback,
-    preview,
-    deleteTarget,
-    isDeleting,
-    checkingDeleteRequestId,
-    pendingDeletes,
-    deleteFeedback,
-    setKindFilter,
-    selectKind,
-    selectFile,
-    submitUpload,
-    checkPendingOperation,
-    refreshHistory,
-    openPreview,
-    retryPreview,
-    closePreview,
-    requestDelete,
-    cancelDelete,
-    confirmDelete,
-    checkPendingDelete,
-  } = useClassArchiveState(props);
-
+function ClassArchiveNotices({
+  error,
+  isRefreshing,
+  onRefresh,
+  successMessage,
+}: {
+  error: ArchiveScreenError | null;
+  isRefreshing: boolean;
+  onRefresh?: () => Promise<boolean>;
+  successMessage: string | null;
+}): React.JSX.Element {
   return (
-    <main className="space-y-6">
-      <ClassArchiveHeader classItem={props.classItem} />
-
-      {historyError ? (
+    <>
+      {error ? (
         <div
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-4 text-sm text-rose-900"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[9px] border border-danger/25 bg-danger-soft px-[13px] py-[11px] text-[10px] text-danger"
           role="alert"
         >
-          <p className="min-w-0 flex-1 font-medium">{historyError.message}</p>
-          {props.onRefreshHistory ? (
+          <p className="min-w-0 flex-1 font-medium">{error.message}</p>
+          {onRefresh ? (
             <button
-              className="min-h-10 rounded-xl border border-rose-300 bg-white px-4 font-semibold text-rose-900 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={isRefreshingHistory}
-              onClick={() => void refreshHistory()}
+              className={classSecondaryButton}
+              disabled={isRefreshing}
+              onClick={() => void onRefresh()}
               type="button"
             >
-              {isRefreshingHistory ? "Memuat ulang..." : "Coba lagi"}
+              {isRefreshing ? "Memuat ulang..." : "Coba lagi"}
             </button>
           ) : null}
         </div>
       ) : null}
 
-      {hasLoadedHistory ? (
+      {successMessage ? (
+        <p className={classNoticeSuccess} data-testid="archive-upload-success" role="status">
+          {successMessage}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+function ClassArchiveOverlays({
+  classItem,
+  closeUpload,
+  isUploadOpen,
+  onCheckOperation,
+  state,
+}: {
+  classItem: ClassArchiveScreenProps["classItem"];
+  closeUpload: () => void;
+  isUploadOpen: boolean;
+  onCheckOperation?: ClassArchiveScreenProps["onCheckOperation"];
+  state: ReturnType<typeof useClassArchiveState>;
+}): React.JSX.Element {
+  return (
+    <>
+      {isUploadOpen ? (
+        <ClassArchiveUploadDialog
+          canCheckOperation={Boolean(onCheckOperation)}
+          className={classItem.name}
+          feedback={state.feedback}
+          fileError={state.fileError}
+          isCheckingOperation={state.isCheckingOperation}
+          isUploading={state.isUploading}
+          onCheckOperation={state.checkPendingOperation}
+          onClose={closeUpload}
+          onSelectFile={state.selectFile}
+          onSelectKind={state.selectKind}
+          onSubmitUpload={state.submitUpload}
+          pendingUpload={state.pendingUpload}
+          selectedFile={state.selectedFile}
+          selectedKind={state.selectedKind}
+        />
+      ) : null}
+
+      {state.preview ? (
+        <ClassArchivePreviewDialog
+          className={classItem.name}
+          onClose={state.closePreview}
+          onRetry={state.retryPreview}
+          preview={state.preview}
+        />
+      ) : null}
+
+      {state.deleteTarget ? (
+        <ClassArchiveDeleteDialog
+          entry={state.deleteTarget}
+          isDeleting={state.isDeleting}
+          onCancel={state.cancelDelete}
+          onConfirm={() => void state.confirmDelete()}
+        />
+      ) : null}
+    </>
+  );
+}
+
+export function ClassArchiveScreen(props: ClassArchiveScreenProps): React.JSX.Element {
+  const [isUploadOpen, setIsUploadOpen] = useState(false);
+  const closeUpload = useCallback(() => setIsUploadOpen(false), []);
+  const state = useClassArchiveState(props, closeUpload);
+  const successMessage = state.feedback?.tone === "success" ? state.feedback.message : null;
+
+  function openUpload(): void {
+    state.clearFeedback();
+    setIsUploadOpen(true);
+  }
+
+  const onOpenUpload = props.onUpload ? openUpload : undefined;
+
+  return (
+    <main className="space-y-[13px]">
+      <ClassArchiveHeader
+        classItem={props.classItem}
+        edit={props.edit}
+        onOpenUpload={onOpenUpload}
+      />
+
+      <ClassArchiveNotices
+        error={state.historyError}
+        isRefreshing={state.isRefreshingHistory}
+        onRefresh={props.onRefreshHistory ? state.refreshHistory : undefined}
+        successMessage={successMessage}
+      />
+
+      {props.onUpload ? null : (
+        <p className={classNotice}>
+          Unggah dokumen belum tersedia. Halaman ini hanya menampilkan riwayat arsip kelas yang
+          sudah tersimpan.
+        </p>
+      )}
+
+      {state.hasLoadedHistory ? (
         <>
-          <ClassArchiveStatusSummary summary={summary} />
-          {props.onUpload ? (
-            <ClassArchiveUploadPanel
-              canCheckOperation={Boolean(props.onCheckOperation)}
-              className={props.classItem.name}
-              feedback={feedback}
-              fileError={fileError}
-              isCheckingOperation={isCheckingOperation}
-              isUploading={isUploading}
-              onCheckOperation={checkPendingOperation}
-              onSelectFile={selectFile}
-              onSelectKind={selectKind}
-              onSubmitUpload={submitUpload}
-              pendingUpload={pendingUpload}
-              selectedFile={selectedFile}
-              selectedKind={selectedKind}
-            />
-          ) : (
-            <section
-              aria-labelledby="class-archive-upload-heading"
-              className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
-            >
-              <h2 className="text-lg font-bold text-slate-950" id="class-archive-upload-heading">
-                Unggah dokumen
-              </h2>
-              <p className="mt-1 text-sm text-slate-600">
-                Unggah dokumen belum tersedia. Halaman ini hanya menampilkan riwayat arsip kelas
-                yang sudah tersimpan.
-              </p>
-            </section>
-          )}
+          <ClassArchiveStatusSummary summary={state.summary} />
           <ClassArchiveHistoryPanel
             canCheckOperation={Boolean(props.onCheckOperation)}
-            checkingDeleteRequestId={checkingDeleteRequestId}
-            deleteFeedback={deleteFeedback}
-            entries={visibleEntries}
-            kindFilter={kindFilter}
-            onCheckPendingDelete={checkPendingDelete}
-            onKindFilterChange={setKindFilter}
-            onPreviewEntry={props.onLoadPreview ? openPreview : undefined}
-            onRequestDeleteEntry={props.onRemove ? requestDelete : undefined}
-            pendingDeletes={pendingDeletes}
-            totalEntryCount={classEntries.length}
+            checkingDeleteRequestId={state.checkingDeleteRequestId}
+            deleteFeedback={state.deleteFeedback}
+            entries={state.visibleEntries}
+            kindFilter={state.kindFilter}
+            onCheckPendingDelete={state.checkPendingDelete}
+            onKindFilterChange={state.setKindFilter}
+            onPreviewEntry={props.onLoadPreview ? state.openPreview : undefined}
+            onRequestDeleteEntry={props.onRemove ? state.requestDelete : undefined}
+            pendingDeletes={state.pendingDeletes}
+            totalEntryCount={state.classEntries.length}
           />
         </>
       ) : null}
 
-      {preview ? (
-        <ClassArchivePreviewDialog
-          className={props.classItem.name}
-          onClose={closePreview}
-          onRetry={retryPreview}
-          preview={preview}
-        />
-      ) : null}
-
-      {deleteTarget ? (
-        <ClassArchiveDeleteDialog
-          entry={deleteTarget}
-          isDeleting={isDeleting}
-          onCancel={cancelDelete}
-          onConfirm={() => void confirmDelete()}
-        />
-      ) : null}
+      <ClassArchiveOverlays
+        classItem={props.classItem}
+        closeUpload={closeUpload}
+        isUploadOpen={isUploadOpen}
+        onCheckOperation={props.onCheckOperation}
+        state={state}
+      />
     </main>
   );
 }

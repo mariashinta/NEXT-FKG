@@ -11,6 +11,19 @@ export type ArchiveKind = "dhk" | "dhun";
 
 export type ArchiveScope = { semesterId?: UUID; programId?: UUID };
 
+export type ArchiveStatusFilter =
+  | "complete"
+  | "incomplete"
+  | "uploaded"
+  | "dhk-uploaded"
+  | "dhk-pending"
+  | "dhun-uploaded"
+  | "dhun-pending";
+
+export type ArchiveViewFilters = { search?: string; status?: ArchiveStatusFilter };
+
+export type ArchiveSummaryFilters = ArchiveScope & ArchiveViewFilters;
+
 export type ArchiveEntry = {
   id: UUID;
   classId: UUID;
@@ -146,7 +159,11 @@ export type ArchiveService = {
     scope: ArchiveScope,
   ): Promise<Result<ArchiveWorkspaceSummary>>;
   getClassStatus(actor: Administrator, classId: UUID): Promise<Result<ArchiveClassStatus>>;
-  exportArchiveSummary(actor: Administrator, scope: ArchiveScope): Promise<Result<Download>>;
+  exportArchiveSummary(
+    actor: Administrator,
+    scope: ArchiveScope,
+    view?: ArchiveViewFilters,
+  ): Promise<Result<Download>>;
 };
 
 export type ArchiveHistoryService = Pick<
