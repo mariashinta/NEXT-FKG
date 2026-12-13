@@ -7,10 +7,10 @@ dengan data sintetis yang dibersihkan setelah pengambilan gambar.
 
 | Berkas | Isi |
 | --- | --- |
-| `peserta-1440.png` | Header, hero, tab aktif, ringkasan peserta, toolbar, dan tabel 1440 px |
+| `peserta-1440.png` | Header, hero, tab aktif, ringkasan peserta, toolbar, dan tabel dengan kolom prodi, angkatan, dan status 1440 px |
 | `peserta-900.png` | Susunan peserta pada 900 px |
 | `peserta-390.png` | Header bertumpuk, ringkasan, toolbar, dan tabel bergulir pada 390 px |
-| `peserta-dialog-1440.png` | Dialog **Pilih mahasiswa** dengan saringan prodi dan angkatan 1440 px |
+| `peserta-dialog-1440.png` | Dialog **Pilih mahasiswa** dengan pencarian serta saringan prodi dan angkatan 1440 px |
 | `peserta-dialog-390.png` | Dialog **Pilih mahasiswa** pada 390 px |
 | `peserta-dialog-empty-390.png` | Keadaan kosong dialog setelah saringan tanpa hasil |
 | `peserta-search-empty-390.png` | Keadaan kosong tabel setelah pencarian tanpa hasil |
@@ -35,9 +35,15 @@ dengan data sintetis yang dibersihkan setelah pengambilan gambar.
 - Toolbar peserta menyaring baris berdasarkan nama atau NIM tanpa memanggil server karena roster
   kelas dibaca lengkap. Keadaan kosong menyediakan tombol **Hapus pencarian**. **Muat ulang**
   membaca ulang halaman.
-- Dialog peserta memuat saringan Program Studi dan Tahun Angkatan yang berlaku di server,
-  tabel pilihan dengan kolom NIM, nama, prodi, dan angkatan, serta notice bantuan. Keadaan
-  memuat, kosong, gagal, dan konflik peserta sudah terdaftar tetap berperilaku seperti sebelumnya.
+- Tabel peserta menampilkan NIM, nama, Program Studi, angkatan, status administratif, dan aksi.
+  Nilai prodi, angkatan, dan status berasal dari kontrak roster aktif, termasuk peserta dari
+  program studi atau angkatan lain.
+- Dialog peserta memuat pencarian nama atau NIM serta saringan Program Studi dan Tahun Angkatan
+  yang berlaku di server sebelum paginasi. Tabel pilihan memuat kolom NIM, nama, prodi, dan
+  angkatan. Keadaan memuat, kosong, gagal, dan konflik peserta sudah terdaftar tetap berperilaku
+  seperti sebelumnya.
+- Konfirmasi hapus peserta menyatakan bahwa riwayat nilai tetap tersimpan dan dokumen yang dibuat
+  ulang mengikuti daftar peserta terbaru.
 - Penambahan dan penghapusan peserta diverifikasi oleh `class-roster.spec.ts`; saringan tanpa
   hasil, fokus, dan keadaan kosong diverifikasi oleh `class-roster-layout.spec.ts`.
 - Panel PJMK dan Dosen Pengampu berdampingan pada 1440 dan 900 px, bertumpuk pada 390 px.
@@ -48,13 +54,6 @@ dengan data sintetis yang dibersihkan setelah pengambilan gambar.
 
 ## Selisih yang disengaja dari mockup
 
-- Tabel peserta mockup memuat kolom Program studi, Angkatan, dan Status per baris. `RosterMember`
-  hanya membawa NIM dan nama; prodi, angkatan, dan status adalah atribut mahasiswa di Data Master.
-  Menambahkannya memerlukan perubahan kontrak roster kelas beserta spesifikasi API, di luar kartu
-  frontend ini. Kolom yang tersedia tetap mengikuti gaya tabel mockup.
-- Dialog peserta mockup memuat pencarian mahasiswa. `eligibleStudentFiltersSchema` hanya menerima
-  halaman, batas, Program Studi, dan Tahun Angkatan; pencarian lintas halaman memerlukan perubahan
-  kontrak pembacaan. Saringan yang tersedia dipertahankan dan diberi tombol **Terapkan filter**.
 - Mockup memilih Tahun Angkatan dari daftar. Aplikasi belum memiliki daftar angkatan pada kontrak
   pembacaan, sehingga kontrol tetap berupa input angka dengan saringan eksplisit.
 - Footer mockup menampilkan tombol **Simpan perubahan**. Itu artefak penyimpanan batch prototipe;
@@ -80,6 +79,7 @@ bun run test
 bun run complete-check
 bun run test:e2e:test test/e2e/class-roster.spec.ts
 bun run test:e2e:test test/e2e/class-lecturer-assignments.spec.ts
+bun --env-file=.env.test.local run test:stack test/stack/classes-roster-fresh-read.test.ts
 PLAYWRIGHT_SERVER_MODE=production PLAYWRIGHT_CAPTURE_DIR=docs/evidence/FE-S6-09 \
   bun run test:e2e:test test/e2e/class-roster-layout.spec.ts test/e2e/class-lecturer-layout.spec.ts
 ```
