@@ -166,7 +166,7 @@ Semester,Program Studi,Kelas,Status DHK,Status DHUN,Kelengkapan
 
 | Kode                     | Status HTTP | Kondisi                 |
 | ------------------------ | ----------- | ----------------------- |
-| `VALIDATION_ERROR`       | `400`       | UUID filter tidak valid |
+| `VALIDATION_ERROR`       | `400`       | UUID filter tidak valid, pencarian melebihi 120 karakter setelah trim, status tidak dikenal, atau parameter filter berulang |
 | `INTERNAL_ERROR`         | `500`       | Pembentukan CSV gagal   |
 | `DEPENDENCY_UNAVAILABLE` | `503`       | Snapshot tidak tersedia |
 
