@@ -12,6 +12,7 @@ import { createDhunScreenTestModel, dhunTestClassId as classId } from "./dhun-sc
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  window.history.replaceState(null, "", "/");
   cleanup();
 });
 
@@ -232,5 +233,24 @@ describe("DhunDocumentScreen", () => {
     expect(screen.getByLabelText("Format ekspor")).toBeDisabled();
     expect(screen.getByRole("button", { name: "Print" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Unduh Dokumen" })).toBeDisabled();
+  });
+
+  it("AC-UI-001.10 persists the selected exam in the URL before refreshing the class", async () => {
+    const user = userEvent.setup();
+
+    window.history.replaceState(null, "", `/kelas/${classId}/dhu`);
+
+    render(
+      <DhunDocumentScreen
+        classId={classId}
+        initialExamType="uas"
+        initialModel={createDhunScreenTestModel({ examType: "uas" })}
+      />,
+    );
+
+    await user.selectOptions(screen.getByLabelText("Jenis ujian"), "uts");
+
+    expect(window.location.pathname).toBe(`/kelas/${classId}/dhu`);
+    expect(window.location.search).toBe("?examType=uts");
   });
 });

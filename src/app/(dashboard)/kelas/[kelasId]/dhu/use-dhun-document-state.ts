@@ -106,6 +106,11 @@ export function useDhunDocumentState({
   }
 
   async function selectExamType(selected: "uas" | "uts"): Promise<void> {
+    const url = new URL(window.location.href);
+
+    url.searchParams.set("examType", selected);
+    window.history.replaceState(null, "", url);
+
     const sequence = requestSequenceRef.current + 1;
     requestSequenceRef.current = sequence;
 

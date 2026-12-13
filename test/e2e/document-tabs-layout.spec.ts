@@ -158,6 +158,52 @@ test("AC-UI-001.10 aligns the DHUN tab exam and export toolbar at 1440, 900, and
   }
 });
 
+test("AC-UI-001.10 keeps the selected UTS after saving class information", async ({ page }) => {
+  test.setTimeout(180_000);
+  page.setDefaultTimeout(15_000);
+
+  const session = await signInAsQaAdmin(page);
+  const environment = qaAdminEnvironment();
+  const fixture = createDhunFixture(2);
+
+  await seedDhunFixture(environment.DATABASE_URL, session.user.id, fixture);
+
+  try {
+    await page.goto(`/kelas/${fixture.classId}/dhu`, { waitUntil: "domcontentloaded" });
+    await page.waitForLoadState("networkidle");
+
+    await page.getByLabel("Jenis ujian").selectOption("uts");
+    await expect(page).toHaveURL(new RegExp(`/kelas/${fixture.classId}/dhu\\?examType=uts$`));
+    await expect(
+      previewRegion(page, "Pratinjau Daftar Hadir Ujian dan Nilai").getByRole("article", {
+        name: "Isi dokumen DHUN",
+      }),
+    ).toContainText("Ujian Tengah Semester (UTS)");
+
+    await page.getByRole("button", { name: "Ubah informasi" }).click();
+
+    const dialog = page.getByRole("dialog", { name: "Ubah informasi kelas" });
+
+    await dialog.getByLabel("Tahun Angkatan").selectOption("2030");
+    await dialog.getByRole("button", { name: "Simpan perubahan" }).click();
+    await expect(dialog).toBeHidden({ timeout: 15_000 });
+
+    await expect(page).toHaveURL(new RegExp(`/kelas/${fixture.classId}/dhu\\?examType=uts$`));
+    await expect(page.getByLabel("Jenis ujian")).toHaveValue("uts");
+    await expect(
+      previewRegion(page, "Pratinjau Daftar Hadir Ujian dan Nilai").getByRole("article", {
+        name: "Isi dokumen DHUN",
+      }),
+    ).toContainText("Ujian Tengah Semester (UTS)");
+    await expect(page.getByLabel("Format ekspor")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Print" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Unduh Dokumen" })).toBeVisible();
+    await captureScreenshot(page, "dhun-uts-after-class-save-1440");
+  } finally {
+    await cleanupDhunFixture(environment.DATABASE_URL, session.user.id, fixture);
+  }
+});
+
 test("AC-UI-001.10 aligns Input Nilai and keeps numeric and letter saves working for the active class", async ({
   page,
 }) => {
