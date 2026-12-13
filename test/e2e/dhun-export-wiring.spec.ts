@@ -212,7 +212,7 @@ test("AC-OP-002.01 AC-OP-002.02 AC-OP-002.03 AC-OP-002.04 AC-KL-002.04 AC-KL-003
 
   try {
     await page.goto(`/kelas/${fixture.classId}/dhu`, { waitUntil: "networkidle" });
-    await expect(page.getByRole("region", { name: "Konteks kelas" })).toContainText(
+    await expect(page.getByRole("region", { name: "Identitas kelas" })).toContainText(
       fixture.className,
     );
 

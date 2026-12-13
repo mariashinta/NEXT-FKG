@@ -1,6 +1,9 @@
-import Link from "next/link";
 import type { ClassContext } from "@/modules/classes";
+import { ClassDetailHero } from "../../class-detail-hero";
 import { ClassDetailTabs } from "../../class-detail-tabs";
+import type { ClassInfoEditConfig } from "../../class-info-edit-button";
+import { ClassInfoEditButton } from "../../class-info-edit-button";
+import { ClassPageHeader, classCard, classControl, classFieldLabel } from "../../class-patterns";
 import type { GradeInputMethod } from "./grade-sheet-types";
 
 function modeHint(mode: GradeInputMethod): string {
@@ -11,65 +14,25 @@ function modeHint(mode: GradeInputMethod): string {
   return "Nilai huruf dihitung otomatis sesuai rentang konversi. Metode ini berlaku pada baris yang diubah.";
 }
 
-export function GradeSheetHeader({ classItem }: { classItem: ClassContext }): React.JSX.Element {
-  const semesterLabel = `${classItem.semester.term} ${classItem.semester.startYear}/${classItem.semester.endYear}`;
-
+export function GradeSheetHeader({
+  classItem,
+  edit = null,
+}: {
+  classItem: ClassContext;
+  edit?: ClassInfoEditConfig | null;
+}): React.JSX.Element {
   return (
     <>
-      <nav aria-label="Breadcrumb" className="text-sm text-slate-600">
-        <Link className="font-semibold text-teal-800 hover:underline" href="/kelas">
-          Kelas
-        </Link>
-        <span aria-hidden="true" className="px-2">
-          /
-        </span>
-        <Link
-          className="font-semibold text-teal-800 hover:underline"
-          href={`/kelas/${classItem.id}`}
-        >
-          {classItem.name}
-        </Link>
-        <span aria-hidden="true" className="px-2">
-          /
-        </span>
-        <span>Input Nilai</span>
-      </nav>
+      <ClassPageHeader
+        description="Pilih cara input nilai: angka 0–100 atau nilai huruf, lalu simpan perubahan."
+        eyebrow="Manajemen Kelas / evaluasi"
+        title="Input Nilai"
+      />
 
-      <header className="space-y-2">
-        <p className="text-xs font-bold uppercase tracking-[0.16em] text-teal-800">
-          Manajemen Kelas / Evaluasi
-        </p>
-        <h1 className="text-3xl font-bold tracking-tight text-slate-950">Input Nilai</h1>
-        <p className="text-sm leading-6 text-slate-600">
-          Pilih cara input nilai: angka 0–100 atau nilai huruf, lalu simpan perubahan.
-        </p>
-      </header>
-
-      <section
-        aria-label="Konteks kelas"
-        className="flex flex-wrap items-center gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm"
-      >
-        <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-teal-50 text-sm font-bold text-teal-900">
-          {classItem.program.level}
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="break-words text-base font-bold text-slate-950">
-            {classItem.course.name}
-          </h2>
-          <p className="mt-1 break-words text-xs leading-5 text-slate-600">
-            {classItem.name} · {classItem.course.code} · {classItem.program.name} · {semesterLabel}
-          </p>
-        </div>
-        <span
-          className={
-            classItem.semester.active
-              ? "rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800"
-              : "rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700"
-          }
-        >
-          {classItem.semester.active ? "Aktif" : "Tidak aktif"}
-        </span>
-      </section>
+      <ClassDetailHero
+        action={edit ? <ClassInfoEditButton classItem={classItem} config={edit} /> : undefined}
+        classItem={classItem}
+      />
 
       <ClassDetailTabs activeTab="grades" classId={classItem.id} />
     </>
@@ -89,15 +52,15 @@ export function GradeSheetModeControls({
     <>
       <section
         aria-label="Pemilihan metode penilaian"
-        className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-end sm:gap-4 sm:p-6"
+        className={`${classCard} flex flex-col gap-2 p-[18px] min-[761px]:flex-row min-[761px]:items-end min-[761px]:gap-[18px]`}
       >
-        <div className="grid w-full min-w-0 gap-2 sm:w-72 sm:shrink-0">
-          <label className="text-sm font-semibold text-slate-800" htmlFor="score-entry-mode">
+        <div className="grid w-full min-w-0 gap-1.5 min-[761px]:w-[260px] min-[761px]:shrink-0">
+          <label className={classFieldLabel} htmlFor="score-entry-mode">
             Jenis input nilai
           </label>
           <select
             aria-describedby="score-mode-hint"
-            className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900"
+            className={`${classControl} w-full`}
             disabled={disabled}
             id="score-entry-mode"
             onChange={(event) => {
@@ -109,12 +72,12 @@ export function GradeSheetModeControls({
             <option value="huruf">Nilai huruf</option>
           </select>
         </div>
-        <p className="min-w-0 flex-1 text-sm leading-6 text-slate-600" id="score-mode-hint">
+        <p className="min-w-0 flex-1 text-[10px] leading-5 text-muted" id="score-mode-hint">
           {modeHint(mode)}
         </p>
       </section>
 
-      <p className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm leading-6 text-sky-900">
+      <p className="rounded-[9px] border border-[#d9e8f2] bg-[#f3f9fc] px-[13px] py-[11px] text-[10px] leading-[1.5] text-[#315c78]">
         A ≥ 85 · B+ ≥ 75 · B ≥ 65 · C+ ≥ 55 · C ≥ 45 · D ≥ 35 · E &lt; 35. Nilai disimpan setelah
         konfirmasi.
       </p>

@@ -54,7 +54,7 @@ describe("GradeSheetScreen", () => {
       "page",
     );
 
-    const contextRegion = screen.getByRole("region", { name: "Konteks kelas" });
+    const contextRegion = screen.getByRole("region", { name: "Identitas kelas" });
 
     expect(contextRegion).toHaveTextContent(classContextMock.name);
     expect(contextRegion).toHaveTextContent(classContextMock.course.name);

@@ -1,4 +1,5 @@
 import { LETTER_GRADE_OPTIONS } from "@/modules/grades/client";
+import { classTableCell, classTableRow } from "../../class-patterns";
 import { effectiveRowMethod, isRowDirty } from "./grade-sheet-state";
 import type { GradeInputMethod, GradeRowDraft } from "./grade-sheet-types";
 
@@ -31,19 +32,22 @@ function rowStatusText(row: GradeRowDraft): string {
 
 function rowStatusBadgeClass(row: GradeRowDraft): string {
   if (row.errorMessage) {
-    return "bg-rose-50 text-rose-800 border-rose-200";
+    return "bg-danger-soft text-danger";
   }
 
   if (isRowDirty(row)) {
-    return "bg-amber-50 text-amber-900 border-amber-200";
+    return "bg-warn-soft text-warn";
   }
 
   if (row.savedGrade !== null) {
-    return "bg-emerald-50 text-emerald-800 border-emerald-200";
+    return "bg-ok-soft text-ok";
   }
 
-  return "bg-slate-100 text-slate-700 border-slate-200";
+  return "bg-[#f0f3f6] text-[#8793a0]";
 }
+
+const numericInputClass =
+  "min-h-11 w-24 rounded-lg border bg-white px-2.5 text-center text-base text-ink outline-none transition focus:border-blue focus:ring-4 focus:ring-blue-pale";
 
 function NumericCell({
   row,
@@ -67,11 +71,9 @@ function NumericCell({
           aria-describedby={row.errorMessage ? errorId : undefined}
           aria-invalid={Boolean(row.errorMessage)}
           aria-label={`Nilai angka untuk ${row.name}`}
-          className={
-            row.errorMessage
-              ? "min-h-11 w-28 rounded-xl border border-rose-500 bg-white px-3 text-base text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600"
-              : "min-h-11 w-28 rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
-          }
+          className={`${numericInputClass} ${
+            row.errorMessage ? "border-danger" : "border-[#dce4eb]"
+          }`}
           disabled={isSaving}
           inputMode="decimal"
           onChange={(event) => onNumericChange(row.studentId, event.currentTarget.value)}
@@ -82,7 +84,7 @@ function NumericCell({
         {effectiveMethod === "huruf" && row.numericText === "" ? (
           <span
             aria-label={`Nilai angka kosong untuk ${row.name}`}
-            className="text-xs font-medium text-slate-500"
+            className="text-[9px] font-medium text-muted"
           >
             Kosong (—)
           </span>
@@ -92,14 +94,11 @@ function NumericCell({
   }
 
   if (effectiveMethod === "angka" && row.numericText.trim() !== "") {
-    return <span className="font-medium text-slate-900">{row.numericText}</span>;
+    return <span className="font-semibold tabular-nums text-ink">{row.numericText}</span>;
   }
 
   return (
-    <span
-      aria-label={`Nilai angka kosong untuk ${row.name}`}
-      className="font-medium text-slate-500"
-    >
+    <span aria-label={`Nilai angka kosong untuk ${row.name}`} className="font-medium text-muted">
       —
     </span>
   );
@@ -122,7 +121,7 @@ function LetterCell({
     return (
       <span
         aria-label={`Huruf untuk ${row.name}`}
-        className="inline-flex min-w-8 items-center font-bold text-teal-900"
+        className="inline-flex min-w-6 items-center font-extrabold text-navy"
       >
         {row.letterValue || "—"}
       </span>
@@ -134,11 +133,9 @@ function LetterCell({
       aria-describedby={row.errorMessage ? errorId : undefined}
       aria-invalid={Boolean(row.errorMessage)}
       aria-label={`Nilai huruf untuk ${row.name}`}
-      className={
-        row.errorMessage
-          ? "min-h-11 rounded-xl border border-rose-500 bg-white px-3 text-base text-slate-900"
-          : "min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900"
-      }
+      className={`min-h-11 min-w-[75px] rounded-lg border bg-white px-2.5 text-base text-ink outline-none transition focus:border-blue focus:ring-4 focus:ring-blue-pale ${
+        row.errorMessage ? "border-danger" : "border-[#dce4eb]"
+      }`}
       disabled={isSaving}
       onChange={(event) => onLetterChange(row.studentId, event.currentTarget.value)}
       value={row.letterValue}
@@ -166,20 +163,20 @@ export function GradeTableRow({
 
   return (
     <tr
-      className={row.errorMessage ? "bg-rose-50/70 align-top" : "align-top text-slate-700"}
+      className={`${classTableRow} align-top ${row.errorMessage ? "bg-danger-soft/40" : ""}`}
       data-invalid={row.errorMessage ? "true" : undefined}
     >
-      <td className="px-4 py-3 text-slate-600">{index + 1}</td>
-      <td className="px-4 py-3 font-medium text-slate-900">{row.nim}</td>
-      <td className="min-w-0 break-words px-4 py-3 font-medium text-slate-900">
+      <td className={`${classTableCell} tabular-nums text-muted`}>{index + 1}</td>
+      <td className={`${classTableCell} font-bold tabular-nums text-navy`}>{row.nim}</td>
+      <td className={`${classTableCell} whitespace-normal font-semibold`}>
         <p className="break-words">{row.name}</p>
         {row.errorMessage ? (
-          <p className="mt-1 text-xs font-semibold text-rose-700" id={errorId} role="alert">
+          <p className="mt-1 text-[10px] font-semibold text-danger" id={errorId} role="alert">
             {row.errorMessage}
           </p>
         ) : null}
       </td>
-      <td className="px-4 py-3">
+      <td className={classTableCell}>
         <NumericCell
           errorId={errorId}
           isSaving={isSaving}
@@ -188,7 +185,7 @@ export function GradeTableRow({
           row={row}
         />
       </td>
-      <td className="px-4 py-3">
+      <td className={classTableCell}>
         <LetterCell
           errorId={errorId}
           isSaving={isSaving}
@@ -197,14 +194,15 @@ export function GradeTableRow({
           row={row}
         />
       </td>
-      <td className="px-4 py-3">
-        <div className="flex flex-wrap items-center gap-2">
+      <td className={classTableCell}>
+        <div className="flex flex-wrap items-center gap-1.5">
           <span
-            className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold ${rowStatusBadgeClass(row)}`}
+            className={`inline-flex items-center gap-[5px] whitespace-nowrap rounded-full px-2 py-1 text-[9px] font-extrabold ${rowStatusBadgeClass(row)}`}
           >
+            <span aria-hidden="true" className="size-[5px] rounded-full bg-current" />
             {rowStatusText(row)}
           </span>
-          <span className="text-xs text-slate-600">{methodLabel(effectiveMethod)}</span>
+          <span className="text-[10px] text-muted">{methodLabel(effectiveMethod)}</span>
         </div>
       </td>
     </tr>

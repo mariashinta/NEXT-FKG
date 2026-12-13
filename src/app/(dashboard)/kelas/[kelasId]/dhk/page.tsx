@@ -1,8 +1,9 @@
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { getDocumentModelAction } from "@/app/actions/operational-documents";
-import { operationalDocumentsService } from "@/server/operational-documents";
 import { requireAdministrator } from "@/server/identity";
+import { operationalDocumentsService } from "@/server/operational-documents";
+import { loadClassDocumentChrome } from "../documents/load-class-chrome";
 import { DhkDocumentScreen } from "./dhk-document-screen";
 
 type DhkPageProps = {
@@ -20,7 +21,12 @@ export default async function DhkPage({ params }: DhkPageProps): Promise<React.J
   if (!parsedId.success) notFound();
 
   const request = { classId: parsedId.data, kind: "dhk" as const };
-  const result = await operationalDocumentsService.getDocumentModel(identity.data, request);
+
+  const [chrome, result] = await Promise.all([
+    loadClassDocumentChrome(identity.data, parsedId.data),
+    operationalDocumentsService.getDocumentModel(identity.data, request),
+  ]);
+
   const refreshAction = getDocumentModelAction.bind(null, request);
 
   if (!result.ok) {
@@ -29,6 +35,8 @@ export default async function DhkPage({ params }: DhkPageProps): Promise<React.J
     return (
       <DhkDocumentScreen
         classId={parsedId.data}
+        classItem={chrome.classItem}
+        edit={chrome.edit}
         initialError={{ code: result.error.code, message: result.error.message }}
         initialModel={null}
         onRefresh={refreshAction}
@@ -41,6 +49,8 @@ export default async function DhkPage({ params }: DhkPageProps): Promise<React.J
   return (
     <DhkDocumentScreen
       classId={parsedId.data}
+      classItem={chrome.classItem}
+      edit={chrome.edit}
       initialError={null}
       initialModel={result.data}
       onRefresh={refreshAction}

@@ -63,7 +63,7 @@ describe("DhunDocumentScreen", () => {
         <DhunDocumentScreen classId={classId} initialModel={initialModel} onRefresh={onRefresh} />,
       );
 
-      const contextHeader = screen.getByRole("region", { name: "Konteks kelas" });
+      const contextHeader = screen.getByRole("region", { name: "Identitas kelas" });
       expect(contextHeader).toHaveTextContent(classContextMock.name);
       expect(contextHeader).toHaveTextContent(classContextMock.course.name);
       expect(contextHeader).toHaveTextContent(
@@ -117,7 +117,7 @@ describe("DhunDocumentScreen", () => {
       />,
     );
 
-    expect(screen.getByRole("region", { name: "Konteks kelas" })).toHaveTextContent(
+    expect(screen.getByRole("region", { name: "Identitas kelas" })).toHaveTextContent(
       classContextMock.name,
     );
     expect(screen.getByRole("alert")).toHaveTextContent("Kelas belum memiliki peserta aktif.");
@@ -143,7 +143,7 @@ describe("DhunDocumentScreen", () => {
     await user.click(screen.getByRole("button", { name: "Print" }));
 
     expect(printSpy).not.toHaveBeenCalled();
-    expect(screen.getByRole("region", { name: "Konteks kelas" })).toHaveTextContent(
+    expect(screen.getByRole("region", { name: "Identitas kelas" })).toHaveTextContent(
       classContextMock.name,
     );
     expect(screen.queryByRole("article", { name: "Isi dokumen DHUN" })).toBeNull();
@@ -223,7 +223,7 @@ describe("DhunDocumentScreen", () => {
 
     await user.click(screen.getByRole("button", { name: "Unduh Dokumen" }));
 
-    expect(screen.getByRole("region", { name: "Konteks kelas" })).toHaveTextContent(
+    expect(screen.getByRole("region", { name: "Identitas kelas" })).toHaveTextContent(
       classContextMock.name,
     );
     expect(screen.queryByRole("article", { name: "Isi dokumen DHUN" })).toBeNull();

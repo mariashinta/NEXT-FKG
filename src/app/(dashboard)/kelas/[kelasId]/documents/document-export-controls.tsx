@@ -1,9 +1,15 @@
 "use client";
 
-import type { DocumentRequest, DownloadFormat } from "@/modules/operational-documents";
-import type { ApiError } from "@/modules/shared";
 import { useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
+import type { DocumentRequest, DownloadFormat } from "@/modules/operational-documents";
+import type { ApiError } from "@/modules/shared";
+import {
+  classControl,
+  classFieldLabel,
+  classPrimaryButton,
+  classSecondaryButton,
+} from "../../class-patterns";
 import { buildDocumentDownloadUrl, fetchDocumentDownload } from "./document-export-helpers";
 
 export type DocumentExportControlsProps = {
@@ -16,6 +22,8 @@ export type DocumentExportControlsProps = {
   onExamTypeChange?: (examType: "uas" | "uts") => void;
 };
 
+const fieldWrapper = "grid min-w-0 gap-1.5";
+
 function ExamTypeSelect({
   disabled,
   examType,
@@ -26,12 +34,12 @@ function ExamTypeSelect({
   onChange: (examType: "uas" | "uts") => void;
 }): React.JSX.Element {
   return (
-    <div className="grid min-w-0 gap-2 sm:w-64 sm:shrink-0">
-      <label className="text-sm font-semibold text-slate-800" htmlFor="exam-type-dhun">
+    <div className={fieldWrapper}>
+      <label className={classFieldLabel} htmlFor="exam-type-dhun">
         Jenis ujian
       </label>
       <select
-        className="min-h-11 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900"
+        className={`${classControl} w-full min-w-0`}
         disabled={disabled}
         id="exam-type-dhun"
         name="examType"
@@ -119,15 +127,11 @@ export function DocumentExportControls({
   }
 
   return (
-    <div
-      aria-label="Kontrol dokumen"
-      className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end"
-      role="group"
-    >
+    <div aria-label="Kontrol dokumen" className="min-w-0" role="group">
       <form
         action={downloadPath}
         aria-label="Unduh dokumen"
-        className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end"
+        className="grid min-w-0 grid-cols-2 gap-2.5 min-[1080px]:flex min-[1080px]:flex-wrap min-[1080px]:items-end min-[1080px]:justify-end"
         method="get"
         onSubmit={handleDownloadSubmit}
       >
@@ -138,37 +142,33 @@ export function DocumentExportControls({
             onChange={onExamTypeChange}
           />
         ) : null}
-        <div className="grid min-w-0 gap-2 sm:w-44 sm:shrink-0">
-          <label className="text-sm font-semibold text-slate-800" htmlFor={`format-${kind}`}>
+        <div className={fieldWrapper}>
+          <label className={classFieldLabel} htmlFor={`format-${kind}`}>
             Format ekspor
           </label>
           <select
-            className="min-h-11 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900"
+            className={`${classControl} w-full min-w-0`}
             disabled={isDisabled}
             id={`format-${kind}`}
             name="format"
             onChange={(event) => setFormat(event.currentTarget.value === "xlsx" ? "xlsx" : "pdf")}
             value={format}
           >
-            <option value="pdf">PDF (.pdf)</option>
-            <option value="xlsx">Excel (.xlsx)</option>
+            <option value="pdf">Dokumen PDF (.pdf)</option>
+            <option value="xlsx">Berkas Excel (.xlsx)</option>
           </select>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="col-span-2 flex flex-wrap gap-2 min-[1080px]:col-auto min-[1080px]:flex-nowrap [&>button]:flex-1 min-[1080px]:[&>button]:flex-none">
           <button
-            className="min-h-11 rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+            className={classSecondaryButton}
             disabled={isDisabled}
             onClick={() => void handlePrint()}
             type="button"
           >
             Print
           </button>
-          <button
-            className="min-h-11 rounded-xl bg-teal-800 px-4 text-sm font-semibold text-white hover:bg-teal-900 disabled:cursor-not-allowed disabled:opacity-50"
-            disabled={isDisabled}
-            type="submit"
-          >
-            Unduh Dokumen
+          <button className={classPrimaryButton} disabled={isDisabled} type="submit">
+            {isBusy ? "Memproses..." : "Unduh Dokumen"}
           </button>
         </div>
         {request.kind === "dhun" && !onExamTypeChange ? (
@@ -176,7 +176,7 @@ export function DocumentExportControls({
         ) : null}
       </form>
       {localError ? (
-        <p className="text-sm font-medium text-rose-700" role="alert">
+        <p className="mt-2 text-[11px] font-medium text-danger" role="alert">
           {localError.message}
         </p>
       ) : null}
