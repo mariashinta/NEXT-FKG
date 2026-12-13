@@ -11,31 +11,7 @@ import type { Page } from "@/modules/shared";
 import { ClassRosterScreen } from "./class-roster-screen";
 import type { ClassRosterScreenProps } from "./class-roster-screen";
 import type { EligibleStudentQuery } from "./student-roster-types";
-
-const timestamp = "2026-12-01T02:00:00Z";
-
-const student: StudentDto = {
-  id: "22222222-2222-4222-8222-222222222222",
-  nim: "042111002",
-  name: "Rani Putri",
-  cohortYear: classContextMock.cohortYear,
-  programId: classContextMock.program.id,
-  status: "aktif",
-  email: null,
-  phone: null,
-  createdAt: timestamp,
-  updatedAt: timestamp,
-};
-
-const program: ProgramDto = {
-  id: classContextMock.program.id,
-  code: classContextMock.program.code,
-  name: classContextMock.program.name,
-  level: classContextMock.program.level,
-  defaultCapacity: 30,
-  createdAt: timestamp,
-  updatedAt: timestamp,
-};
+import { eligiblePage, eligibleStudent as student, program } from "./class-roster-test-fixtures";
 
 const secondProgram: ProgramDto = {
   ...program,
@@ -51,13 +27,6 @@ const filteredStudent: StudentDto = {
   name: "Dina Pertiwi",
   cohortYear: 2025,
   programId: secondProgram.id,
-};
-
-const eligiblePage: Page<StudentDto> = {
-  items: [student],
-  page: 1,
-  limit: 25,
-  total: 1,
 };
 
 function createActions(

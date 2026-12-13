@@ -5,13 +5,11 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { classContextMock } from "@/modules/classes";
 import type { ActiveRoster, RosterMember } from "@/modules/classes";
-import type { ProgramDto, StudentDto } from "@/modules/master-data";
+import type { ProgramDto } from "@/modules/master-data";
 import { failure, success } from "@/modules/shared";
-import type { Page } from "@/modules/shared";
 import type { ClassRosterScreenProps } from "./class-roster-screen";
 import { ClassRosterScreen } from "./class-roster-screen";
-
-const timestamp = "2026-12-01T02:00:00Z";
+import { eligiblePage, eligibleStudent, program } from "./class-roster-test-fixtures";
 
 const activeStudent: RosterMember = {
   studentId: "11111111-1111-4111-8111-111111111111",
@@ -22,39 +20,9 @@ const activeStudent: RosterMember = {
   status: "aktif",
 };
 
-const eligibleStudent: StudentDto = {
-  id: "22222222-2222-4222-8222-222222222222",
-  nim: "042111002",
-  name: "Rani Putri",
-  cohortYear: classContextMock.cohortYear,
-  programId: classContextMock.program.id,
-  status: "aktif",
-  email: null,
-  phone: null,
-  createdAt: timestamp,
-  updatedAt: timestamp,
-};
-
-const program: ProgramDto = {
-  id: classContextMock.program.id,
-  code: classContextMock.program.code,
-  name: classContextMock.program.name,
-  level: classContextMock.program.level,
-  defaultCapacity: 30,
-  createdAt: timestamp,
-  updatedAt: timestamp,
-};
-
 function roster(students: RosterMember[], rosterVersion = 1): ActiveRoster {
   return { classId: classContextMock.id, rosterVersion, students };
 }
-
-const eligiblePage: Page<StudentDto> = {
-  items: [eligibleStudent],
-  page: 1,
-  limit: 25,
-  total: 1,
-};
 
 function createActions(
   overrides: Partial<ClassRosterScreenProps["actions"]> = {},
