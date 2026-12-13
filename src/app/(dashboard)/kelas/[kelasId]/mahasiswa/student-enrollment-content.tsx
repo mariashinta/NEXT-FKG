@@ -74,8 +74,10 @@ type FilterFormProps = {
   onApply: (event: FormEvent<HTMLFormElement>) => void;
   onCohortYearChange: (value: string) => void;
   onProgramChange: (value: string) => void;
+  onSearchChange: (value: string) => void;
   programId: string;
   programs: ProgramDto[];
+  search: string;
 };
 
 export function EnrollmentFilterForm({
@@ -84,8 +86,10 @@ export function EnrollmentFilterForm({
   onApply,
   onCohortYearChange,
   onProgramChange,
+  onSearchChange,
   programId,
   programs,
+  search,
 }: FilterFormProps): React.JSX.Element {
   return (
     <form
@@ -93,6 +97,17 @@ export function EnrollmentFilterForm({
       className="flex flex-wrap items-center gap-2"
       onSubmit={onApply}
     >
+      <input
+        aria-label="Cari mahasiswa"
+        autoComplete="off"
+        className={`${classControl} min-w-[12rem] flex-1`}
+        disabled={isDisabled}
+        maxLength={255}
+        onChange={(event) => onSearchChange(event.currentTarget.value)}
+        placeholder="Cari mahasiswa..."
+        type="search"
+        value={search}
+      />
       <select
         aria-label="Program Studi"
         className={`${classControl} min-w-[11rem] flex-1`}

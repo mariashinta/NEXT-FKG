@@ -227,6 +227,57 @@ describe("Student enrollment dialog", () => {
     expect(screen.getByRole("button", { name: "Simpan pilihan" })).toBeDisabled();
   });
 
+  it("AC-UI-001.09 finds an eligible student by name or NIM beyond the initial page", async () => {
+    const user = userEvent.setup();
+
+    const target: StudentDto = {
+      ...student,
+      id: "77777777-7777-4777-8777-777777777777",
+      nim: "052111099",
+      name: "Target Jauh",
+    };
+
+    const loadEligibleStudents = vi.fn<ClassRosterScreenProps["actions"]["loadEligibleStudents"]>(
+      async (filters: EligibleStudentQuery) => {
+        if (filters.search === target.name || filters.search === target.nim) {
+          return success({ items: [target], page: 1, limit: 25, total: 1 });
+        }
+
+        return success({ items: [student], page: 1, limit: 25, total: 26 });
+      },
+    );
+
+    renderScreen(createActions(loadEligibleStudents));
+    await user.click(screen.getByRole("button", { name: "Tambah peserta" }));
+    await screen.findByRole("checkbox", { name: /042111002.*Rani Putri/ });
+    expect(screen.queryByRole("checkbox", { name: /052111099.*Target Jauh/ })).toBeNull();
+
+    await user.type(screen.getByLabelText("Cari mahasiswa"), target.name);
+    await user.click(screen.getByRole("button", { name: "Terapkan filter" }));
+
+    expect(await screen.findByRole("checkbox", { name: /052111099.*Target Jauh/ })).toBeVisible();
+    expect(loadEligibleStudents).toHaveBeenLastCalledWith({
+      page: 1,
+      limit: 25,
+      programId: classContextMock.program.id,
+      cohortYear: classContextMock.cohortYear,
+      search: target.name,
+    });
+
+    await user.clear(screen.getByLabelText("Cari mahasiswa"));
+    await user.type(screen.getByLabelText("Cari mahasiswa"), target.nim);
+    await user.click(screen.getByRole("button", { name: "Terapkan filter" }));
+
+    expect(await screen.findByRole("checkbox", { name: /052111099.*Target Jauh/ })).toBeVisible();
+    expect(loadEligibleStudents).toHaveBeenLastCalledWith({
+      page: 1,
+      limit: 25,
+      programId: classContextMock.program.id,
+      cohortYear: classContextMock.cohortYear,
+      search: target.nim,
+    });
+  });
+
   it("keeps the enrollment dialog open and offers retry after eligible students fail to load", async () => {
     const user = userEvent.setup();
 

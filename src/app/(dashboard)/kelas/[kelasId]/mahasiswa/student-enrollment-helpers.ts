@@ -3,7 +3,11 @@
 import { useEffect } from "react";
 import type { EligibleStudentQuery } from "./student-roster-types";
 
-export type FilterValues = { programId: string; cohortYear: string };
+export type FilterValues = {
+  programId: string;
+  cohortYear: string;
+  search: string;
+};
 
 export function readCohortYear(value: string): number | undefined {
   if (value.trim() === "") return undefined;
@@ -39,6 +43,10 @@ export function createQuery(nextPage: number, filters: FilterValues): EligibleSt
   if (filters.programId) query.programId = filters.programId;
 
   if (selectedCohortYear !== undefined) query.cohortYear = selectedCohortYear;
+
+  const search = filters.search.trim();
+
+  if (search) query.search = search;
 
   return query;
 }

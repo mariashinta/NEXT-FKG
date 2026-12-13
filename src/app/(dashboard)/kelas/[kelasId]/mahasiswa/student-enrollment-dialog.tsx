@@ -41,10 +41,12 @@ export function StudentEnrollmentDialog({
   const loadEligibleStudents = actions.loadEligibleStudents;
   const [programId, setProgramId] = useState(currentProgramId);
   const [cohortYearValue, setCohortYearValue] = useState(String(cohortYear));
+  const [searchValue, setSearchValue] = useState("");
 
   const [appliedFilters, setAppliedFilters] = useState<FilterValues>({
     programId: currentProgramId,
     cohortYear: String(cohortYear),
+    search: "",
   });
 
   const [page, setPage] = useState(1);
@@ -108,6 +110,7 @@ export function StudentEnrollmentDialog({
       createQuery(1, {
         programId: currentProgramId,
         cohortYear: String(cohortYear),
+        search: "",
       }),
     )
       .then((result) => {
@@ -138,7 +141,7 @@ export function StudentEnrollmentDialog({
 
   function applyFilters(event: React.FormEvent<HTMLFormElement>): void {
     event.preventDefault();
-    const nextFilters = { programId, cohortYear: cohortYearValue };
+    const nextFilters = { programId, cohortYear: cohortYearValue, search: searchValue };
     setAppliedFilters(nextFilters);
     void loadPage(1, nextFilters);
   }
@@ -207,8 +210,10 @@ export function StudentEnrollmentDialog({
           onApply={applyFilters}
           onCohortYearChange={setCohortYearValue}
           onProgramChange={setProgramId}
+          onSearchChange={setSearchValue}
           programId={programId}
           programs={programs}
+          search={searchValue}
         />
 
         <EnrollmentSaveError error={saveError} onStaleRoster={onStaleRoster} />
