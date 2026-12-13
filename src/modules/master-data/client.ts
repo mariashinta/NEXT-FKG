@@ -1,3 +1,3 @@
 export { studentInputSchema } from "./schemas";
 
-export { importPreviewSchema } from "./import-contract";
+export { MAX_IMPORT_SIZE_BYTES, importPreviewSchema } from "./import-contract";
