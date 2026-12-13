@@ -46,6 +46,25 @@ function createService() {
 }
 
 describe("eligible students service", () => {
+  it("AC-KL-002.01 forwards a trimmed search with the other filters", async () => {
+    const { service, read } = createService();
+
+    const result = await service.eligibleStudents(scaffoldAdministrator, {
+      programId,
+      cohortYear: 2026,
+      search: "  Ayu  ",
+      excludedStudentIds: [excludedStudentId],
+    });
+
+    expect(result).toMatchObject({ ok: true });
+    expect(read().receivedFilters).toMatchObject({
+      programId,
+      cohortYear: 2026,
+      search: "Ayu",
+      excludedStudentIds: [excludedStudentId],
+    });
+  });
+
   it("AC-KL-002.01 rejects invalid filters before reading the repository", async () => {
     const { service, read } = createService();
 

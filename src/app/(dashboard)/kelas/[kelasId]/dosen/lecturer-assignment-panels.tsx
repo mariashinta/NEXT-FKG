@@ -1,21 +1,28 @@
+import { Plus } from "lucide-react";
 import type { AssignedLecturer } from "@/modules/classes";
 import type { LecturerDto } from "@/modules/master-data";
+import {
+  classCard,
+  classControl,
+  classDangerSmallButton,
+  classNoticeSuccess,
+  classPrimarySmallButton,
+} from "../../class-patterns";
 
 function CurrentPjmk({ assignment }: { assignment: AssignedLecturer }): React.JSX.Element {
   const { lecturer } = assignment;
 
   return (
-    <div className="rounded-xl border border-teal-200 bg-teal-50 px-4 py-4">
-      <p className="break-words text-sm font-semibold leading-6 text-slate-900">
-        {lecturer.name}
-        <span className="font-normal text-slate-600">
-          {" "}
-          · NIP {lecturer.nip} · {lecturer.department}
-        </span>
-      </p>
-      <p className="mt-2 text-xs leading-5 text-teal-900">
-        PJMK bertindak sebagai penanggung jawab utama nilai dan dokumen DHK/DHUN.
-      </p>
+    <div className={`${classNoticeSuccess} mt-3`}>
+      <div className="min-w-0">
+        <p className="text-[11px] font-bold text-ink">{lecturer.name}</p>
+        <p className="mt-0.5 break-words">
+          NIP {lecturer.nip} · {lecturer.department}
+        </p>
+        <p className="mt-1">
+          PJMK bertindak sebagai penanggung jawab utama nilai dan dokumen DHK/DHUN.
+        </p>
+      </div>
     </div>
   );
 }
@@ -44,29 +51,27 @@ export function PjmkPanel({
   const currentPjmkIsAvailable = eligibleLecturers.some(({ id }) => id === pjmk?.lecturer.id);
 
   return (
-    <section
-      aria-labelledby="pjmk-heading"
-      className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-bold text-slate-950" id="pjmk-heading">
+    <section aria-labelledby="pjmk-heading" className={`${classCard} p-[18px]`}>
+      <header className="mb-[15px] flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2
+            className="font-heading text-[14px] font-bold tracking-[-0.2px] text-ink"
+            id="pjmk-heading"
+          >
             Penanggung Jawab Mata Kuliah (PJMK)
           </h2>
-          <p className="mt-1 text-sm leading-6 text-slate-600">
-            Maksimal satu dosen penanggung jawab.
-          </p>
+          <p className="mt-1 text-[10px] text-muted">Maksimal satu dosen penanggung jawab</p>
         </div>
-        <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-900">
+        <span className="inline-flex items-center gap-[5px] whitespace-nowrap rounded-full bg-blue-pale px-2 py-1 text-[9px] font-extrabold text-blue before:size-[5px] before:rounded-full before:bg-current before:content-['']">
           {selectedPjmkId || pjmk ? "1 dari 1" : "0 dari 1"}
         </span>
-      </div>
+      </header>
 
-      <div className="grid gap-4">
-        <label className="grid gap-2 text-sm font-semibold text-slate-700">
-          Filter departemen PJMK
+      <div className="grid gap-3">
+        <label className="grid gap-1.5">
+          <span className="text-[10px] font-bold text-[#506174]">Filter departemen PJMK</span>
           <select
-            className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-base font-normal text-slate-900"
+            className={`${classControl} w-full`}
             disabled={disabled}
             onChange={(event) => setPjmkDepartment(event.currentTarget.value)}
             value={pjmkDepartment}
@@ -80,10 +85,10 @@ export function PjmkPanel({
           </select>
         </label>
 
-        <label className="grid gap-2 text-sm font-semibold text-slate-700">
-          Pilih dosen PJMK
+        <label className="grid gap-1.5">
+          <span className="text-[10px] font-bold text-[#506174]">Pilih dosen PJMK</span>
           <select
-            className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-base font-normal text-slate-900"
+            className={`${classControl} w-full`}
             disabled={disabled}
             onChange={(event) => setSelectedPjmkId(event.currentTarget.value)}
             value={selectedPjmkId}
@@ -106,8 +111,8 @@ export function PjmkPanel({
       {pjmk ? (
         <CurrentPjmk assignment={pjmk} />
       ) : (
-        <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-4 text-sm text-slate-600">
-          Belum ada PJMK.
+        <p className="mt-3 rounded-[9px] border border-line bg-[#f7fafc] px-[13px] py-[11px] text-[10px] text-muted">
+          Belum ada PJMK. Simpan satu dosen untuk menetapkan penanggung jawab mata kuliah.
         </p>
       )}
     </section>
@@ -128,48 +133,44 @@ export function LecturerPanel({
   removeDisabled: boolean;
 }): React.JSX.Element {
   return (
-    <section
-      aria-labelledby="lecturers-heading"
-      className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-bold text-slate-950" id="lecturers-heading">
+    <section aria-labelledby="lecturers-heading" className={`${classCard} p-[18px]`}>
+      <header className="mb-[15px] flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2
+            className="font-heading text-[14px] font-bold tracking-[-0.2px] text-ink"
+            id="lecturers-heading"
+          >
             Dosen Pengampu
           </h2>
-          <p className="mt-1 text-sm leading-6 text-slate-600">
-            Dosen pengampu otomatis bertindak sebagai dosen penguji.
-          </p>
+          <p className="mt-1 text-[10px] text-muted">Dosen pengampu = Dosen penguji</p>
         </div>
         <button
-          className="min-h-11 rounded-xl bg-teal-800 px-4 text-sm font-semibold text-white transition hover:bg-teal-900 disabled:cursor-not-allowed disabled:bg-slate-300"
+          className={classPrimarySmallButton}
           disabled={addDisabled}
           onClick={onAdd}
           type="button"
         >
-          Tambah Dosen Pengampu
+          <Plus aria-hidden="true" size={13} />
+          Tambah pengampu
         </button>
-      </div>
+      </header>
 
       {lecturers.length > 0 ? (
-        <ul
-          aria-label="Daftar Dosen Pengampu"
-          className="divide-y divide-slate-100 rounded-xl border border-slate-200"
-        >
+        <ul aria-label="Daftar Dosen Pengampu" className="divide-y divide-[#edf1f4]">
           {lecturers.map(({ assignmentId, lecturer }) => (
             <li
               key={assignmentId}
-              className="flex min-h-14 flex-wrap items-center justify-between gap-3 px-4 py-3"
+              className="flex flex-wrap items-center justify-between gap-3 py-[11px]"
             >
-              <p className="min-w-0 break-words text-sm font-semibold text-slate-900">
+              <p className="min-w-0 break-words text-[11px] font-bold leading-4 text-ink">
                 {lecturer.name}
-                <span className="mt-1 block text-xs font-normal leading-5 text-slate-600">
+                <span className="mt-0.5 block text-[10px] font-normal leading-4 text-muted">
                   NIP {lecturer.nip} · {lecturer.department}
                 </span>
               </p>
               <button
                 aria-label={`Hapus ${lecturer.name} dari penugasan`}
-                className="min-h-11 rounded-lg border border-rose-200 px-3 text-sm font-semibold text-rose-800 transition hover:bg-rose-50"
+                className={classDangerSmallButton}
                 disabled={removeDisabled}
                 onClick={() => onRemove(assignmentId)}
                 type="button"
@@ -180,10 +181,14 @@ export function LecturerPanel({
           ))}
         </ul>
       ) : (
-        <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-4 text-sm text-slate-600">
-          Belum ada Dosen Pengampu.
+        <p className="rounded-[9px] border border-line bg-[#f7fafc] px-[13px] py-[11px] text-[10px] text-muted">
+          Belum ada dosen pengampu. Tambahkan pengampu untuk membentuk tim penguji.
         </p>
       )}
+
+      <p className="mt-3 text-[10px] leading-[1.5] text-muted">
+        Dosen pengampu otomatis bertindak sebagai dosen penguji.
+      </p>
     </section>
   );
 }

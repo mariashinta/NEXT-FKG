@@ -42,8 +42,8 @@ test("AC-KL-003.01 AC-KL-003.05 AC-KL-004.01 AC-KL-004.03 refreshes PJMK and par
     await captureClassListState(page, "before-summary-mutations");
 
     await page.goto(`/kelas/${summary.classId}/mahasiswa`, { waitUntil: "networkidle" });
-    await page.getByRole("button", { name: "Tambah Peserta" }).click();
-    const enrollmentDialog = page.getByRole("dialog", { name: "Tambah Peserta" });
+    await page.getByRole("button", { name: "Tambah peserta" }).click();
+    const enrollmentDialog = page.getByRole("dialog", { name: "Pilih mahasiswa" });
 
     const studentChoice = enrollmentDialog.getByRole("checkbox", {
       name: `${mutationFixture.student.nim} — ${mutationFixture.student.name}`,
@@ -53,7 +53,7 @@ test("AC-KL-003.01 AC-KL-003.05 AC-KL-004.01 AC-KL-004.03 refreshes PJMK and par
     await studentChoice.check();
     await enrollmentDialog.getByRole("button", { name: "Simpan pilihan" }).click();
     await expect(enrollmentDialog).toBeHidden();
-    await expect(page.getByText("Jumlah peserta aktif: 1")).toBeVisible();
+    await expect(page.getByText(/1 dari \d+ mahasiswa/)).toBeVisible();
 
     await page.goto(listUrl, { waitUntil: "networkidle" });
     const rosterUpdatedRow = page.getByRole("row").filter({ hasText: summary.className });
@@ -67,11 +67,12 @@ test("AC-KL-003.01 AC-KL-003.05 AC-KL-004.01 AC-KL-004.03 refreshes PJMK and par
     await pjmkDepartment.selectOption(mutationFixture.pjmk.department);
     await pjmkSelect.selectOption(mutationFixture.pjmk.id);
     await page.getByRole("button", { name: "Simpan penugasan" }).click();
-    await expect(
-      page
-        .getByRole("region", { name: "Penanggung Jawab Mata Kuliah (PJMK)" })
-        .locator("div.rounded-xl"),
-    ).toContainText(mutationFixture.pjmk.name);
+
+    const pjmkRegion = page.getByRole("region", {
+      name: "Penanggung Jawab Mata Kuliah (PJMK)",
+    });
+
+    await expect(pjmkRegion.getByText(mutationFixture.pjmk.name, { exact: true })).toBeVisible();
 
     await page.goto(listUrl, { waitUntil: "networkidle" });
     const pjmkUpdatedRow = page.getByRole("row").filter({ hasText: summary.className });
@@ -83,10 +84,8 @@ test("AC-KL-003.01 AC-KL-003.05 AC-KL-004.01 AC-KL-004.03 refreshes PJMK and par
     await pjmkSelect.selectOption(mutationFixture.replacementPjmk.id);
     await page.getByRole("button", { name: "Simpan penugasan" }).click();
     await expect(
-      page
-        .getByRole("region", { name: "Penanggung Jawab Mata Kuliah (PJMK)" })
-        .locator("div.rounded-xl"),
-    ).toContainText(mutationFixture.replacementPjmk.name);
+      pjmkRegion.getByText(mutationFixture.replacementPjmk.name, { exact: true }),
+    ).toBeVisible();
 
     await page.goto(listUrl, { waitUntil: "networkidle" });
     const latestSummaryRow = page.getByRole("row").filter({ hasText: summary.className });

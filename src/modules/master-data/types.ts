@@ -116,7 +116,7 @@ export type UpdateInput = Partial<CreateInput>;
 
 export type EligibleStudentFilters = Pick<
   MasterFilters,
-  "page" | "limit" | "programId" | "cohortYear"
+  "page" | "limit" | "programId" | "cohortYear" | "search"
 > & {
   excludedStudentIds: UUID[];
 };

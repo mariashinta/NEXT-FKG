@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { LecturerDto } from "@/modules/master-data";
+import { classControl } from "../../class-patterns";
 import { sortLecturers } from "./lecturer-assignment-utils";
 
 type AssignmentDialogProps = {
@@ -82,9 +83,9 @@ export function LecturerAssignmentDialog({
 
   return (
     <dialog
-      aria-labelledby="lecturer-assignment-dialog-title"
       aria-busy={isPending}
-      className="m-auto max-h-[min(90vh,48rem)] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-2xl border-0 bg-white p-0 shadow-2xl backdrop:bg-slate-950/45"
+      aria-labelledby="lecturer-assignment-dialog-title"
+      className="fixed inset-0 m-auto max-h-[min(90vh,48rem)] w-[min(94vw,34rem)] overflow-y-auto rounded-card border border-line bg-surface p-0 shadow-2xl backdrop:bg-navy-deep/45"
       onCancel={(event) => {
         event.preventDefault();
         onClose();
@@ -92,33 +93,33 @@ export function LecturerAssignmentDialog({
       onKeyDown={keepDialogFocusInside}
       ref={dialogRef}
     >
-      <header className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-5">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-teal-800">
-            Pilih dosen pengampu
-          </p>
-          <h2
-            className="mt-1 text-xl font-bold text-slate-950"
-            id="lecturer-assignment-dialog-title"
+      <div className="space-y-[13px] p-[21px]">
+        <header className="flex items-start justify-between gap-4">
+          <div>
+            <p className="text-[9px] font-extrabold uppercase tracking-[0.15em] text-blue">
+              Dosen pengampu
+            </p>
+            <h2
+              className="mt-1.5 font-heading text-[18px] font-extrabold tracking-[-0.4px] text-ink"
+              id="lecturer-assignment-dialog-title"
+            >
+              Tambah Dosen Pengampu
+            </h2>
+          </div>
+          <button
+            aria-label="Tutup dialog"
+            className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#f2f5f7] text-lg text-muted transition hover:text-ink disabled:cursor-wait disabled:opacity-60"
+            onClick={onClose}
+            type="button"
           >
-            Tambah Dosen Pengampu
-          </h2>
-        </div>
-        <button
-          aria-label="Tutup dialog"
-          className="grid size-11 shrink-0 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
-          onClick={onClose}
-          type="button"
-        >
-          Tutup
-        </button>
-      </header>
+            ×
+          </button>
+        </header>
 
-      <div className="space-y-5 px-6 py-5">
-        <label className="grid gap-2 text-sm font-semibold text-slate-700">
-          Filter departemen pengampu
+        <label className="grid gap-1.5">
+          <span className="text-[10px] font-bold text-[#506174]">Filter departemen pengampu</span>
           <select
-            className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-base font-normal text-slate-900"
+            className={`${classControl} w-full`}
             onChange={(event) => setDepartment(event.currentTarget.value)}
             value={department}
           >
@@ -133,51 +134,56 @@ export function LecturerAssignmentDialog({
 
         {error ? (
           <p
-            className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+            className="rounded-[9px] border border-danger/25 bg-danger-soft px-[13px] py-[11px] text-[10px] font-medium leading-[1.5] text-danger"
             role="alert"
           >
             {error}
           </p>
         ) : null}
 
-        {visibleLecturers.length > 0 ? (
-          <ul
-            aria-label="Pilihan dosen pengampu"
-            className="max-h-72 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200"
-          >
-            {visibleLecturers.map((lecturer) => (
-              <li key={lecturer.id} className="flex min-h-12 items-center gap-3 px-4 py-3">
-                <input
-                  checked={selectedIds.has(lecturer.id)}
-                  className="size-4 shrink-0 accent-teal-800"
-                  disabled={isPending}
-                  id={`lecturer-${lecturer.id}`}
-                  onChange={() => toggleLecturer(lecturer.id)}
-                  type="checkbox"
-                />
-                <label
-                  className="min-w-0 flex-1 cursor-pointer"
-                  htmlFor={`lecturer-${lecturer.id}`}
-                >
-                  <span className="block break-words text-sm font-semibold text-slate-900">
-                    {lecturer.name}
-                  </span>
-                  <span className="mt-1 block break-words text-xs leading-5 text-slate-600">
-                    NIP {lecturer.nip} · {lecturer.department}
-                  </span>
-                </label>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-5 text-sm text-slate-600">
-            Tidak ada dosen aktif yang sesuai dengan filter departemen.
-          </p>
-        )}
+        <div className="grid gap-1.5">
+          <p className="text-[10px] font-bold text-[#506174]">Pilih dosen</p>
+          <p className="text-[9px] text-muted">Pilih satu atau beberapa nama dari daftar.</p>
 
-        <footer className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+          {visibleLecturers.length > 0 ? (
+            <ul
+              aria-label="Pilihan dosen pengampu"
+              className="max-h-72 divide-y divide-[#edf1f4] overflow-y-auto rounded-[9px] border border-line"
+            >
+              {visibleLecturers.map((lecturer) => (
+                <li key={lecturer.id} className="flex min-h-12 items-center gap-3 px-4 py-3">
+                  <input
+                    checked={selectedIds.has(lecturer.id)}
+                    className="size-4 shrink-0 accent-navy"
+                    disabled={isPending}
+                    id={`lecturer-${lecturer.id}`}
+                    onChange={() => toggleLecturer(lecturer.id)}
+                    type="checkbox"
+                  />
+                  <label
+                    className="min-w-0 flex-1 cursor-pointer"
+                    htmlFor={`lecturer-${lecturer.id}`}
+                  >
+                    <span className="block break-words text-[11px] font-bold text-ink">
+                      {lecturer.name}
+                    </span>
+                    <span className="mt-0.5 block break-words text-[10px] leading-4 text-muted">
+                      NIP {lecturer.nip} · {lecturer.department}
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="rounded-[9px] border border-line bg-[#f7fafc] px-4 py-5 text-[10px] text-muted">
+              Tidak ada dosen aktif yang sesuai dengan filter departemen.
+            </p>
+          )}
+        </div>
+
+        <footer className="flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row sm:flex-wrap sm:justify-end">
           <button
-            className="min-h-11 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-white px-[13px] text-sm font-bold text-navy transition hover:bg-[#f7fafc] disabled:cursor-wait disabled:opacity-60"
             disabled={isPending}
             onClick={onClose}
             type="button"
@@ -185,7 +191,7 @@ export function LecturerAssignmentDialog({
             Batal
           </button>
           <button
-            className="min-h-11 rounded-xl bg-teal-800 px-4 text-sm font-semibold text-white transition hover:bg-teal-900 disabled:cursor-not-allowed disabled:bg-slate-300"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-navy bg-navy px-[13px] text-sm font-bold text-white shadow-[0_4px_10px_rgba(24,58,92,0.14)] transition hover:border-blue hover:bg-blue disabled:cursor-wait disabled:border-navy/70 disabled:bg-navy/70"
             disabled={selectedIds.size === 0 || isPending}
             onClick={() => onAdd(lecturers.filter(({ id }) => selectedIds.has(id)))}
             type="button"

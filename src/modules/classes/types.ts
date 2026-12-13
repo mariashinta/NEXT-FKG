@@ -1,7 +1,7 @@
 import type { z } from "zod";
 import type { Administrator } from "@/modules/identity";
 import type { Page, Result } from "@/modules/shared";
-import type { UUID } from "@/modules/master-data";
+import type { StudentStatus, UUID } from "@/modules/master-data";
 import type {
   classChangesSchema,
   classFiltersSchema,
@@ -43,7 +43,14 @@ export type ClassContext = ClassRecord & {
   activeStudentCount: number;
 };
 
-export type RosterMember = { studentId: UUID; nim: string; name: string };
+export type RosterMember = {
+  studentId: UUID;
+  nim: string;
+  name: string;
+  programName?: string;
+  cohortYear?: number;
+  status?: StudentStatus;
+};
 
 export type ActiveRoster = { classId: UUID; rosterVersion: number; students: RosterMember[] };
 

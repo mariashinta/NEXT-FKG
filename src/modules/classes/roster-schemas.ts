@@ -1,11 +1,19 @@
 import { z } from "zod";
+import { studentStatusSchema } from "@/modules/master-data/client";
 
 const uuid = z.string().uuid();
 const writeUuid = (error: string) => z.uuid({ error }).transform((id) => id.toLowerCase());
 const rosterClassId = writeUuid("Identitas kelas tidak sah.");
 const rosterStudentId = writeUuid("Identitas mahasiswa tidak sah.");
 
-export const rosterMemberSchema = z.object({ studentId: uuid, nim: z.string(), name: z.string() });
+export const rosterMemberSchema = z.object({
+  studentId: uuid,
+  nim: z.string(),
+  name: z.string(),
+  programName: z.string().optional(),
+  cohortYear: z.number().int().optional(),
+  status: studentStatusSchema.optional(),
+});
 
 export const activeRosterSchema = z.object({
   classId: uuid,

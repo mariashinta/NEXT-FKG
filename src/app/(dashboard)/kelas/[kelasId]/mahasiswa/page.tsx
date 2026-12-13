@@ -2,12 +2,14 @@ import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import {
   addClassStudentsAction,
+  classCreationOptionsAction,
   loadEligibleClassStudentsAction,
   removeClassStudentAction,
+  updateClassInfoAction,
 } from "@/app/actions/classes";
 import { ClassRosterScreen } from "./class-roster-screen";
 import { classesDataService } from "@/server/classes";
-import { listCourseStudyProgramOptions } from "@/server/master-data";
+import { courseDataService, listCourseStudyProgramOptions } from "@/server/master-data";
 import { requireAdministrator } from "@/server/identity";
 
 type ClassStudentsPageProps = { params: Promise<{ kelasId: string }> };
@@ -49,6 +51,10 @@ export default async function ClassStudentsPage({
 
   if (!programsResult.ok) return loadError(programsResult.error.message);
 
+  const optionsResult = await courseDataService.classCreationOptions(identity.data, {
+    programId: classResult.data.programId,
+  });
+
   const actions = {
     loadEligibleStudents: loadEligibleClassStudentsAction.bind(null, parsedId.data),
     addStudents: addClassStudentsAction.bind(null, parsedId.data),
@@ -59,6 +65,15 @@ export default async function ClassStudentsPage({
     <ClassRosterScreen
       actions={actions}
       classItem={classResult.data}
+      edit={
+        optionsResult.ok
+          ? {
+              loadOptions: classCreationOptionsAction,
+              options: optionsResult.data,
+              update: updateClassInfoAction,
+            }
+          : null
+      }
       initialRoster={rosterResult.data}
       programs={programsResult.data}
     />

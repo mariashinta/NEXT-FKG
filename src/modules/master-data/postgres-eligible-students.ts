@@ -11,6 +11,13 @@ function whereClause(filters: EligibleStudentFilters) {
 
   if (filters.cohortYear) conditions.push(sql`angkatan = ${filters.cohortYear}`);
 
+  if (filters.search) {
+    conditions.push(sql`(
+      position(lower(${filters.search}) in lower(nim)) > 0
+      OR position(lower(${filters.search}) in lower(nama)) > 0
+    )`);
+  }
+
   if (filters.excludedStudentIds.length > 0) {
     conditions.push(
       sql`id NOT IN (${sql.join(

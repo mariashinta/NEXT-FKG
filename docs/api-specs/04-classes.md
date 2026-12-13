@@ -22,7 +22,14 @@ type ClassContext = ClassRecord & {
   lecturers: AssignedLecturer[];
   activeStudentCount: number;
 };
-type RosterMember = { studentId: UUID; nim: string; name: string };
+type RosterMember = {
+  studentId: UUID;
+  nim: string;
+  name: string;
+  programName?: string;
+  cohortYear?: number;
+  status?: "aktif" | "cuti" | "lulus" | "mengundurkan_diri";
+};
 type ActiveRoster = { classId: UUID; rosterVersion: number; students: RosterMember[] };
 type RosterSnapshot = { rosterVersion: number; studentIds: UUID[] };
 ```
@@ -80,7 +87,7 @@ Validasi filter, baca kelas, relasi dan jumlah roster aktif, lalu urutkan menuru
 
 ## 4.6 listActiveRoster
 
-**Signature** `listActiveRoster(actor, classId) → ActiveRoster`. Memberi daftar peserta aktif untuk detail dan pembacaan modul lain. Input wajib `classId: UUID`. Ambil versi dan roster aktif pada satu snapshot, urutkan NIM ASC lalu ID mahasiswa ASC. Contoh hasil kosong `{ classId: "bcd15fab-903c-4a44-9d90-bef74919953c", rosterVersion: 0, students: [] }`. `NOT_FOUND` jika kelas tidak ada. [AC-KL-002.03–04](../business/acceptance-criteria.md#us-kl-002-pendaftaran-peserta-kelas-administrator-akademik-fkg) · [AC-OP-003.06](../business/acceptance-criteria.md#us-op-003-pencatatan-dan-konversi-nilai-administrator-akademik-fkg)
+**Signature** `listActiveRoster(actor, classId) → ActiveRoster`. Memberi daftar peserta aktif untuk detail dan pembacaan modul lain. Input wajib `classId: UUID`. Ambil versi dan roster aktif pada satu snapshot, urutkan NIM ASC lalu ID mahasiswa ASC. Setiap anggota membawa `programName` dan `cohortYear` dari Program Studi serta angkatan Mahasiswa, dan `status` administratif Mahasiswa. Tiga field itu opsional pada DTO bersama karena lembar nilai tidak membacanya; operasi ini selalu mengisinya. Contoh hasil kosong `{ classId: "bcd15fab-903c-4a44-9d90-bef74919953c", rosterVersion: 0, students: [] }`. `NOT_FOUND` jika kelas tidak ada. [AC-KL-002.03–04](../business/acceptance-criteria.md#us-kl-002-pendaftaran-peserta-kelas-administrator-akademik-fkg) · [AC-OP-003.06](../business/acceptance-criteria.md#us-op-003-pencatatan-dan-konversi-nilai-administrator-akademik-fkg)
 
 ## 4.7 lockRosterForGradeWrite
 

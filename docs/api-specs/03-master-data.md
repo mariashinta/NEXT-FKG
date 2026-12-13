@@ -195,9 +195,10 @@ Baca data yang akan diubah, gabungkan patch, validasi hasil dan relasi, lalu sim
 | --- | --- | --- | --- |
 | `excludedStudentIds` | UUID[] | Ya | ID dari roster aktif kelas yang dibaca server. Gunakan `[]` untuk roster kosong |
 | `programId`, `cohortYear` | UUID, integer | Tidak | Prodi dan Tahun Angkatan mahasiswa |
+| `search` | string | Tidak | Cocokkan nama atau NIM sebelum paginasi |
 | `page`, `limit` | integer | Tidak | [Paginasi](01-conventions.md#13-paginasi-dan-urutan) |
 
-Pemanggil meminta [roster aktif](04-classes.md#46-listactiveroster) pada snapshot yang sama lalu meneruskan ID untuk dikecualikan. Data Master memilih Mahasiswa sesuai filter dan eksklusi, lalu mengurutkan menurut NIM dan ID. Riwayat peserta nonaktif dapat dipilih lagi. Status administratif mahasiswa berdiri sendiri dari roster. Contoh data bila tidak ada pilihan `{ items: [], page: 1, limit: 25, total: 0 }`. Kegagalan mengikuti [kode bersama](01-conventions.md#14-status-http-dan-kode-bersama). [AC-KL-002.01–03](../business/acceptance-criteria.md#us-kl-002-pendaftaran-peserta-kelas-administrator-akademik-fkg) · [Model Mahasiswa](../technical-specs/06-data-model.md#634-mahasiswa--mahasiswa)
+Pemanggil meminta [roster aktif](04-classes.md#46-listactiveroster) pada snapshot yang sama lalu meneruskan ID untuk dikecualikan. Data Master memilih Mahasiswa sesuai filter, pencarian nama atau NIM, dan eksklusi, lalu mengurutkan menurut NIM dan ID. Riwayat peserta nonaktif dapat dipilih lagi. Status administratif mahasiswa berdiri sendiri dari roster. Contoh data bila tidak ada pilihan `{ items: [], page: 1, limit: 25, total: 0 }`. Kegagalan mengikuti [kode bersama](01-conventions.md#14-status-http-dan-kode-bersama). [AC-KL-002.01–03](../business/acceptance-criteria.md#us-kl-002-pendaftaran-peserta-kelas-administrator-akademik-fkg) · [Model Mahasiswa](../technical-specs/06-data-model.md#634-mahasiswa--mahasiswa)
 
 ## 3.11 eligibleLecturers
 
