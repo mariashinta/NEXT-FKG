@@ -127,13 +127,9 @@ export type { ImportFileReadResult } from "./import-reader";
 
 export { dashboardCountsSchema } from "./dashboard-counts-schemas";
 
-export {
-  downloadSchema,
-  importPreviewSchema,
-  importReportSchema,
-  masterDtoSchema,
-  programDtoSchema,
-} from "./schemas";
+export { downloadSchema, masterDtoSchema, programDtoSchema } from "./schemas";
+
+export { importPreviewSchema, importReportSchema } from "./import-contract";
 
 export { programChangesSchema, programFiltersSchema, programInputSchema } from "./schemas";
 

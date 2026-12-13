@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { buildImportPreview } from "./import-preview";
-import { importPreviewSchema } from "./schemas";
+import { importPreviewSchema } from "./import-contract";
 
 const previewResponseSchema = z.object({ data: importPreviewSchema });
 
