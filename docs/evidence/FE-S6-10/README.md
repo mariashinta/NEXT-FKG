@@ -15,6 +15,7 @@ sintetis yang dibersihkan setelah pengambilan gambar.
 | `dhun-900.png` | Toolbar DHUN pada 900 px |
 | `dhun-390.png` | Toolbar dua kolom dan pratinjau bergulir pada 390 px |
 | `dhun-uts-390.png` | Pratinjau berganti ke UTS pada 390 px |
+| `dhun-uts-after-class-save-1440.png` | UTS tetap dipilih setelah Tahun Angkatan kelas diubah ke 2030 |
 | `nilai-1440.png` | Header, hero, tab aktif, pemilih metode, tabel nilai, dan pratinjau formulir 1440 px |
 | `nilai-900.png` | Susunan Input Nilai pada 900 px |
 | `nilai-390.png` | Tabel bergulir dan pratinjau formulir pada 390 px |
@@ -30,6 +31,9 @@ sintetis yang dibersihkan setelah pengambilan gambar.
 - Toolbar ekspor memakai label **Format ekspor** serta tombol **Print** dan **Unduh Dokumen** pada
   ketiga tab. DHUN menambahkan **Jenis ujian** dengan UAS dan UTS pada header pratinjau.
   Toolbar bertumpuk pada lebar sempit dan tombol menjadi selebar kolom.
+- Pilihan jenis ujian DHUN disimpan pada URL sehingga penyegaran halaman setelah perubahan info
+  kelas tetap memakai ujian yang dipilih. Kegagalan membaca opsi perubahan kelas tampil sebagai
+  pesan di samping hero kelas tanpa menyembunyikan pratinjau dokumen.
 - DHK memuat 16 pertemuan dalam dua kelompok kolom, rekapitulasi kehadiran, kolom tanda tangan
   peserta, dan tanda tangan Dosen PJMK. DHUN memuat presensi ujian, nilai angka/huruf, berita
   acara, serta tanda tangan PJMK dan pengampu.
