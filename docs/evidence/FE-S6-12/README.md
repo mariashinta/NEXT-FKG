@@ -7,9 +7,10 @@ stack uji.
 ## Temuan dan perbaikan lintas layar (FE-S6-12)
 
 1. **Konsistensi kontras WCAG AA (`>= 4.5:1`) lintas layar:**
-   - Memperbarui token warna teks dan status pada latar terang di `src/app/globals.css` (`--muted: #58687a`,
-     `--blue: #2f6d99`, `--green: #1b6b4b`, `--orange: #8a5512`, `--red: #a53b45`) agar konsisten dengan
-     pola kontras yang sudah diterapkan pada `master-data-patterns.tsx` (FE-S6-05).
+   - Memperbarui token `--muted: #58687a`, `--green: #1b6b4b`, `--orange: #8a5512`, dan `--red: #a53b45`
+     di `src/app/globals.css`, serta memindahkan placeholder input ke `placeholder:text-muted`. Token
+     `--blue: #3478a8` dipertahankan untuk fokus input; eyebrow dan badge tertentu memakai `#2f6d99`
+     sebagai warna teks agar konsisten dengan `master-data-patterns.tsx` (FE-S6-05).
    - Menyelaraskan warna header tabel dan badge `Menunggu` / `Kosong` / `Tidak aktif` yang masih
      hardcoded abu-abu muda pada `dashboard-classes-card.tsx`, `grade-sheet-row.tsx`, dan
      `class-detail-hero.tsx` ke `#506174` (`>= 5.6:1`).
