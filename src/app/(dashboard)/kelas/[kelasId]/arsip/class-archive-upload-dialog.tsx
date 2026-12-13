@@ -100,7 +100,7 @@ function ArchiveFileDropzone({
       <input
         accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
         aria-label="Berkas dokumen arsip"
-        className="sr-only"
+        className="peer sr-only"
         disabled={disabled}
         id="archive-upload-file"
         onChange={handleFileChange}
@@ -109,7 +109,7 @@ function ArchiveFileDropzone({
       <p className="text-[11px] font-bold text-ink">Pilih PDF atau gambar</p>
       <p className="mt-1 text-[10px] text-muted">PDF, JPG/JPEG, PNG · maksimal 5 MB per berkas</p>
       <label
-        className="mt-3 inline-flex min-h-10 cursor-pointer items-center rounded-lg border border-line bg-white px-4 text-[11px] font-bold text-navy transition hover:bg-[#f7fafc] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue"
+        className="mt-3 inline-flex min-h-10 cursor-pointer items-center rounded-lg border border-line bg-white px-4 text-[11px] font-bold text-navy transition hover:bg-[#f7fafc] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blue"
         htmlFor="archive-upload-file"
       >
         Pilih berkas

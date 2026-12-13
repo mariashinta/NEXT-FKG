@@ -111,6 +111,20 @@ async function verifyClassArchiveDialogsAndStates(
   const uploadDialog = page.getByRole("dialog", { name: "Unggah dokumen" });
 
   await expect(uploadDialog).toBeVisible();
+  await uploadDialog.getByLabel("Jenis dokumen", { exact: true }).focus();
+  await page.keyboard.press("Tab");
+  await expect(uploadDialog.getByLabel("Berkas dokumen arsip")).toBeFocused();
+
+  const pickerOutline = await uploadDialog
+    .locator('label[for="archive-upload-file"]')
+    .evaluate((element) => {
+      const style = getComputedStyle(element);
+
+      return { style: style.outlineStyle, width: Number.parseFloat(style.outlineWidth) };
+    });
+
+  expect(pickerOutline.style).not.toBe("none");
+  expect(pickerOutline.width).toBeGreaterThanOrEqual(2);
   await captureScreenshot(page, "arsip-kelas-upload-dialog-390");
   await page.keyboard.press("Escape");
   await expect(uploadDialog).toHaveCount(0);
