@@ -109,7 +109,7 @@ describe("Student enrollment dialog", () => {
     );
 
     renderScreen(createActions(loadEligibleStudents));
-    await user.click(screen.getByRole("button", { name: "Tambah Peserta" }));
+    await user.click(screen.getByRole("button", { name: "Tambah peserta" }));
     await screen.findByRole("checkbox", { name: /042111002.*Rani Putri/ });
     await user.selectOptions(screen.getByLabelText("Program Studi"), secondProgram.id);
     await user.clear(screen.getByLabelText("Tahun Angkatan"));
@@ -134,7 +134,7 @@ describe("Student enrollment dialog", () => {
     );
 
     renderScreen(createActions(loadEligibleStudents));
-    await user.click(screen.getByRole("button", { name: "Tambah Peserta" }));
+    await user.click(screen.getByRole("button", { name: "Tambah peserta" }));
     await screen.findByRole("checkbox", { name: /042111002.*Rani Putri/ });
     await user.selectOptions(screen.getByLabelText("Program Studi"), secondProgram.id);
     await user.clear(screen.getByLabelText("Tahun Angkatan"));
@@ -165,7 +165,7 @@ describe("Student enrollment dialog", () => {
       .mockResolvedValueOnce(success({ ...eligiblePage, page: 1, total: 26 }));
 
     renderScreen(createActions(loadEligibleStudents));
-    await user.click(screen.getByRole("button", { name: "Tambah Peserta" }));
+    await user.click(screen.getByRole("button", { name: "Tambah peserta" }));
     await screen.findByRole("checkbox", { name: /042111002.*Rani Putri/ });
     await user.click(screen.getByRole("button", { name: "Selanjutnya" }));
     expect(await screen.findByText("Halaman 2 dari 2")).toBeVisible();
@@ -202,7 +202,7 @@ describe("Student enrollment dialog", () => {
     );
 
     renderScreen(createActions(loadEligibleStudents));
-    await user.click(screen.getByRole("button", { name: "Tambah Peserta" }));
+    await user.click(screen.getByRole("button", { name: "Tambah peserta" }));
     expect(screen.getByRole("status")).toHaveTextContent("Memuat pilihan mahasiswa...");
 
     if (!resolveLoad) throw new Error("Eligible student lookup must be pending.");
@@ -221,7 +221,7 @@ describe("Student enrollment dialog", () => {
     );
 
     renderScreen(createActions(loadEligibleStudents));
-    await user.click(screen.getByRole("button", { name: "Tambah Peserta" }));
+    await user.click(screen.getByRole("button", { name: "Tambah peserta" }));
 
     expect(await screen.findByText("Tidak ada mahasiswa yang sesuai dengan filter.")).toBeVisible();
     expect(screen.getByRole("button", { name: "Simpan pilihan" })).toBeDisabled();
@@ -238,13 +238,13 @@ describe("Student enrollment dialog", () => {
       .mockResolvedValueOnce(success(eligiblePage));
 
     renderScreen(createActions(loadEligibleStudents));
-    await user.click(screen.getByRole("button", { name: "Tambah Peserta" }));
+    await user.click(screen.getByRole("button", { name: "Tambah peserta" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Pilihan mahasiswa belum dapat dimuat.",
     );
     await user.click(screen.getByRole("button", { name: "Coba lagi" }));
 
     expect(await screen.findByRole("checkbox", { name: /042111002.*Rani Putri/ })).toBeVisible();
-    expect(screen.getByRole("dialog", { name: "Tambah Peserta" })).toBeVisible();
+    expect(screen.getByRole("dialog", { name: "Pilih mahasiswa" })).toBeVisible();
   });
 });

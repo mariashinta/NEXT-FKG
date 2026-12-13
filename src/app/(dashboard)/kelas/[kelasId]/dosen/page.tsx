@@ -4,12 +4,14 @@ import type { Administrator } from "@/modules/identity";
 import type { LecturerDto } from "@/modules/master-data";
 import {
   addClassLecturersAction,
+  classCreationOptionsAction,
   removeClassAssignmentAction,
   setClassPjmkAction,
+  updateClassInfoAction,
 } from "@/app/actions/classes";
 import { requireAdministrator } from "@/server/identity";
 import { classesDataService } from "@/server/classes";
-import { lecturerDataService } from "@/server/master-data";
+import { courseDataService, lecturerDataService } from "@/server/master-data";
 import { LecturerAssignmentScreen } from "./lecturer-assignment-screen";
 
 const lecturerPageSize = 100;
@@ -75,9 +77,22 @@ export default async function ClassLecturersPage({
     );
   }
 
+  const optionsResult = await courseDataService.classCreationOptions(identity.data, {
+    programId: classResult.data.programId,
+  });
+
   return (
     <LecturerAssignmentScreen
       classItem={classResult.data}
+      edit={
+        optionsResult.ok
+          ? {
+              loadOptions: classCreationOptionsAction,
+              options: optionsResult.data,
+              update: updateClassInfoAction,
+            }
+          : null
+      }
       eligibleLecturers={lecturerResult.ok ? lecturerResult.data : []}
       eligibleLecturersError={lecturerResult.ok ? undefined : lecturerResult.error.message}
       actions={{

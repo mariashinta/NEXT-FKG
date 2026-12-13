@@ -110,8 +110,8 @@ describe("Class roster screen", () => {
     renderScreen({ actions, initialRoster: roster([]) });
 
     expect(screen.getByRole("link", { name: "Mahasiswa" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByText("Jumlah peserta aktif: 0")).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "Tambah Peserta" }));
+    expect(screen.getByText("0 dari 30 mahasiswa")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Tambah peserta" }));
 
     expect(await screen.findByRole("checkbox", { name: /042111002.*Rani Putri/ })).toBeVisible();
     expect(actions.loadEligibleStudents).toHaveBeenCalledWith({
@@ -126,7 +126,7 @@ describe("Class roster screen", () => {
 
     expect(actions.addStudents).toHaveBeenCalledWith([eligibleStudent.id]);
     expect(screen.getByRole("row", { name: /042111002.*Rani Putri/ })).toBeVisible();
-    expect(screen.getByText("Jumlah peserta aktif: 2")).toBeVisible();
+    expect(screen.getByText("2 dari 30 mahasiswa")).toBeVisible();
   });
 
   it("AC-KL-002.02 keeps the selection open and explains a stale duplicate conflict", async () => {
@@ -143,14 +143,14 @@ describe("Class roster screen", () => {
 
     renderScreen({ actions });
 
-    await user.click(screen.getByRole("button", { name: "Tambah Peserta" }));
+    await user.click(screen.getByRole("button", { name: "Tambah peserta" }));
     await user.click(await screen.findByRole("checkbox", { name: /042111002.*Rani Putri/ }));
     await user.click(screen.getByRole("button", { name: "Simpan pilihan" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Mahasiswa terpilih sudah terdaftar di kelas. Muat ulang roster.",
     );
-    expect(screen.getByRole("dialog", { name: "Tambah Peserta" })).toBeVisible();
+    expect(screen.getByRole("dialog", { name: "Pilih mahasiswa" })).toBeVisible();
     expect(screen.getByRole("checkbox", { name: /042111002.*Rani Putri/ })).toBeChecked();
   });
 
@@ -160,15 +160,18 @@ describe("Class roster screen", () => {
     renderScreen({ actions });
 
     const row = screen.getByRole("row", { name: /042111001.*Sarah Amanda/ });
-    await user.click(within(row).getByRole("button", { name: /Keluarkan Sarah Amanda/ }));
-    expect(screen.getByRole("dialog", { name: "Konfirmasi keluarkan peserta" })).toBeVisible();
-    expect(screen.getByText(/Sarah Amanda.*042111001/)).toBeVisible();
+    await user.click(within(row).getByRole("button", { name: /Hapus Sarah Amanda/ }));
+    const confirmation = screen.getByRole("dialog", { name: "Hapus peserta dari kelas" });
 
-    await user.click(screen.getByRole("button", { name: "Konfirmasi keluarkan" }));
+    expect(confirmation).toBeVisible();
+    expect(confirmation).toHaveTextContent("Sarah Amanda");
+    expect(confirmation).toHaveTextContent("042111001");
+
+    await user.click(screen.getByRole("button", { name: "Hapus dari kelas" }));
 
     expect(actions.removeStudent).toHaveBeenCalledWith(activeStudent.studentId);
     expect(screen.queryByRole("row", { name: /042111001.*Sarah Amanda/ })).not.toBeInTheDocument();
-    expect(screen.getByText("Jumlah peserta aktif: 0")).toBeVisible();
+    expect(screen.getByText("0 dari 30 mahasiswa")).toBeVisible();
     expect(screen.getByText("Belum ada peserta kelas.")).toBeVisible();
   });
 
@@ -191,12 +194,75 @@ describe("Class roster screen", () => {
 
     renderScreen({ actions });
 
-    await user.click(screen.getByRole("button", { name: "Tambah Peserta" }));
+    await user.click(screen.getByRole("button", { name: "Tambah peserta" }));
     await user.click(await screen.findByRole("checkbox", { name: /042111002.*Rani Putri/ }));
     await user.click(screen.getByRole("button", { name: "Simpan pilihan" }));
 
     expect(screen.getByRole("row", { name: /042111001.*Sarah Amanda/ })).toBeVisible();
     expect(screen.getByRole("row", { name: /042111002.*Rani Putri/ })).toBeVisible();
-    expect(screen.getByText("Jumlah peserta aktif: 2")).toBeVisible();
+    expect(screen.getByText("2 dari 30 mahasiswa")).toBeVisible();
+  });
+
+  it("AC-UI-001.09 aligns the participant tab with the mockup toolbar, table, and dialog", async () => {
+    const user = userEvent.setup();
+    renderScreen({ initialRoster: roster([activeStudent]) });
+
+    expect(screen.getByRole("heading", { name: "Mahasiswa Peserta" })).toBeVisible();
+    expect(screen.getByText("Kelas / S2 - MIKG - 2026")).toBeVisible();
+    expect(screen.getByRole("link", { name: /Rincian kelas/ })).toHaveAttribute(
+      "href",
+      `/kelas/${classContextMock.id}`,
+    );
+    expect(screen.getByRole("link", { name: "Mahasiswa" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByText("1 dari 30 mahasiswa")).toBeVisible();
+    expect(screen.getByRole("searchbox", { name: "Cari nama atau NIM" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Muat ulang" })).toBeVisible();
+
+    const rosterTable = screen.getByRole("table", { name: "Daftar peserta kelas" });
+
+    const rosterHeaders = within(rosterTable)
+      .getAllByRole("columnheader")
+      .map((header) => header.textContent);
+
+    expect(rosterHeaders).toEqual(["NIM", "Nama mahasiswa", "Aksi"]);
+
+    await user.click(screen.getByRole("button", { name: "Tambah peserta" }));
+
+    const dialog = screen.getByRole("dialog", { name: "Pilih mahasiswa" });
+    const eligibleTable = within(dialog).getByRole("table", { name: "Pilihan mahasiswa" });
+
+    const eligibleHeaders = within(eligibleTable)
+      .getAllByRole("columnheader")
+      .map((header) => header.textContent);
+
+    expect(within(dialog).getByRole("combobox", { name: "Program Studi" })).toBeVisible();
+    expect(within(dialog).getByRole("spinbutton", { name: "Tahun Angkatan" })).toBeVisible();
+    expect(eligibleHeaders).toEqual(["Pilih", "NIM", "Nama mahasiswa", "Prodi", "Angkatan"]);
+    expect(dialog).toHaveTextContent(
+      "Gunakan filter prodi dan tahun angkatan untuk mempermudah pemilihan mahasiswa peserta.",
+    );
+  });
+
+  it("AC-UI-001.09 filters the roster from the search field by name or NIM", async () => {
+    const user = userEvent.setup();
+
+    const secondStudent: RosterMember = {
+      studentId: "33333333-3333-4333-8333-333333333333",
+      nim: "042111003",
+      name: "Rani Putri",
+    };
+
+    renderScreen({ initialRoster: roster([activeStudent, secondStudent]) });
+
+    await user.type(screen.getByRole("searchbox", { name: "Cari nama atau NIM" }), "rani");
+
+    expect(screen.queryByRole("row", { name: /Sarah Amanda/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /Rani Putri/ })).toBeVisible();
+    expect(screen.getByText("1 dari 2 mahasiswa")).toBeVisible();
+
+    await user.clear(screen.getByRole("searchbox", { name: "Cari nama atau NIM" }));
+
+    expect(screen.getByRole("row", { name: /Sarah Amanda/ })).toBeVisible();
+    expect(screen.getByText("2 mahasiswa")).toBeVisible();
   });
 });

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ActiveRoster, RosterMember, UUID } from "@/modules/classes";
 import type { Result } from "@/modules/shared";
+import { classFormActions, classSecondaryButton } from "../../class-patterns";
 
 type StudentRemovalDialogProps = {
   onClose: () => void;
@@ -52,7 +53,7 @@ export function StudentRemovalDialog({
       result = await onRemove(student.studentId);
     } catch {
       setIsSaving(false);
-      setError("Peserta kelas belum dapat dikeluarkan. Coba lagi.");
+      setError("Peserta kelas belum dapat dihapus. Coba lagi.");
 
       return;
     }
@@ -72,7 +73,7 @@ export function StudentRemovalDialog({
     <dialog
       aria-labelledby="remove-student-title"
       aria-modal="true"
-      className="fixed inset-0 m-auto w-[min(92vw,32rem)] rounded-2xl border border-slate-200 bg-white p-0 shadow-2xl backdrop:bg-slate-950/40"
+      className="fixed inset-0 m-auto w-[min(92vw,32rem)] rounded-card border border-line bg-surface p-0 shadow-2xl backdrop:bg-navy-deep/45"
       onCancel={(event) => {
         event.preventDefault();
 
@@ -80,26 +81,34 @@ export function StudentRemovalDialog({
       }}
       ref={dialogRef}
     >
-      <div className="space-y-5 p-6">
-        <div>
-          <h2 className="text-lg font-bold text-slate-950" id="remove-student-title">
-            Konfirmasi keluarkan peserta
-          </h2>
-          <p className="mt-2 text-sm leading-6 text-slate-600">
-            Keluarkan {student.name} ({student.nim}) dari kelas ini?
+      <div className="space-y-[13px] p-[21px]">
+        <header>
+          <p className="text-[9px] font-extrabold uppercase tracking-[0.15em] text-blue">
+            Peserta kelas
           </p>
-        </div>
+          <h2
+            className="mt-1.5 font-heading text-[18px] font-extrabold tracking-[-0.4px] text-ink"
+            id="remove-student-title"
+          >
+            Hapus peserta dari kelas
+          </h2>
+        </header>
+        <p className="text-[11px] leading-5 text-muted">
+          Hapus <b className="text-ink">{student.name}</b> (
+          <span className="tabular-nums">{student.nim}</span>) dari kelas ini? Riwayat nilai dan
+          dokumen kelas tidak berubah.
+        </p>
         {error ? (
           <p
-            className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+            className="rounded-[9px] border border-danger/25 bg-danger-soft px-[13px] py-[11px] text-[10px] font-medium leading-[1.5] text-danger"
             role="alert"
           >
             {error}
           </p>
         ) : null}
-        <footer className="flex justify-end gap-3 border-t border-slate-100 pt-4">
+        <footer className={classFormActions}>
           <button
-            className="min-h-11 rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            className={classSecondaryButton}
             disabled={isSaving}
             onClick={onClose}
             type="button"
@@ -107,12 +116,12 @@ export function StudentRemovalDialog({
             Batal
           </button>
           <button
-            className="min-h-11 rounded-xl bg-rose-700 px-4 text-sm font-semibold text-white hover:bg-rose-800 disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-danger bg-danger px-[13px] text-sm font-bold text-white transition hover:bg-[#a53f48] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger disabled:cursor-wait disabled:opacity-60"
             disabled={isSaving}
             onClick={() => void confirmRemoval()}
             type="button"
           >
-            {isSaving ? "Menyimpan..." : "Konfirmasi keluarkan"}
+            {isSaving ? "Menghapus..." : "Hapus dari kelas"}
           </button>
         </footer>
       </div>

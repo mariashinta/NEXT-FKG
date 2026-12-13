@@ -97,7 +97,7 @@ describe("LecturerAssignmentScreen", () => {
       addLecturers: async () => delayedAdd.promise,
     });
 
-    await user.click(screen.getByRole("button", { name: "Tambah Dosen Pengampu" }));
+    await user.click(screen.getByRole("button", { name: "Tambah pengampu" }));
     const checkbox = screen.getByRole("checkbox", { name: /Dr\. Sari/ });
     await user.click(checkbox);
     await user.click(screen.getByRole("button", { name: "Tambahkan pilihan" }));
@@ -127,7 +127,7 @@ describe("LecturerAssignmentScreen", () => {
       }),
     );
 
-    await user.click(screen.getByRole("button", { name: "Tambah Dosen Pengampu" }));
+    await user.click(screen.getByRole("button", { name: "Tambah pengampu" }));
     await user.selectOptions(screen.getByLabelText("Filter departemen pengampu"), "Ortodonsia");
     expect(screen.queryByRole("checkbox", { name: /Dr\. Sari/ })).toBeNull();
     await user.click(screen.getByRole("checkbox", { name: /Dr\. Budi/ }));
@@ -209,7 +209,7 @@ describe("LecturerAssignmentScreen", () => {
     const user = userEvent.setup();
     renderScreen(createClassContext(), []);
 
-    await user.click(screen.getByRole("button", { name: "Tambah Dosen Pengampu" }));
+    await user.click(screen.getByRole("button", { name: "Tambah pengampu" }));
 
     expect(
       screen.getByText("Tidak ada dosen aktif yang sesuai dengan filter departemen."),
@@ -236,9 +236,9 @@ describe("LecturerAssignmentScreen", () => {
     expect(screen.getByRole("alert").textContent).toContain(
       "Daftar dosen aktif belum dapat dimuat.",
     );
-    expect(
-      screen.getByRole("button", { name: "Tambah Dosen Pengampu" }).hasAttribute("disabled"),
-    ).toBe(true);
+    expect(screen.getByRole("button", { name: "Tambah pengampu" }).hasAttribute("disabled")).toBe(
+      true,
+    );
 
     const lecturersSection = screen.getByRole("region", { name: "Dosen Pengampu" });
     const removeButton = screen.getByRole("button", { name: "Hapus Dr. Budi dari penugasan" });
@@ -253,5 +253,29 @@ describe("LecturerAssignmentScreen", () => {
     render(<ClassLecturersLoading />);
 
     expect(screen.getByLabelText("Memuat penugasan dosen").getAttribute("aria-busy")).toBe("true");
+  });
+
+  it("AC-UI-001.09 aligns the lecturer tab with the mockup header, split panels, and summary", () => {
+    renderScreen(
+      createClassContext({
+        pjmk: toAssignment(firstLecturer, "assignment-pjmk"),
+        lecturers: [toAssignment(secondLecturer, "assignment-budi")],
+      }),
+    );
+
+    expect(screen.getByRole("heading", { name: "Penugasan Dosen" })).toBeVisible();
+    expect(screen.getByText("Kelas / S2 - MIKG - 2026")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Dosen" })).toHaveAttribute("aria-current", "page");
+    expect(
+      screen.getByRole("region", { name: "Penanggung Jawab Mata Kuliah (PJMK)" }),
+    ).toBeVisible();
+    expect(screen.getByRole("region", { name: "Dosen Pengampu" })).toBeVisible();
+    expect(screen.getByText("1 dari 1")).toBeVisible();
+    expect(screen.getByText("Dosen pengampu = Dosen penguji")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Tambah pengampu" })).toBeVisible();
+    expect(screen.getByRole("region", { name: "Ringkasan penugasan kelas" })).toBeVisible();
+    expect(screen.getByText("Dosen PJMK")).toBeVisible();
+    expect(screen.getByText("Dosen Pengampu (sekaligus Penguji)")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Simpan penugasan" })).toBeVisible();
   });
 });

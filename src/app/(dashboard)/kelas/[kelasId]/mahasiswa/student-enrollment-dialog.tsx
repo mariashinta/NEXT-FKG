@@ -228,7 +228,7 @@ export function StudentEnrollmentDialog({
     <dialog
       aria-labelledby="enrollment-title"
       aria-modal="true"
-      className="fixed inset-0 m-auto max-h-[90vh] w-[min(94vw,56rem)] overflow-auto rounded-2xl border border-slate-200 bg-white p-0 shadow-2xl backdrop:bg-slate-950/40"
+      className="fixed inset-0 m-auto max-h-[90vh] w-[min(94vw,56rem)] overflow-auto rounded-card border border-line bg-surface p-0 shadow-2xl backdrop:bg-navy-deep/45"
       onCancel={(event) => {
         event.preventDefault();
 
@@ -236,7 +236,7 @@ export function StudentEnrollmentDialog({
       }}
       ref={dialogRef}
     >
-      <div className="space-y-5 p-6 sm:p-7">
+      <div className="space-y-[13px] p-[21px]">
         <EnrollmentDialogHeader isSaving={isSaving} onClose={onClose} />
 
         <EnrollmentFilterForm
@@ -260,6 +260,7 @@ export function StudentEnrollmentDialog({
             loadError={loadError}
             onRetry={() => void loadPage(requestedPage, appliedFilters)}
             onToggle={toggleStudent}
+            programs={programs}
             selectedIds={selectedIds}
           />
         </section>
@@ -273,9 +274,13 @@ export function StudentEnrollmentDialog({
           />
         ) : null}
 
-        <footer className="flex flex-wrap justify-end gap-3 border-t border-slate-100 pt-4">
+        <p className="rounded-[9px] border border-[#d9e8f2] bg-[#f3f9fc] px-[13px] py-[11px] text-[10px] leading-[1.5] text-[#315c78]">
+          Gunakan filter prodi dan tahun angkatan untuk mempermudah pemilihan mahasiswa peserta.
+        </p>
+
+        <footer className="flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row sm:flex-wrap sm:justify-end">
           <button
-            className="min-h-11 rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-white px-[13px] text-sm font-bold text-navy transition hover:bg-[#f7fafc] disabled:cursor-wait disabled:opacity-60"
             disabled={isSaving}
             onClick={onClose}
             type="button"
@@ -283,7 +288,7 @@ export function StudentEnrollmentDialog({
             Batal
           </button>
           <button
-            className="min-h-11 rounded-xl bg-teal-800 px-4 text-sm font-semibold text-white hover:bg-teal-900 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg border border-navy bg-navy px-[13px] text-sm font-bold text-white shadow-[0_4px_10px_rgba(24,58,92,0.14)] transition hover:border-blue hover:bg-blue disabled:cursor-wait disabled:border-navy/70 disabled:bg-navy/70"
             disabled={isSaving || isLoading || selectedIds.size === 0}
             onClick={() => void addSelectedStudents()}
             type="button"

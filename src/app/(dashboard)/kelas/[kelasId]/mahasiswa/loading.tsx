@@ -1,9 +1,18 @@
 export default function ClassStudentsLoading(): React.JSX.Element {
   return (
-    <main aria-label="Memuat roster kelas" className="space-y-4" role="status">
-      <div className="h-20 animate-pulse rounded-2xl bg-slate-100" />
-      <div className="h-12 animate-pulse rounded-xl bg-slate-100" />
-      <p className="text-sm text-slate-600">Memuat roster mahasiswa...</p>
+    <main
+      aria-busy="true"
+      aria-label="Memuat roster kelas"
+      className="space-y-[13px]"
+      role="status"
+    >
+      <div className="h-16 max-w-xl animate-pulse rounded-xl bg-[#e7edf3]" />
+      <div className="h-[81px] animate-pulse rounded-card bg-[#e7edf3]" />
+      <div className="h-10 animate-pulse rounded-lg bg-[#e7edf3]" />
+      <div className="h-16 animate-pulse rounded-card bg-[#e7edf3]" />
+      <div className="h-10 animate-pulse rounded-lg bg-[#e7edf3]" />
+      <div className="h-64 animate-pulse rounded-card bg-[#e7edf3]" />
+      <p className="sr-only">Memuat roster mahasiswa...</p>
     </main>
   );
 }
