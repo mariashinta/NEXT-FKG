@@ -10,6 +10,7 @@ import type {
 type AuthorizedPdfPreviewProps = {
   label: string;
   src: string;
+  onRendered?: () => void;
 };
 
 type PdfLoadState =
@@ -122,9 +123,18 @@ async function renderPdfPages(
 }
 
 /** Render an authorized PDF URL onto accessible canvas pages using PDF.js. */
-export function AuthorizedPdfPreview({ label, src }: AuthorizedPdfPreviewProps): React.JSX.Element {
+export function AuthorizedPdfPreview({
+  label,
+  src,
+  onRendered,
+}: AuthorizedPdfPreviewProps): React.JSX.Element {
   const [state, setState] = useState<PdfLoadState | null>(null);
   const canvasRefs = useRef(new Map<number, HTMLCanvasElement>());
+  const onRenderedRef = useRef(onRendered);
+
+  useEffect(() => {
+    onRenderedRef.current = onRendered;
+  }, [onRendered]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -174,6 +184,7 @@ export function AuthorizedPdfPreview({ label, src }: AuthorizedPdfPreviewProps):
       .then(() => {
         if (!cancelled) {
           setState({ src, status: "ready", doc: activeDoc, pageCount: activeDoc.numPages });
+          onRenderedRef.current?.();
         }
       })
       .catch(() => {

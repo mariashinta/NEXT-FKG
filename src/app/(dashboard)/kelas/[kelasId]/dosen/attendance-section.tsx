@@ -21,7 +21,14 @@ export function AttendanceSection({
         classId={classId}
         loadError={data.scansError}
         onUpload={onUploadScan ?? ((file) => uploadAttendanceScan(classId, file))}
-        onUploaded={(scan) => setScans((current) => [...current, scan])}
+        onUploaded={(scan) =>
+          setScans((current) =>
+            [scan, ...current].sort(
+              (left, right) =>
+                right.createdAt.localeCompare(left.createdAt) || right.id.localeCompare(left.id),
+            ),
+          )
+        }
         scans={scans}
       />
       <AttendanceTotalsCard

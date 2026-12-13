@@ -1,3 +1,4 @@
+import { MAX_ARCHIVE_BYTES } from "@/modules/archive";
 import { attendanceClassTargetSchema } from "@/modules/attendance";
 import type { AttendanceService } from "@/modules/attendance";
 import { rejectCrossOriginMutation } from "@/server/identity";
@@ -146,6 +147,13 @@ async function readUploadFile(
     return {
       ok: false,
       response: jsonError("VALIDATION_ERROR", "Berkas scan wajib dipilih.", 400),
+    };
+  }
+
+  if (file.size > MAX_ARCHIVE_BYTES) {
+    return {
+      ok: false,
+      response: jsonError("VALIDATION_ERROR", "Ukuran berkas melebihi batas maksimal 5 MB.", 413),
     };
   }
 

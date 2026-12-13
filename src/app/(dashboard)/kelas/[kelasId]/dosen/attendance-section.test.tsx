@@ -4,7 +4,6 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { success } from "@/modules/shared";
-import { printScan, type PrintTab } from "./attendance-print";
 import { AttendanceSection } from "./attendance-section";
 import { attendanceClassId, attendancePdfFile, attendanceScan } from "./attendance-test-fixtures";
 import type { AttendanceUploadHandler } from "./attendance-types";
@@ -179,31 +178,9 @@ describe("AttendanceSection", () => {
 
     await user.click(screen.getByRole("button", { name: "Cetak daftar-hadir.pdf" }));
 
-    expect(opened).toEqual([
-      `/api/classes/${attendanceClassId}/attendance-scans/${attendanceScan().id}/preview?disposition=print`,
-    ]);
+    expect(opened).toEqual([`/kelas/${attendanceClassId}/dosen/cetak/${attendanceScan().id}`]);
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Izinkan pop-up untuk mencetak berkas ini.",
     );
-  });
-
-  it("AC-UI-001.13 sends a loaded scan tab to the browser print dialog", () => {
-    const print = vi.fn<() => void>();
-
-    const tab: PrintTab = {
-      opener: window,
-      print,
-      addEventListener: (_type, listener) => listener(),
-    };
-
-    printScan(
-      attendanceClassId,
-      attendanceScan(),
-      () => undefined,
-      () => tab,
-    );
-
-    expect(print).toHaveBeenCalledTimes(1);
-    expect(tab.opener).toBeNull();
   });
 });

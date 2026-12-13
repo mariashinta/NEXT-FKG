@@ -120,7 +120,9 @@ export function createAttendanceService(
 
         return success(attendanceScanSchema.parse(scan));
       } catch (error) {
-        await store.delete(objectKey).catch(() => undefined);
+        if (error instanceof AttendanceRepositoryError && error.code === "NOT_FOUND") {
+          await store.delete(objectKey).catch(() => undefined);
+        }
 
         return mapAttendanceRepositoryError(error);
       }

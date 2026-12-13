@@ -111,6 +111,12 @@ test("AC-UI-001.13 keeps grade status, scan history, and attendance totals per c
     await uploadButton.click();
     await expect(page.getByText("daftar-hadir-2.pdf")).toBeVisible();
 
+    const historyRows = page
+      .getByRole("table", { name: "Riwayat scan daftar hadir dosen" })
+      .locator("tbody tr");
+
+    await expect(historyRows.first()).toContainText("daftar-hadir-2.pdf");
+
     await fileInput.setInputFiles({
       name: "daftar-hadir.txt",
       mimeType: "text/plain",
@@ -133,10 +139,10 @@ test("AC-UI-001.13 keeps grade status, scan history, and attendance totals per c
     await expect(dialog).toBeHidden();
     await expect(page.getByRole("button", { name: "Pratinjau daftar-hadir-1.pdf" })).toBeFocused();
 
-    const printRequests: string[] = [];
-
-    page.context().on("request", (request) => {
-      if (request.url().includes("disposition=print")) printRequests.push(request.url());
+    await page.context().addInitScript(() => {
+      window.print = () => {
+        document.documentElement.dataset.printCalled = "1";
+      };
     });
 
     const popupPromise = page.waitForEvent("popup");
@@ -145,7 +151,12 @@ test("AC-UI-001.13 keeps grade status, scan history, and attendance totals per c
 
     const popup = await popupPromise;
 
-    await expect.poll(() => printRequests[0]).toContain("/preview?disposition=print");
+    expect(popup.url()).toContain(`/kelas/${fixture.classId}/dosen/cetak/`);
+
+    const printCalled = () =>
+      popup.evaluate(() => document.documentElement?.dataset.printCalled ?? "").catch(() => "");
+
+    await expect.poll(printCalled).toBe("1");
     await popup.close();
 
     const pjmkTotal = page.getByLabel(`Jumlah hadir ${attendance.pjmk.name}`);
@@ -167,9 +178,30 @@ test("AC-UI-001.13 keeps grade status, scan history, and attendance totals per c
     await page.reload({ waitUntil: "networkidle" });
     await expect(page.getByText("daftar-hadir-1.pdf")).toBeVisible();
     await expect(page.getByText("daftar-hadir-2.pdf")).toBeVisible();
+    await expect(historyRows.first()).toContainText("daftar-hadir-2.pdf");
     await expect(pjmkTotal).toHaveValue("0");
     await expect(pengampuTotal).toHaveValue("17");
     await capture(page, "dosen-1440-saved");
+
+    const secondTab = await page.context().newPage();
+
+    await secondTab.goto(`/kelas/${fixture.classId}/dosen`, { waitUntil: "networkidle" });
+
+    const tabPjmkTotal = page.getByLabel(`Jumlah hadir ${attendance.pjmk.name}`);
+    const tabPengampuTotal = secondTab.getByLabel(`Jumlah hadir ${attendance.pengampu.name}`);
+
+    await tabPjmkTotal.fill("5");
+    await page.getByRole("button", { name: "Simpan jumlah hadir" }).click();
+    await expect(page.getByText("Jumlah hadir tersimpan.")).toBeVisible();
+
+    await tabPengampuTotal.fill("9");
+    await secondTab.getByRole("button", { name: "Simpan jumlah hadir" }).click();
+    await expect(secondTab.getByText("Jumlah hadir tersimpan.")).toBeVisible();
+    await secondTab.close();
+
+    await page.reload({ waitUntil: "networkidle" });
+    await expect(page.getByLabel(`Jumlah hadir ${attendance.pjmk.name}`)).toHaveValue("5");
+    await expect(page.getByLabel(`Jumlah hadir ${attendance.pengampu.name}`)).toHaveValue("9");
 
     await page.setViewportSize({ width: 390, height: 900 });
     await page.reload({ waitUntil: "networkidle" });

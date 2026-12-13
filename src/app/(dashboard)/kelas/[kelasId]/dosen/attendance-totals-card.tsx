@@ -30,6 +30,7 @@ export function AttendanceTotalsCard({
   onSaveTotals: AttendanceTotalsHandler;
 }): React.JSX.Element {
   const [values, setValues] = useState<TotalsState>(() => initialTotals(rows));
+  const [editedIds, setEditedIds] = useState<Set<string>>(() => new Set());
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -38,12 +39,15 @@ export function AttendanceTotalsCard({
     setError(null);
     setMessage(null);
     setValues((current) => ({ ...current, [lecturerId]: value }));
+    setEditedIds((current) => new Set(current).add(lecturerId));
   }
 
   function parseEntries(): LecturerAttendanceEntry[] | null {
     const entries: LecturerAttendanceEntry[] = [];
 
     for (const row of rows) {
+      if (!editedIds.has(row.lecturerId)) continue;
+
       const raw = (values[row.lecturerId] ?? "").trim();
 
       if (raw === "") {
@@ -61,7 +65,7 @@ export function AttendanceTotalsCard({
   }
 
   async function save(): Promise<void> {
-    if (isSaving) return;
+    if (isSaving || editedIds.size === 0) return;
 
     const entries = parseEntries();
 
@@ -85,6 +89,7 @@ export function AttendanceTotalsCard({
         return;
       }
 
+      setEditedIds(new Set());
       setMessage("Jumlah hadir tersimpan.");
     } catch {
       setError("Jumlah hadir belum dapat disimpan. Coba lagi.");

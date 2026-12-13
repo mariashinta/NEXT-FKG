@@ -156,6 +156,31 @@ describe("attendance scan route handlers", () => {
     expect(extraResponse.status).toBe(400);
   });
 
+  it("AC-UI-001.13 returns 413 for a parsed file one byte above 5 MB", async () => {
+    const { handlers } = harness();
+    const form = new FormData();
+
+    const oversized = new File([new Uint8Array(5_242_881)], "besar.pdf", {
+      type: "application/pdf",
+    });
+
+    form.append("file", oversized);
+
+    const response = await handlers.uploadScan(
+      new Request("http://localhost/api", {
+        method: "POST",
+        body: form,
+        headers: { origin: appOrigin },
+      }),
+      context(),
+    );
+
+    expect(response.status).toBe(413);
+    expect(await response.json()).toMatchObject({
+      error: { code: "VALIDATION_ERROR" },
+    });
+  });
+
   it("AC-UI-001.13 refuses a body above 5 MB before parsing it", async () => {
     const { handlers } = harness();
 

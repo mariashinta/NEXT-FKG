@@ -5,11 +5,9 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { classContextMock } from "@/modules/classes";
 import type { GradeRow, GradeSheet } from "@/modules/grades";
-import type {
-  FilledGradeFormDocumentModel,
-  OperationalDocumentModel,
-} from "@/modules/operational-documents";
+import type { OperationalDocumentModel } from "@/modules/operational-documents";
 import { success, type Result } from "@/modules/shared";
+import { makeFilledFormModel } from "./grade-sheet-filled-form-fixtures";
 import { GradeSheetScreen } from "./grade-sheet-screen";
 import type { GradeSheetScreenProps } from "./grade-sheet-types";
 
@@ -19,25 +17,6 @@ const secondStudentId = "22222222-2222-4222-8222-222222222222";
 
 function makeSheet(rows: GradeRow[], rosterVersion = 2): GradeSheet {
   return { classId, rosterVersion, rows };
-}
-
-function makeFilledFormModel(
-  students: FilledGradeFormDocumentModel["students"],
-): FilledGradeFormDocumentModel {
-  return {
-    kind: "filled-grade-form",
-    context: {
-      id: classContextMock.id,
-      name: classContextMock.name,
-      cohortYear: classContextMock.cohortYear,
-      semester: classContextMock.semester,
-      course: classContextMock.course,
-      program: classContextMock.program,
-      pjmk: classContextMock.pjmk,
-      lecturers: classContextMock.lecturers,
-    },
-    students,
-  };
 }
 
 afterEach(() => {

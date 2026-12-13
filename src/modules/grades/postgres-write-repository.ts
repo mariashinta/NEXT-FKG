@@ -151,7 +151,8 @@ export class PostgresGradesRepository
               eq(kelasMahasiswa.kelasId, classId),
               eq(kelasMahasiswa.mahasiswaId, input.studentId),
             ),
-          );
+          )
+          .for("update");
 
         if (!membership || !membership.active) {
           throw new GradesRepositoryError("INVALID_STUDENT");

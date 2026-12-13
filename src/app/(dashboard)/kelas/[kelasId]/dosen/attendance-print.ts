@@ -1,24 +1,20 @@
 import type { AttendanceScan } from "@/modules/attendance";
-import { previewScanUrl } from "./attendance-types";
+import { printScanUrl } from "./attendance-types";
 
-export type PrintTab = {
-  opener: unknown;
-  print: () => void;
-  addEventListener: (type: string, listener: () => void, options?: { once?: boolean }) => void;
-};
+export type PrintTab = { opener: unknown };
 
 function openBrowserTab(url: string): PrintTab | null {
   return window.open(url, "_blank");
 }
 
-/** Open the selected scan in a browser tab and send it to the browser print dialog. */
+/** Open the authenticated print page for the selected scan. */
 export function printScan(
   classId: string,
   scan: AttendanceScan,
   onError: (message: string) => void,
   openTab: (url: string) => PrintTab | null = openBrowserTab,
 ): void {
-  const tab = openTab(previewScanUrl(classId, scan.id, true));
+  const tab = openTab(printScanUrl(classId, scan.id));
 
   if (!tab) {
     onError("Izinkan pop-up untuk mencetak berkas ini.");
@@ -29,18 +25,6 @@ export function printScan(
   try {
     tab.opener = null;
   } catch {
-    // Browsers may reject an opener assignment; printing still proceeds.
+    // Browsers may reject an opener assignment; the print page still opens.
   }
-
-  tab.addEventListener(
-    "load",
-    () => {
-      try {
-        tab.print();
-      } catch {
-        onError("Gunakan tombol cetak pada penampil berkas.");
-      }
-    },
-    { once: true },
-  );
 }

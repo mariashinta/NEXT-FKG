@@ -22,6 +22,7 @@ export class MemoryAttendanceRepository {
   private scans: AttendanceScan[];
   private totals: { classId: UUID; lecturerId: UUID; total: number | null }[];
   private readonly objects = new Map<string, File>();
+  private clock = 0;
 
   constructor(seed: MemoryAttendanceSeed = {}) {
     this.classes = seed.classes ?? [];
@@ -37,7 +38,12 @@ export class MemoryAttendanceRepository {
   async listScans(_actorId: UUID, classId: UUID): Promise<AttendanceScan[]> {
     this.requireClass(classId);
 
-    return this.scans.filter((scan) => scan.classId === classId);
+    return this.scans
+      .filter((scan) => scan.classId === classId)
+      .sort(
+        (left, right) =>
+          right.createdAt.localeCompare(left.createdAt) || right.id.localeCompare(left.id),
+      );
   }
 
   async createScan(
@@ -60,8 +66,10 @@ export class MemoryAttendanceRepository {
       fileSize: input.sizeBytes,
       fileType: input.fileType,
       uploadedBy: null,
-      createdAt: new Date().toISOString(),
+      createdAt: new Date(Date.UTC(2026, 0, 1, 0, 0, this.clock)).toISOString(),
     };
+
+    this.clock += 1;
 
     this.scans = [...this.scans, scan];
 

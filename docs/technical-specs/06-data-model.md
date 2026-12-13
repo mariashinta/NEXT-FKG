@@ -242,7 +242,7 @@ Setiap unggahan valid menambah satu entri pada riwayat kelas dan tidak mengganti
 | `updated_by` | uuid | Ya | NULL | FK Profil | Administrator yang terakhir menyimpan |
 | `updated_at` | timestamptz | Tidak | `now()` | | Waktu penyimpanan terakhir |
 
-Satu baris disimpan per pasangan kelas dan dosen. Dosen dengan peran PJMK dan pengampu tetap satu baris; peran dibaca dari `kelas_dosen`. Kolom kosong berarti belum dicatat dan disimpan sebagai NULL, berbeda dari nilai 0. Bilangan bulat mulai dari 0 diterima tanpa batas atas. Angka negatif dan pecahan ditolak sebelum penyimpanan. Jumlah dapat disimpan meskipun belum ada scan. Rujukan AC-UI-001.13.
+Satu baris disimpan per pasangan kelas dan dosen. Dosen dengan peran PJMK dan pengampu tetap satu baris; peran dibaca dari `kelas_dosen`. Kolom kosong berarti belum dicatat dan disimpan sebagai NULL, berbeda dari nilai 0. Bilangan bulat 0 sampai 2.147.483.647 diterima. Angka negatif, pecahan, dan nilai di atas batas integer PostgreSQL ditolak sebelum penyimpanan. Jumlah dapat disimpan meskipun belum ada scan. Rujukan AC-UI-001.13.
 
 ## 6.8 Status, transisi, dan indeks
 

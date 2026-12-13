@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { withIdentityRlsContext } from "@/server/db/identity-context";
 import type { DatabaseTransaction } from "@/server/db/database";
 import { kehadiranDosen, kehadiranDosenScan } from "@/server/db/attendance-schema";
@@ -92,6 +92,16 @@ async function assertClassExists(transaction: DatabaseTransaction, classId: UUID
   if (!record) throw new AttendanceRepositoryError("NOT_FOUND");
 }
 
+async function lockClass(transaction: DatabaseTransaction, classId: UUID): Promise<void> {
+  const [record] = await transaction
+    .select({ id: kelas.id })
+    .from(kelas)
+    .where(eq(kelas.id, classId))
+    .for("update");
+
+  if (!record) throw new AttendanceRepositoryError("NOT_FOUND");
+}
+
 export class PostgresAttendanceRepository implements AttendanceRepository {
   async listScans(actorId: UUID, classId: UUID): Promise<AttendanceScan[]> {
     try {
@@ -102,7 +112,7 @@ export class PostgresAttendanceRepository implements AttendanceRepository {
           .select(scanColumns)
           .from(kehadiranDosenScan)
           .where(eq(kehadiranDosenScan.kelasId, classId))
-          .orderBy(kehadiranDosenScan.createdAt, kehadiranDosenScan.id);
+          .orderBy(desc(kehadiranDosenScan.createdAt), desc(kehadiranDosenScan.id));
 
         return rows.map(toAttendanceScan);
       });
@@ -196,7 +206,7 @@ export class PostgresAttendanceRepository implements AttendanceRepository {
   ): Promise<SavedAttendanceCount> {
     try {
       return await withIdentityRlsContext(actorId, async (transaction) => {
-        await assertClassExists(transaction, classId);
+        await lockClass(transaction, classId);
 
         const assigned = await transaction
           .select({ lecturerId: kelasDosen.dosenId })

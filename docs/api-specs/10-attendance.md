@@ -22,7 +22,7 @@ Kembalikan seluruh entri kelas berurutan `createdAt DESC, id DESC`. Kelas tanpa 
 
 ## 10.2 uploadAttendanceScan
 
-**Route** `POST /api/classes/{classId}/attendance-scans` dengan `multipart/form-data` berisi tepat satu kolom `file`. Server Action `uploadAttendanceScan(actor, classId, file)` memakai validasi yang sama.
+**Route** `POST /api/classes/{classId}/attendance-scans` dengan `multipart/form-data` berisi tepat satu kolom `file`. Route ini satu-satunya entry point unggah scan.
 
 | Aturan | Nilai |
 | --- | --- |
@@ -53,7 +53,9 @@ Membuka objek privat milik kelas tersebut sebagai respons `inline` dengan `Conte
 | `404` | `NOT_FOUND` | Kelas atau scan tidak ditemukan |
 | `503` | `STORAGE_UNAVAILABLE` | Objek tidak dapat dibuka |
 
-**Pratinjau** menampilkan PDF pada iframe atau gambar pada elemen gambar dalam dialog. **Cetak** membuka URL yang sama di tab baru dan memanggil dialog cetak browser. Menutup dialog mengembalikan fokus ke tombol pemicunya.
+**Pratinjau** menampilkan PDF pada kanvas PDF.js atau gambar pada elemen gambar dalam dialog. Menutup dialog mengembalikan fokus ke tombol pemicunya.
+
+**Cetak** membuka halaman `GET /kelas/{classId}/dosen/cetak/{scanId}` pada tab baru. Halaman tersebut memverifikasi sesi, membaca scan milik kelas, merender seluruh halaman PDF atau gambar, lalu memanggil dialog cetak browser setelah render selesai. Parameter `?disposition=print` tetap diterima oleh route pratinjau untuk pemanggil lain, tetapi UI tidak memakainya.
 
 ## 10.4 getLecturerAttendance
 
@@ -81,7 +83,7 @@ Satu baris per dosen yang ditugaskan pada kelas. Peran PJMK dan pengampu digabun
 | `classId` | UUID | Ya | Dari kelas yang dibuka |
 | `entries` | array | Ya | Minimal satu elemen; setiap dosen muncul sekali |
 | `entries[].lecturerId` | UUID | Ya | Dosen yang ditugaskan pada kelas |
-| `entries[].total` | integer ≥ 0 atau `null` | Ya | `null` untuk kolom kosong; `0` dan bilangan bulat di atas 16 diterima |
+| `entries[].total` | integer 0 sampai 2.147.483.647 atau `null` | Ya | `null` untuk kolom kosong; `0` dan bilangan bulat di atas 16 diterima selama berada pada rentang |
 
 1. Validasi skema: bilangan bulat, tidak negatif, tanpa pecahan, tanpa duplikasi.
 2. Pastikan setiap dosen masih ditugaskan pada kelas tersebut.
@@ -89,7 +91,7 @@ Satu baris per dosen yang ditugaskan pada kelas. Peran PJMK dan pengampu digabun
 
 | Kode | Kondisi |
 | --- | --- |
-| `VALIDATION_ERROR` | Total negatif atau pecahan, duplikasi, UUID tidak sah |
+| `VALIDATION_ERROR` | Total negatif, pecahan, atau di atas 2.147.483.647; duplikasi; UUID tidak sah |
 | `INVALID_LECTURER` | Dosen tidak ditugaskan pada kelas |
 | `NOT_FOUND` | Kelas tidak ditemukan |
 

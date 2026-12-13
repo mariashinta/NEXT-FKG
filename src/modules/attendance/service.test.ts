@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Administrator } from "@/modules/identity";
 import { MemoryAttendanceRepository } from "./memory-repository";
+import { AttendanceRepositoryError } from "./repository";
 import { createAttendanceService } from "./service";
 
 const classId = "bcd15fab-903c-4a44-9d90-bef74919953c";
@@ -50,6 +51,18 @@ function memory() {
   });
 }
 
+function lostCommitRepository(): MemoryAttendanceRepository {
+  const base = new MemoryAttendanceRepository({ classes: [classId] });
+
+  base.createScan = async (actorId, input) => {
+    await MemoryAttendanceRepository.prototype.createScan.call(base, actorId, input);
+
+    throw new AttendanceRepositoryError("INTERNAL_ERROR");
+  };
+
+  return base;
+}
+
 describe("attendance service", () => {
   it("AC-UI-001.13 stores valid scans in one class history that reloads", async () => {
     const repository = memory();
@@ -65,7 +78,7 @@ describe("attendance service", () => {
 
     if (!reloaded.ok) throw new Error("expected scans");
 
-    expect(reloaded.data.map((scan) => scan.fileName)).toEqual(["scan-1.pdf", "scan-2.pdf"]);
+    expect(reloaded.data.map((scan) => scan.fileName)).toEqual(["scan-2.pdf", "scan-1.pdf"]);
     expect(await service.listScans(admin, otherClassId)).toMatchObject({ ok: true, data: [] });
   });
 
@@ -106,6 +119,25 @@ describe("attendance service", () => {
       ok: false,
       error: { code: "VALIDATION_ERROR" },
     });
+  });
+
+  it("AC-UI-001.13 keeps the scan object when the metadata commit response is lost", async () => {
+    const repository = lostCommitRepository();
+    const service = createAttendanceService(repository, repository);
+
+    const upload = await service.uploadScan(admin, classId, pdfFile("committed.pdf"));
+
+    expect(upload).toMatchObject({ ok: false, error: { code: "INTERNAL_ERROR" } });
+
+    const scans = await service.listScans(admin, classId);
+
+    if (!scans.ok) throw new Error("expected a visible scan row");
+
+    expect(scans.data.map((scan) => scan.fileName)).toEqual(["committed.pdf"]);
+
+    const preview = await service.openScan(admin, classId, scans.data[0]!.id);
+
+    expect(preview.ok).toBe(true);
   });
 
   it("AC-UI-001.13 opens the selected scan with its private stream and metadata", async () => {
@@ -191,6 +223,11 @@ describe("attendance service", () => {
     ).toMatchObject({ ok: false, error: { code: "VALIDATION_ERROR" } });
     expect(
       await service.saveLecturerAttendance(admin, classId, [{ lecturerId: pjmkId, total: 2.5 }]),
+    ).toMatchObject({ ok: false, error: { code: "VALIDATION_ERROR" } });
+    expect(
+      await service.saveLecturerAttendance(admin, classId, [
+        { lecturerId: pjmkId, total: 2_147_483_648 },
+      ]),
     ).toMatchObject({ ok: false, error: { code: "VALIDATION_ERROR" } });
   });
 

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AttendanceObjectStore } from "@/modules/attendance";
 import { createAttendanceService } from "@/modules/attendance";
@@ -15,6 +15,16 @@ import { createClassesRosterFixture, removeClassesRosterFixture } from "./classe
 import { createQaAdministratorId } from "./master-data-fixtures";
 
 const lecturerIds = [randomUUID(), randomUUID()];
+
+function deferred() {
+  let resolve: () => void = () => undefined;
+
+  const promise = new Promise<void>((resolver) => {
+    resolve = resolver;
+  });
+
+  return { promise, resolve };
+}
 
 let administrator: Administrator;
 
@@ -147,6 +157,69 @@ describe("grade status and lecturer attendance persistence", () => {
           { lecturerId: randomUUID(), total: 3 },
         ]),
       ).toMatchObject({ ok: false, error: { code: "INVALID_LECTURER" } });
+
+      const membershipLocked = deferred();
+      const releaseMembership = deferred();
+
+      const deactivation = withIdentityRlsContext(administrator.id, async (transaction) => {
+        await transaction.execute(sql`
+          SELECT 1 FROM academic.kelas_mahasiswa
+          WHERE kelas_id = ${fixture.classId}::uuid AND mahasiswa_id = ${studentIds[0]}::uuid
+          FOR UPDATE
+        `);
+        membershipLocked.resolve();
+        await releaseMembership.promise;
+        await transaction.execute(sql`
+          UPDATE academic.kelas_mahasiswa SET is_active = false
+          WHERE kelas_id = ${fixture.classId}::uuid AND mahasiswa_id = ${studentIds[0]}::uuid
+        `);
+      });
+
+      await membershipLocked.promise;
+
+      const statusSave = gradesDataService.saveGradeStatus(administrator, fixture.classId, {
+        studentId: studentIds[0],
+        status: "final",
+      });
+
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      releaseMembership.resolve();
+      await deactivation;
+
+      expect(await statusSave).toMatchObject({
+        ok: false,
+        error: { code: "INVALID_STUDENT" },
+      });
+
+      const classLocked = deferred();
+      const releaseClass = deferred();
+
+      const assignmentRemoval = withIdentityRlsContext(administrator.id, async (transaction) => {
+        await transaction.execute(sql`
+          SELECT id FROM academic.kelas WHERE id = ${fixture.classId}::uuid FOR UPDATE
+        `);
+        classLocked.resolve();
+        await releaseClass.promise;
+        await transaction.execute(sql`
+          DELETE FROM academic.kelas_dosen
+          WHERE kelas_id = ${fixture.classId}::uuid AND dosen_id = ${lecturerIds[0]}::uuid
+        `);
+      });
+
+      await classLocked.promise;
+
+      const totalSave = service.saveLecturerAttendance(administrator, fixture.classId, [
+        { lecturerId: lecturerIds[0]!, total: 4 },
+      ]);
+
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      releaseClass.resolve();
+      await assignmentRemoval;
+
+      expect(await totalSave).toMatchObject({
+        ok: false,
+        error: { code: "INVALID_LECTURER" },
+      });
     } finally {
       await withIdentityRlsContext(administrator.id, async (transaction) => {
         await transaction.delete(kehadiranDosen).where(eq(kehadiranDosen.kelasId, fixture.classId));

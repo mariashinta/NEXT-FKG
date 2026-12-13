@@ -27,8 +27,10 @@ export type AttendanceSectionProps = {
   onUploadScan?: AttendanceUploadHandler;
 };
 
-export function previewScanUrl(classId: string, scanId: string, print = false): string {
-  const base = `/api/classes/${classId}/attendance-scans/${scanId}/preview`;
+export function previewScanUrl(classId: string, scanId: string): string {
+  return `/api/classes/${classId}/attendance-scans/${scanId}/preview`;
+}
 
-  return print ? `${base}?disposition=print` : base;
+export function printScanUrl(classId: string, scanId: string): string {
+  return `/kelas/${classId}/dosen/cetak/${scanId}`;
 }

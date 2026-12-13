@@ -26,7 +26,7 @@ export const attendanceScanSchema = z.object({
 
 export const attendanceRoleSchema = z.enum(["PJMK", "Pengampu"]);
 
-const attendanceTotalSchema = z.number().int().nonnegative().nullable();
+const attendanceTotalSchema = z.number().int().min(0).max(2_147_483_647).nullable();
 
 export const lecturerAttendanceSchema = z.object({
   classId: z.string().uuid(),

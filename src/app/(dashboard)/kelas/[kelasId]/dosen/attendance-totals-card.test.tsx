@@ -53,10 +53,7 @@ describe("AttendanceSection totals", () => {
     await user.click(screen.getByRole("button", { name: "Simpan jumlah hadir" }));
 
     await waitFor(() =>
-      expect(saved).toEqual([
-        { lecturerId: attendanceRows[0]?.lecturerId, total: 0 },
-        { lecturerId: attendanceRows[1]?.lecturerId, total: null },
-      ]),
+      expect(saved).toEqual([{ lecturerId: attendanceRows[1]?.lecturerId, total: null }]),
     );
   });
 
