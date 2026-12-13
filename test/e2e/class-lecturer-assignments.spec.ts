@@ -11,7 +11,7 @@ async function captureState(page: Page, name: string): Promise<void> {
   if (process.env.PLAYWRIGHT_CAPTURE_TMP !== "1") return;
 
   await mkdir("tmp", { recursive: true });
-  await page.screenshot({ path: `tmp/FE-S2-06-${name}.png`, fullPage: true });
+  await page.screenshot({ path: `tmp/FE-S6-09-${name}.png`, fullPage: true });
 }
 
 test("AC-KL-003.01 AC-MD-006.01 assigns and replaces a filtered active PJMK", async ({ page }) => {
@@ -56,14 +56,12 @@ test("AC-KL-003.01 AC-MD-006.01 assigns and replaces a filtered active PJMK", as
       true,
     );
     await page.getByRole("button", { name: "Simpan penugasan" }).click();
+
     const pjmkSection = page.getByRole("region", { name: "Penanggung Jawab Mata Kuliah (PJMK)" });
-    await expect(pjmkSection.locator("div.rounded-xl")).toContainText(fixture.lecturers.pjmk.name);
+
+    await expect(pjmkSection.getByText(fixture.lecturers.pjmk.name, { exact: true })).toBeVisible();
     await page.reload({ waitUntil: "networkidle" });
-    await expect(
-      page
-        .getByRole("region", { name: "Penanggung Jawab Mata Kuliah (PJMK)" })
-        .locator("div.rounded-xl"),
-    ).toContainText(fixture.lecturers.pjmk.name);
+    await expect(pjmkSection.getByText(fixture.lecturers.pjmk.name, { exact: true })).toBeVisible();
     await captureState(page, "pjmk-saved");
 
     await pjmkFilter.selectOption(fixture.lecturers.replacement.department);
@@ -71,16 +69,14 @@ test("AC-KL-003.01 AC-MD-006.01 assigns and replaces a filtered active PJMK", as
     await expect(pjmkSelect.getByRole("option", { name: /Dosen PJMK/ })).toHaveCount(0);
     await pjmkSelect.selectOption(fixture.lecturers.replacement.id);
     await page.getByRole("button", { name: "Simpan penugasan" }).click();
-    await expect(pjmkSection.locator("div.rounded-xl")).toContainText(
-      fixture.lecturers.replacement.name,
-    );
+    await expect(
+      pjmkSection.getByText(fixture.lecturers.replacement.name, { exact: true }),
+    ).toBeVisible();
     await expect(pjmkSection).not.toContainText(fixture.lecturers.pjmk.name);
     await page.reload({ waitUntil: "networkidle" });
     await expect(
-      page
-        .getByRole("region", { name: "Penanggung Jawab Mata Kuliah (PJMK)" })
-        .locator("div.rounded-xl"),
-    ).toContainText(fixture.lecturers.replacement.name);
+      pjmkSection.getByText(fixture.lecturers.replacement.name, { exact: true }),
+    ).toBeVisible();
     await captureState(page, "pjmk-replaced");
   } finally {
     await cleanupClassLecturerAssignmentsFixture(config.DATABASE_URL, session.user.id, fixture);
@@ -101,7 +97,7 @@ test("AC-KL-003.02 AC-KL-003.03 AC-KL-003.04 AC-KL-003.05 persists the Pengampu 
     await page.goto(`/kelas/${fixture.classId}/dosen`, { waitUntil: "networkidle" });
     await expect(page.getByRole("heading", { name: "Penugasan Dosen" })).toBeVisible();
 
-    await page.getByRole("button", { name: "Tambah Dosen Pengampu" }).click();
+    await page.getByRole("button", { name: "Tambah pengampu" }).click();
     const dialog = page.getByRole("dialog", { name: "Tambah Dosen Pengampu" });
     const addButton = dialog.getByRole("button", { name: "Tambahkan pilihan" });
     await expect(addButton).toBeDisabled();

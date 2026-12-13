@@ -12,6 +12,12 @@ export const classSecondaryButton =
 export const classSmallButton =
   "inline-flex min-h-9 items-center justify-center rounded-lg border border-line bg-white px-2.5 text-[10px] font-bold text-navy transition hover:border-[#cbd7e2] hover:bg-[#f7fafc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue disabled:cursor-wait disabled:opacity-60";
 
+export const classPrimarySmallButton =
+  "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-navy bg-navy px-2.5 text-[10px] font-bold text-white shadow-[0_4px_10px_rgba(24,58,92,0.14)] transition hover:border-blue hover:bg-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy disabled:cursor-wait disabled:border-navy/70 disabled:bg-navy/70";
+
+export const classDangerSmallButton =
+  "inline-flex min-h-9 items-center justify-center rounded-lg border border-[#f1d8d9] bg-white px-2.5 text-[10px] font-bold text-danger transition hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger disabled:cursor-wait disabled:opacity-60";
+
 export const classToolbar = "flex flex-wrap items-center gap-2";
 
 export const classControl =
@@ -40,6 +46,9 @@ export const classFooter =
 
 export const classNotice =
   "flex items-start gap-[9px] rounded-[9px] border border-[#d9e8f2] bg-[#f3f9fc] px-[13px] py-[11px] text-[10px] leading-[1.5] text-[#315c78]";
+
+export const classNoticeSuccess =
+  "flex items-start gap-[9px] rounded-[9px] border border-[#cde8d9] bg-[#f1faf4] px-[13px] py-[11px] text-[10px] leading-[1.5] text-[#28734f]";
 
 type ClassPageHeaderProps = {
   action?: ReactNode;

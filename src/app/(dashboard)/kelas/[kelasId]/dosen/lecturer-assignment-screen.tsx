@@ -4,13 +4,19 @@ import { useState } from "react";
 import type { AssignedLecturer, ClassContext, UUID } from "@/modules/classes";
 import type { LecturerDto } from "@/modules/master-data";
 import type { Result } from "@/modules/shared";
+import type { ClassInfoEditConfig } from "../../class-info-edit-button";
 import { LecturerAssignmentDialog } from "./lecturer-assignment-dialog";
-import { AssignmentSummary, ClassAssignmentHeader } from "./lecturer-assignment-layout";
+import {
+  AssignmentAlerts,
+  AssignmentPageChrome,
+  AssignmentSummary,
+} from "./lecturer-assignment-layout";
 import { LecturerPanel, PjmkPanel } from "./lecturer-assignment-panels";
 import { getDepartments, sortLecturers } from "./lecturer-assignment-utils";
 
 type LecturerAssignmentScreenProps = {
   classItem: ClassContext;
+  edit?: ClassInfoEditConfig | null;
   eligibleLecturers: LecturerDto[];
   eligibleLecturersError?: string;
   actions: {
@@ -29,10 +35,11 @@ function sortAssignments(assignments: AssignedLecturer[]): AssignedLecturer[] {
 }
 
 export function LecturerAssignmentScreen({
+  actions,
   classItem,
+  edit = null,
   eligibleLecturers,
   eligibleLecturersError,
-  actions,
 }: LecturerAssignmentScreenProps): React.JSX.Element {
   const [pjmk, setPjmk] = useState(classItem.pjmk);
   const [selectedPjmkId, setSelectedPjmkId] = useState(classItem.pjmk?.lecturer.id ?? "");
@@ -153,33 +160,16 @@ export function LecturerAssignmentScreen({
   }
 
   return (
-    <main className="space-y-5">
-      <ClassAssignmentHeader classItem={classItem} />
+    <main className="space-y-[13px]">
+      <AssignmentPageChrome classItem={classItem} edit={edit} />
 
-      <p className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm leading-6 text-sky-900">
-        Batas 1 PJMK per kelas. Dosen pengampu bertindak sekaligus sebagai penguji pada ujian akhir
-        semester.
-      </p>
+      <AssignmentAlerts
+        actionError={actionError}
+        isDialogOpen={isDialogOpen}
+        lecturersError={eligibleLecturersError}
+      />
 
-      {eligibleLecturersError ? (
-        <p
-          className="rounded-xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-800"
-          role="alert"
-        >
-          Daftar dosen aktif belum dapat dimuat. {eligibleLecturersError}
-        </p>
-      ) : null}
-
-      {actionError && !isDialogOpen ? (
-        <p
-          className="rounded-xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-800"
-          role="alert"
-        >
-          {actionError}
-        </p>
-      ) : null}
-
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-[14px] nav:grid-cols-2">
         <PjmkPanel
           departments={departments}
           disabled={pendingMutation === "pjmk"}

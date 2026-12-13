@@ -1,9 +1,9 @@
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { DatabaseTransaction } from "@/server/db/database";
-import { kelas, kelasMahasiswa, mahasiswa } from "@/server/db/schema";
+import { kelas, kelasMahasiswa, mahasiswa, programStudi } from "@/server/db/schema";
 import { activeRosterSchema, rosterMemberSchema, rosterSnapshotSchema } from "./schemas";
 import { ClassesRepositoryError } from "./repository";
-import type { ActiveRoster, RosterSnapshot, UUID } from "./types";
+import type { ActiveRoster, RosterMember, RosterSnapshot, UUID } from "./types";
 
 type ActiveRosterRow = {
   classId: UUID;
@@ -11,7 +11,58 @@ type ActiveRosterRow = {
   studentId: UUID | null;
   nim: string | null;
   name: string | null;
+  programName: string | null;
+  cohortYear: number | null;
+  status: string | null;
 };
+
+type CompleteRosterRow = {
+  classId: UUID;
+  rosterVersion: number;
+  studentId: UUID;
+  nim: string;
+  name: string;
+  programName: string;
+  cohortYear: number;
+  status: string;
+};
+
+function isRosterRowEmpty(row: ActiveRosterRow): boolean {
+  return (
+    row.studentId === null &&
+    row.nim === null &&
+    row.name === null &&
+    row.programName === null &&
+    row.cohortYear === null &&
+    row.status === null
+  );
+}
+
+function isCompleteRosterRow(row: ActiveRosterRow): row is CompleteRosterRow {
+  return (
+    row.studentId !== null &&
+    row.nim !== null &&
+    row.name !== null &&
+    row.programName !== null &&
+    row.cohortYear !== null &&
+    row.status !== null
+  );
+}
+
+function rosterMemberFromRow(row: ActiveRosterRow): RosterMember | null {
+  if (isRosterRowEmpty(row)) return null;
+
+  if (!isCompleteRosterRow(row)) throw new ClassesRepositoryError("INTERNAL_ERROR");
+
+  return rosterMemberSchema.parse({
+    studentId: row.studentId,
+    nim: row.nim,
+    name: row.name,
+    programName: row.programName,
+    cohortYear: row.cohortYear,
+    status: row.status,
+  });
+}
 
 async function readActiveRoster(
   transaction: DatabaseTransaction,
@@ -24,6 +75,9 @@ async function readActiveRoster(
       studentId: mahasiswa.id,
       nim: mahasiswa.nim,
       name: mahasiswa.nama,
+      programName: programStudi.nama,
+      cohortYear: mahasiswa.angkatan,
+      status: mahasiswa.status,
     })
     .from(kelas)
     .leftJoin(
@@ -31,6 +85,7 @@ async function readActiveRoster(
       and(eq(kelasMahasiswa.kelasId, kelas.id), eq(kelasMahasiswa.isActive, true)),
     )
     .leftJoin(mahasiswa, eq(mahasiswa.id, kelasMahasiswa.mahasiswaId))
+    .leftJoin(programStudi, eq(programStudi.id, mahasiswa.programStudiId))
     .where(eq(kelas.id, classId))
     .orderBy(asc(mahasiswa.nim), asc(mahasiswa.id));
 
@@ -39,13 +94,9 @@ async function readActiveRoster(
   if (!first) throw new ClassesRepositoryError("NOT_FOUND");
 
   const students = rows.flatMap((row: ActiveRosterRow) => {
-    if (row.studentId === null && row.nim === null && row.name === null) return [];
+    const member = rosterMemberFromRow(row);
 
-    if (row.studentId === null || row.nim === null || row.name === null) {
-      throw new ClassesRepositoryError("INTERNAL_ERROR");
-    }
-
-    return [rosterMemberSchema.parse({ studentId: row.studentId, nim: row.nim, name: row.name })];
+    return member ? [member] : [];
   });
 
   return activeRosterSchema.parse({

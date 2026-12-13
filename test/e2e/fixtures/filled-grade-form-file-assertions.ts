@@ -67,6 +67,9 @@ export async function assertDownloadedFilledGradeFormPdf(
 
     let normalizedText = text;
 
+    // Firefox inserts a hyphen when a long identifier wraps across PDF lines.
+    normalizedText = normalizedText.replace(/(\S)-\s+(?=\S)/g, "$1");
+
     for (const student of expected.students) {
       normalizedText = normalizedText.replaceAll(student.nim, `${student.nim} `);
     }

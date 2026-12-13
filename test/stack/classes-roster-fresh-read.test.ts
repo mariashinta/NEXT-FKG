@@ -66,6 +66,22 @@ describe("class roster eligibility and fresh reads", () => {
         limit: 100,
       });
 
+      const byNim = await studentDataService.eligibleStudents(actor, {
+        programId: fixture.programId,
+        cohortYear: fixture.cohortYear,
+        search: first.nim,
+        excludedStudentIds: [],
+        limit: 100,
+      });
+
+      const byName = await studentDataService.eligibleStudents(actor, {
+        programId: fixture.programId,
+        cohortYear: fixture.cohortYear,
+        search: "Mahasiswa Roster 2",
+        excludedStudentIds: [],
+        limit: 100,
+      });
+
       const rosterAfterAdd = await classesDataService.listActiveRoster(actor, fixture.classId);
 
       expect(candidates).toMatchObject({
@@ -83,6 +99,33 @@ describe("class roster eligibility and fresh reads", () => {
       expect(candidates.ok && candidates.data.items.map((student) => student.id)).not.toContain(
         fixture.otherCohortStudentId,
       );
+      expect(byNim).toMatchObject({
+        ok: true,
+        data: { items: [expect.objectContaining({ id: first.id })] },
+      });
+      expect(byName).toMatchObject({
+        ok: true,
+        data: { items: [expect.objectContaining({ id: second.id })] },
+      });
+      expect(rosterAfterAdd).toMatchObject({
+        ok: true,
+        data: {
+          students: expect.arrayContaining([
+            expect.objectContaining({
+              studentId: first.id,
+              programName: expect.any(String),
+              cohortYear: fixture.cohortYear,
+              status: "aktif",
+            }),
+            expect.objectContaining({
+              studentId: second.id,
+              programName: expect.any(String),
+              cohortYear: fixture.cohortYear,
+              status: "cuti",
+            }),
+          ]),
+        },
+      });
       expect(afterAdd).toMatchObject({ ok: true, data: { total: 0, items: [] } });
       expect(rosterAfterAdd).toMatchObject({
         ok: true,

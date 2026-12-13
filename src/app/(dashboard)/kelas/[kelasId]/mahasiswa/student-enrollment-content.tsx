@@ -1,10 +1,9 @@
 "use client";
 
 import type { FormEvent } from "react";
-import type { UUID } from "@/modules/classes";
-import type { ProgramDto, StudentDto } from "@/modules/master-data";
-import type { Page } from "@/modules/shared";
+import type { ProgramDto } from "@/modules/master-data";
 import type { ApiError } from "@/modules/shared";
+import { classControl, classSecondaryButton } from "../../class-patterns";
 
 type SaveErrorProps = {
   error: ApiError | null;
@@ -21,21 +20,24 @@ export function EnrollmentDialogHeader({
   return (
     <header className="flex items-start justify-between gap-4">
       <div>
-        <h2 className="text-xl font-bold text-slate-950" id="enrollment-title">
-          Tambah Peserta
-        </h2>
-        <p className="mt-1 text-sm text-slate-600">
-          Saring mahasiswa berdasarkan Program Studi dan Tahun Angkatan.
+        <p className="text-[9px] font-extrabold uppercase tracking-[0.15em] text-blue">
+          Peserta kelas
         </p>
+        <h2
+          className="mt-1.5 font-heading text-[18px] font-extrabold tracking-[-0.4px] text-ink"
+          id="enrollment-title"
+        >
+          Pilih mahasiswa
+        </h2>
       </div>
       <button
-        aria-label="Tutup Tambah Peserta"
-        className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100"
+        aria-label="Tutup dialog"
+        className="grid size-9 shrink-0 place-items-center rounded-lg bg-[#f2f5f7] text-lg text-muted transition hover:text-ink disabled:cursor-wait disabled:opacity-60"
         disabled={isSaving}
         onClick={onClose}
         type="button"
       >
-        Tutup
+        ×
       </button>
     </header>
   );
@@ -49,13 +51,13 @@ export function EnrollmentSaveError({
 
   return (
     <div
-      className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"
+      className="rounded-[9px] border border-danger/25 bg-danger-soft px-[13px] py-[11px] text-[10px] leading-[1.5] text-danger"
       role="alert"
     >
-      <p className="font-semibold">{error.message}</p>
+      <p className="font-bold">{error.message}</p>
       {error.code === "STUDENT_ALREADY_ENROLLED" ? (
         <button
-          className="mt-2 font-semibold underline underline-offset-2"
+          className="mt-2 font-bold underline underline-offset-2"
           onClick={onStaleRoster}
           type="button"
         >
@@ -72,8 +74,10 @@ type FilterFormProps = {
   onApply: (event: FormEvent<HTMLFormElement>) => void;
   onCohortYearChange: (value: string) => void;
   onProgramChange: (value: string) => void;
+  onSearchChange: (value: string) => void;
   programId: string;
   programs: ProgramDto[];
+  search: string;
 };
 
 export function EnrollmentFilterForm({
@@ -82,160 +86,61 @@ export function EnrollmentFilterForm({
   onApply,
   onCohortYearChange,
   onProgramChange,
+  onSearchChange,
   programId,
   programs,
+  search,
 }: FilterFormProps): React.JSX.Element {
   return (
     <form
-      className="grid gap-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-[1fr_10rem_auto] sm:items-end"
+      aria-label="Penyaring mahasiswa"
+      className="flex flex-wrap items-center gap-2"
       onSubmit={onApply}
     >
-      <label
-        className="grid gap-1 text-sm font-semibold text-slate-700"
-        htmlFor="roster-program-filter"
+      <input
+        aria-label="Cari mahasiswa"
+        autoComplete="off"
+        className={`${classControl} min-w-[12rem] flex-1`}
+        disabled={isDisabled}
+        maxLength={255}
+        onChange={(event) => onSearchChange(event.currentTarget.value)}
+        placeholder="Cari mahasiswa..."
+        type="search"
+        value={search}
+      />
+      <select
+        aria-label="Program Studi"
+        className={`${classControl} min-w-[11rem] flex-1`}
+        disabled={isDisabled}
+        onChange={(event) => onProgramChange(event.currentTarget.value)}
+        value={programId}
       >
-        Program Studi
-        <select
-          className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 font-normal"
-          disabled={isDisabled}
-          id="roster-program-filter"
-          onChange={(event) => onProgramChange(event.currentTarget.value)}
-          value={programId}
-        >
-          <option value="">Semua Program Studi</option>
-          {programs.map((program) => (
-            <option key={program.id} value={program.id}>
-              {program.code} — {program.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label
-        className="grid gap-1 text-sm font-semibold text-slate-700"
-        htmlFor="roster-cohort-filter"
-      >
-        Tahun Angkatan
-        <input
-          className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 font-normal"
-          disabled={isDisabled}
-          id="roster-cohort-filter"
-          min={1900}
-          onChange={(event) => onCohortYearChange(event.currentTarget.value)}
-          placeholder="Semua angkatan"
-          type="number"
-          value={cohortYear}
-        />
-      </label>
+        <option value="">Semua program studi</option>
+        {programs.map((program) => (
+          <option key={program.id} value={program.id}>
+            {program.name}
+          </option>
+        ))}
+      </select>
+      <input
+        aria-label="Tahun Angkatan"
+        className={`${classControl} w-[9rem]`}
+        disabled={isDisabled}
+        max={9999}
+        min={1900}
+        onChange={(event) => onCohortYearChange(event.currentTarget.value)}
+        placeholder="Semua angkatan"
+        type="number"
+        value={cohortYear}
+      />
       <button
-        className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-100"
+        className={`${classSecondaryButton} min-h-10 px-3 text-[10px]`}
         disabled={isDisabled}
         type="submit"
       >
         Terapkan filter
       </button>
     </form>
-  );
-}
-
-type EligibleResultsProps = {
-  eligiblePage: Page<StudentDto> | null;
-  enrolledIds: Set<UUID>;
-  isLoading: boolean;
-  isSaving: boolean;
-  loadError: string | null;
-  onRetry: () => void;
-  onToggle: (studentId: UUID, checked: boolean) => void;
-  selectedIds: Set<UUID>;
-};
-
-function eligibleStudentLabel(student: StudentDto): string {
-  return `${student.nim} — ${student.name}`;
-}
-
-export function EligibleStudentResults({
-  eligiblePage,
-  enrolledIds,
-  isLoading,
-  isSaving,
-  loadError,
-  onRetry,
-  onToggle,
-  selectedIds,
-}: EligibleResultsProps): React.JSX.Element {
-  if (isLoading) {
-    return (
-      <p
-        className="rounded-xl bg-slate-50 px-4 py-8 text-center text-sm text-slate-600"
-        role="status"
-      >
-        Memuat pilihan mahasiswa...
-      </p>
-    );
-  }
-
-  if (loadError) {
-    return (
-      <div
-        className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-6 text-center"
-        role="alert"
-      >
-        <p className="text-sm text-rose-800">{loadError}</p>
-        <button
-          className="mt-3 text-sm font-semibold text-rose-900 underline underline-offset-2"
-          onClick={onRetry}
-          type="button"
-        >
-          Coba lagi
-        </button>
-      </div>
-    );
-  }
-
-  if (!eligiblePage?.items.length) {
-    return (
-      <p className="rounded-xl bg-slate-50 px-4 py-8 text-center text-sm text-slate-600">
-        Tidak ada mahasiswa yang sesuai dengan filter.
-      </p>
-    );
-  }
-
-  return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200">
-      <table className="w-full min-w-[34rem] text-left text-sm">
-        <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-          <tr>
-            <th className="w-12 px-4 py-3">
-              <span className="sr-only">Pilih</span>
-            </th>
-            <th className="px-4 py-3">NIM</th>
-            <th className="px-4 py-3">Nama</th>
-            <th className="px-4 py-3">Tahun Angkatan</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
-          {eligiblePage.items.map((student) => {
-            const enrolled = enrolledIds.has(student.id);
-
-            return (
-              <tr className="text-slate-700" key={student.id}>
-                <td className="px-4 py-3">
-                  <input
-                    aria-label={`Pilih ${eligibleStudentLabel(student)}`}
-                    checked={selectedIds.has(student.id)}
-                    disabled={enrolled || isSaving}
-                    onChange={(event) => onToggle(student.id, event.currentTarget.checked)}
-                    type="checkbox"
-                  />
-                </td>
-                <td className="px-4 py-3 font-medium">{student.nim}</td>
-                <td className="px-4 py-3">{student.name}</td>
-                <td className="px-4 py-3">{student.cohortYear}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
   );
 }
 
@@ -255,14 +160,14 @@ export function StudentResultsPagination({
   return (
     <nav
       aria-label="Halaman pilihan mahasiswa"
-      className="flex items-center justify-between text-sm"
+      className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-muted"
     >
-      <p className="text-slate-600">
+      <p>
         Halaman {page} dari {pageCount}
       </p>
       <div className="flex gap-2">
         <button
-          className="rounded-lg border border-slate-300 px-3 py-2 font-semibold disabled:opacity-50"
+          className={`${classSecondaryButton} min-h-8 px-2 text-[10px]`}
           disabled={isLoading || page <= 1}
           onClick={() => onPageChange(page - 1)}
           type="button"
@@ -270,7 +175,7 @@ export function StudentResultsPagination({
           Sebelumnya
         </button>
         <button
-          className="rounded-lg border border-slate-300 px-3 py-2 font-semibold disabled:opacity-50"
+          className={`${classSecondaryButton} min-h-8 px-2 text-[10px]`}
           disabled={isLoading || page >= pageCount}
           onClick={() => onPageChange(page + 1)}
           type="button"

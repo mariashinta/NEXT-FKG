@@ -45,9 +45,9 @@ export async function enrollTwoStudentsAndSaveGradesViaUi(
   await expect(page).toHaveURL(new RegExp(`/kelas/${fixture.classId}/mahasiswa$`), {
     timeout: 20_000,
   });
-  await page.getByRole("button", { name: "Tambah Peserta" }).click();
+  await page.getByRole("button", { name: "Tambah peserta" }).click();
 
-  const dialog = page.getByRole("dialog", { name: "Tambah Peserta" });
+  const dialog = page.getByRole("dialog", { name: "Pilih mahasiswa" });
 
   const firstBox = dialog.getByRole("checkbox", {
     name: `${fixture.students.first.nim} — ${fixture.students.first.name}`,
@@ -61,7 +61,7 @@ export async function enrollTwoStudentsAndSaveGradesViaUi(
     })
     .check();
   await dialog.getByRole("button", { name: "Simpan pilihan" }).click();
-  await expect(page.getByText("Jumlah peserta aktif: 2")).toBeVisible();
+  await expect(page.getByText(/2 dari \d+ mahasiswa/)).toBeVisible();
 
   await nav.getByRole("link", { name: "Input Nilai" }).click();
   await expect(page).toHaveURL(new RegExp(`/kelas/${fixture.classId}/nilai$`), {
@@ -97,9 +97,14 @@ export async function updatePjmkAndPengampuViaUi(
     .getByRole("combobox", { name: "Pilih dosen PJMK" })
     .selectOption(fixture.lecturers.replacementPjmk.id);
   await page.getByRole("button", { name: "Simpan penugasan" }).click();
+
+  const pjmkRegion = page.getByRole("region", {
+    name: "Penanggung Jawab Mata Kuliah (PJMK)",
+  });
+
   await expect(
-    page.getByRole("region", { name: "Penanggung Jawab Mata Kuliah (PJMK)" }),
-  ).toContainText(fixture.lecturers.replacementPjmk.name);
+    pjmkRegion.getByText(fixture.lecturers.replacementPjmk.name, { exact: true }),
+  ).toBeVisible();
 
   await page
     .getByRole("button", {
@@ -107,7 +112,7 @@ export async function updatePjmkAndPengampuViaUi(
     })
     .click();
 
-  await page.getByRole("button", { name: "Tambah Dosen Pengampu" }).click();
+  await page.getByRole("button", { name: "Tambah pengampu" }).click();
   const dialog = page.getByRole("dialog", { name: "Tambah Dosen Pengampu" });
 
   await dialog

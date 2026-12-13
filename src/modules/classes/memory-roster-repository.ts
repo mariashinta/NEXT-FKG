@@ -8,7 +8,14 @@ import { ClassesRepositoryError } from "./repository";
 import type { ActiveRoster, ClassRecord, RosterSnapshot, TransactionToken, UUID } from "./types";
 import type { MemoryRosterMembership } from "./memory-read-repository";
 
-export type MemoryRosterStudent = { id: UUID; nim: string; name: string };
+export type MemoryRosterStudent = {
+  id: UUID;
+  nim: string;
+  name: string;
+  programName?: string;
+  cohortYear?: number;
+  status?: "aktif" | "cuti" | "lulus" | "mengundurkan_diri";
+};
 
 export class MemoryRosterRepository {
   constructor(
@@ -97,6 +104,9 @@ export class MemoryRosterRepository {
           studentId: student.id,
           nim: student.nim,
           name: student.name,
+          programName: student.programName,
+          cohortYear: student.cohortYear,
+          status: student.status,
         });
       })
       .sort(
