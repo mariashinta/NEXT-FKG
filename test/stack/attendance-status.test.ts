@@ -1,0 +1,168 @@
+import { randomUUID } from "node:crypto";
+import { and, eq, inArray } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { AttendanceObjectStore } from "@/modules/attendance";
+import { createAttendanceService } from "@/modules/attendance";
+import { PostgresAttendanceRepository } from "@/modules/attendance/server";
+import type { Administrator } from "@/modules/identity";
+import { classesDataService } from "@/server/classes";
+import { closeDatabase } from "@/server/db/database";
+import { withIdentityRlsContext } from "@/server/db/identity-context";
+import { kehadiranDosen, kehadiranDosenScan } from "@/server/db/attendance-schema";
+import { dosen, kelasDosen, nilaiStatus } from "@/server/db/schema";
+import { gradesDataService } from "@/server/grades";
+import { createClassesRosterFixture, removeClassesRosterFixture } from "./classes-roster-fixtures";
+import { createQaAdministratorId } from "./master-data-fixtures";
+
+const lecturerIds = [randomUUID(), randomUUID()];
+
+let administrator: Administrator;
+
+function memoryStore(): AttendanceObjectStore {
+  const objects = new Map<string, File>();
+
+  return {
+    async put(key, file) {
+      objects.set(key, file);
+    },
+    async open(key) {
+      const file = objects.get(key);
+
+      if (!file) throw new Error("missing object");
+
+      return file.stream();
+    },
+    async delete(key) {
+      objects.delete(key);
+    },
+  };
+}
+
+function pdf(name = "scan.pdf"): File {
+  return new File([new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d])], name, {
+    type: "application/pdf",
+  });
+}
+
+async function seedLecturers(classId: string): Promise<void> {
+  await withIdentityRlsContext(administrator.id, async (transaction) => {
+    for (const [index, lecturerId] of lecturerIds.entries()) {
+      await transaction.insert(dosen).values({
+        id: lecturerId,
+        nip: `1999${index}${randomUUID().slice(0, 8)}`,
+        nama: `Dosen Kehadiran ${index + 1}`,
+        departemen: "Konservasi Gigi",
+        isActive: true,
+      });
+    }
+
+    await transaction.insert(kelasDosen).values([
+      { kelasId: classId, dosenId: lecturerIds[0]!, peran: "pjmk" },
+      { kelasId: classId, dosenId: lecturerIds[0]!, peran: "pengampu" },
+      { kelasId: classId, dosenId: lecturerIds[1]!, peran: "pengampu" },
+    ]);
+  });
+}
+
+describe("grade status and lecturer attendance persistence", () => {
+  beforeAll(async () => {
+    administrator = {
+      id: await createQaAdministratorId(),
+      fullName: "Administrator QA",
+      role: "admin",
+    };
+  });
+
+  afterAll(async () => closeDatabase());
+
+  it("AC-UI-001.13 stores grade status per student and attendance per class", async () => {
+    const fixture = await createClassesRosterFixture(administrator);
+    const studentIds = [fixture.eligibleStudents[0].id, fixture.eligibleStudents[1].id] as const;
+    const repository = new PostgresAttendanceRepository();
+    const service = createAttendanceService(repository, memoryStore());
+
+    try {
+      const added = await classesDataService.addStudents(administrator, fixture.classId, [
+        ...studentIds,
+      ]);
+
+      expect(added.ok).toBe(true);
+      await seedLecturers(fixture.classId);
+
+      const firstStatus = await gradesDataService.saveGradeStatus(administrator, fixture.classId, {
+        studentId: studentIds[0],
+        status: "sementara",
+      });
+
+      const secondStatus = await gradesDataService.saveGradeStatus(administrator, fixture.classId, {
+        studentId: studentIds[1],
+        status: "final",
+      });
+
+      expect(firstStatus.ok).toBe(true);
+      expect(secondStatus.ok).toBe(true);
+
+      const sheet = await gradesDataService.getGradeSheet(administrator, fixture.classId);
+
+      if (!sheet.ok) throw new Error("expected a grade sheet");
+
+      expect(sheet.data.rows.map((row) => row.statusNilai)).toEqual(["sementara", "final"]);
+
+      const uploaded = await service.uploadScan(administrator, fixture.classId, pdf());
+
+      if (!uploaded.ok) throw new Error("expected a scan");
+
+      const scans = await service.listScans(administrator, fixture.classId);
+
+      expect(scans).toMatchObject({ ok: true, data: [{ fileName: "scan.pdf" }] });
+
+      const preview = await service.openScan(administrator, fixture.classId, uploaded.data.id);
+
+      expect(preview.ok).toBe(true);
+
+      const totals = await service.getLecturerAttendance(administrator, fixture.classId);
+
+      if (!totals.ok) throw new Error("expected lecturer attendance");
+
+      expect(totals.data.rows.map((row) => row.roles)).toEqual([
+        ["PJMK", "Pengampu"],
+        ["Pengampu"],
+      ]);
+
+      expect(
+        await service.saveLecturerAttendance(administrator, fixture.classId, [
+          { lecturerId: lecturerIds[0]!, total: 0 },
+          { lecturerId: lecturerIds[1]!, total: 17 },
+        ]),
+      ).toMatchObject({ ok: true, data: { savedCount: 2 } });
+
+      const savedTotals = await service.getLecturerAttendance(administrator, fixture.classId);
+
+      if (!savedTotals.ok) throw new Error("expected lecturer attendance");
+
+      expect(savedTotals.data.rows.map((row) => row.total)).toEqual([0, 17]);
+
+      expect(
+        await service.saveLecturerAttendance(administrator, fixture.classId, [
+          { lecturerId: randomUUID(), total: 3 },
+        ]),
+      ).toMatchObject({ ok: false, error: { code: "INVALID_LECTURER" } });
+    } finally {
+      await withIdentityRlsContext(administrator.id, async (transaction) => {
+        await transaction.delete(kehadiranDosen).where(eq(kehadiranDosen.kelasId, fixture.classId));
+        await transaction
+          .delete(kehadiranDosenScan)
+          .where(eq(kehadiranDosenScan.kelasId, fixture.classId));
+        await transaction.delete(nilaiStatus).where(eq(nilaiStatus.kelasId, fixture.classId));
+        await transaction
+          .delete(kelasDosen)
+          .where(
+            and(eq(kelasDosen.kelasId, fixture.classId), inArray(kelasDosen.dosenId, lecturerIds)),
+          );
+        await transaction.delete(dosen).where(inArray(dosen.id, lecturerIds));
+      });
+
+      await removeClassesRosterFixture(administrator, fixture);
+    }
+  });
+});

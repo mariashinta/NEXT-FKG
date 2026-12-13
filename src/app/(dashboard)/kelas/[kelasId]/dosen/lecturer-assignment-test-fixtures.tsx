@@ -126,10 +126,12 @@ export function renderScreen(
 
   render(
     <LecturerAssignmentScreen
+      attendance={{ scans: [], rows: [] }}
       classItem={classItem}
       eligibleLecturers={eligibleLecturers}
       eligibleLecturersError={eligibleLecturersError}
       actions={actions}
+      onSaveTotals={async () => ({ ok: true, data: { savedCount: 0 } })}
     />,
   );
 }

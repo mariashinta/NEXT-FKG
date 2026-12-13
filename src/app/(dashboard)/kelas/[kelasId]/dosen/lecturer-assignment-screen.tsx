@@ -5,6 +5,12 @@ import type { AssignedLecturer, ClassContext, UUID } from "@/modules/classes";
 import type { LecturerDto } from "@/modules/master-data";
 import type { Result } from "@/modules/shared";
 import type { ClassInfoEditConfig } from "../../class-info-edit-button";
+import { AttendanceSection } from "./attendance-section";
+import type {
+  AttendanceScreenData,
+  AttendanceTotalsHandler,
+  AttendanceUploadHandler,
+} from "./attendance-types";
 import { LecturerAssignmentDialog } from "./lecturer-assignment-dialog";
 import {
   AssignmentAlerts,
@@ -19,6 +25,9 @@ type LecturerAssignmentScreenProps = {
   edit?: ClassInfoEditConfig | null;
   eligibleLecturers: LecturerDto[];
   eligibleLecturersError?: string;
+  attendance: AttendanceScreenData;
+  onSaveTotals: AttendanceTotalsHandler;
+  onUploadScan?: AttendanceUploadHandler;
   actions: {
     setPjmk: (classId: UUID, lecturerId: UUID) => Promise<Result<ClassContext>>;
     addLecturers: (classId: UUID, lecturerIds: UUID[]) => Promise<Result<ClassContext>>;
@@ -40,6 +49,9 @@ export function LecturerAssignmentScreen({
   edit = null,
   eligibleLecturers,
   eligibleLecturersError,
+  attendance,
+  onSaveTotals,
+  onUploadScan,
 }: LecturerAssignmentScreenProps): React.JSX.Element {
   const [pjmk, setPjmk] = useState(classItem.pjmk);
   const [selectedPjmkId, setSelectedPjmkId] = useState(classItem.pjmk?.lecturer.id ?? "");
@@ -203,6 +215,13 @@ export function LecturerAssignmentScreen({
         lecturerCount={lecturers.length}
         onSave={() => void saveAssignments()}
         pjmkCount={selectedPjmkId || pjmk ? 1 : 0}
+      />
+
+      <AttendanceSection
+        classId={classItem.id}
+        data={attendance}
+        onSaveTotals={onSaveTotals}
+        onUploadScan={onUploadScan}
       />
 
       <p aria-live="polite" className="sr-only" role="status">
