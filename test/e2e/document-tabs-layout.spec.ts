@@ -187,6 +187,7 @@ test("AC-UI-001.10 keeps the selected UTS after saving class information", async
     await dialog.getByLabel("Tahun Angkatan").selectOption("2030");
     await dialog.getByRole("button", { name: "Simpan perubahan" }).click();
     await expect(dialog).toBeHidden({ timeout: 15_000 });
+    await expect(page.getByRole("region", { name: "Identitas kelas" })).toContainText(" - 2030");
 
     await expect(page).toHaveURL(new RegExp(`/kelas/${fixture.classId}/dhu\\?examType=uts$`));
     await expect(page.getByLabel("Jenis ujian")).toHaveValue("uts");
