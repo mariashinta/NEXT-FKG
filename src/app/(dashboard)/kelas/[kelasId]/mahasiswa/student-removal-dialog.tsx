@@ -95,8 +95,8 @@ export function StudentRemovalDialog({
         </header>
         <p className="text-[11px] leading-5 text-muted">
           Hapus <b className="text-ink">{student.name}</b> (
-          <span className="tabular-nums">{student.nim}</span>) dari kelas ini? Riwayat nilai dan
-          dokumen kelas tidak berubah.
+          <span className="tabular-nums">{student.nim}</span>) dari kelas ini? Riwayat nilai tetap
+          tersimpan. Dokumen yang dibuat ulang mengikuti daftar peserta terbaru.
         </p>
         {error ? (
           <p

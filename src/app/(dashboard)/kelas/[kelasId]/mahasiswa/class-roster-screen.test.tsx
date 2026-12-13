@@ -166,6 +166,9 @@ describe("Class roster screen", () => {
     expect(confirmation).toBeVisible();
     expect(confirmation).toHaveTextContent("Sarah Amanda");
     expect(confirmation).toHaveTextContent("042111001");
+    expect(confirmation).toHaveTextContent(
+      "Riwayat nilai tetap tersimpan. Dokumen yang dibuat ulang mengikuti daftar peserta terbaru.",
+    );
 
     await user.click(screen.getByRole("button", { name: "Hapus dari kelas" }));
 
