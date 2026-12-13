@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ImportKind, ImportPreview, ImportReport } from "@/modules/master-data";
+import { importPreviewSchema } from "@/modules/master-data/schemas";
 import { MAX_IMPORT_SIZE_BYTES } from "@/modules/master-data/import-contract";
 import { failure, success } from "@/modules/shared";
 import type { Result } from "@/modules/shared";
@@ -80,22 +81,6 @@ const importReportSchema = z.object({
       row: z.number().int().positive(),
       field: z.string(),
       message: z.string(),
-    }),
-  ),
-});
-
-const importPreviewSchema = z.object({
-  valid: z.number().int().nonnegative(),
-  skipped: z.number().int().nonnegative(),
-  invalid: z.number().int().nonnegative(),
-  rows: z.array(
-    z.object({
-      row: z.number().int().positive(),
-      identifier: z.string(),
-      name: z.string(),
-      department: z.string().nullable(),
-      outcome: z.enum(["valid", "skipped", "failed"]),
-      reason: z.string().nullable(),
     }),
   ),
 });

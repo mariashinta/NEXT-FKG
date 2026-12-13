@@ -1,5 +1,11 @@
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { buildImportPreview } from "./import-preview";
+import { importPreviewSchema } from "./schemas";
+
+const previewResponseSchema = z.object({ data: importPreviewSchema });
 
 describe("import preview", () => {
   it("AC-UI-001.07 marks each source row as valid, skipped, or failed with its reasons", () => {
@@ -63,5 +69,19 @@ describe("import preview", () => {
     expect(preview.rows[0]?.reason).toBe(
       "Program studi tidak ditemukan. NIM wajib diisi. Nama wajib diisi.",
     );
+  });
+
+  it("AC-UI-001.07 keeps both api-spec 3.15 examples valid for the client schema", async () => {
+    const spec = await readFile(resolve(process.cwd(), "docs/api-specs/03-master-data.md"), "utf8");
+    const start = spec.indexOf("## 3.15 previewMasterRows");
+    const nextHeading = spec.indexOf("\n## ", start + 1);
+    const section = spec.slice(start, nextHeading === -1 ? undefined : nextHeading);
+    const examples = [...section.matchAll(/```json\n([\s\S]*?)```/g)].map((match) => match[1]);
+
+    expect(examples.length).toBeGreaterThanOrEqual(2);
+
+    for (const example of examples) {
+      expect(previewResponseSchema.safeParse(JSON.parse(example ?? "")).success).toBe(true);
+    }
   });
 });

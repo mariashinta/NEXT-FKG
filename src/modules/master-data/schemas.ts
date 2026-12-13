@@ -295,6 +295,22 @@ export const importReportSchema = z.object({
   ),
 });
 
+export const importPreviewRowSchema = z.object({
+  row: z.number().int().positive(),
+  identifier: z.string(),
+  name: z.string(),
+  department: z.string().nullable(),
+  outcome: z.enum(["valid", "skipped", "failed"]),
+  reason: z.string().nullable(),
+});
+
+export const importPreviewSchema = z.object({
+  valid: z.number().int().nonnegative(),
+  skipped: z.number().int().nonnegative(),
+  invalid: z.number().int().nonnegative(),
+  rows: z.array(importPreviewRowSchema),
+});
+
 export const downloadSchema = z.object({
   contentType: z.string().min(1),
   fileName: z.string().min(1),

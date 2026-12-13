@@ -268,7 +268,18 @@ HTTP `200` mengembalikan rekap setelah berkas diproses, termasuk ketika semua ba
 
 Batas, format, header, dan validasi baris mengikuti [3.14](#314-importmasterrows) serta [Templat Impor](../templates/IMPORT_TEMPLATES_SPECIFICATION.md). Operasi ini hanya membaca: petakan `kode_prodi`, periksa NIM/NIP berulang di dalam berkas dan di basis data, lalu tandai setiap baris tanpa menulis apa pun. Baris valid pertama untuk satu NIM/NIP menjadi kandidat; pengulangan berikutnya berstatus `skipped`. Baris dengan nilai tidak valid atau program studi yang tidak ditemukan berstatus `failed`. Konfirmasi memakai [3.14](#314-importmasterrows) dan memvalidasi ulang, sehingga duplikasi yang muncul di antara pratinjau dan konfirmasi tetap ditangani.
 
-HTTP `200` mengembalikan `ImportPreview`:
+HTTP `200` mengembalikan `ImportPreview` dengan field baris berikut:
+
+| Field | Tipe | Wajib | Aturan |
+| --- | --- | --- | --- |
+| `row` | integer | Ya | Nomor baris sumber, positif |
+| `identifier` | string | Ya | NIM untuk `student`, NIP untuk `lecturer`; boleh kosong bila tidak terbaca |
+| `name` | string | Ya | Nama pada baris sumber |
+| `department` | string atau null | Ya | `null` untuk `student`; departemen hasil unggahan untuk `lecturer` |
+| `outcome` | enum | Ya | `valid`, `skipped`, atau `failed` |
+| `reason` | string atau null | Ya | Alasan yang dapat ditampilkan; `null` untuk baris valid |
+
+Contoh Mahasiswa (`kind=student`):
 
 ```json
 {
@@ -277,14 +288,50 @@ HTTP `200` mengembalikan `ImportPreview`:
     "skipped": 1,
     "invalid": 0,
     "rows": [
-      { "row": 2, "identifier": "042111001", "name": "Sarah", "outcome": "valid", "reason": null },
-      { "row": 3, "identifier": "042111001", "name": "Duplikat", "outcome": "skipped", "reason": "NIM sudah terdaftar." }
+      {
+        "row": 2,
+        "identifier": "042111001",
+        "name": "Sarah",
+        "department": null,
+        "outcome": "valid",
+        "reason": null
+      },
+      {
+        "row": 3,
+        "identifier": "042111001",
+        "name": "Duplikat",
+        "department": null,
+        "outcome": "skipped",
+        "reason": "NIM sudah terdaftar."
+      }
     ]
   }
 }
 ```
 
-`outcome` bernilai `valid`, `skipped`, atau `failed`; `reason` berisi alasan yang dapat ditampilkan atau `null` untuk baris valid. Hitungan nonnegatif dan menjumlah ke seluruh baris berkas.
+Contoh Dosen (`kind=lecturer`):
+
+```json
+{
+  "data": {
+    "valid": 1,
+    "skipped": 0,
+    "invalid": 0,
+    "rows": [
+      {
+        "row": 2,
+        "identifier": "197805122003121002",
+        "name": "Prof. Dr. Ahmad Fauzi",
+        "department": "Konservasi Gigi",
+        "outcome": "valid",
+        "reason": null
+      }
+    ]
+  }
+}
+```
+
+`outcome` bernilai `valid`, `skipped`, atau `failed`; `reason` berisi alasan untuk baris yang tidak valid atau `null` untuk baris valid. Hitungan nonnegatif dan menjumlah ke seluruh baris berkas.
 
 | Kode | Status HTTP | Kondisi |
 | --- | --- | --- |
