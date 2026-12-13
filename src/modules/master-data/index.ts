@@ -152,5 +152,6 @@ export type {
   ProgramDto,
   SemesterDto,
   StudentDto,
+  StudentStatus,
   UUID,
 } from "./types";

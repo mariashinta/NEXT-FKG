@@ -17,6 +17,9 @@ const activeStudent: RosterMember = {
   studentId: "11111111-1111-4111-8111-111111111111",
   nim: "042111001",
   name: "Sarah Amanda",
+  programName: classContextMock.program.name,
+  cohortYear: classContextMock.cohortYear,
+  status: "aktif",
 };
 
 const eligibleStudent: StudentDto = {
@@ -227,7 +230,14 @@ describe("Class roster screen", () => {
       .getAllByRole("columnheader")
       .map((header) => header.textContent);
 
-    expect(rosterHeaders).toEqual(["NIM", "Nama mahasiswa", "Aksi"]);
+    expect(rosterHeaders).toEqual([
+      "NIM",
+      "Nama mahasiswa",
+      "Program studi",
+      "Angkatan",
+      "Status",
+      "Aksi",
+    ]);
 
     await user.click(screen.getByRole("button", { name: "Tambah peserta" }));
 
@@ -244,6 +254,46 @@ describe("Class roster screen", () => {
     expect(dialog).toHaveTextContent(
       "Gunakan filter prodi dan tahun angkatan untuk mempermudah pemilihan mahasiswa peserta.",
     );
+  });
+
+  it("AC-UI-001.09 shows each participant programme, cohort, and status", () => {
+    const otherProgramStudent: RosterMember = {
+      studentId: "55555555-5555-4555-8555-555555555555",
+      nim: "052111010",
+      name: "Dina Pertiwi",
+      programName: "Doktor Ilmu Kedokteran Gigi",
+      cohortYear: 2025,
+      status: "cuti",
+    };
+
+    renderScreen({ initialRoster: roster([activeStudent, otherProgramStudent]) });
+
+    const table = screen.getByRole("table", { name: "Daftar peserta kelas" });
+
+    const headers = within(table)
+      .getAllByRole("columnheader")
+      .map((header) => header.textContent);
+
+    expect(headers).toEqual([
+      "NIM",
+      "Nama mahasiswa",
+      "Program studi",
+      "Angkatan",
+      "Status",
+      "Aksi",
+    ]);
+
+    const otherRow = within(table).getByRole("row", { name: /052111010/ });
+
+    expect(within(otherRow).getByText("Doktor Ilmu Kedokteran Gigi")).toBeVisible();
+    expect(within(otherRow).getByText("2025")).toBeVisible();
+    expect(within(otherRow).getByText("Cuti")).toBeVisible();
+
+    const firstRow = within(table).getByRole("row", { name: /042111001/ });
+
+    expect(within(firstRow).getByText(classContextMock.program.name)).toBeVisible();
+    expect(within(firstRow).getByText(String(classContextMock.cohortYear))).toBeVisible();
+    expect(within(firstRow).getByText("Aktif")).toBeVisible();
   });
 
   it("AC-UI-001.09 filters the roster from the search field by name or NIM", async () => {

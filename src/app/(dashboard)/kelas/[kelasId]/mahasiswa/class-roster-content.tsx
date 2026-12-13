@@ -93,6 +93,33 @@ export function RosterToolbar({
   );
 }
 
+const statusLabels: Record<NonNullable<RosterMember["status"]>, string> = {
+  aktif: "Aktif",
+  cuti: "Cuti",
+  lulus: "Lulus",
+  mengundurkan_diri: "Mengundurkan diri",
+};
+
+const statusClasses: Record<NonNullable<RosterMember["status"]>, string> = {
+  aktif: "bg-ok-soft text-ok",
+  cuti: "bg-warn-soft text-warn",
+  lulus: "bg-blue-pale text-blue",
+  mengundurkan_diri: "bg-danger-soft text-danger",
+};
+
+function RosterStatus({ status }: { status: RosterMember["status"] }): React.JSX.Element {
+  if (!status) return <span className="text-muted">-</span>;
+
+  return (
+    <span
+      className={`inline-flex items-center gap-[5px] whitespace-nowrap rounded-full px-2 py-1 text-[9px] font-extrabold ${statusClasses[status]}`}
+    >
+      <span aria-hidden="true" className="size-[5px] rounded-full bg-current" />
+      {statusLabels[status]}
+    </span>
+  );
+}
+
 type RosterTableProps = {
   onRemove: (student: RosterMember) => void;
   students: RosterMember[];
@@ -101,7 +128,7 @@ type RosterTableProps = {
 function RosterTable({ onRemove, students }: RosterTableProps): React.JSX.Element {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[44rem] border-collapse text-left">
+      <table className="w-full min-w-[56rem] border-collapse text-left">
         <caption className="sr-only">Daftar peserta kelas</caption>
         <thead>
           <tr>
@@ -110,6 +137,15 @@ function RosterTable({ onRemove, students }: RosterTableProps): React.JSX.Elemen
             </th>
             <th className={classTableHeadCell} scope="col">
               Nama mahasiswa
+            </th>
+            <th className={classTableHeadCell} scope="col">
+              Program studi
+            </th>
+            <th className={classTableHeadCell} scope="col">
+              Angkatan
+            </th>
+            <th className={classTableHeadCell} scope="col">
+              Status
             </th>
             <th className={`${classTableHeadCell} text-right`} scope="col">
               Aksi
@@ -124,6 +160,13 @@ function RosterTable({ onRemove, students }: RosterTableProps): React.JSX.Elemen
               </td>
               <td className={`${classTableCell} whitespace-normal font-semibold`}>
                 {student.name}
+              </td>
+              <td className={`${classTableCell} whitespace-normal`}>
+                {student.programName ?? "-"}
+              </td>
+              <td className={`${classTableCell} tabular-nums`}>{student.cohortYear ?? "-"}</td>
+              <td className={classTableCell}>
+                <RosterStatus status={student.status} />
               </td>
               <td className={`${classTableCell} text-right`}>
                 <button
