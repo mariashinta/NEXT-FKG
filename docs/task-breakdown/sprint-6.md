@@ -46,6 +46,18 @@ Mulai dari FE-S6-05 setelah FE-S6-01 sampai FE-S6-04 selesai dan tampilan tahap 
 | FE-S6-11 | **Arsip global dan arsip kelas.** Gunakan [Arsip](../../dist/screens/arsip.html) untuk `/arsip/verifikasi` dan [Arsip Kelas](../../dist/screens/arsip-kelas.html) untuk tab `arsip`. Pertahankan satu layar Arsip global yang melayani rekap serta verifikasi. | FE-S6-08 | **AC-UI-001.11** Ringkasan, filter, status, dan ekspor Arsip global mengikuti mockup. Riwayat kelas serta dialog unggah, pratinjau, dan hapus tetap beroperasi pada berkas yang dipilih. |
 | FE-S6-12 | **Verifikasi dan perbaiki selisih lintas layar.** Bandingkan semua rute dalam sprint dengan mockup pada lebar 1440, 900, dan 390 px, lalu jalankan regresi aplikasi. | FE-S6-01–11 | **AC-UI-001.12** Setiap layar memiliki bukti pembandingan visual atau catatan pengecualian. Uji navigasi, fokus keyboard, dialog, overflow tabel, dan keadaan kosong atau gagal yang relevan. Jalankan pemeriksaan proyek sesuai [rencana eksekusi](../decisions/2026-12-11-rencana-eksekusi-tampilan-dist.md#verifikasi-akhir-dan-handoff). |
 
+### Tindak lanjut operasional
+
+| Card ID | Judul dan cakupan | Prasyarat | AC dan verifikasi |
+| --- | --- | --- | --- |
+| [FE-S6-13](https://github.com/mariashinta/NEXT-FKG/issues/210) | **Status nilai mahasiswa dan kehadiran dosen.** Terapkan alur serta tampilan [Input Nilai](../../dist/screens/nilai.html) dan [Penugasan Dosen](../../dist/screens/penugasan-dosen.html) pada aplikasi produksi. | FE-S6-09, FE-S6-10 | AC-UI-001.13. Bandingkan dengan `dist` pada lebar 1440, 900, dan 390 px. |
+
+#### AC-UI-001.13 — Status nilai dan kehadiran mengikuti prototipe
+
+- Setiap baris mahasiswa memiliki dropdown **Status nilai** dengan pilihan **Belum Input**, **Sementara**, dan **Final**. Ubah dua baris ke status berbeda, muat ulang, lalu pastikan kedua status tersimpan secara independen. Nilai Final masih bisa diedit dan **Status penyimpanan** masih tampil di kolom tersendiri.
+- Di tab **Dosen**, kartu daftar hadir berada di atas kartu jumlah kehadiran. Tombol **Unggah scan** sejajar dengan input berkas, termasuk pada 390 px. Dua unggahan yang valid masuk ke riwayat kelas yang sama dan tersedia kembali setelah muat ulang. **Pratinjau** membuka dialog untuk berkas yang dipilih dan **Cetak** membuka berkas tersebut untuk dicetak melalui browser. Periksa keadaan kosong, format yang tidak didukung, dan batas 5 MB.
+- Admin dapat menyimpan total per dosen per kelas sebelum mengunggah scan. Uji kolom kosong, 0, dan angka di atas 16. Tolak angka negatif dan pecahan. Pastikan kelas lain memiliki rekap dan riwayatnya sendiri.
+
 ### Padanan prototipe dan batas sprint
 
 - `rekap-arsip.html` dan `verifikasi-arsip.html` merupakan padanan untuk layar Arsip global yang sama. Gunakan `arsip.html` sebagai rujukan visual utama dan pertahankan perilaku rekap yang tersedia.

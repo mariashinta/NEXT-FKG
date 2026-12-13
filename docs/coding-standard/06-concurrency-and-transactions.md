@@ -24,7 +24,7 @@ Validasi relasi yang dapat berubah, mutasi, audit yang diwajibkan, dan `updated_
 
 Alasan: database dan S3 tidak berbagi transaksi; timeout tidak selalu berarti operasi objek gagal.
 
-Ikuti [tabel transisi data](../technical-specs/06-data-model.md#67-status-transisi-dan-indeks) dan [mesin status Arsip](../technical-specs/12-archive-storage.md#1243-mesin-status-dan-rekonsiliasi). Verifikasi pelaku, guard, dan status sebelum efek. Jurnal `pending` dicatat sebelum I/O objek. Konfirmasi objek sebelum publikasi hasil dalam transaksi singkat. Jangan menahan transaksi database selama transfer S3. Serialisasikan pekerjaan per ID operasi, cek ulang status, dan putar ulang hasil terminal untuk `requestId` yang sama. Tolak pemakaian ID dengan fingerprint berbeda; hasil ambigu tetap `pending` sampai terverifikasi.
+Ikuti [tabel transisi data](../technical-specs/06-data-model.md#68-status-transisi-dan-indeks) dan [mesin status Arsip](../technical-specs/12-archive-storage.md#1243-mesin-status-dan-rekonsiliasi). Verifikasi pelaku, guard, dan status sebelum efek. Jurnal `pending` dicatat sebelum I/O objek. Konfirmasi objek sebelum publikasi hasil dalam transaksi singkat. Jangan menahan transaksi database selama transfer S3. Serialisasikan pekerjaan per ID operasi, cek ulang status, dan putar ulang hasil terminal untuk `requestId` yang sama. Tolak pemakaian ID dengan fingerprint berbeda; hasil ambigu tetap `pending` sampai terverifikasi.
 
 ```diff
 - await objectStore.put(key, file, checksum);

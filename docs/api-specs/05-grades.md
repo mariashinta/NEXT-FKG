@@ -17,10 +17,11 @@ type LetterGrade = "A" | "B+" | "B" | "C+" | "C" | "D" | "E";
 type StoredGrade =
   | { method: "angka"; numericGrade: number; letterGrade: LetterGrade; revision: number }
   | { method: "huruf"; numericGrade: null; letterGrade: LetterGrade; revision: number };
+type StatusNilai = "belum_input" | "sementara" | "final";
 type GradeSheet = {
   classId: UUID;
   rosterVersion: number;
-  rows: (RosterMember & { grade: StoredGrade | null })[];
+  rows: (RosterMember & { grade: StoredGrade | null; statusNilai: StatusNilai })[];
 };
 ```
 
@@ -36,7 +37,8 @@ Contoh data sukses untuk nilai huruf langsung.
     "studentId": "19840597-731b-4ed2-b025-34e449ae334a",
     "nim": "042111001",
     "name": "Sarah Amanda",
-    "grade": { "method": "huruf", "numericGrade": null, "letterGrade": "B+", "revision": 1 }
+    "grade": { "method": "huruf", "numericGrade": null, "letterGrade": "B+", "revision": 1 },
+    "statusNilai": "belum_input"
   }]
 }
 ```
@@ -70,3 +72,24 @@ UI menampilkan penanda kosong saat komponen nilai tidak tersedia. `NOT_FOUND` ji
 | `GRADE_SHEET_CONFLICT` | Versi roster atau revisi berubah, atau baris tidak lagi merupakan peserta aktif. Buka lembar terbaru dan tinjau draft |
 
 Percobaan ulang payload yang telah dikomit memakai revisi lama dan dapat menghasilkan konflik. [AC-OP-003.01–07](../business/acceptance-criteria.md#us-op-003-pencatatan-dan-konversi-nilai-administrator-akademik-fkg) · [AC-OP-004.02](../business/acceptance-criteria.md#us-op-004-ekspor-formulir-nilai-dari-tab-input-nilai-administrator-akademik-fkg)
+
+## 5.3 saveGradeStatus
+
+**Signature** `saveGradeStatus(actor, classId, { studentId, status }): Promise<Result<{ studentId, statusNilai }>>`. Simpan status satu baris mahasiswa dari dropdown **Status nilai** pada tab Input Nilai.
+
+| Field | Tipe | Wajib | Aturan |
+| --- | --- | --- | --- |
+| `classId` | UUID | Ya | Kelas yang dibuka |
+| `studentId` | UUID | Ya | Peserta aktif pada kelas tersebut |
+| `status` | `"belum_input"` · `"sementara"` · `"final"` | Ya | Salah satu dari ketiga pilihan |
+
+1. Validasi skema masukan dan pastikan mahasiswa masih peserta aktif kelas.
+2. Upsert satu baris `nilai_status` untuk pasangan kelas dan mahasiswa, lalu catat Administrator dan waktu perubahan.
+3. Kembalikan `{ studentId, statusNilai }`. Nilai angka, nilai huruf, dan revisi baris tidak berubah. UI mempertahankan status yang dipilih dan menyegarkan tab bila perlu.
+
+| Kode | Kondisi |
+| --- | --- |
+| `VALIDATION_ERROR` | Status tidak dikenal, UUID tidak sah, atau mahasiswa bukan peserta aktif |
+| `NOT_FOUND` | Kelas tidak ditemukan |
+
+Status `final` tidak mengunci nilai; edit nilai tetap mengikuti §5.2. [Model Status Nilai §6.5.2](../technical-specs/06-data-model.md#652-nilai_status--status-nilai-mahasiswa) · [AC-UI-001.13](../task-breakdown/sprint-6.md#ac-ui-00113--status-nilai-dan-kehadiran-mengikuti-prototipe)

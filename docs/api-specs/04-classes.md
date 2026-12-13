@@ -121,7 +121,7 @@ Kunci baris kelas, pastikan semua ID ada dan belum menjadi anggota aktif, lalu b
 | `NOT_FOUND` | Kelas atau pasangan kelas dan mahasiswa tidak ada |
 | `INVALID_TRANSITION` | Peserta sudah nonaktif |
 
-[AC-KL-002.03–04](../business/acceptance-criteria.md#us-kl-002-pendaftaran-peserta-kelas-administrator-akademik-fkg) · [Model status](../technical-specs/06-data-model.md#67-status-transisi-dan-indeks)
+[AC-KL-002.03–04](../business/acceptance-criteria.md#us-kl-002-pendaftaran-peserta-kelas-administrator-akademik-fkg) · [Model status](../technical-specs/06-data-model.md#68-status-transisi-dan-indeks)
 
 ## 4.10 setPjmk
 
