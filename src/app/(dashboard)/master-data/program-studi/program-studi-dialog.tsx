@@ -13,17 +13,18 @@ import {
 import { ProgramStudiForm } from "./program-studi-form";
 
 export type ProgramStudiDialogState =
-  | { kind: "form"; mode: "create" }
-  | { kind: "form"; mode: "edit"; program: ProgramDto }
+  | { kind: "form"; mode: "create"; error?: string }
+  | { kind: "form"; mode: "edit"; program: ProgramDto; error?: string }
   | { kind: "details"; program: ProgramDto }
   | { kind: "delete"; program: ProgramDto; error?: string };
 
 type ProgramStudiDialogProps = {
   dialog: ProgramStudiDialogState;
+  isPending: boolean;
   onClose: () => void;
   onEdit: (program: ProgramDto) => void;
-  onSave: (input: ProgramInput) => void;
-  onConfirmDelete: () => void;
+  onSave: (input: ProgramInput) => Promise<void>;
+  onConfirmDelete: () => Promise<void>;
 };
 
 function dialogTitle(dialog: ProgramStudiDialogState): string {
@@ -67,6 +68,7 @@ function ProgramDetails({ program }: { program: ProgramDto }): React.JSX.Element
 
 export function ProgramStudiDialog({
   dialog,
+  isPending,
   onClose,
   onEdit,
   onSave,
@@ -100,12 +102,19 @@ export function ProgramStudiDialog({
       titleId="program-dialog-title"
     >
       {dialog.kind === "form" ? (
-        <ProgramStudiForm
-          key={dialog.mode === "edit" ? dialog.program.id : "new-program"}
-          onCancel={onClose}
-          onSave={onSave}
-          program={dialog.mode === "edit" ? dialog.program : undefined}
-        />
+        <div className="space-y-4">
+          {dialog.error ? (
+            <MasterDataNotice role="alert" tone="danger">
+              {dialog.error}
+            </MasterDataNotice>
+          ) : null}
+          <ProgramStudiForm
+            key={dialog.mode === "edit" ? dialog.program.id : "new-program"}
+            onCancel={onClose}
+            onSave={onSave}
+            program={dialog.mode === "edit" ? dialog.program : undefined}
+          />
+        </div>
       ) : null}
 
       {dialog.kind === "details" ? (
@@ -142,7 +151,12 @@ export function ProgramStudiDialog({
               Batal
             </button>
             {!dialog.error ? (
-              <button className={masterDataDangerButton} onClick={onConfirmDelete} type="button">
+              <button
+                className={masterDataDangerButton}
+                disabled={isPending}
+                onClick={() => void onConfirmDelete()}
+                type="button"
+              >
                 Konfirmasi hapus
               </button>
             ) : null}

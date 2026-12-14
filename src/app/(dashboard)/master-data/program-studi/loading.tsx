@@ -1,5 +1,5 @@
-import { ProgramStudiScreen } from "./program-studi-screen";
+import { ProgramStudiLoading } from "./program-studi-loading";
 
 export default function Loading(): React.JSX.Element {
-  return <ProgramStudiScreen initialPrograms={[]} isLoading />;
+  return <ProgramStudiLoading />;
 }
