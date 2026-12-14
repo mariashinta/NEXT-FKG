@@ -1,6 +1,6 @@
 import { MemoryArchiveRepository } from "@/modules/archive";
 import { classRecordMock, MemoryClassesRepository } from "@/modules/classes";
-import { MemoryMasterDataRepository } from "@/modules/master-data";
+import { MemoryMasterDataRepository } from "@/modules/master-data/memory";
 import {
   activeGanjilSemester,
   activeGenapSemester,

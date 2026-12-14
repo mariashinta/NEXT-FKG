@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createMasterDataService, MemoryMasterDataRepository } from "@/modules/master-data";
+import { createMasterDataService } from "@/modules/master-data";
 import type { MasterDataService } from "@/modules/master-data";
+import { MemoryMasterDataRepository } from "@/modules/master-data/memory";
 import { scaffoldAdministrator } from "@/modules/identity";
 import { failure } from "@/modules/shared";
 import { createImportTemplateGetHandler } from "./template-handler";

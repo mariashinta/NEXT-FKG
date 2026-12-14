@@ -1,5 +1,6 @@
-import { createMasterDataService, MemoryMasterDataRepository } from "@/modules/master-data";
+import { createMasterDataService } from "@/modules/master-data";
 import type { MasterDataService } from "@/modules/master-data";
+import { MemoryMasterDataRepository } from "@/modules/master-data/memory";
 import { toArrayBuffer } from "@/modules/shared";
 import { authorizeAdministrator } from "@/server/identity";
 import type { AdministratorAuthorization } from "@/server/identity";
