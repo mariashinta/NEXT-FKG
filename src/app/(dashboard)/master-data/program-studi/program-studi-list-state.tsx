@@ -4,10 +4,8 @@ import { MasterDataEmptyState, MasterDataNotice } from "../master-data-patterns"
 import { ProgramStudiTable } from "./program-studi-table";
 
 type ProgramStudiListStateProps = {
+  filtered: boolean;
   loadError: string | null;
-  programs: ProgramDto[];
-  search: string;
-  level: string;
   visiblePrograms: ProgramDto[];
   onDetails: (program: ProgramDto) => void;
   onEdit: (program: ProgramDto) => void;
@@ -15,10 +13,8 @@ type ProgramStudiListStateProps = {
 };
 
 export function ProgramStudiListState({
+  filtered,
   loadError,
-  programs,
-  search,
-  level,
   visiblePrograms,
   onDetails,
   onEdit,
@@ -35,17 +31,15 @@ export function ProgramStudiListState({
   }
 
   if (visiblePrograms.length === 0) {
-    const noPrograms = programs.length === 0 && search.length === 0 && level.length === 0;
-
     return (
       <MasterDataEmptyState
         description={
-          noPrograms
-            ? "Tambahkan program studi untuk mulai mengelola data master."
-            : "Ubah kata kunci atau jenjang pencarian, lalu coba lagi."
+          filtered
+            ? "Ubah kata kunci atau jenjang pencarian, lalu coba lagi."
+            : "Tambahkan program studi untuk mulai mengelola data master."
         }
         icon={<Search size={20} />}
-        title={noPrograms ? "Belum ada program studi." : "Program studi tidak ditemukan."}
+        title={filtered ? "Program studi tidak ditemukan." : "Belum ada program studi."}
       />
     );
   }

@@ -16,7 +16,7 @@ import {
 type ProgramStudiFormProps = {
   program?: ProgramDto;
   onCancel: () => void;
-  onSave: (input: ProgramInput) => void;
+  onSave: (input: ProgramInput) => Promise<void>;
 };
 
 type ProgramFieldProps = {

@@ -1,124 +1,191 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import type { ProgramDto, ProgramInput } from "@/modules/master-data";
+import { Plus, Search } from "lucide-react";
+import { parseAsInteger, parseAsString, useQueryStates } from "nuqs";
+import { useEffect, useState } from "react";
+import type { ProgramChanges, ProgramDto, ProgramInput, UUID } from "@/modules/master-data";
+import type { Result } from "@/modules/shared";
 import {
   MasterDataHeader,
-  MasterDataNotice,
   masterDataCard,
   masterDataControl,
-  masterDataFooter,
-  masterDataPageButton,
   masterDataPrimaryButton,
   masterDataSearchField,
   masterDataSearchInput,
   masterDataToolbar,
 } from "../master-data-patterns";
-import { ProgramStudiDialog } from "./program-studi-dialog";
 import type { ProgramStudiDialogState } from "./program-studi-dialog";
+import { ProgramStudiDialogHost } from "./program-studi-dialog-host";
 import { ProgramStudiListState } from "./program-studi-list-state";
-import { ProgramStudiLoading } from "./program-studi-loading";
-import {
-  filterPrograms,
-  paginatePrograms,
-  sortPrograms,
-  syncProgramFiltersToUrl,
-} from "./program-studi-list-utils";
+import { sortPrograms } from "./program-studi-list-utils";
+import { ProgramStudiPagination } from "./program-studi-pagination";
 
-const deleteBlockedMessage = "Program studi masih digunakan dan tidak dapat dihapus.";
+const unavailableMessage = "Data program studi belum dapat diproses. Coba lagi.";
 
-export type ProgramStudiScreenProps = {
-  initialPrograms: ProgramDto[];
-  initialSearch?: string;
-  initialLevel?: string;
-  initialPage?: number;
-  isLoading?: boolean;
-  loadError?: string | null;
+export type ProgramStudiScreenActions = {
+  create: (input: ProgramInput) => Promise<Result<ProgramDto>>;
+  update: (id: UUID, changes: ProgramChanges) => Promise<Result<ProgramDto>>;
+  remove: (id: UUID) => Promise<Result<{ id: UUID }>>;
 };
 
-function getDialogKey(dialog: ProgramStudiDialogState): string {
-  return dialog.kind === "form" ? `${dialog.kind}-${dialog.mode}` : dialog.kind;
+export type ProgramStudiScreenProps = {
+  actions: ProgramStudiScreenActions;
+  initialPrograms: ProgramDto[];
+  initialPage: { limit: number; page: number; total: number };
+  initialSearch?: string;
+  initialLevel?: string;
+  loadError?: string | null;
+  onCommitted?: () => void;
+};
+
+type ProgramSnapshot = { source: ProgramDto[]; items: ProgramDto[] };
+
+function selectedLevel(value: string): string {
+  return value === "PPDGS" || value === "S2" || value === "S3" ? value : "";
+}
+
+function unavailable<T>(): Result<T> {
+  return {
+    ok: false,
+    error: {
+      code: "DEPENDENCY_UNAVAILABLE",
+      message: unavailableMessage,
+    },
+  };
 }
 
 export function ProgramStudiScreen({
+  actions,
   initialPrograms,
+  initialPage,
   initialSearch = "",
   initialLevel = "",
-  initialPage = 1,
-  isLoading = false,
   loadError = null,
+  onCommitted,
 }: ProgramStudiScreenProps): React.JSX.Element {
-  const [programs, setPrograms] = useState<ProgramDto[]>(initialPrograms);
-  const [search, setSearch] = useState(initialSearch);
-  const [level, setLevel] = useState(initialLevel);
-  const [page, setPage] = useState(initialPage);
+  const [programSnapshot, setProgramSnapshot] = useState<ProgramSnapshot | null>(null);
   const [dialog, setDialog] = useState<ProgramStudiDialogState | null>(null);
+  const [announcement, setAnnouncement] = useState("");
+  const [pendingProgramId, setPendingProgramId] = useState<UUID | null>(null);
 
-  const filteredPrograms = useMemo(() => {
-    return filterPrograms(programs, search, level);
-  }, [level, programs, search]);
-
-  const { currentPage, firstVisible, lastVisible, pageCount, visiblePrograms } = useMemo(
-    () => paginatePrograms(filteredPrograms, page),
-    [filteredPrograms, page],
+  const [{ search, level, page }, setListQuery] = useQueryStates(
+    {
+      search: parseAsString.withDefault(initialSearch),
+      level: parseAsString.withDefault(initialLevel),
+      page: parseAsInteger.withDefault(initialPage.page),
+    },
+    { shallow: false, history: "replace" },
   );
 
-  useEffect(() => {
-    if (isLoading) return;
+  const availableLevel = selectedLevel(level);
+  const pageCount = Math.max(1, Math.ceil(initialPage.total / initialPage.limit));
+  const currentPage = Math.min(Math.max(page, 1), pageCount);
+  const filtered = search.trim() !== "" || availableLevel !== "";
 
-    syncProgramFiltersToUrl(search, level, currentPage);
-  }, [currentPage, isLoading, level, search]);
+  const programs =
+    programSnapshot?.source === initialPrograms ? programSnapshot.items : initialPrograms;
+
+  useEffect(() => {
+    if (level !== availableLevel || page !== currentPage) {
+      void setListQuery({ level: availableLevel, page: currentPage });
+    }
+  }, [availableLevel, currentPage, level, page, setListQuery]);
 
   function openCreate(): void {
     setDialog({ kind: "form", mode: "create" });
   }
 
-  const openEdit = useCallback((program: ProgramDto): void => {
+  function openEdit(program: ProgramDto): void {
     setDialog({ kind: "form", mode: "edit", program });
-  }, []);
-
-  const openDetails = useCallback((program: ProgramDto): void => {
-    setDialog({ kind: "details", program });
-  }, []);
-
-  const openDelete = useCallback((program: ProgramDto): void => {
-    setDialog({ kind: "delete", program });
-  }, []);
-
-  function saveProgram(input: ProgramInput): void {
-    const now = new Date().toISOString();
-
-    const editingProgram =
-      dialog?.kind === "form" && dialog.mode === "edit" ? dialog.program : null;
-
-    const savedProgram: ProgramDto = {
-      id: editingProgram?.id ?? crypto.randomUUID(),
-      ...input,
-      createdAt: editingProgram?.createdAt ?? now,
-      updatedAt: now,
-    };
-
-    setPrograms((current) => {
-      const otherPrograms = current.filter((program) => program.id !== savedProgram.id);
-
-      return sortPrograms([...otherPrograms, savedProgram]);
-    });
-    setSearch("");
-    setLevel("");
-    setPage(1);
-    setDialog(null);
   }
 
-  function confirmDelete(): void {
-    if (dialog?.kind === "delete") {
-      setDialog({ ...dialog, error: deleteBlockedMessage });
+  function openDetails(program: ProgramDto): void {
+    setDialog({ kind: "details", program });
+  }
+
+  function openDelete(program: ProgramDto): void {
+    setDialog({ kind: "delete", program });
+  }
+
+  async function saveProgram(input: ProgramInput): Promise<void> {
+    if (dialog?.kind !== "form") return;
+
+    const submittedDialog = dialog;
+    const editingProgram = dialog.mode === "edit" ? dialog.program : undefined;
+    let result: Result<ProgramDto>;
+
+    try {
+      result = editingProgram
+        ? await actions.update(editingProgram.id, input)
+        : await actions.create(input);
+    } catch {
+      result = unavailable<ProgramDto>();
+    }
+
+    if (!result.ok) {
+      setDialog((current) =>
+        current === submittedDialog ? { ...submittedDialog, error: result.error.message } : current,
+      );
+
+      return;
+    }
+
+    const savedProgram = result.data;
+
+    setProgramSnapshot((current) => {
+      const currentItems = current?.source === initialPrograms ? current.items : initialPrograms;
+
+      return {
+        source: initialPrograms,
+        items: sortPrograms([
+          ...currentItems.filter((program) => program.id !== savedProgram.id),
+          savedProgram,
+        ]),
+      };
+    });
+    setDialog((current) => (current === submittedDialog ? null : current));
+    setAnnouncement(`${savedProgram.code} berhasil disimpan.`);
+    void setListQuery({ search: savedProgram.code, level: "", page: 1 });
+  }
+
+  async function confirmDelete(): Promise<void> {
+    if (dialog?.kind !== "delete" || pendingProgramId) return;
+
+    const deletingDialog = dialog;
+    setPendingProgramId(deletingDialog.program.id);
+
+    try {
+      const result = await actions.remove(deletingDialog.program.id);
+
+      if (!result.ok) {
+        setDialog((current) =>
+          current === deletingDialog ? { ...deletingDialog, error: result.error.message } : current,
+        );
+
+        return;
+      }
+
+      setProgramSnapshot((current) => {
+        const currentItems = current?.source === initialPrograms ? current.items : initialPrograms;
+
+        return {
+          source: initialPrograms,
+          items: currentItems.filter((program) => program.id !== deletingDialog.program.id),
+        };
+      });
+      setDialog((current) => (current === deletingDialog ? null : current));
+      setAnnouncement(`${deletingDialog.program.code} berhasil dihapus.`);
+      onCommitted?.();
+    } catch {
+      setDialog((current) =>
+        current === deletingDialog ? { ...deletingDialog, error: unavailableMessage } : current,
+      );
+    } finally {
+      setPendingProgramId(null);
     }
   }
 
-  const showPagination = !loadError && visiblePrograms.length > 0;
-
-  if (isLoading) return <ProgramStudiLoading />;
+  const showPagination = !loadError && programs.length > 0;
 
   return (
     <main className="space-y-[13px]">
@@ -133,10 +200,6 @@ export function ProgramStudiScreen({
         title="Program Studi"
       />
 
-      <MasterDataNotice>
-        Mode demo. Data di bawah ini adalah contoh, dan perubahan hilang saat halaman dimuat ulang.
-      </MasterDataNotice>
-
       <div className={masterDataToolbar}>
         <label className={masterDataSearchField}>
           <span className="sr-only">Cari kode atau nama program studi</span>
@@ -148,10 +211,7 @@ export function ProgramStudiScreen({
           <input
             aria-label="Cari kode atau nama program studi"
             className={masterDataSearchInput}
-            onChange={(event) => {
-              setSearch(event.currentTarget.value);
-              setPage(1);
-            }}
+            onChange={(event) => void setListQuery({ search: event.currentTarget.value, page: 1 })}
             placeholder="Cari kode atau nama program studi"
             type="search"
             value={search}
@@ -160,11 +220,8 @@ export function ProgramStudiScreen({
         <select
           aria-label="Filter jenjang"
           className={`${masterDataControl} min-w-[145px]`}
-          onChange={(event) => {
-            setLevel(event.currentTarget.value);
-            setPage(1);
-          }}
-          value={level}
+          onChange={(event) => void setListQuery({ level: event.currentTarget.value, page: 1 })}
+          value={availableLevel}
         >
           <option value="">Semua jenjang</option>
           <option value="PPDGS">PPDGS</option>
@@ -173,60 +230,43 @@ export function ProgramStudiScreen({
         </select>
       </div>
 
-      <section aria-label="Daftar program studi" className={masterDataCard}>
+      <section
+        aria-busy={pendingProgramId !== null}
+        aria-label="Daftar program studi"
+        className={masterDataCard}
+      >
         <ProgramStudiListState
-          level={level}
+          filtered={filtered}
           loadError={loadError}
           onDetails={openDetails}
           onEdit={openEdit}
           onRemove={openDelete}
-          programs={programs}
-          search={search}
-          visiblePrograms={visiblePrograms}
+          visiblePrograms={programs}
         />
 
         {showPagination ? (
-          <footer className={masterDataFooter}>
-            <p aria-live="polite">
-              Menampilkan {firstVisible}–{lastVisible} dari {filteredPrograms.length} program studi
-            </p>
-            <div className="flex items-center gap-2">
-              <span className="tabular-nums">
-                Halaman {currentPage} dari {pageCount}
-              </span>
-              <button
-                aria-label="Halaman sebelumnya"
-                className={masterDataPageButton}
-                disabled={currentPage <= 1}
-                onClick={() => setPage((current) => Math.max(1, current - 1))}
-                type="button"
-              >
-                <ChevronLeft aria-hidden="true" size={15} />
-              </button>
-              <button
-                aria-label="Halaman berikutnya"
-                className={masterDataPageButton}
-                disabled={currentPage >= pageCount}
-                onClick={() => setPage((current) => Math.min(pageCount, current + 1))}
-                type="button"
-              >
-                <ChevronRight aria-hidden="true" size={15} />
-              </button>
-            </div>
-          </footer>
+          <ProgramStudiPagination
+            currentPage={currentPage}
+            limit={initialPage.limit}
+            onPageChange={(nextPage) => void setListQuery({ page: nextPage })}
+            pageCount={pageCount}
+            total={initialPage.total}
+          />
         ) : null}
       </section>
 
-      {dialog ? (
-        <ProgramStudiDialog
-          dialog={dialog}
-          key={getDialogKey(dialog)}
-          onClose={() => setDialog(null)}
-          onConfirmDelete={confirmDelete}
-          onEdit={openEdit}
-          onSave={saveProgram}
-        />
-      ) : null}
+      <p aria-live="polite" className="sr-only" role="status">
+        {announcement}
+      </p>
+
+      <ProgramStudiDialogHost
+        dialog={dialog}
+        isPending={pendingProgramId !== null}
+        onClose={() => setDialog(null)}
+        onConfirmDelete={confirmDelete}
+        onEdit={openEdit}
+        onSave={saveProgram}
+      />
     </main>
   );
 }
