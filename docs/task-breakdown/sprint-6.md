@@ -51,6 +51,7 @@ Mulai dari FE-S6-05 setelah FE-S6-01 sampai FE-S6-04 selesai dan tampilan tahap 
 | Card ID | Judul dan cakupan | Prasyarat | AC dan verifikasi |
 | --- | --- | --- | --- |
 | [FE-S6-13](https://github.com/mariashinta/NEXT-FKG/issues/210) | **Status nilai mahasiswa dan kehadiran dosen.** Terapkan alur serta tampilan [Input Nilai](../../dist/screens/nilai.html) dan [Penugasan Dosen](../../dist/screens/penugasan-dosen.html) pada aplikasi produksi. | FE-S6-09, FE-S6-10 | AC-UI-001.13. Bandingkan dengan `dist` pada lebar 1440, 900, dan 390 px. |
+| [FE-S6-14](https://github.com/mariashinta/NEXT-FKG/issues/212) | **Pulihkan penyimpanan Program Studi ke basis data.** Halaman `/master-data/program-studi` masih memakai `programStudiFixtures` dan state komponen, sehingga tambah dan ubah hilang setelah muat ulang serta hapus selalu ditolak dengan pesan mode demo. Sambungkan halaman, layar, dan dialog ke `programDataService` melalui `createProgramAction`, `updateProgramAction`, dan `removeProgramAction`; hapus fixture dan spanduk mode demo; lalu muat ulang daftar dari basis data setelah komit. | FE-S6-05, BE-S1-02 | AC-MD-001.01, AC-MD-001.02, AC-MD-001.03, AC-MD-001.04. Versi yang dibatalkan: FE-S1-04 (#109). Tambah, muat ulang, ubah, dan hapus satu prodi dari data uji terisolasi. Tolak kode duplikat, input tidak valid, dan hapus prodi yang masih dirujuk. |
 
 #### AC-UI-001.13 — Status nilai dan kehadiran mengikuti prototipe
 
