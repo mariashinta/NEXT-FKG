@@ -1,7 +1,11 @@
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { classCreationOptionsAction, updateClassInfoAction } from "@/app/actions/classes";
-import { getGradeSheetAction, saveGradeEditsAction } from "@/app/actions/grades";
+import {
+  getGradeSheetAction,
+  saveGradeEditsAction,
+  saveGradeStatusAction,
+} from "@/app/actions/grades";
 import { getDocumentModelAction } from "@/app/actions/operational-documents";
 import type {
   FilledGradeFormDocumentModel,
@@ -116,6 +120,7 @@ export default async function ClassGradesPage({
       onDocumentRefresh={getDocumentModelAction.bind(null, documentRequest)}
       onReload={getGradeSheetAction.bind(null, parsedId.data)}
       onSave={saveGradeEditsAction.bind(null, parsedId.data)}
+      onSaveStatus={saveGradeStatusAction.bind(null, parsedId.data)}
     />
   );
 }

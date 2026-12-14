@@ -4,9 +4,10 @@ import postgres from "postgres";
 import { readEnvironment } from "@/server/config";
 import { closeResetControlPool } from "@/server/system/work-gate";
 import * as archiveSchema from "./archive-schema";
+import * as attendanceSchema from "./attendance-schema";
 import * as coreSchema from "./schema";
 
-const schema = { ...coreSchema, ...archiveSchema };
+const schema = { ...coreSchema, ...archiveSchema, ...attendanceSchema };
 
 export type Database = PostgresJsDatabase<typeof schema>;
 

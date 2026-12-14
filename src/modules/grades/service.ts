@@ -4,17 +4,25 @@ import type { Result } from "@/modules/shared";
 import type { UUID } from "@/modules/master-data";
 import { z } from "zod";
 import { convertNumericGrade } from "./grade-conversion";
-import { gradeEditsSchema, gradeSheetSchema, savedGradeCountSchema } from "./schemas";
+import {
+  gradeEditsSchema,
+  gradeSheetSchema,
+  gradeStatusInputSchema,
+  savedGradeCountSchema,
+  savedGradeStatusSchema,
+} from "./schemas";
 import { GradesRepositoryError } from "./repository";
 import type {
   GradeEdit,
   GradeEdits,
   GradeSheetRepository,
   GradeSheet,
+  GradeStatusInput,
   GradesRepository,
   GradesService,
   PreparedGradeEdits,
   SavedGradeCount,
+  SavedGradeStatus,
   StoredGrade,
 } from "./types";
 
@@ -25,6 +33,7 @@ const gradeSheetInputSchema = z.object({
 const repositoryErrorMessages: Record<GradesRepositoryError["code"], string> = {
   NOT_FOUND: "Kelas tidak ditemukan.",
   GRADE_SHEET_CONFLICT: "Lembar nilai berubah. Muat ulang dan tinjau perubahan.",
+  INVALID_STUDENT: "Mahasiswa bukan peserta aktif kelas ini.",
   INTERNAL_ERROR: "Nilai belum dapat diproses. Coba lagi.",
 };
 
@@ -122,6 +131,37 @@ export function createGradesService(repository: GradesRepository): GradesService
         );
 
         return success(savedGradeCountSchema.parse(saved));
+      } catch (error) {
+        const code = error instanceof GradesRepositoryError ? error.code : "INTERNAL_ERROR";
+
+        return failure(code, repositoryErrorMessages[code]);
+      }
+    },
+    async saveGradeStatus(
+      actor: Administrator,
+      classId: UUID,
+      input: GradeStatusInput,
+    ): Promise<Result<SavedGradeStatus>> {
+      const parsedClassId = gradeSheetInputSchema.safeParse({ classId });
+
+      if (!parsedClassId.success) {
+        return invalidInput<SavedGradeStatus>(parsedClassId.error);
+      }
+
+      const parsedInput = gradeStatusInputSchema.safeParse(input);
+
+      if (!parsedInput.success) {
+        return invalidInput<SavedGradeStatus>(parsedInput.error, "Status nilai tidak sah.");
+      }
+
+      try {
+        const saved = await repository.saveGradeStatus(
+          actor.id,
+          parsedClassId.data.classId,
+          parsedInput.data,
+        );
+
+        return success(savedGradeStatusSchema.parse(saved));
       } catch (error) {
         const code = error instanceof GradesRepositoryError ? error.code : "INTERNAL_ERROR";
 

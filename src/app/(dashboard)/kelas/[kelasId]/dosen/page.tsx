@@ -1,7 +1,9 @@
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
+import type { LecturerAttendance, AttendanceScan } from "@/modules/attendance";
 import type { Administrator } from "@/modules/identity";
 import type { LecturerDto } from "@/modules/master-data";
+import type { Result } from "@/modules/shared";
 import {
   addClassLecturersAction,
   classCreationOptionsAction,
@@ -9,9 +11,12 @@ import {
   setClassPjmkAction,
   updateClassInfoAction,
 } from "@/app/actions/classes";
+import { saveLecturerAttendanceAction } from "@/app/actions/attendance";
 import { requireAdministrator } from "@/server/identity";
+import { attendanceDataService } from "@/server/attendance";
 import { classesDataService } from "@/server/classes";
 import { courseDataService, lecturerDataService } from "@/server/master-data";
+import type { AttendanceScreenData } from "./attendance-types";
 import { LecturerAssignmentScreen } from "./lecturer-assignment-screen";
 
 const lecturerPageSize = 100;
@@ -49,6 +54,18 @@ async function loadEligibleLecturers(administrator: Administrator) {
   return { ok: true as const, data: lecturers };
 }
 
+function buildAttendance(
+  scans: Result<AttendanceScan[]>,
+  totals: Result<LecturerAttendance>,
+): AttendanceScreenData {
+  return {
+    scans: scans.ok ? scans.data : [],
+    scansError: scans.ok ? undefined : scans.error.message,
+    rows: totals.ok ? totals.data.rows : [],
+    totalsError: totals.ok ? undefined : totals.error.message,
+  };
+}
+
 export default async function ClassLecturersPage({
   params,
 }: ClassLecturersPageProps): Promise<React.JSX.Element> {
@@ -61,9 +78,11 @@ export default async function ClassLecturersPage({
 
   if (!parsedId.success) notFound();
 
-  const [classResult, lecturerResult] = await Promise.all([
+  const [classResult, lecturerResult, scansResult, totalsResult] = await Promise.all([
     classesDataService.getClassContext(identity.data, parsedId.data),
     loadEligibleLecturers(identity.data),
+    attendanceDataService.listScans(identity.data, parsedId.data),
+    attendanceDataService.getLecturerAttendance(identity.data, parsedId.data),
   ]);
 
   if (!classResult.ok && classResult.error.code === "NOT_FOUND") notFound();
@@ -95,6 +114,8 @@ export default async function ClassLecturersPage({
       }
       eligibleLecturers={lecturerResult.ok ? lecturerResult.data : []}
       eligibleLecturersError={lecturerResult.ok ? undefined : lecturerResult.error.message}
+      attendance={buildAttendance(scansResult, totalsResult)}
+      onSaveTotals={saveLecturerAttendanceAction.bind(null, parsedId.data)}
       actions={{
         setPjmk: setClassPjmkAction,
         addLecturers: addClassLecturersAction,

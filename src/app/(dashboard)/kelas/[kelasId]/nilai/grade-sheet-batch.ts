@@ -120,6 +120,7 @@ export function commitSavedEdits(rows: GradeRowDraft[], edits: GradeEdit[]): Gra
       nim: row.nim,
       name: row.name,
       grade: committed,
+      statusNilai: row.statusNilai,
     });
   });
 }

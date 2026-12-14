@@ -1,0 +1,55 @@
+.attendance-section {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  margin-top: 14px;
+}
+.attendance-section > .card { min-width: 0; max-width: 100%; }
+.attendance-heading .card-caption { margin: 5px 0 0; }
+.attendance-section h2, .attendance-section h3 { margin: 0; }
+.attendance-number { width: 96px; min-width: 80px; }
+.attendance-upload { margin: 16px 0; }
+.attendance-upload-row { display: flex; align-items: stretch; gap: 10px; }
+.attendance-upload-row input { flex: 1; min-width: 0; padding: 9px; }
+.attendance-upload-row button { flex: none; }
+.attendance-upload .card-caption { display: block; margin-top: 6px; }
+.attendance-preview-dialog[hidden] { display: none; }
+.attendance-preview-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: #0b1e30b8;
+}
+.attendance-dialog-panel {
+  width: min(1100px, 100%);
+  max-height: 92vh;
+  overflow: auto;
+  padding: 16px;
+  border-radius: 12px;
+  background: #f3f6f9;
+  box-shadow: 0 20px 55px #091d38aa;
+}
+.attendance-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 0 14px;
+}
+.attendance-dialog-head h2 { font-size: 16px; }
+.attendance-scan-panel { width: min(920px, 100%); }
+[data-scan-preview-content] { min-height: 320px; background: white; }
+[data-scan-preview-content] iframe { width: 100%; height: 74vh; border: 0; }
+[data-scan-preview-content] img {
+  display: block;
+  max-width: 100%;
+  max-height: 74vh;
+  margin: auto;
+}
+@media (max-width: 760px) {
+  .attendance-preview-dialog { padding: 8px; }
+  .attendance-dialog-panel { padding: 12px; }
+}

@@ -48,6 +48,8 @@ Operasi ini menyembunyikan pembentukan nama, aturan kelayakan, dan kendali konku
 
 Pemilik `nilai` dan aturan ambang konversi. `getGradeSheet(classId)` membaca roster aktif dan memasangkan setiap peserta dengan nilai tersimpan pada pasangan kelas dan mahasiswa. Hasil memuat versi roster serta versi tiap nilai. Peserta aktif tanpa nilai tetap mendapat baris. Tab Input Nilai mengambil konteks dari detail kelas, menyajikan keadaan kosong untuk kelas tanpa peserta, dan memberi penanda nilai belum tersedia. Panggilan ini juga dipakai Dokumen Operasional dalam transaksi baca yang sama.
 
+`saveGradeStatus(classId, { studentId, status })` dimiliki modul ini. Status `belum_input`, `sementara`, atau `final` disimpan per baris mahasiswa tanpa mengubah nilai atau revisinya. Peserta yang tidak aktif ditolak.
+
 `saveGradeEdits(classId, { rosterVersion, edits })` menerima baris yang diedit saja. Setiap baris berisi identitas mahasiswa, revisi nilai sebelumnya atau `null`, serta nilai angka atau nilai huruf. Server mengunci kelas, memeriksa versi roster, keanggotaan aktif, revisi nilai, input ganda, dan validitas nilai. Semua perubahan dikomit bersama. Versi yang sudah berubah memberi `GRADE_SHEET_CONFLICT`. UI mengambil ulang lembar dan mempertahankan draft agar Administrator bisa meninjau perbedaannya. UI tetap menggunakan satu tombol **Simpan nilai**. Nilai 0 sah, dan nilai huruf langsung menyimpan kolom angka kosong.
 
 | Ambang angka inklusif | Huruf |
@@ -103,7 +105,11 @@ Sebelum reset, periksa identitas stack uji dan akses ke target. Ambil lock reset
 
 Health dan reset memusatkan probe, persiapan, pelaporan, serta pemulihan. Reset memakai port pengelolaan stack uji dengan adapter uji untuk mensimulasikan kegagalan lintas langkah. Dasar kontrak adalah keputusan operasional lokal dan AC-UMUM.03.
 
-## 5.10 Jejak kriteria penerimaan
+## 5.10 Kehadiran Dosen
+
+Pemilik riwayat scan daftar hadir dosen dan rekap jumlah kehadiran per kelas. `listAttendanceScans(classId)` membaca riwayat unggahan kelas yang diminta. `uploadAttendanceScan(classId, file)` memvalidasi PDF/JPG/JPEG/PNG hingga 5 MB, menyimpan objek privat, lalu menambah satu entri riwayat tanpa menggantikan entri sebelumnya. `openAttendanceScanPreview(classId, scanId)` hanya membuka berkas milik kelas pada path. `getLecturerAttendance(classId)` menggabungkan peran PJMK dan pengampu per dosen dan memasangkan rekap tersimpan; kolom kosong bernilai `null`. `saveLecturerAttendance(classId, entries)` menerima bilangan bulat mulai dari 0 atau `null`, menolak angka negatif, pecahan, duplikasi, dan dosen di luar penugasan kelas, serta tidak memerlukan scan. Rujukan AC-UI-001.13.
+
+## 5.11 Jejak kriteria penerimaan
 
 | AC | Kontrak utama |
 | --- | --- |
@@ -113,6 +119,7 @@ Health dan reset memusatkan probe, persiapan, pelaporan, serta pemulihan. Reset 
 | AC-KL-001.01–04, AC-KL-002.01–04, AC-KL-003.01–05, AC-KL-004.01–04 | [Kelas](#54-kelas) dan [skema kelas](06-data-model.md#64-kelas) |
 | AC-OP-001.01–05, AC-OP-002.01–04, AC-OP-004.01–02 | [Dokumen Operasional](13-operational-documents.md) |
 | AC-OP-003.01–07 | [Nilai](#55-nilai) dan [skema nilai](06-data-model.md#65-nilai) |
+| AC-UI-001.13 | [Nilai](#55-nilai), [Kehadiran Dosen](#510-kehadiran-dosen), dan [skema terkait](06-data-model.md#67-kehadiran-dosen) |
 | AC-AR-001.01–04, AC-AR-002.01–04, AC-AR-003.01–05, AC-AR-004.01–04, AC-AR-005.01–05 | [Arsip](12-archive-storage.md) dan [skema arsip](06-data-model.md#66-arsip) |
 | AC-DASH-001.01–03 | [Dasbor](#58-dasbor) |
 | AC-UMUM.01–04 | [Keamanan](07-security.md), [konsistensi dan performa](08-non-functional-requirements.md) |

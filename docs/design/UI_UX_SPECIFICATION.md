@@ -102,6 +102,17 @@ Halaman **Arsip** menampilkan ringkasan kelengkapan dan satu tabel status DHK/DH
 - **Generator DHUN:** Gunakan kelas, mata kuliah, dan semester yang terikat pada rincian kelas tanpa kontrol filter. Letakkan pilihan jenis ujian, format PDF/Excel, tombol **Print**, dan **Unduh Dokumen** pada header kartu pratinjau; pratinjau langsung mengikuti konteks kelas.
 - **Input Nilai dan Formulir Nilai:** Tampilkan nilai untuk kelas, mata kuliah, dan semester yang sedang dibuka tanpa filter data. Tampilkan konteks kelas sebagai informasi tetap. Sediakan pemilih **Jenis input nilai** dengan opsi **Nilai angka** dan **Nilai huruf**. Tabel mendukung input inline sesuai metode: nilai angka 0–100 dikonversi otomatis ke huruf; huruf A/B+/B/C+/C/D/E dipilih langsung dan tidak menghasilkan angka. Metode yang dipilih berlaku pada baris yang diedit saja, sehingga nilai lain yang tersimpan tetap dipertahankan. Sediakan satu tombol **Simpan nilai** di bawah tabel input, sejajar di kanan dengan ringkasan jumlah mahasiswa dan validasi nilai. Pratinjau formulir selalu tampil; letakkan pilihan format PDF/Excel serta tombol **Print** dan **Unduh Dokumen** di atas pratinjau. Gunakan nilai terbaru yang tersimpan; tampilkan — untuk nilai angka yang tidak tersedia karena input dilakukan langsung sebagai huruf. Jangan sediakan menu atau halaman formulir terpisah.
 
+### Status nilai mahasiswa
+
+- Tambahkan dropdown **Status nilai** pada setiap baris mahasiswa di tab **Input Nilai**, sebelum kolom **Status penyimpanan**. Pilihannya **Belum Input**, **Sementara**, dan **Final**. Gunakan **Belum Input** sebagai pilihan awal.
+- Simpan status per mahasiswa dalam kelas. Admin dapat memilih ketiga status secara manual. Status Final tetap mengizinkan edit nilai, dan perubahan status tidak mengubah nilai angka atau huruf.
+
+### Kehadiran dosen pada tab Dosen
+
+- Di bawah penugasan PJMK dan pengampu, tampilkan kartu **Daftar Hadir Dosen Mengajar**, lalu kartu **Jumlah kehadiran dosen**. Gunakan [Penugasan Dosen](../../dist/screens/penugasan-dosen.html) sebagai acuan tata letak.
+- Letakkan tombol **Unggah scan** di samping input berkas, termasuk pada layar ponsel. Tampilkan format PDF, JPG, JPEG, atau PNG dan batas 5 MB di bawah input. Riwayat kelas menampilkan nama berkas, waktu unggah, serta aksi **Pratinjau** dan **Cetak** di setiap baris. Pratinjau membuka dialog dan Cetak membuka scan terpilih untuk dicetak melalui browser.
+- Pada tabel **Jumlah kehadiran dosen**, tampilkan nama, NIP, peran, dan input **Jumlah hadir**. Tampilkan satu baris untuk dosen yang memiliki dua peran. **Simpan jumlah hadir** menyimpan rekap per dosen per kelas meskipun scan belum tersedia. Kolom kosong berarti belum dicatat. Nilai 0 dan bilangan bulat di atas 16 diterima.
+
 ### Tab Arsip Digital pada Rincian Kelas
 - **Riwayat per kelas:** Tabel hanya memuat berkas yang diunggah pada kelas aktif, dengan jenis dokumen, nama berkas, tanggal unggah, ukuran, status, dan aksi.
 - **Unggah dokumen:** Tombol tetap tersedia. Jenis dokumen DHK/DHUN dipilih pada kelas aktif; setiap berkas PDF/JPG/JPEG/PNG hingga 5 MB ditambahkan sebagai record baru.

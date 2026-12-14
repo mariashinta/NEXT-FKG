@@ -89,6 +89,10 @@ function createGradedSnapshotReader(
 
       const gradesByStudent = new Map(sheet.data.rows.map((row) => [row.studentId, row.grade]));
 
+      const statusByStudent = new Map(
+        sheet.data.rows.map((row) => [row.studentId, row.statusNilai]),
+      );
+
       return success({
         context: classSnapshot.data.context,
         gradeSheet: {
@@ -97,6 +101,7 @@ function createGradedSnapshotReader(
           rows: classSnapshot.data.roster.students.map((student) => ({
             ...student,
             grade: gradesByStudent.get(student.studentId) ?? null,
+            statusNilai: statusByStudent.get(student.studentId) ?? "belum_input",
           })),
         },
       });

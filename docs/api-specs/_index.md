@@ -85,6 +85,17 @@
 | --- | --- |
 | [`getGradeSheet`](05-grades.md#51-getgradesheet) | `OK` |
 | [`saveGradeEdits`](05-grades.md#52-savegradeedits) | `OK` |
+| [`saveGradeStatus`](05-grades.md#53-savegradestatus) | `OK` |
+
+### Kehadiran Dosen
+
+| Operasi | Status |
+| --- | --- |
+| [`listAttendanceScans`](10-attendance.md#101-listattendancescans) | `OK` |
+| [`uploadAttendanceScan`](10-attendance.md#102-uploadattendancescan) | `OK` |
+| [`openAttendanceScanPreview`](10-attendance.md#103-openattendancescanpreview) | `OK` |
+| [`getLecturerAttendance`](10-attendance.md#104-getlecturerattendance) | `OK` |
+| [`saveLecturerAttendance`](10-attendance.md#105-savelecturerattendance) | `OK` |
 
 ### Dokumen Operasional
 

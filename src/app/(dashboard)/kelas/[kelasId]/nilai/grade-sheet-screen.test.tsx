@@ -14,6 +14,7 @@ const firstStudent: GradeRow = {
   nim: "042111001",
   name: "Sarah Amanda",
   grade: null,
+  statusNilai: "belum_input",
 };
 
 const secondStudent: GradeRow = {
@@ -21,6 +22,7 @@ const secondStudent: GradeRow = {
   nim: "042111002",
   name: "Budi Santoso",
   grade: null,
+  statusNilai: "belum_input",
 };
 
 function makeSheet(rows: GradeRow[], rosterVersion = 2): GradeSheet {
@@ -183,6 +185,7 @@ describe("GradeSheetScreen", () => {
     const savedLetterStudent: GradeRow = {
       ...firstStudent,
       grade: { method: "huruf", numericGrade: null, letterGrade: "B+", revision: 1 },
+      statusNilai: "belum_input",
     };
 
     const onSave = vi.fn<NonNullable<GradeSheetScreenProps["onSave"]>>(async () => ({

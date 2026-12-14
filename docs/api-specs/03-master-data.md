@@ -138,7 +138,7 @@ Baca data yang akan diubah, gabungkan patch, validasi hasil dan relasi, lalu sim
 | `VALIDATION_ERROR` | Patch kosong, nilai akhir atau relasi tidak sah |
 | `CONFLICT` | Hasil perubahan menabrak keunikan |
 | `MASTER_IN_USE` | Penggantian prodi Mata Kuliah memutus kesesuaian dengan kelas yang masih merujuknya |
-| `INVALID_TRANSITION` | Status yang diminta tidak diizinkan oleh [model status](../technical-specs/06-data-model.md#67-status-transisi-dan-indeks) |
+| `INVALID_TRANSITION` | Status yang diminta tidak diizinkan oleh [model status](../technical-specs/06-data-model.md#68-status-transisi-dan-indeks) |
 
 [AC-MD-001.02–03 · US-MD-002 · AC-MD-003.02–03 · AC-MD-004.02–03 · AC-MD-006.02–03](../business/acceptance-criteria.md#sprint-1-fondasi--data-master)
 
@@ -169,7 +169,7 @@ Baca data yang akan diubah, gabungkan patch, validasi hasil dan relasi, lalu sim
 
 ## 3.7 setSemesterActive
 
-**Signature** `setSemesterActive(actor, id, active) → SemesterDto`. Ubah status satu Semester dari pengelolaan Semester. `id: UUID` dan `active: boolean` wajib. Tetapkan status yang diminta dalam transaksi. Menetapkan ulang status yang sama boleh menjadi no-op. Kelas yang sudah terkait tetap dapat dibaca setelah penonaktifan. Contoh data sukses `{ id: "dd776cbf-e06d-40e7-ac8c-a2a68fde92b0", startYear: 2026, endYear: 2027, term: "Ganjil", active: true, createdAt: "2026-11-22T02:00:00Z", updatedAt: "2026-11-22T02:10:00Z" }`. Kembalikan `NOT_FOUND` untuk Semester yang tidak ada. [AC-MD-002.02–03](../business/acceptance-criteria.md#us-md-002-pengelolaan-tahun-ajaran-dan-semester-administrator-akademik-fkg) · [Model status](../technical-specs/06-data-model.md#67-status-transisi-dan-indeks)
+**Signature** `setSemesterActive(actor, id, active) → SemesterDto`. Ubah status satu Semester dari pengelolaan Semester. `id: UUID` dan `active: boolean` wajib. Tetapkan status yang diminta dalam transaksi. Menetapkan ulang status yang sama boleh menjadi no-op. Kelas yang sudah terkait tetap dapat dibaca setelah penonaktifan. Contoh data sukses `{ id: "dd776cbf-e06d-40e7-ac8c-a2a68fde92b0", startYear: 2026, endYear: 2027, term: "Ganjil", active: true, createdAt: "2026-11-22T02:00:00Z", updatedAt: "2026-11-22T02:10:00Z" }`. Kembalikan `NOT_FOUND` untuk Semester yang tidak ada. [AC-MD-002.02–03](../business/acceptance-criteria.md#us-md-002-pengelolaan-tahun-ajaran-dan-semester-administrator-akademik-fkg) · [Model status](../technical-specs/06-data-model.md#68-status-transisi-dan-indeks)
 
 <a id="semester-set-active-signature"></a>
 **Signature Semester** `semesterDataService.setSemesterActive(actor: Administrator, id: UUID, active: boolean): Promise<Result<SemesterDto>>`.

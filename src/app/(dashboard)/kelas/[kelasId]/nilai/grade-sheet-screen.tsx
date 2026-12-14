@@ -14,6 +14,7 @@ import { applyLetterInput, applyNumericInput, createRowDraft } from "./grade-she
 import { GradeSheetTable } from "./grade-sheet-table";
 import type { GradeInputMethod, GradeRowDraft, GradeSheetScreenProps } from "./grade-sheet-types";
 import { useFilledGradeFormState } from "./use-filled-grade-form-state";
+import { useGradeSheetStatus } from "./use-grade-sheet-status";
 
 export function GradeSheetScreen({
   classItem,
@@ -23,6 +24,7 @@ export function GradeSheetScreen({
   initialDocumentModel,
   initialDocumentError,
   onSave,
+  onSaveStatus,
   onReload,
   onDocumentRefresh,
 }: GradeSheetScreenProps): React.JSX.Element {
@@ -37,6 +39,14 @@ export function GradeSheetScreen({
     initialError: initialDocumentError,
     initialModel: initialDocumentModel,
     onRefresh: onDocumentRefresh,
+  });
+
+  const { handleStatusChange, statusSaving } = useGradeSheetStatus({
+    onSaveStatus,
+    rows,
+    setFormError,
+    setFormMessage,
+    setRows,
   });
 
   const hasSavedGrades = rows.some((row) => row.savedGrade !== null);
@@ -228,7 +238,9 @@ export function GradeSheetScreen({
               onLetterChange={handleLetterChange}
               onNumericChange={handleNumericChange}
               onSave={() => void handleSave()}
+              onStatusChange={(studentId, value) => void handleStatusChange(studentId, value)}
               rows={rows}
+              statusSaving={statusSaving}
             />
           </div>
         )}

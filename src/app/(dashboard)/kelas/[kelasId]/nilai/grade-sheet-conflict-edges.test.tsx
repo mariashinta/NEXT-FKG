@@ -39,6 +39,7 @@ describe("GradeSheetScreen conflict edge cases", () => {
               nim: "042111002",
               name: "Budi Santoso",
               grade: null,
+              statusNilai: "belum_input",
             },
           ],
           3,
@@ -50,8 +51,20 @@ describe("GradeSheetScreen conflict edge cases", () => {
       <GradeSheetScreen
         classItem={classContextMock}
         initialSheet={makeSheet([
-          { studentId: firstStudentId, nim: "042111001", name: "Sarah Amanda", grade: null },
-          { studentId: secondStudentId, nim: "042111002", name: "Budi Santoso", grade: null },
+          {
+            studentId: firstStudentId,
+            nim: "042111001",
+            name: "Sarah Amanda",
+            grade: null,
+            statusNilai: "belum_input",
+          },
+          {
+            studentId: secondStudentId,
+            nim: "042111002",
+            name: "Budi Santoso",
+            grade: null,
+            statusNilai: "belum_input",
+          },
         ])}
         onReload={onReload}
         onSave={onSave}
@@ -92,7 +105,13 @@ describe("GradeSheetScreen conflict edge cases", () => {
       <GradeSheetScreen
         classItem={classContextMock}
         initialSheet={makeSheet([
-          { studentId: firstStudentId, nim: "042111001", name: "Sarah Amanda", grade: null },
+          {
+            studentId: firstStudentId,
+            nim: "042111001",
+            name: "Sarah Amanda",
+            grade: null,
+            statusNilai: "belum_input",
+          },
         ])}
         onReload={onReload}
         onSave={onSave}

@@ -1,7 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { GradeEdits, GradeSheet, SavedGradeCount } from "@/modules/grades";
+import type {
+  GradeEdits,
+  GradeSheet,
+  GradeStatusInput,
+  SavedGradeCount,
+  SavedGradeStatus,
+} from "@/modules/grades";
 import type { UUID } from "@/modules/master-data";
 import type { Result } from "@/modules/shared";
 import { gradesDataService } from "@/server/grades";
@@ -24,4 +30,11 @@ export async function saveGradeEditsAction(
   input: GradeEdits,
 ): Promise<Result<SavedGradeCount>> {
   return withServerActionWorkPermit(() => gradeActions.saveGradeEdits(classId, input));
+}
+
+export async function saveGradeStatusAction(
+  classId: UUID,
+  input: GradeStatusInput,
+): Promise<Result<SavedGradeStatus>> {
+  return withServerActionWorkPermit(() => gradeActions.saveGradeStatus(classId, input));
 }

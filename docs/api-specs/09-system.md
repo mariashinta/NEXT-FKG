@@ -66,4 +66,4 @@ Contoh body `503` setelah fase penyimpanan gagal.
 }
 ```
 
-[Teknis §5.9.2](../technical-specs/05-module-definitions.md#592-post-adminreset-state) · [Model Data §6.8](../technical-specs/06-data-model.md#68-migrasi-dan-seed) · [AC-UMUM.03](../business/acceptance-criteria.md#kriteria-umum-lintas-fitur)
+[Teknis §5.9.2](../technical-specs/05-module-definitions.md#592-post-adminreset-state) · [Model Data §6.9](../technical-specs/06-data-model.md#69-migrasi-dan-seed) · [AC-UMUM.03](../business/acceptance-criteria.md#kriteria-umum-lintas-fitur)

@@ -3,7 +3,10 @@ import type {
   GradeEdit,
   GradeEdits,
   GradeSheet,
+  GradeStatusInput,
   SavedGradeCount,
+  SavedGradeStatus,
+  StatusNilai,
   StoredGrade,
 } from "@/modules/grades";
 import type {
@@ -24,12 +27,15 @@ export type GradeRowDraft = {
   draftMethod: GradeInputMethod | null;
   numericText: string;
   letterValue: string;
+  statusNilai: StatusNilai;
   errorMessage: string | null;
 };
 
 export type GradeSaveHandler = (input: GradeEdits) => Promise<Result<SavedGradeCount>>;
 
 export type GradeReloadHandler = () => Promise<Result<GradeSheet>>;
+
+export type GradeStatusSaveHandler = (input: GradeStatusInput) => Promise<Result<SavedGradeStatus>>;
 
 export type DocumentRefreshHandler = () => Promise<Result<OperationalDocumentModel>>;
 
@@ -47,6 +53,7 @@ export type GradeSheetScreenProps = {
   initialDocumentModel?: FilledGradeFormDocumentModel | null;
   initialDocumentError?: DocumentScreenError | null;
   onSave?: GradeSaveHandler;
+  onSaveStatus?: GradeStatusSaveHandler;
   onReload?: GradeReloadHandler;
   onDocumentRefresh?: DocumentRefreshHandler;
 };

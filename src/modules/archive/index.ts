@@ -10,6 +10,8 @@ export {
 
 export { MAX_ARCHIVE_BYTES } from "./upload-validation";
 
+export { validateArchiveUploadFile } from "./upload-validation";
+
 export { MemoryArchiveObjectStore } from "./memory-object-store";
 
 export {

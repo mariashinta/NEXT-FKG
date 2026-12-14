@@ -4,6 +4,8 @@ import { letterGradeSchema, numericGradeInputSchema } from "./grade-rules";
 
 export { letterGradeSchema };
 
+export const statusNilaiSchema = z.enum(["belum_input", "sementara", "final"]);
+
 export const storedGradeSchema = z.discriminatedUnion("method", [
   z.object({
     method: z.literal("angka"),
@@ -22,7 +24,12 @@ export const storedGradeSchema = z.discriminatedUnion("method", [
 export const gradeSheetSchema = z.object({
   classId: z.string().uuid(),
   rosterVersion: z.number().int().nonnegative(),
-  rows: z.array(rosterMemberSchema.extend({ grade: storedGradeSchema.nullable() })),
+  rows: z.array(
+    rosterMemberSchema.extend({
+      grade: storedGradeSchema.nullable(),
+      statusNilai: statusNilaiSchema,
+    }),
+  ),
 });
 
 export const gradeEditSchema = z.discriminatedUnion("method", [
@@ -79,3 +86,18 @@ function addDuplicateStudentIssues(
 export const gradeEditsSchema = gradeEditsObjectSchema.superRefine(addDuplicateStudentIssues);
 
 export const savedGradeCountSchema = z.object({ savedCount: z.number().int().nonnegative() });
+
+export const gradeStatusInputSchema = z
+  .object({
+    studentId: z
+      .string()
+      .uuid()
+      .transform((id) => id.toLowerCase()),
+    status: statusNilaiSchema,
+  })
+  .strict();
+
+export const savedGradeStatusSchema = z.object({
+  studentId: z.string().uuid(),
+  statusNilai: statusNilaiSchema,
+});

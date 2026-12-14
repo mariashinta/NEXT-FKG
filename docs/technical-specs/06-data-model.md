@@ -153,6 +153,18 @@ Penggantian PJMK dan penghapusan penugasan terjadi dalam transaksi. Pemilihan do
 
 Entri nilai hanya ada setelah nilai pertama disimpan. Entri tetap ada ketika roster nonaktif dan terlihat kembali ketika diaktifkan. Simpan nilai dan perubahan roster mengambil lock baris Kelas terlebih dahulu agar versi roster dan nilai diperiksa dalam lock yang sama. Pembacaan lembar memakai join roster aktif dan nilai pada snapshot konsisten. Rujukan AC-OP-003.01–07 dan AC-OP-004.02.
 
+### 6.5.2 `nilai_status` · Status Nilai Mahasiswa
+
+| Kolom | Tipe | Null | Default | Kunci | Contoh dan aturan |
+| --- | --- | --- | --- | --- | --- |
+| `kelas_id` | uuid | Tidak | ∅ | PK gabungan dan FK ke `kelas_mahasiswa` | Pasangan menunjuk roster kelas |
+| `mahasiswa_id` | uuid | Tidak | ∅ | PK gabungan dan FK ke `kelas_mahasiswa` | Mahasiswa peserta terdaftar |
+| `status` | enum `status_nilai` | Tidak | `belum_input` | | `belum_input`, `sementara`, atau `final` |
+| `updated_by` | uuid | Ya | NULL | FK Profil | Administrator yang terakhir mengubah status |
+| `updated_at` | timestamptz | Tidak | `now()` | | Waktu perubahan terakhir |
+
+Status disimpan per baris mahasiswa dalam satu kelas dan tidak bergantung pada entri `nilai`. Baris yang belum pernah diubah dibaca sebagai `belum_input`. Status `final` tidak membatasi edit nilai. Menyimpan status hanya mengubah kolom status, `updated_by`, dan `updated_at`; nilai angka, nilai huruf, dan revisi tidak berubah. Ketiga status dapat dipilih kapan saja untuk peserta aktif. Rujukan AC-UI-001.13.
+
 ## 6.6 Arsip
 
 ### 6.6.1 `arsip_dokumen` · Riwayat Arsip
@@ -203,7 +215,36 @@ Maksimal satu operasi hapus `pending` per `archive_id` dengan indeks unik parsia
 
 Tabel ini menggantikan kolom dasar dan ditulis dalam transaksi yang sama dengan riwayat. Pembaruan terakhir tersedia setelah unggahan terakhir dihapus. Status DHK/DHUN dihitung dengan `exists` pada riwayat yang masih tersimpan. Rujukan AC-AR-003.01–05, AC-AR-004.04, dan AC-AR-005.01–05.
 
-## 6.7 Status, transisi, dan indeks
+## 6.7 Kehadiran Dosen
+
+### 6.7.1 `kehadiran_dosen_scan` · Riwayat Scan Daftar Hadir
+
+| Kolom | Tipe | Null | Default | Kunci | Contoh dan aturan |
+| --- | --- | --- | --- | --- | --- |
+| `id` | uuid | Tidak | `gen_random_uuid()` | PK | Identitas satu unggahan |
+| `kelas_id` | uuid | Tidak | ∅ | FK Kelas | Kelas pemilik riwayat |
+| `object_key` | text | Tidak | ∅ | UNIQUE | `attendance/<kelas-uuid>/<scan-uuid>` |
+| `file_name` | varchar(255) | Tidak | ∅ | | `Daftar_Hadir_Dosen.pdf`, nama asli disanitasi |
+| `file_size` | integer | Tidak | ∅ | CHECK 1–5.242.880 | `145200` byte |
+| `file_type` | text | Tidak | ∅ | CHECK | `application/pdf`, `image/jpeg`, `image/png` |
+| `uploaded_by` | uuid | Ya | NULL | FK Profil | Administrator pengunggah |
+| `created_at` | timestamptz | Tidak | `now()` | | Waktu unggah |
+
+Setiap unggahan valid menambah satu entri pada riwayat kelas dan tidak menggantikan entri sebelumnya. Objek disimpan privat di bucket yang sama dengan Arsip. Riwayat dibaca berurutan `created_at DESC, id DESC` dan hanya memuat kelas yang diminta. Rujukan AC-UI-001.13.
+
+### 6.7.2 `kehadiran_dosen` · Jumlah Kehadiran Dosen
+
+| Kolom | Tipe | Null | Default | Kunci | Contoh dan aturan |
+| --- | --- | --- | --- | --- | --- |
+| `kelas_id` | uuid | Tidak | ∅ | PK gabungan | Kelas pemilik rekap |
+| `dosen_id` | uuid | Tidak | ∅ | PK gabungan dan FK Dosen | Dosen yang ditugaskan pada kelas |
+| `jumlah_hadir` | integer | Ya | NULL | CHECK ≥ 0 | `0`, `17`, atau NULL bila belum dicatat |
+| `updated_by` | uuid | Ya | NULL | FK Profil | Administrator yang terakhir menyimpan |
+| `updated_at` | timestamptz | Tidak | `now()` | | Waktu penyimpanan terakhir |
+
+Satu baris disimpan per pasangan kelas dan dosen. Dosen dengan peran PJMK dan pengampu tetap satu baris; peran dibaca dari `kelas_dosen`. Kolom kosong berarti belum dicatat dan disimpan sebagai NULL, berbeda dari nilai 0. Bilangan bulat 0 sampai 2.147.483.647 diterima. Angka negatif, pecahan, dan nilai di atas batas integer PostgreSQL ditolak sebelum penyimpanan. Jumlah dapat disimpan meskipun belum ada scan. Rujukan AC-UI-001.13.
+
+## 6.8 Status, transisi, dan indeks
 
 | Entitas | Dari | Ke | Pelaku | Syarat dan efek |
 | --- | --- | --- | --- | --- |
@@ -225,7 +266,7 @@ Permintaan menetapkan status yang sama untuk Semester, Dosen, dan Mahasiswa bole
 
 Indeks daftar mencakup semester dan prodi kelas, prodi dan angkatan mahasiswa, departemen dosen, FK penugasan, serta `(kelas_id, jenis_dokumen, created_at DESC, id DESC)` untuk arsip. Tambahkan indeks `(state, next_attempt_at)` untuk pemulihan dan ukur query pada [target NFR](08-non-functional-requirements.md). Query keanggotaan menggunakan indeks unik pasangan. Gunakan indeks parsial untuk peserta aktif bila pengukuran membutuhkannya.
 
-## 6.8 Migrasi dan seed
+## 6.9 Migrasi dan seed
 
 `bun run db:provision` menyiapkan role `app_runtime`, `app_migrator`, dan `app_archive_reconciler` pada stack lokal/uji dari `DATABASE_BOOTSTRAP_URL`. Role rekonsiliasi memakai kredensial terpisah di `ARCHIVE_RECONCILER_DATABASE_URL` dan hanya memiliki izin tabel yang diperlukan pada Arsip. `bun run db:migrate` menjalankan runner Drizzle pada Node dan memakai `DATABASE_MIGRATION_URL`; role migrasi memiliki kepemilikan DDL dan tidak dipakai oleh aplikasi saat melayani request. Migrasi versioned dikomit bersama ledger. Lokasi migrasi diselesaikan relatif pada modul runner. `bun run db:seed -- --profile dev` dan `bun run db:seed -- --profile qa` memakai skrip seed terpisah, deterministik, dan idempoten. Akun Administrator sintetis dibuat melalui Auth Admin API pada proyek yang dipilih, lalu profil disimpan di skema privat `academic`. Dataset QA lainnya ditambahkan oleh kartu data terkait. Bucket seed mulai kosong. Reset memakai runner yang sama. SQL starter adalah referensi pemetaan awal untuk migrasi versioned.
 
