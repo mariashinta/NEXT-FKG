@@ -1,7 +1,7 @@
 import { MemoryArchiveRepository, type ArchiveSummaryRepository } from "@/modules/archive";
 import { MemoryClassesRepository, type ClassesRepository } from "@/modules/classes";
 import type { MasterDataRepository, UUID } from "@/modules/master-data";
-import { MemoryMasterDataRepository } from "@/modules/master-data/memory-repository";
+import { MemoryMasterDataRepository } from "@/modules/master-data/memory";
 import type { DashboardRepository, DashboardSnapshotReader } from "./types";
 
 export type MemoryDashboardDependencies = {

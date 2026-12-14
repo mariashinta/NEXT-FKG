@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Administrator } from "@/modules/identity";
 import { findAdministratorByVerifiedAuthUserId } from "@/modules/identity/postgres-repository";
 import { createLecturerImportService, createMasterDataService } from "@/modules/master-data";
-import { MemoryMasterDataRepository } from "@/modules/master-data/memory-repository";
+import { MemoryMasterDataRepository } from "@/modules/master-data/memory";
 import { PostgresLecturerImportRepository } from "@/modules/master-data/postgres-lecturer-import-repository";
 import { createLecturerService } from "@/modules/master-data/lecturer-service";
 import { PostgresLecturerRepository } from "@/modules/master-data/postgres-lecturer-repository";

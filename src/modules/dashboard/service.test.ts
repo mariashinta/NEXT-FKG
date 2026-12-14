@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MemoryArchiveRepository } from "@/modules/archive";
 import { MemoryClassesRepository, classRecordMock } from "@/modules/classes";
 import { MemoryIdentityRepository, createIdentityService } from "@/modules/identity";
-import { MemoryMasterDataRepository } from "@/modules/master-data/memory-repository";
+import { MemoryMasterDataRepository } from "@/modules/master-data/memory";
 import {
   courseMikg,
   inactiveSemester,
