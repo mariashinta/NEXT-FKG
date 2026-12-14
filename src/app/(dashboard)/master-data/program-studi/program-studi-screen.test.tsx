@@ -1,122 +1,18 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { withNuqsTestingAdapter } from "nuqs/adapters/testing";
 import { afterEach, describe, expect, it } from "vitest";
-import type { ProgramDto } from "@/modules/master-data";
-import { failure, success } from "@/modules/shared";
-import { ProgramStudiLoading } from "./program-studi-loading";
+import { failure } from "@/modules/shared";
 import { ProgramStudiScreen } from "./program-studi-screen";
-import type { ProgramStudiScreenActions } from "./program-studi-screen";
-
-function program(index: number, code = `S2-P${index}`): ProgramDto {
-  const timestamp = "2026-11-22T02:00:00Z";
-
-  return {
-    id: `10000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
-    code,
-    name: `Program Studi ${index}`,
-    level: index % 2 === 0 ? "S2" : "PPDGS",
-    defaultCapacity: 20 + index,
-    createdAt: timestamp,
-    updatedAt: timestamp,
-  };
-}
-
-const existingProgram: ProgramDto = {
-  ...program(1, "S2-MIKG"),
-  name: "Magister Ilmu Kedokteran Gigi",
-  level: "S2",
-  defaultCapacity: 30,
-};
-
-type RenderOptions = {
-  initialLevel?: string;
-  initialPage?: { page: number; limit: number; total: number };
-  initialSearch?: string;
-  loadError?: string | null;
-  onUrlUpdate?: (searchParams: URLSearchParams) => void;
-  searchParams?: string;
-};
-
-function createActions(initialPrograms: ProgramDto[]): ProgramStudiScreenActions {
-  const records = [...initialPrograms];
-  let nextId = 10;
-
-  return {
-    async create(input) {
-      if (records.some((item) => item.code === input.code)) {
-        return failure("CONFLICT", "Kode program studi sudah digunakan.");
-      }
-
-      const created = { ...program(nextId++, input.code), ...input };
-
-      records.push(created);
-
-      return success(created);
-    },
-    async remove(id) {
-      if (id === existingProgram.id) {
-        return failure("MASTER_IN_USE", "Program studi masih digunakan dan tidak dapat dihapus.");
-      }
-
-      const index = records.findIndex((item) => item.id === id);
-
-      if (index < 0) return failure("NOT_FOUND", "Program studi tidak ditemukan.");
-
-      records.splice(index, 1);
-
-      return success({ id });
-    },
-    async update(id, changes) {
-      const index = records.findIndex((item) => item.id === id);
-      const existing = records[index];
-
-      if (!existing) return failure("NOT_FOUND", "Program studi tidak ditemukan.");
-
-      if (records.some((item) => item.id !== id && item.code === changes.code)) {
-        return failure("CONFLICT", "Kode program studi sudah digunakan.");
-      }
-
-      const updated = { ...existing, ...changes, updatedAt: "2026-11-23T02:00:00Z" };
-
-      records[index] = updated;
-
-      return success(updated);
-    },
-  };
-}
-
-function renderScreen(
-  initialPrograms: ProgramDto[] = [existingProgram],
-  options: RenderOptions = {},
-): ProgramStudiScreenActions {
-  const actions = createActions(initialPrograms);
-
-  render(
-    <ProgramStudiScreen
-      actions={actions}
-      initialLevel={options.initialLevel ?? ""}
-      initialPage={options.initialPage ?? { page: 1, limit: 25, total: initialPrograms.length }}
-      initialPrograms={initialPrograms}
-      initialSearch={options.initialSearch ?? ""}
-      loadError={options.loadError}
-    />,
-    {
-      wrapper: withNuqsTestingAdapter({
-        searchParams: options.searchParams ?? "",
-        onUrlUpdate: ({ searchParams }) => options.onUrlUpdate?.(searchParams),
-      }),
-    },
-  );
-
-  return actions;
-}
-
-function changeField(label: string, value: string): void {
-  fireEvent.change(screen.getByLabelText(label), { target: { value } });
-}
+import {
+  changeField,
+  createActions,
+  existingProgram,
+  program,
+  renderScreen,
+} from "./program-studi-screen.test-utils";
 
 describe("Program Studi screen", () => {
   afterEach(cleanup);
@@ -270,78 +166,6 @@ describe("Program Studi screen", () => {
     await user.click(screen.getByRole("button", { name: "Simpan program studi" }));
 
     expect(await screen.findByRole("row", { name: /S2-NEW/ })).toBeVisible();
-  });
-
-  it("shows the no-match empty state for a live search with no results", () => {
-    renderScreen([], { initialSearch: "TIDAK-ADA", searchParams: "?search=TIDAK-ADA" });
-
-    expect(screen.getByText("Program studi tidak ditemukan.")).toBeVisible();
-    expect(screen.queryByText("Belum ada program studi.")).not.toBeInTheDocument();
-  });
-
-  it("shows loading and load-error states distinctly from an empty list", () => {
-    render(<ProgramStudiLoading />);
-
-    expect(screen.getByRole("status")).toHaveTextContent("Memuat daftar program studi");
-    expect(screen.queryByText("Belum ada program studi.")).not.toBeInTheDocument();
-
-    cleanup();
-
-    const actions = createActions([existingProgram]);
-
-    render(
-      <ProgramStudiScreen
-        actions={actions}
-        initialPage={{ page: 1, limit: 25, total: 0 }}
-        initialPrograms={[]}
-        loadError="Daftar program studi belum dapat dimuat. Muat ulang halaman untuk mencoba lagi."
-      />,
-      { wrapper: withNuqsTestingAdapter({ searchParams: "" }) },
-    );
-
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Daftar program studi belum dapat dimuat. Muat ulang halaman untuk mencoba lagi.",
-    );
-    expect(screen.queryByText("Belum ada program studi.")).not.toBeInTheDocument();
-    expect(screen.queryByText(/Menampilkan/)).not.toBeInTheDocument();
-  });
-
-  it("restores search, level, and page from the URL", () => {
-    renderScreen([program(12, "S2-P12")], {
-      initialLevel: "S2",
-      initialPage: { page: 2, limit: 25, total: 30 },
-      initialSearch: "Faculty",
-      searchParams: "?search=Faculty&level=S2&page=2",
-    });
-
-    expect(
-      screen.getByRole("searchbox", { name: "Cari kode atau nama program studi" }),
-    ).toHaveValue("Faculty");
-    expect(screen.getByLabelText("Filter jenjang")).toHaveValue("S2");
-    expect(screen.getByText("Halaman 2 dari 2")).toBeVisible();
-    expect(screen.getByText("Menampilkan 26–30 dari 30 program studi")).toBeVisible();
-  });
-
-  it("moves search, level, and pagination changes into the URL", async () => {
-    const user = userEvent.setup();
-    const urlUpdates: URLSearchParams[] = [];
-    renderScreen([existingProgram], {
-      initialPage: { page: 1, limit: 25, total: 30 },
-      onUrlUpdate: (searchParams) => urlUpdates.push(searchParams),
-    });
-
-    await user.click(screen.getByRole("button", { name: "Halaman berikutnya" }));
-    await waitFor(() => expect(urlUpdates.at(-1)?.get("page")).toBe("2"));
-
-    await user.type(
-      screen.getByRole("searchbox", { name: "Cari kode atau nama program studi" }),
-      "MIKG",
-    );
-    await waitFor(() => expect(urlUpdates.at(-1)?.get("search")).toBe("MIKG"));
-    await waitFor(() => expect(urlUpdates.at(-1)?.get("page")).toBeNull());
-
-    await user.selectOptions(screen.getByLabelText("Filter jenjang"), "S2");
-    await waitFor(() => expect(urlUpdates.at(-1)?.get("level")).toBe("S2"));
   });
 
   it("keeps the form draft when the action reports an expired session", async () => {
