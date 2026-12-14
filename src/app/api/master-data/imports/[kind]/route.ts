@@ -1,4 +1,5 @@
-import { createMasterDataService, MemoryMasterDataRepository } from "@/modules/master-data";
+import { createMasterDataService } from "@/modules/master-data";
+import { MemoryMasterDataRepository } from "@/modules/master-data/memory-repository";
 import { lecturerImportService, studentImportService } from "@/server/master-data";
 import { authorizeAdministrator } from "@/server/identity";
 import { withRouteHandlerWorkPermit } from "@/server/system/work-gate";

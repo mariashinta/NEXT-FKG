@@ -3,11 +3,8 @@ import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Administrator } from "@/modules/identity";
 import { findAdministratorByVerifiedAuthUserId } from "@/modules/identity/postgres-repository";
-import {
-  createMasterDataService,
-  createStudentImportService,
-  MemoryMasterDataRepository,
-} from "@/modules/master-data";
+import { createMasterDataService, createStudentImportService } from "@/modules/master-data";
+import { MemoryMasterDataRepository } from "@/modules/master-data/memory-repository";
 import { PostgresStudentImportRepository } from "@/modules/master-data/postgres-student-import-repository";
 import { closeDatabase } from "@/server/db/database";
 import { withIdentityRlsContext } from "@/server/db/identity-context";

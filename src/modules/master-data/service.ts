@@ -24,7 +24,6 @@ import type {
   UpdateInput,
   MasterDataService,
 } from "./types";
-import { readMasterImportUpload } from "./import-reader";
 import type { LecturerImportService } from "./lecturer-import-service";
 import { studentChangesSchema } from "./schemas";
 import type { StudentImportService } from "./student-import-service";
@@ -152,6 +151,7 @@ export function createMasterDataService(
       kind: ImportKind,
       file: File,
     ): Promise<Result<ImportReport>> {
+      const { readMasterImportUpload } = await import("./import-reader");
       const parsed = await readMasterImportUpload(kind, file);
 
       if (!parsed.ok) return failure(parsed.error.code, parsed.error.message);
@@ -172,6 +172,7 @@ export function createMasterDataService(
       kind: ImportKind,
       file: File,
     ): Promise<Result<ImportPreview>> {
+      const { readMasterImportUpload } = await import("./import-reader");
       const parsed = await readMasterImportUpload(kind, file);
 
       if (!parsed.ok) return failure(parsed.error.code, parsed.error.message);
