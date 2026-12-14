@@ -13,18 +13,18 @@ type ProgramStudiPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-function lastQueryValue(value: string | string[] | undefined): string | undefined {
-  return Array.isArray(value) ? value.at(-1) : value;
+function firstQueryValue(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
 }
 
 function parseProgramFilters(query: Record<string, string | string[] | undefined>) {
-  const requestedPage = lastQueryValue(query.page);
+  const requestedPage = firstQueryValue(query.page);
 
   return programFiltersSchema.safeParse({
     page: requestedPage === undefined ? 1 : Number(requestedPage),
     limit: PROGRAM_PAGE_SIZE,
-    search: lastQueryValue(query.search) || undefined,
-    level: lastQueryValue(query.level) || undefined,
+    search: firstQueryValue(query.search) || undefined,
+    level: firstQueryValue(query.level) || undefined,
   });
 }
 

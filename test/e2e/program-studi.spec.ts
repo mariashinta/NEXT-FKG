@@ -200,6 +200,44 @@ test("AC-MD-001.04 refuses deleting a referenced program and retains its data", 
   }
 });
 
+test("review F1 aligns repeated query parameters with controls and rows", async ({ page }) => {
+  const session = await signInAsQaAdmin(page);
+  const { DATABASE_URL } = qaAdminEnvironment();
+  const fixture = await createProgramBatch(DATABASE_URL, session.user.id, 26);
+  const [firstCode, secondCode] = fixture.codes;
+  const search = page.getByRole("searchbox", { name: "Cari kode atau nama program studi" });
+  const level = page.getByLabel("Filter jenjang", { exact: true });
+
+  try {
+    await page.goto(
+      `/master-data/program-studi?search=${encodeURIComponent(firstCode)}` +
+        `&search=${encodeURIComponent(secondCode)}`,
+    );
+
+    await expect(search).toHaveValue(firstCode);
+    await expect(page.getByRole("row", { name: new RegExp(firstCode) })).toBeVisible();
+    await expect(page.getByRole("row", { name: new RegExp(secondCode) })).toHaveCount(0);
+
+    await page.goto(
+      `/master-data/program-studi?search=${encodeURIComponent(fixture.prefix)}` +
+        "&level=PPDGS&level=S2",
+    );
+
+    await expect(level).toHaveValue("PPDGS");
+    await expect(page.getByText("Program studi tidak ditemukan.")).toBeVisible();
+
+    await page.goto(
+      `/master-data/program-studi?search=${encodeURIComponent(fixture.prefix)}` + "&page=2&page=1",
+    );
+
+    await expect(page.getByText("Halaman 2 dari 2")).toBeVisible();
+    await expect(page.getByRole("row").filter({ hasText: fixture.prefix })).toHaveCount(1);
+    await expect(page.getByRole("row", { name: new RegExp(`${fixture.prefix}025`) })).toBeVisible();
+  } finally {
+    await removeProgramsByPrefix(DATABASE_URL, session.user.id, fixture.prefix);
+  }
+});
+
 test("FE-S6-14 filters and pages live program rows from the database", async ({ page }) => {
   const session = await signInAsQaAdmin(page);
   const { DATABASE_URL } = qaAdminEnvironment();
