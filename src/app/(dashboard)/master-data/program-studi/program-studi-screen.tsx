@@ -1,24 +1,17 @@
 "use client";
 
-import { Plus, Search } from "lucide-react";
+import { Plus } from "lucide-react";
 import { parseAsInteger, parseAsString, useQueryStates } from "nuqs";
 import { useEffect, useState } from "react";
 import type { ProgramChanges, ProgramDto, ProgramInput, UUID } from "@/modules/master-data";
 import type { Result } from "@/modules/shared";
-import {
-  MasterDataHeader,
-  masterDataCard,
-  masterDataControl,
-  masterDataPrimaryButton,
-  masterDataSearchField,
-  masterDataSearchInput,
-  masterDataToolbar,
-} from "../master-data-patterns";
+import { MasterDataHeader, masterDataCard, masterDataPrimaryButton } from "../master-data-patterns";
 import type { ProgramStudiDialogState } from "./program-studi-dialog";
 import { ProgramStudiDialogHost } from "./program-studi-dialog-host";
 import { ProgramStudiListState } from "./program-studi-list-state";
 import { sortPrograms } from "./program-studi-list-utils";
 import { ProgramStudiPagination } from "./program-studi-pagination";
+import { ProgramStudiToolbar } from "./program-studi-toolbar";
 
 const unavailableMessage = "Data program studi belum dapat diproses. Coba lagi.";
 
@@ -200,35 +193,12 @@ export function ProgramStudiScreen({
         title="Program Studi"
       />
 
-      <div className={masterDataToolbar}>
-        <label className={masterDataSearchField}>
-          <span className="sr-only">Cari kode atau nama program studi</span>
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute left-[11px] top-1/2 -translate-y-1/2 text-[#9aa7b4]"
-            size={15}
-          />
-          <input
-            aria-label="Cari kode atau nama program studi"
-            className={masterDataSearchInput}
-            onChange={(event) => void setListQuery({ search: event.currentTarget.value, page: 1 })}
-            placeholder="Cari kode atau nama program studi"
-            type="search"
-            value={search}
-          />
-        </label>
-        <select
-          aria-label="Filter jenjang"
-          className={`${masterDataControl} min-w-[145px]`}
-          onChange={(event) => void setListQuery({ level: event.currentTarget.value, page: 1 })}
-          value={availableLevel}
-        >
-          <option value="">Semua jenjang</option>
-          <option value="PPDGS">PPDGS</option>
-          <option value="S2">S2</option>
-          <option value="S3">S3</option>
-        </select>
-      </div>
+      <ProgramStudiToolbar
+        level={availableLevel}
+        onLevelChange={(nextLevel) => void setListQuery({ level: nextLevel, page: 1 })}
+        onSearchChange={(nextSearch) => void setListQuery({ search: nextSearch, page: 1 })}
+        search={search}
+      />
 
       <section
         aria-busy={pendingProgramId !== null}
