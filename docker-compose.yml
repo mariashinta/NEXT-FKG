@@ -14,7 +14,10 @@ services:
       - -master.volumeSizeLimitMB=64
     volumes:
       - seaweedfs_work_data:/data
-      - ./.local/seaweedfs/work/s3.json:/etc/seaweedfs/s3.json:ro
+      - type: bind
+        source: ${SEAWEEDFS_CONFIG_ROOT:-./.local/seaweedfs}/work/s3.json
+        target: /etc/seaweedfs/s3.json
+        read_only: true
 
   seaweedfs-test:
     profiles: ["test"]
@@ -31,7 +34,10 @@ services:
       - -master.volumeSizeLimitMB=64
     volumes:
       - seaweedfs_test_data:/data
-      - ./.local/seaweedfs/test/s3.json:/etc/seaweedfs/s3.json:ro
+      - type: bind
+        source: ${SEAWEEDFS_CONFIG_ROOT:-./.local/seaweedfs}/test/s3.json
+        target: /etc/seaweedfs/s3.json
+        read_only: true
 
 volumes:
   seaweedfs_work_data:

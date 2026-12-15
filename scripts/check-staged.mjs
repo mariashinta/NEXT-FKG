@@ -22,6 +22,8 @@ const lintFilesByName = new Set([
   "vitest.config.ts",
   "playwright.config.ts",
   "oxlint.config.ts",
+  "scripts/compose-config.ts",
+  "scripts/compose-up.ts",
   "scripts/check-staged.mjs",
   "scripts/pr-hygiene-hook.mjs",
   "scripts/build-next.mjs",
