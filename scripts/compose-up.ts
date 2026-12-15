@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { z } from "zod";
 import type { StackName } from "../src/server/config/env";
+import { seaweedfsConfigRoot } from "./compose-config";
 
 const dockerContextsSchema = z.array(
   z.object({
@@ -42,28 +43,22 @@ function currentDockerHost(): string | null {
 
 function composeEnvironment(): NodeJS.ProcessEnv {
   const environment = { ...process.env };
-
-  const dockerHost = currentDockerHost();
-
-  const isWslDockerEndpoint =
-    dockerHost === "tcp://127.0.0.1:2375" || dockerHost === "tcp://localhost:2375";
-
-  if (process.platform !== "win32" || !isWslDockerEndpoint) {
-    return environment;
-  }
-
   const windowsConfigRoot = resolve(".local", "seaweedfs").replaceAll("\\", "/");
 
-  const linuxConfigRoot = execFileSync("wsl.exe", ["--", "wslpath", "-a", windowsConfigRoot], {
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "inherit"],
-  }).trim();
+  const linuxConfigRoot = seaweedfsConfigRoot(
+    process.platform,
+    currentDockerHost(),
+    windowsConfigRoot,
+    (windowsPath) =>
+      execFileSync("wsl.exe", ["--", "wslpath", "-a", windowsPath], {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "inherit"],
+      }),
+  );
 
-  if (!linuxConfigRoot.startsWith("/")) {
-    throw new Error(`WSL returned an invalid SeaweedFS config path: ${linuxConfigRoot}`);
+  if (linuxConfigRoot !== undefined) {
+    environment.SEAWEEDFS_CONFIG_ROOT = linuxConfigRoot;
   }
-
-  environment.SEAWEEDFS_CONFIG_ROOT = linuxConfigRoot;
 
   return environment;
 }
